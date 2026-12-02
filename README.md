@@ -20,9 +20,9 @@ Bulsa is a mobile budget tracker for recording money, managing wallets and plann
 
 ## Download
 
-The latest release is **1.2.3, Android build 9**, with Cash as the default wallet, saved Activity times, clearer category choices and monthly spending progress. Read the [patch notes and verification limits](RELEASE_NOTES.md).
+The latest release is **1.2.3, Android build 8**, with Cash as the default wallet, saved Activity times, clearer category choices and monthly spending progress. Read the [patch notes and verification limits](RELEASE_NOTES.md).
 
-The APK is built from the 1.2.3 source and keeps Bulsa’s existing Android signing key so it can update installed copies.
+The APK keeps Bulsa’s existing Android signing key so it can update installed copies. Current `main` also includes SDK 58 package and safe audit fixes added after this APK was built; those tooling updates are not embedded in build 8.
 
 [Download Bulsa 1.2.3 for Android](https://github.com/marvinmanasan/BudgetTracker/releases/download/v1.2.3/Bulsa-1.2.3.apk).
 
@@ -80,7 +80,7 @@ For your own cloud build, use your own Expo account and link your own Expo proje
 
 ## Version
 
-Version **1.2.3**, Android build **9**. See the [release notes](RELEASE_NOTES.md).
+Latest published APK: version **1.2.3**, Android build **8**. Current `main` is prepared at version code **9** for a future APK. See the [release notes](RELEASE_NOTES.md).
 
 ## Build an Android APK
 

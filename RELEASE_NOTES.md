@@ -1,14 +1,16 @@
 # Bulsa Release Notes
 
-## 1.2.3 — Android Build 9
+## 1.2.3 — Android Build 8
 
 Prepared December 3, 2026. This release follows 1.2.2 and brings the recent wallet, Activity, category and monthly-spending improvements together.
 
 ### Android Release
 
-- APK: `Bulsa-1.2.3.apk`, package `com.marvinmanasan.bulsa`, version 1.2.3, Android build 9.
-- Built from the updated source using the existing EAS-managed Android signing key.
-- EAS build, APK size, SHA-256, download link and certificate comparison will be recorded after the replacement build finishes and its artifact is verified.
+- APK: `Bulsa-1.2.3.apk`, package `com.marvinmanasan.bulsa`, version 1.2.3, Android build 8; 107,634,315 bytes.
+- SHA-256: `1ac1b0c7c1d46aec836b9c327dc8aaab5cce8006cdc6f6ca57115931aced83e6`; the matching checksum file is attached to the release.
+- Built from source commit `9cd054ab4ede8e17e2316dee77820169b2c0372d` using Bulsa’s existing EAS-managed Android signing key.
+- [Expo build 4d1d09fa-f9c5-410a-9621-4d7c8ae91746](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/4d1d09fa-f9c5-410a-9621-4d7c8ae91746). ZIP integrity and Android signature verification passed; certificate SHA-256 matches the previous Bulsa APK (`c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920`).
+- [Download Bulsa-1.2.3.apk](https://github.com/marvinmanasan/BudgetTracker/releases/download/v1.2.3/Bulsa-1.2.3.apk).
 
 ### Wallets and Activity
 
@@ -26,8 +28,9 @@ Prepared December 3, 2026. This release follows 1.2.2 and brings the recent wall
 ### Data Compatibility and Verification
 
 - The database now migrates through schema 9. Existing unassigned entries are assigned to Cash without changing overall totals; historical activity times remain unknown. Backups use version 3 and continue to accept older supported backup versions.
-- Expo Doctor and Expo dependency validation pass after aligning the SDK 58 packages. Safe npm audit fixes removed critical and high findings; three moderate findings remain in Expo’s toolchain. npm's only remaining automatic fix would downgrade Expo to SDK 52, so that breaking change was not applied.
-- Full automated checks, Expo lint and TypeScript passed for the release source before the build. APK package/version metadata, ZIP integrity and signing-certificate match will be recorded after downloading the replacement EAS artifact.
+- APK metadata, package name, version and build number were verified. The signer matches the previous Bulsa APK.
+- Current `main` adds SDK 58-compatible packages and non-breaking npm audit fixes after the APK source commit. Expo Doctor passed 20/20 checks; Expo dependency validation, the full automated suite, lint and TypeScript passed. Three moderate findings remain in Expo's toolchain; npm offered to clear them only by downgrading Expo to SDK 52, so that breaking downgrade was not applied.
+- The published APK is build 8 from commit `9cd054a`; the later dependency fixes are in current `main` and are not included in this APK. Current `main` is prepared with Android version code 9 for the next build.
 - Emulator installation, offline launch, saved-data upgrade acceptance, spoken TalkBack and physical-device/first-time-user checks are not claimed unless completed and recorded here.
 
 ## 1.2.2 — Android Build 7
