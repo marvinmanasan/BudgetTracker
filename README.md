@@ -20,11 +20,11 @@ Bulsa is a mobile budget tracker for recording money, managing wallets and plann
 
 ## Download
 
-The latest release is **1.2.2, Android build 7**, with refreshed Wallets and safe Savings goal deletion. Read the [patch notes and verification limits](RELEASE_NOTES.md).
+The latest release is **1.2.3, Android build 9**, with Cash as the default wallet, saved Activity times, clearer category choices and monthly spending progress. Read the [patch notes and verification limits](RELEASE_NOTES.md).
 
-The APK includes the latest Wallets styling and Manage Goal actions, built from the published 1.2.2 source.
+The APK is built from the 1.2.3 source and keeps Bulsa’s existing Android signing key so it can update installed copies.
 
-[Download Bulsa 1.2.2 for Android](https://github.com/marvinmanasan/BudgetTracker/releases/download/v1.2.2/Bulsa-1.2.2.apk).
+[Download Bulsa 1.2.3 for Android](https://github.com/marvinmanasan/BudgetTracker/releases/download/v1.2.3/Bulsa-1.2.3.apk).
 
 Open the APK on your Android phone and follow the installation prompts. If Bulsa is already installed, install it as an update to keep your saved entries.
 
@@ -40,7 +40,7 @@ Open the APK on your Android phone and follow the installation prompts. If Bulsa
 
 Manual dates use **MM-DD-YYYY**. Overview summaries use written month names, such as **November 1–30, 2026**.
 
-**Total Budget** is General plus included wallet balances. The form shows **Wallet: General** when no specific wallet is selected. That entry affects General. A monthly spending limit is a plan and does not add money. Savings records track progress separately from wallet money.
+**Total Budget** adds the balances of your included wallets. New entries start in **Cash**. Existing entries that were previously unassigned move to Cash during the update without changing Total Budget. A monthly spending limit is a plan and does not add money. Savings records track progress separately from wallet money.
 
 Read the [full user guide](docs/user-guide.md) and [feature list](docs/features.md).
 
@@ -80,7 +80,7 @@ For your own cloud build, use your own Expo account and link your own Expo proje
 
 ## Version
 
-Version **1.2.2**, Android build **7**. See the [release notes](RELEASE_NOTES.md).
+Version **1.2.3**, Android build **9**. See the [release notes](RELEASE_NOTES.md).
 
 ## Build an Android APK
 
@@ -120,6 +120,6 @@ This project already has a `preview` profile in `eas.json` with `android.buildTy
 
 5. Open the build URL printed in the terminal. Wait for **Finished**, download the APK and install it as an update. Test offline launch, saved records after restart, Wallets and Savings before publishing the download.
 
-Version 1.2.2/build 7 is already prepared in `app.json`; package metadata matches. Before a later release, increase `android.versionCode` and update the user-facing version consistently. This project uses local version management (`eas.json`), so do not change that setting casually. See [Expo version management](https://docs.expo.dev/build-reference/app-versions/).
+Version 1.2.3/build 9 is prepared in `app.json`; package metadata matches. Before a later release, increase `android.versionCode` and update the user-facing version consistently. This project uses local version management (`eas.json`), so do not change that setting casually. See [Expo version management](https://docs.expo.dev/build-reference/app-versions/).
 
 Bulsa is a beginner portfolio project developed through manual coding and AI-assisted development.

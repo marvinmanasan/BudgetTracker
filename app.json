@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.marvinmanasan.bulsa",
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "output": "server",

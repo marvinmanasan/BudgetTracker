@@ -1,5 +1,35 @@
 # Bulsa Release Notes
 
+## 1.2.3 — Android Build 9
+
+Prepared December 3, 2026. This release follows 1.2.2 and brings the recent wallet, Activity, category and monthly-spending improvements together.
+
+### Android Release
+
+- APK: `Bulsa-1.2.3.apk`, package `com.marvinmanasan.bulsa`, version 1.2.3, Android build 9.
+- Built from the updated source using the existing EAS-managed Android signing key.
+- EAS build, APK size, SHA-256, download link and certificate comparison will be recorded after the replacement build finishes and its artifact is verified.
+
+### Wallets and Activity
+
+- Cash is now the default wallet. Existing entries that were previously unassigned move to Cash during the preserving database migration; their amounts and the combined Total Budget remain unchanged. Cash cannot be renamed or deleted.
+- New Activity records show the time they were saved. Older records keep their original data and are labeled **Time not saved** instead of receiving an invented time.
+- Activity shows a spending-by-category summary by default, with month and wallet scope. The day/week/month/year income and expense summary stays on Overview.
+
+### Categories and Monthly Spending
+
+- Expense, income-source and category-limit choices use a shared, responsive chip design with clearer grouping, icons and visible selected states.
+- Monthly spending limit cards are hidden on the expense form by default. One setting in Monthly Spending Limit can show or hide the card across months.
+- The monthly spending card includes a progress bar and accessible progress value, including clear zero-limit and over-limit states.
+- Activity filters distinguish expense categories from income sources. Category totals remain expense-only; transfers and balance corrections are excluded.
+
+### Data Compatibility and Verification
+
+- The database now migrates through schema 9. Existing unassigned entries are assigned to Cash without changing overall totals; historical activity times remain unknown. Backups use version 3 and continue to accept older supported backup versions.
+- Expo Doctor and Expo dependency validation pass after aligning the SDK 58 packages. Safe npm audit fixes removed critical and high findings; three moderate findings remain in Expo’s toolchain. npm's only remaining automatic fix would downgrade Expo to SDK 52, so that breaking change was not applied.
+- Full automated checks, Expo lint and TypeScript passed for the release source before the build. APK package/version metadata, ZIP integrity and signing-certificate match will be recorded after downloading the replacement EAS artifact.
+- Emulator installation, offline launch, saved-data upgrade acceptance, spoken TalkBack and physical-device/first-time-user checks are not claimed unless completed and recorded here.
+
 ## 1.2.2 — Android Build 7
 
 Published November 28, 2026. Version **1.2.2**, Android build **7**.
