@@ -39,12 +39,12 @@ export function shiftSpendingDate(anchor: string, period: SpendingPeriod, direct
   }
   return date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999 ? null : iso(date);
 }
-export function spendingStatistics(data: Ledger, anchor: string, period: SpendingPeriod) {
+export function spendingStatistics(data: Ledger, anchor: string, period: SpendingPeriod, walletId?: string) {
   const range = spendingRange(anchor, period);
   let total = 0n, income = 0n, count = 0;
   const categories = new Map<string, bigint>();
   for (const row of data.transactions) {
-    if (row.date < range.start || row.date > range.end) continue;
+    if ((walletId !== undefined && row.walletId !== walletId) || row.date < range.start || row.date > range.end) continue;
     validateCentavos(row.amountCentavos, true);
     if (row.type === 'income') { income += BigInt(row.amountCentavos); continue; }
     total += BigInt(row.amountCentavos); count++;

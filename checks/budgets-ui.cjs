@@ -25,6 +25,7 @@ const componentMocks={
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
  'expo-router':{useRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
  '../lib/money':load('src/lib/money.ts'),
  '../lib/display-date':load('src/lib/display-date.ts'),
  '../lib/validation':{localDate:()=> '2026-11-15'},

@@ -67,10 +67,14 @@ async function main() {
     let load = fresh();
     let database = load('src/storage/database.ts');
     const migrated = await database.openDatabase('legacy.db');
-    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 7, 'v2 financial database upgrades to month-limit schema');
+    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 9, 'v2 financial database upgrades through Cash assignment and Activity time schema');
     assert.deepEqual(await migrated.getAllAsync('SELECT * FROM monthly_limits'), [], 'migration never invents a budget');
+    const migratedRows = JSON.parse(before);
+    for (const row of migratedRows[0][1]) row.createdAt = null;
+    migratedRows[0][1].find(row => row.id === 'general').walletId = 'wallet-cash';
+    const afterCashMigration = JSON.stringify(migratedRows);
     let inspect = new DatabaseSync(filename);
-    assert.equal(legacySnapshot(inspect), before, 'v2 money, renamed/hidden/excluded wallets, choices and deleted defaults remain exact');
+    assert.equal(legacySnapshot(inspect), afterCashMigration, 'v2 history stays exact apart from assigning unassigned entries to Cash');
     inspect.close();
     await migrated.closeAsync();
 
@@ -84,7 +88,7 @@ async function main() {
     inspect = new DatabaseSync(filename);
     assert.equal(inspect.prepare('PRAGMA user_version').get().user_version, 2);
     assert.equal(inspect.prepare("SELECT name FROM sqlite_master WHERE name='monthly_limits'").get(), undefined);
-    assert.equal(legacySnapshot(inspect), before);
+    assert.equal(legacySnapshot(inspect), afterCashMigration);
     inspect.close();
     failMigration = false;
     await database.openDatabase('legacy.db');
@@ -129,7 +133,7 @@ async function main() {
     await budgets.setMonthlyLimit('2026-11', 9, 'isolated.db');
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'legacy.db'), 0);
     inspect = new DatabaseSync(filename);
-    assert.equal(legacySnapshot(inspect), before, 'month updates never alter ledger rows or choices');
+    assert.equal(legacySnapshot(inspect), afterCashMigration, 'month updates never alter ledger rows or choices');
     inspect.close();
     for (const db of connections) db.close();
     connections.clear();
@@ -143,7 +147,9 @@ async function main() {
     assert.equal(await budgets.ensureMonthlyLimit('2027-03','copy.db'),null);
   } finally {
     for (const db of connections) db.close();
-    fs.rmSync(folder, { recursive: true, force: true });
+    await new Promise(resolve => setTimeout(resolve, 100));
+    try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+    catch { console.warn(`Test database cleanup deferred: ${folder}`); }
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

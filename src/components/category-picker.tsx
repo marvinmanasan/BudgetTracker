@@ -1,13 +1,14 @@
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { PRESET_CHOICES, type ChoiceKind, type CustomChoice } from '../lib/choices';
 import { newRecordId } from '../lib/form-money';
 import { addChoice, getChoices, removeChoice, renameChoice } from '../storage/choices';
 import { Field, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
+import { ChoiceChipGroups } from './choice-chip-groups';
 
 type Props = { kind: ChoiceKind; value: string; onChange: (value: string) => void; disabled: boolean; onBusyChange: (busy: boolean) => void; retainedValue?: string };
 
@@ -76,19 +77,22 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     ]);
   }
   const blocked = disabled || busy || loading;
-  const options = [...PRESET_CHOICES[kind].map(name => ({ id: 'preset-' + name, name })), ...custom];
-  if (retainedValue && !options.some(choice => choice.name === retainedValue)) options.push({ id: 'retained-original', name: retainedValue });
+  const presets = PRESET_CHOICES[kind].map(name => ({ id: 'preset-' + name, name }));
+  const retained = retainedValue && !presets.some(choice => choice.name === retainedValue) && !custom.some(choice => choice.name === retainedValue)
+    ? [{ id: 'retained-original', name: retainedValue }]
+    : [];
+  const noun = kind === 'expense' ? 'Categories' : 'Income Sources';
   return <View style={ui.card}>
     <Text style={ui.heading}>{kind === 'expense' ? 'Category' : 'Income Source'}</Text>
-    <View style={styles.chips}>
-      {options.map(choice => <Pressable key={choice.id} disabled={blocked} accessibilityRole="radio" accessibilityLabel={choice.name} accessibilityState={{ checked: value === choice.name, disabled: blocked }} onPress={() => onChange(choice.name)} style={({ pressed }) => [styles.chip, value === choice.name && styles.selected, pressed && { opacity: 0.75 }]}>
-        <Text style={styles.chipText}>{value === choice.name ? '✓ ' : ''}{choice.name}</Text>
-      </Pressable>)}
-    </View>
+    <ChoiceChipGroups label={kind === 'expense' ? 'Expense Categories' : 'Income Sources'} value={value} disabled={blocked} onChange={onChange} sections={[
+      { options: presets },
+      { title: kind === 'expense' ? 'Your Custom Categories' : 'Your Custom Income Sources', options: custom },
+      { title: 'Previously Used', options: retained },
+    ]} />
     {loading && <Text style={ui.caption}>Reading your choices…</Text>}
     <View style={ui.row}>
-      <BulsaButton secondary title="Add Custom" disabled={blocked} onPress={() => edit('new')} />
-      {custom.length > 0 && <BulsaButton secondary title={managing ? 'Done Managing' : 'Manage Custom'} disabled={blocked} onPress={() => { setManaging(!managing); setEditor(null); }} />}
+      <BulsaButton secondary title={kind === 'expense' ? 'Add Category' : 'Add Income Source'} disabled={blocked} onPress={() => edit('new')} />
+      {custom.length > 0 && <BulsaButton secondary title={managing ? 'Done Managing' : `Manage ${noun}`} disabled={blocked} onPress={() => { setManaging(!managing); setEditor(null); }} />}
     </View>
     {managing && custom.map(choice => <View key={choice.id} style={styles.customRow}>
       <Text style={[ui.body, styles.customName]}>{choice.name}</Text>
@@ -104,10 +108,6 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 48, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'center', borderRadius: 16, backgroundColor: C.background, borderWidth: 2, borderColor: C.track },
-  selected: { backgroundColor: C.selected, borderColor: C.accent },
-  chipText: { color: C.text, fontSize: 16, flexShrink: 1 },
   customRow: { gap: 8, paddingVertical: 12, borderTopWidth: 1, borderColor: C.track },
   customName: { flexShrink: 1 },
   editor: { gap: 12, paddingTop: 12, borderTopWidth: 1, borderColor: C.track },

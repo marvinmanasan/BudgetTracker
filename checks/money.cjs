@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   parseAmountToCentavos,
   formatCentavos,
+  spendingLimitProgressPercent,
 } = require("../src/lib/money.ts");
 
 assert.equal(parseAmountToCentavos("180.50"), 18050);
@@ -31,4 +32,12 @@ for (let fraction = 0; fraction < 100; fraction++) {
 }
 assert.throws(() => formatCentavos(1.5));
 assert.throws(() => formatCentavos(Infinity));
+assert.equal(spendingLimitProgressPercent(0, 0), 0);
+assert.equal(spendingLimitProgressPercent(1, 3), 33);
+assert.equal(spendingLimitProgressPercent(2, 3), 67);
+assert.equal(spendingLimitProgressPercent(300, 300), 100);
+assert.equal(spendingLimitProgressPercent(301, 300), 100);
+assert.equal(spendingLimitProgressPercent(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER), 100);
+assert.throws(() => spendingLimitProgressPercent(-1, 300));
+assert.throws(() => spendingLimitProgressPercent(1, Number.MAX_SAFE_INTEGER + 1));
 console.log("Money boundary checks passed");

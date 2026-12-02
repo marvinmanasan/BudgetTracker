@@ -13,6 +13,8 @@ const tx=(id,type,amount,date,category,walletId)=>({id,type,amountCentavos:amoun
 const data={wallets:[],changes:[],transfers:[{amountCentavos:99999,date:'2026-01-01'}],transactions:[tx('a','expense',125,'2025-12-29','Food',null),tx('b','expense',275,'2026-01-04','Food','excluded'),tx('c','expense',600,'2026-01-01','Travel','hidden'),tx('d','income',50000,'2026-01-01','Salary',null),tx('e','expense',999,'2026-01-05','Food',null)]};
 const result=spendingStatistics(data,'2026-01-01','week');
 assert.equal(result.incomeCentavos,50000);assert.equal(result.totalCentavos,1000);assert.equal(result.count,3);assert.equal(result.categories[0].category,'Travel');assert.equal(result.categories[1].amountCentavos,400);
+const walletResult=spendingStatistics(data,'2026-01-01','week','excluded');
+assert.equal(walletResult.totalCentavos,275);assert.equal(walletResult.count,1);assert.deepEqual(walletResult.categories,[{category:'Food',amountCentavos:275}]);
 const copy=JSON.stringify(data);spendingStatistics(data,'2026-01-01','day');assert.equal(JSON.stringify(data),copy);
 assert.equal(spendingStatistics({...data,transactions:[]},'2026-01-01','day').totalCentavos,0);
 assert.throws(()=>spendingStatistics({...data,transactions:[tx('x','expense',Number.MAX_SAFE_INTEGER,'2026-01-01','Food'),tx('y','expense',1,'2026-01-01','Food')]},'2026-01-01','day'),/range/);

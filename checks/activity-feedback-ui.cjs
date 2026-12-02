@@ -17,7 +17,7 @@ const mocks={
  '@/hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},
  '@/components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'@/components/activity-amount':{ActivityAmount:'Amount'},
- '@/components/activity-filters':{ActivityFilterPanel:'Filters'},'@/components/undo-notice':{UndoNotice:'Undo'},
+ '@/components/activity-filters':{ActivityFilterPanel:'Filters'},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/lib/validation':{localDate:()=> '2026-11-12'},'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
 const moduleObject={exports:{}};
@@ -28,7 +28,7 @@ const render=()=>{focusEffects=[];cursor=0;return moduleObject.exports.default()
 const find=(t,type)=>nodes(t).find(n=>n.type===type);
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const header=t=>find(t,'List').props.ListHeaderComponent;
-let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
+let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");assert(find(header(tree),'CategoryBreakdown'),'Category breakdown is visible by default in Activity');assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash','The breakdown follows the selected wallet');assert.equal(find(header(tree),'CategoryBreakdown').props.month,'','The breakdown follows the applied Activity month');assert(!find(header(tree),'SpendingSummary'),'Home period controls are not duplicated in Activity');assert(fs.readFileSync('src/app/(tabs)/index.tsx','utf8').includes('PeriodSummary'),'Date and income/expense summary remain on Home');button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
 find(tree,'Filters').props.onMonth('2026-10');tree=render();assert.equal(find(tree,'List').props.sections.length,2,'Draft month does not alter Activity');
 find(tree,'Popup').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined);
 button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Filters').props.month,'','Cancel discards draft month');
@@ -38,6 +38,8 @@ button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters'
 const list=find(tree,'List');
 assert(button(header(tree),'Select'),'Visible Select makes the gesture discoverable');
 let row=list.props.renderItem({item:list.props.sections[0].data[0]});
+assert.equal(find(row,'Pressable').props.accessibilityLabel.includes('Time not saved'),true,'The record time is included in its accessible row label when legacy data has no saved timestamp');
+assert(nodes(row).some(node=>node.type==='Text'&&node.props.children==='Time not saved'),'Activity clearly marks historical transactions whose time was never saved');
 assert(!nodes(row).some(n=>n.props?.accessibilityLabel?.startsWith('Edit ')),'No repeated per-row actions');
 find(row,'Pressable').props.onLongPress();tree=render();
 assert(nodes(tree).some(n=>n.type==='Text'&&[].concat(n.props.children).join('').includes('1 Selected')));

@@ -34,6 +34,15 @@ export function spendingLimitStatus(remaining: number): string {
     : `${formatCentavos(remaining)} Left to Spend`;
 }
 
+export function spendingLimitProgressPercent(spent: number, limit: number): number {
+  if (!Number.isSafeInteger(spent) || spent < 0 || !Number.isSafeInteger(limit) || limit < 0) {
+    throw new Error('Expected nonnegative safe centavo values.');
+  }
+  if (limit === 0) return spent === 0 ? 0 : 100;
+  const capped = Math.min(spent, limit);
+  return Number((BigInt(capped) * 100n + BigInt(limit) / 2n) / BigInt(limit));
+}
+
 export function spendingPlanResult(remaining: number, ended: boolean): string {
   if (ended) {
     if (remaining > 0) return `You spent ${formatCentavos(remaining)} less than planned`;

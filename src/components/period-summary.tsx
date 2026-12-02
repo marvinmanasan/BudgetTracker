@@ -3,18 +3,15 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import type { Ledger } from '../types/wallet';
 import { spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
 import { readableDateRange } from '../lib/display-date';
-import { formatCentavos } from '../lib/money';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useUI } from './bulsa-form';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { SummaryCard } from './summary-card';
-import { BulsaButton } from './bulsa-button';
 
 export function PeriodSummary({ data }: { data: Ledger }) {
   const today = useCurrentDate(), ui = useUI();
   const { colors } = useBulsaTheme();
   const { width, fontScale } = useWindowDimensions();
-  const [details, setDetails] = useState(false);
   const [period, setPeriod] = useState<SpendingPeriod>('day');
   // null follows today across midnight/resume; historical navigation stays anchored.
   const [chosen, setChosen] = useState<string | null>(null);
@@ -50,12 +47,6 @@ export function PeriodSummary({ data }: { data: Ledger }) {
         <SummaryCard label="Income" tone="income" amountCentavos={result.value.incomeCentavos} />
         <SummaryCard label="Expenses" tone="expense" amountCentavos={result.value.totalCentavos} />
       </View>
-      <BulsaButton secondary title={details ? 'Hide Category Breakdown' : 'Spending by Category'} onPress={() => setDetails(value => !value)} />
-      {details && <View style={ui.card}>
-        {!result.value.count && <Text style={ui.caption}>No expenses in these dates</Text>}
-        {result.value.categories.map(row => <View key={row.category} style={[ui.row, { justifyContent: 'space-between' }]}><Text style={[ui.body, { flexShrink: 1 }]}>{row.category}</Text><Text style={ui.body}>{formatCentavos(row.amountCentavos)}</Text></View>)}
-        <Text style={ui.caption}>All wallets and unassigned entries. Transfers and balance corrections are excluded. Weeks run Monday–Sunday.</Text>
-      </View>}
     </> : <Text style={ui.error}>{result.error}</Text>}
   </View>;
 }

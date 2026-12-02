@@ -38,7 +38,7 @@ async function main() {
   try {
     let load = fresh();
     let db = await load('src/storage/database.ts').openDatabase(mainName);
-    await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note) VALUES(?,?,?,?,?,?,?)', 'expense', 'expense', 12500, 'Everything Else', '2026-11-13', 'Not specified', 'Old category stays');
+    await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES(?,?,?,?,?,?,?,?)', 'expense', 'expense', 12500, 'Everything Else', '2026-11-13', 'Not specified', 'Old category stays', 'wallet-cash');
     const ledgerBefore = await load('src/storage/wallets.ts').readLedger(db); delete ledgerBefore.activityOrder;
     await db.execAsync('DROP TABLE budget_periods; ALTER TABLE savings_goals DROP COLUMN deadline; DROP TRIGGER IF EXISTS activity_transactions_added; DROP TRIGGER IF EXISTS activity_transfers_added; DROP TRIGGER IF EXISTS activity_changes_added; DROP TRIGGER IF EXISTS activity_transfers_removed; DROP TRIGGER IF EXISTS activity_changes_removed; DROP TABLE IF EXISTS activity_order; DROP TABLE IF EXISTS custom_choices; PRAGMA user_version=4');
     await db.closeAsync();
@@ -63,7 +63,7 @@ async function main() {
     inspect.close();
     failCopy = false;
     db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 7);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
     assert.deepEqual((await db.getAllAsync('SELECT * FROM custom_choices ORDER BY id')).map(row => ({ ...row })), originalRows);
     assert.deepEqual((({activityOrder, ...financial}) => financial)(await load('src/storage/wallets.ts').readLedger(db)), ledgerBefore, 'Migration keeps every financial record intact');
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes, 'Legacy source file is unchanged');

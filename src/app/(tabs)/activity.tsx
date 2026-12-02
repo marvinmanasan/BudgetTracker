@@ -13,6 +13,7 @@ import { ActivityAmount } from '@/components/activity-amount';
 import { useLedger, useSaveAction } from '@/hooks/use-ledger';
 import { activitySections, filterActivityList, type ActivityFilters, type ActivityRow } from '@/lib/activity';
 import { ActivityFilterPanel } from '@/components/activity-filters';
+import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
 
@@ -106,7 +107,8 @@ export default function Activity() {
     {!!undo.record && <Text style={ui.caption}>Undo or dismiss the previous deletion before deleting more records.</Text>}
     {!!selectionError && <Text accessibilityLiveRegion="polite" style={ui.error}>{selectionError}</Text>}
   </View>;
-  const categories = useMemo(() => [...new Set(data?.transactions.map(t => t.category))].sort(), [data]);
+  const expenseCategories = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'expense').map(t => t.category))].sort(), [data]);
+  const incomeSources = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'income').map(t => t.category))].sort(), [data]);
   const payments = useMemo(() => [...new Set(data?.transactions.map(t => t.paymentMethod))].sort(), [data]);
   const filtering = !!(wallet || query.trim() || month || filters.type || filters.category || filters.payment);
   function clear() { setNotice(''); setFilters({}); setQuery(''); setMonth(''); navigation.setParams({ wallet: undefined }); }
@@ -116,6 +118,7 @@ export default function Activity() {
     <Field label="Search Activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { setNotice(''); setQuery(value); }} placeholder="Category, wallet or note" autoCorrect={false} />
     <View style={ui.row}><BulsaButton secondary title="Filters" onPress={openFilters} /><BulsaButton secondary title="Select" disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} /></View>
     {wallet && <Text style={ui.caption}>{walletName} Records</Text>}
+    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} />}
     {filtering && sections.length > 0 && <BulsaButton secondary title="Clear Filters" onPress={clear} />}
     {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
   </View>;
@@ -139,7 +142,7 @@ export default function Activity() {
         const selected = eligible && chosenSet.has(item.key.slice('transaction-'.length));
         return <Pressable
           accessibilityRole={selecting && eligible ? 'checkbox' : 'button'}
-          accessibilityLabel={`${item.title}, ${item.detail}, ${formatCentavos(item.amount)}`}
+          accessibilityLabel={`${item.title}, ${item.detail}, ${item.timeLabel}, ${formatCentavos(item.amount)}`}
           accessibilityState={{ checked: selecting && eligible ? selected : undefined, disabled: blocked || (selecting && !eligible) }}
           accessibilityHint={selecting ? (eligible ? 'Select or deselect this record' : 'Only expenses and income can be selected') : 'Opens record details. Touch and hold expenses or income to select.'}
           disabled={blocked || (selecting && !eligible)}
@@ -148,7 +151,7 @@ export default function Activity() {
           style={({ pressed }) => [{ minHeight: 72, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: selected ? C.soft : 'transparent', borderWidth: 1, borderColor: selected ? C.accent : 'transparent', opacity: pressed || (selecting && !eligible) ? 0.65 : 1 }]}
         >
           {selecting && eligible ? <View style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: C.accent, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.onAccent, fontSize: 22 }}>{selected ? '✓' : ''}</Text></View> : <View style={{ width: 44, minHeight: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}><Text style={ui.heading}>{Array.from(item.title)[0]}</Text></View>}
-          <View style={{ flex: 1, minWidth: 120, gap: 2 }}><Text style={[ui.body, { fontWeight: '700' }]}>{item.title}</Text><Text style={ui.caption}>{item.detail}</Text></View>
+          <View style={{ flex: 1, minWidth: 120, gap: 2 }}><Text style={[ui.body, { fontWeight: '700' }]}>{item.title}</Text><Text style={ui.caption}>{item.detail}</Text><Text style={ui.caption}>{item.timeLabel}</Text></View>
           <ActivityAmount item={item} />
         </Pressable>;
       }}
@@ -156,13 +159,13 @@ export default function Activity() {
     {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}>
         <Text style={ui.title}>Filter Activity</Text>
         {wallet && !clearWallet && <Text style={ui.caption}>Wallet: {walletName}</Text>}
-        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" categories={categories} payments={payments} onChange={setDraftFilters} onMonth={setDraftMonth} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
+        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={setDraftMonth} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
         <BulsaButton title="Apply Filters" onPress={() => { setFilters(draftFilters); setMonth(draftMonth); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />
     </CenteredPopup>}
     {deleteReview && <CenteredPopup onClose={finishSelection} busy={blocked}>
       <Text style={ui.title}>Delete {deleteReview.ids.length} Transactions?</Text>
       <Text style={ui.body}>Review exactly the selected records and their balance changes. Nothing has been deleted yet.</Text>
-      {deleteReview.records.map(record => <View key={record.id} style={ui.card}><Text style={ui.heading}>{record.category}</Text><Text style={ui.body}>{record.type === 'expense' ? 'Expense' : 'Income'} · {displayDate(record.date)} · {formatCentavos(record.amountCentavos)}</Text><Text style={ui.caption}>{data?.wallets.find(w => w.id === record.walletId)?.name ?? 'General'} · {record.paymentMethod}</Text>{!!record.note && <Text style={ui.body}>{record.note}</Text>}</View>)}
+      {deleteReview.records.map(record => <View key={record.id} style={ui.card}><Text style={ui.heading}>{record.category}</Text><Text style={ui.body}>{record.type === 'expense' ? 'Expense' : 'Income'} · {displayDate(record.date)} · {formatCentavos(record.amountCentavos)}</Text><Text style={ui.caption}>{data?.wallets.find(w => w.id === record.walletId)?.name ?? 'Cash'} · {record.paymentMethod}</Text>{!!record.note && <Text style={ui.body}>{record.note}</Text>}</View>)}
       <MoneyReview before={deleteReview.before} after={deleteReview.after} walletIds={deleteReview.walletIds} />
       <Text style={ui.error}>Deleting multiple transactions is permanent. Undo is not available for this group deletion. Starting balances, transfers, adjustments and unselected transactions stay saved.</Text>
       {!!saveAction.error && <Text accessibilityLiveRegion="polite" style={ui.error}>{saveAction.error}</Text>}

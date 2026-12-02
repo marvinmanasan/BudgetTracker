@@ -54,7 +54,14 @@ async function main() {
     assert.equal(inspect.prepare("SELECT name FROM sqlite_master WHERE name='category_allocations'").get(), undefined);
     assert.equal(snapshot(inspect), before); inspect.close(); failMigration = false;
     const db = await database.openDatabase(filename);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 7);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
+    inspect = new DatabaseSync(path.join(folder, filename));
+    const migratedTables = JSON.parse(snapshot(inspect));
+    const oldTables = JSON.parse(before);
+    assert.equal(migratedTables[0][1].some(row => row.id === 'wallet-cash' && row.name === 'Cash'), true, 'Migration creates the default Cash wallet when a legacy database has no Cash wallet');
+    assert.equal(migratedTables[1][1].find(row => row.id === 'old').walletId, 'wallet-cash', 'Legacy unassigned history moves into Cash');
+    assert.deepEqual(migratedTables.slice(2), oldTables.slice(2), 'Existing balances, transfers and custom categories stay unchanged');
+    const afterCashMigration = snapshot(inspect); inspect.close();
     let categories = load('src/storage/categories.ts'), savings = load('src/storage/savings.ts');
     const budgets = load('src/storage/budgets.ts');
     assert.deepEqual(await categories.getCategoryPlan('2026-12', filename), { limitCentavos: null, allocations: [], signature: '[null,[]]' });
@@ -93,13 +100,13 @@ async function main() {
     await savings.saveSavingsGoal({id:'second',title:'Second',targetCentavos:1}, filename);
     await savings.recordSavingsContribution({...contribution,id:'max',goalId:'second',amountCentavos:Number.MAX_SAFE_INTEGER-150}, filename);
     await assert.rejects(savings.recordSavingsContribution({...contribution,id:'overflow',amountCentavos:1}, filename), /safe|overflow|large/i);
-    inspect = new DatabaseSync(path.join(folder, filename)); assert.equal(snapshot(inspect), before); inspect.close();
+    inspect = new DatabaseSync(path.join(folder, filename)); assert.equal(snapshot(inspect), afterCashMigration); inspect.close();
     const saved = JSON.stringify(await savings.getSavings(filename));
     for (const connection of connections) connection.close(); connections.clear();
     load = fresh(); savings = load('src/storage/savings.ts'); categories = load('src/storage/categories.ts');
     assert.equal(JSON.stringify(await savings.getSavings(filename)), saved);
     assert.equal((await categories.getCategoryPlan('2026-10', filename)).allocations[0].limitCentavos, 500);
     console.log('Category/savings SQLite checks passed: v3 preservation, atomic migration/retry, exact categories, allocations/lowering guards, rollback, stable goal edits, over-target contributions, duplicates/date/aggregate overflow, independent ledger and disk reopen.');
-  } finally { for (const db of connections) db.close(); fs.rmSync(folder, {recursive:true,force:true}); }
+  } finally { for (const db of connections) db.close(); try { fs.rmSync(folder, {recursive:true,force:true,maxRetries:10,retryDelay:100}); } catch { console.warn(`Test database cleanup deferred: ${folder}`); } }
 }
 main().catch(error => { console.error(error); process.exitCode=1; });

@@ -34,7 +34,8 @@ async function main() {
     let load = fresh();
     const moneyName = 'test-choices-main.db';
     const wallets = load('src/storage/wallets.ts');
-    await load('src/storage/transactions.ts').saveTransaction({ id: 'old', type: 'expense', category: 'my lunch', amountCentavos: 18050, date: '2026-11-11', paymentMethod: 'Not specified' }, moneyName);
+    await wallets.setOpening('wallet-cash',100000,moneyName);
+    await load('src/storage/transactions.ts').saveTransaction({ id: 'old', type: 'expense', category: 'my lunch', amountCentavos: 18050, date: '2026-11-11', paymentMethod: 'Not specified', walletId: 'wallet-cash' }, moneyName);
     const before = await wallets.getLedger(moneyName);
     let store = storeFrom(load);
     assert.deepEqual(await store.getChoices('expense'),[]);

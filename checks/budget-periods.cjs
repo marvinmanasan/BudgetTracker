@@ -28,7 +28,7 @@ async function main() {
     let load = fresh();
     let database = load('src/storage/database.ts');
     const db = await database.openDatabase(name);
-    await db.runAsync("INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note) VALUES('old','expense',123,'Food','2026-11-10','Cash','Keep')");
+    await db.runAsync("INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES('old','expense',123,'Food','2026-11-10','Cash','Keep','wallet-cash')");
     await db.runAsync("INSERT INTO savings_goals(id,title,targetCentavos) VALUES('main','Trip',300000)");
     await db.execAsync('DROP TABLE budget_periods; ALTER TABLE savings_goals DROP COLUMN deadline; PRAGMA user_version=6;');
     close();
@@ -95,14 +95,15 @@ async function main() {
     await assert.rejects(savings.saveSavingsGoal({...goal,deadline:'2027-02-29'},name));
     const backup=load('src/storage/backup.ts'), validation=load('src/lib/backup.ts');
     const saved=await backup.createFinancialBackup(name);
-    assert.equal(saved.version,2);
+    assert.equal(saved.version,3);
     assert.equal(saved.tables.budget_periods.length,2);
     assert.equal(saved.tables.savings_goals[0].deadline,'2027-02-28');
     const legacy=JSON.parse(JSON.stringify(saved));
     legacy.version=1; delete legacy.tables.budget_periods;
     for (const row of legacy.tables.savings_goals) delete row.deadline;
+    for (const row of legacy.tables.transactions) delete row.createdAt;
     const normalized=validation.validateBackup(legacy);
-    assert.equal(normalized.version,2);
+    assert.equal(normalized.version,3);
     assert.deepEqual(normalized.tables.budget_periods,[]);
     assert.equal(normalized.tables.savings_goals[0].deadline,null);
     const bad=JSON.parse(JSON.stringify(saved));

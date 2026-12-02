@@ -38,9 +38,15 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',run:async w
  slots=[];
  mocks['./summary-card']={SummaryCard:'Summary'};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
  const stats=component('src/components/period-summary.tsx','PeriodSummary');
- const render=()=>stats({data});
+ const summaryData={...data,transactions:[
+  {id:'cash-expense',type:'expense',amountCentavos:100,category:'Food',walletId:'cash',date:'2026-11-27'},
+  {id:'other-expense',type:'expense',amountCentavos:200,category:'Transport',walletId:'bank',date:'2026-11-27'},
+  {id:'cash-income',type:'income',amountCentavos:50,category:'Salary',walletId:'cash',date:'2026-11-27'},
+ ]};
+ const render=()=>stats({data:summaryData});
  const text=t=>nodes(t).filter(n=>n.type==='Text').map(n=>JSON.stringify(n.props.children)).join(' ');
- assert(text(render()).includes('Today'));assert.equal(nodes(render()).filter(n=>n.type==='Summary').length,2,'One income/expense pair replaces the monthly summary');assert(!button(render(),'View All Statistics'));assert(button(render(),'Day').props.accessibilityState.checked);button(render(),'Week').props.onPress();assert(button(render(),'Week').props.accessibilityState.checked);assert(text(render()).includes('November 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('November 16–22, 2026'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('November 23–29, 2026'));button(render(),'Year').props.onPress();assert(text(render()).includes('January 1 – December 31, 2026'));
+ assert(text(render()).includes('Today'));assert.equal(nodes(render()).filter(n=>n.type==='Summary').length,2,'One income/expense pair replaces the monthly summary');assert(!button(render(),'View All Statistics'));assert(!button(render(),'Spending by Category'),'Category breakdown is no longer on Home');assert(button(render(),'Day').props.accessibilityState.checked);button(render(),'Week').props.onPress();assert(button(render(),'Week').props.accessibilityState.checked);assert(text(render()).includes('November 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('November 16–22, 2026'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('November 23–29, 2026'));button(render(),'Year').props.onPress();assert(text(render()).includes('January 1 – December 31, 2026'));
+ const home=fs.readFileSync('src/app/(tabs)/index.tsx','utf8');assert(home.indexOf('PeriodSummary')<home.indexOf('SpendingPlanPreview'),'Monthly spending card follows the income and expense summary');assert(home.indexOf('SpendingPlanPreview')<home.indexOf('SavingsPreview'),'Monthly spending card stays above the savings goal');assert(!home.includes('View Wallets'),'Home does not repeat the View Wallets link');
  slots=[];
  const picker=component('src/components/month-picker.tsx','MonthPicker');
  const months=()=>picker({value:'2026-11',onChange(){}});

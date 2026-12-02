@@ -42,7 +42,7 @@ export default function Index() {
       <View style={styles.hero}>
         <Text style={styles.label}>Total Budget</Text>
         <Text style={styles.total}>{formatCentavos(balances.totalCentavos)}</Text>
-        <Text style={styles.label}>Included Wallets + General</Text>
+        <Text style={styles.label}>Across your included wallets</Text>
       </View>
       <View style={[styles.actions, stackActions && styles.stacked]}>
         {(['expense', 'income'] as const).map(type => (
@@ -54,12 +54,11 @@ export default function Index() {
       </View>
       {!balances.wallets.some(wallet => wallet.configured) && <View style={ui.soft}>
         <Text style={ui.heading}>Start With Your Wallets</Text>
-        <Text style={ui.body}>Add the money you have before recording transactions. Entries without a wallet go to General.</Text>
+        <Text style={ui.body}>Add the money you have before recording transactions. New entries start in Cash.</Text>
         <BulsaButton title="Set Up Wallets" onPress={() => router.push('/wallets')} />
       </View>}
-      <SpendingPlanPreview data={data!} month={today.slice(0, 7)} spent={totals.expenseCentavos} />
       <PeriodSummary data={data!} />
-      <Pressable style={styles.settings} accessibilityRole="button" onPress={() => router.push('/wallets')}><Text style={styles.settingsText}>View Wallets ›</Text></Pressable>
+      <SpendingPlanPreview data={data!} month={today.slice(0, 7)} spent={totals.expenseCentavos} />
       <SavingsPreview />
     </>}
   </BulsaScreen>;
