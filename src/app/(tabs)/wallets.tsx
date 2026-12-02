@@ -57,9 +57,9 @@ export default function Wallets() {
         <Text style={styles.summaryMoney}>{formatCentavos(balances.totalCentavos)}</Text>
         {!showHidden && <BulsaButton secondary title="Adjust" accessibilityLabel="Adjust Total Budget" onPress={() => router.push('/edit-total-budget')} />}
       </View>
-      <Text style={styles.summaryCaption}>{includedCount} wallet{includedCount === 1 ? '' : 's'} included{hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}{balances.generalCentavos !== 0 ? ' + unassigned money' : ''}</Text>
+      <Text style={styles.summaryCaption}>{includedCount} wallet{includedCount === 1 ? '' : 's'} included{hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</Text>
     </View>}
-    {ready && about && <View style={ui.soft}><Text style={ui.body}>Total Budget includes your included wallets and entries saved without a wallet (General). Unassigned money can be negative. Spending limits are separate.</Text><Text style={ui.caption}>Bulsa records your money without a bank connection. Transfers move recorded money between wallets; they are not income or spending. Open a wallet to change whether it is included.</Text></View>}
+    {ready && about && <View style={ui.soft}><Text style={ui.body}>Total Budget adds up the balances of your included wallets. Spending limits are separate.</Text><Text style={ui.caption}>Bulsa records your money without a bank connection. Transfers move recorded money between wallets; they are not income or spending. Open a wallet to change whether it is included.</Text></View>}
     {!showHidden && <>
       <Pressable accessibilityRole="button" accessibilityLabel="Transfer Money Between Wallets" accessibilityHint="Choose where the money comes from and where it goes, then review the transfer." accessibilityState={{ disabled: transferDisabled }} disabled={transferDisabled} onPress={openTransfer} style={({ pressed }) => [styles.transferAction, (pressed || transferDisabled) && { opacity: 0.7 }]}>
         <View style={styles.transferIcon}><SymbolView name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }} size={24} tintColor={C.onAccent} accessible={false} /></View>
@@ -68,7 +68,6 @@ export default function Wallets() {
       </Pressable>
     </>}
     {loading || error || !balances ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
-      {!showHidden && balances.generalCentavos !== 0 && <View style={ui.row}><Text style={ui.body}>Unassigned Money</Text><Text style={ui.heading}>{formatCentavos(balances.generalCentavos)}</Text></View>}
       {!showHidden && <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={ui.heading}>Your Wallets</Text>
         {balances.wallets.filter(w => !w.hidden && w.id !== 'wallet-cash').length > 1 &&

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { createLoader } = require('./load-typescript.cjs');
 
 const load = createLoader();
-const { validateBackup, parseBackup, serializeBackup, backupColumns, BACKUP_MAX_BYTES } = load('src/lib/backup.ts');
+const { validateBackup, assignLegacyTransactionsToCash, parseBackup, serializeBackup, backupColumns, BACKUP_MAX_BYTES } = load('src/lib/backup.ts');
 const stamp = '2026-11-13 12:00:00';
 const fixture = {
   format: 'bulsa-financial-backup', version: 2, createdAt: '2026-11-13T04:00:00.000Z',
@@ -32,8 +32,11 @@ const previousFormat = clone(fixture); delete previousFormat.tables.activity_ord
 assert.equal(validateBackup(previousFormat).tables.activity_order.length, 6, 'Earlier unreleased nine-table backups receive deterministic order metadata');
 // The normal storage API allows long notes and embedded NUL characters.
 fixture.tables.transactions[1].note = 'a'.repeat(10001) + '\0🙂';
-assert.deepEqual(parseBackup(JSON.stringify(fixture)), fixture);
-assert.equal(serializeBackup(fixture), JSON.stringify(fixture));
+const migratedFixture = assignLegacyTransactionsToCash(fixture);
+assert.equal(migratedFixture.tables.transactions[1].walletId, 'cash', 'Legacy unassigned transactions import into Cash');
+assert.equal(migratedFixture.tables.transactions[0].createdAt, null, 'Older backups mark Activity time as unrecorded instead of guessing');
+assert.deepEqual(parseBackup(JSON.stringify(fixture)), migratedFixture);
+assert.equal(serializeBackup(fixture), JSON.stringify(migratedFixture));
 const multibyte = clone(fixture);
 multibyte.tables.transactions[0].note = '漢'.repeat(Math.floor(BACKUP_MAX_BYTES / 3));
 const multibyteJson = JSON.stringify(multibyte);
@@ -43,7 +46,7 @@ assert.throws(() => serializeBackup(multibyte), /10 MB/);
 assert.throws(() => parseBackup(multibyteJson), /10 MB/);
 const unicode = clone(fixture);
 unicode.tables.transactions[0].note = '漢🙂\ud800\0';
-assert.deepEqual(parseBackup(serializeBackup(unicode)), unicode);
+assert.deepEqual(parseBackup(serializeBackup(unicode)), assignLegacyTransactionsToCash(unicode));
 const manyMonths = clone(fixture);
 manyMonths.tables.monthly_limits = [];
 manyMonths.tables.category_allocations = [];
@@ -106,7 +109,7 @@ async function storageChecks() {
     'react-native': { Platform: { OS: 'android' } },
   });
   const pick = pickerLoader('src/services/backup-files.ts').pickFinancialBackup;
-  assert.deepEqual(await pick(), fixture, 'Read the File returned by its own scoped native picker');
+  assert.deepEqual(await pick(), migratedFixture, 'Read and migrate the File returned by its own scoped native picker');
   picked = { canceled: true, result: null };
   assert.equal(await pick(), null);
   picked = { canceled: false, result: { size: BACKUP_MAX_BYTES + 1, text: () => assert.fail('Reject oversized file before reading it'), delete: () => assert.fail('Never delete the selected original') } };
@@ -162,7 +165,7 @@ async function storageChecks() {
     assert.equal(await signature(), beforeSignature, 'Late failure rolls back all deletions and previous inserts');
     failInsert = false;
     await restoreFinancialBackup(fixture, beforeSignature, () => true, name);
-    assert.equal(await signature(), financialSignature(validateBackup(fixture)), 'All financial and choice tables survive exact round trip');
+    assert.equal(await signature(), financialSignature(assignLegacyTransactionsToCash(fixture)), 'Legacy transactions are assigned to Cash on restore');
     const restoredBalances = deriveBalances(await readLedger(db));
     const restoredMonthly = [...monthlyTotalsByMonth(await readLedger(db))];
     await restoreFinancialBackup(await read(), await signature(), () => true, name);
@@ -211,6 +214,6 @@ async function testDeviceExport() {
   selected=null;assert.equal(await service.saveFinancialBackup(fixture),false);assert.equal(writes.length,0);
   selected=uri;failWrite=true;await assert.rejects(service.saveFinancialBackup(fixture),/Disk full/);
   failWrite=false;assert.equal(await service.saveFinancialBackup(fixture),true);
-  assert.deepEqual(parseBackup(writes[0]),fixture);
+  assert.deepEqual(parseBackup(writes[0]),migratedFixture);
 }
 testDeviceExport().catch(error=>{console.error(error);process.exitCode=1;});

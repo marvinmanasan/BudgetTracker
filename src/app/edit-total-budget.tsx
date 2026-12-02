@@ -70,7 +70,7 @@ export default function EditTotalBudget() {
         <Text style={ui.heading}>Wallet to Adjust</Text>
         {eligible.map(w => <View key={w.id} style={walletId === w.id ? ui.soft : ui.card}><BulsaButton secondary={walletId !== w.id} title={w.name + (w.hidden ? ' · Hidden' : '') + (walletId === w.id ? ' · Selected' : '')} disabled={busy} onPress={() => setWalletId(w.id)} /><Text style={ui.caption}>{formatCentavos(w.balanceCentavos)} · Included in Total Budget</Text></View>)}
         <Field label="Reason" value={reason} onChangeText={setReason} editable={!busy} multiline />
-        <Text style={ui.caption}>General, other wallets and your monthly spending limit stay unchanged.</Text>
+        <Text style={ui.caption}>Other wallets and your monthly spending limit stay unchanged.</Text>
         <BulsaButton title="Review Change" disabled={busy} onPress={prepare} />
       </>}
     </>

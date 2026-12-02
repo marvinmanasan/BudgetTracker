@@ -7,4 +7,5 @@ export type Transaction = {
   paymentMethod: string;
   note?: string;
   walletId?: string | null;
+  createdAt?: string | null;
 };

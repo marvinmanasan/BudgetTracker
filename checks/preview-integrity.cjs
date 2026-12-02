@@ -28,7 +28,7 @@ async function main() {
   const original = { id: 'expense', type: 'expense', amountCentavos: 10000, category: 'Food', date, paymentMethod: 'Not specified', walletId: 'wallet-gcash' };
   try {
     for (const operation of ['adjustment', 'edit', 'delete']) {
-      for (const change of ['inclusion', 'other-balance', 'excluded-balance', 'general']) {
+      for (const change of ['inclusion', 'other-balance', 'excluded-balance', 'cash-balance']) {
         const name = `${operation}-${change}.db`;
         await wallets.setOpening('wallet-gcash', 100000, name);
         await wallets.setOpening('wallet-cash', 50000, name);
@@ -44,7 +44,7 @@ async function main() {
         // Queue the competing write before confirmation without awaiting it. The
         // guard must read after it inside the database write queue.
         const competing = change === 'inclusion' ? wallets.setWalletFlags('wallet-gcash', { included: false }, name)
-          : transactions.saveTransaction({ ...original, id: 'competing', type: 'income', amountCentavos: 100, walletId: change === 'general' ? null : change === 'excluded-balance' ? 'wallet-maya' : 'wallet-cash' }, name);
+          : transactions.saveTransaction({ ...original, id: 'competing', type: 'income', amountCentavos: 100, walletId: change === 'excluded-balance' ? 'wallet-maya' : 'wallet-cash' }, name);
         const save = () => operation === 'adjustment'
           ? wallets.adjustWallet({ id: 'adjustment', walletId: 'wallet-gcash', targetCentavos: 95000, reason: 'Counted', date, expectedBalanceCentavos: preview.currentCentavos, expectedPreviewSignature: approved }, name)
           : operation === 'edit' ? transactions.updateTransaction(edited, name, original, approved)
@@ -87,7 +87,7 @@ async function main() {
     assert.equal(await undo.undo(), true);
     assert.equal((await wallets.getLedger()).transactions.length, 1);
     assert.equal(await undo.undo(), false);
-    console.log('Preview integrity passed: queued inclusion, included/excluded wallet and General changes reject all three stale approvals; changed proposals reject; fresh reviews save exact effects; Undo forwards approvals and restores once.');
+    console.log('Preview integrity passed: queued inclusion, included/excluded wallet and Cash changes reject all three stale approvals; changed proposals reject; fresh reviews save exact effects; Undo forwards approvals and restores once.');
   } finally {
     for (const db of connections) db.close();
     fs.rmSync(folder, { recursive: true, force: true });

@@ -16,7 +16,7 @@ assert.equal(preview.after.wallets.find(w=>w.id==='b').balanceCentavos, 80000);
 assert.equal(preview.after.totalCentavos, 30000);
 assert.throws(()=>editedTransaction(original,{...draft,amount:'0'}));
 assert.throws(()=>editedTransaction(original,{...draft,date:'02-30-2026'}));
-assert.equal(editedTransaction(original,{...draft,walletId:null}).walletId,null);
+assert.throws(()=>editedTransaction(original,{...draft,walletId:null}),/wallet/i,'Saved edits must always retain a named wallet');
 assert.throws(()=>editPreview({...data,transactions:[]},changed),/not found/i);
 assert.equal(adjustmentPreview(data,'a',10000).deltaCentavos,-10000);
 assert.equal(adjustmentPreview(data,'a',20000).deltaCentavos,0);

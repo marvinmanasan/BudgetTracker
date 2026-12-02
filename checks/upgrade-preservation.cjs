@@ -197,6 +197,14 @@ async function main() {
     });
     assert.equal(oldBalances.generalCentavos, -5833);
     assert.equal(oldBalances.totalCentavos, 94167);
+    const expectedMigratedBalances = structuredClone(oldBalances);
+    expectedMigratedBalances.wallets.find(wallet => wallet.id === 'wallet-cash').balanceCentavos += oldBalances.generalCentavos;
+    expectedMigratedBalances.generalCentavos = 0;
+    const expectedMigratedRows = structuredClone(fixture.before);
+    for (const row of expectedMigratedRows.transactions) {
+      if (row.walletId == null) row.walletId = 'wallet-cash';
+      row.createdAt = null;
+    }
     const months = ['2026-10', '2026-11', '2026-12'];
     const oldMonthly = months.map(month => [month, monthlyTotals(baseline, month)]);
     assert.deepEqual(oldMonthly, [
@@ -238,17 +246,24 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 7);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
         const entry = current.get(original.name);
+        if (original.name === 'transactions') {
+          const walletColumn = dbForInspect().prepare('PRAGMA table_info(transactions)').all().find(column => column.name === 'walletId');
+          assert.equal(walletColumn.notnull, 1, 'Migrated transactions require a wallet');
+          const timeColumn = dbForInspect().prepare('PRAGMA table_info(transactions)').all().find(column => column.name === 'createdAt');
+          assert.equal(timeColumn.notnull, 0, 'Historical transactions remain honestly time-unknown');
+          continue;
+        }
         if (original.name === 'savings_goals') entry.sql = entry.sql.replace(', deadline TEXT)', ')');
         assert.deepEqual(entry, original, `Original table/index must remain unchanged except added savings deadline: ${original.name}`);
       }
     };
     originalSchemaStillPresent();
-    assert.deepEqual(raw(), fixture.before, 'Every pre-existing row, ID, date, label, amount, note, flag, timestamp and rowid must remain exact');
+    assert.deepEqual(raw(), expectedMigratedRows, 'Every pre-existing row keeps its ID, date, label, amount, note, flag, timestamp and rowid while old unassigned entries move to Cash');
     assert.deepEqual(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid')), fixture.beforeChoices, 'Legacy choice identities, spacing, keys and reserved names migrate exactly');
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes, 'Legacy choices file remains byte-identical');
     assert.deepEqual(fs.readFileSync(path.join(folder, settingsName)), settingsBytes, 'Financial migration never writes the settings file');
@@ -257,7 +272,7 @@ async function main() {
     const compareDerived = async () => {
       const ledger = await load('src/storage/wallets.ts').getLedger(mainName);
       const { activityOrder } = ledger;
-      assert.deepEqual(deriveBalances(ledger), oldBalances, 'Every wallet balance, inclusion/configuration flag, General and Total Budget stay equal');
+      assert.deepEqual(deriveBalances(ledger), expectedMigratedBalances, 'Cash receives the old General balance while the combined Total Budget stays equal');
       assert.deepEqual(months.map(month => [month, monthlyTotals(ledger, month)]), oldMonthly, 'Each month retains identical income and spending');
       const saved = await load('src/storage/savings.ts').getSavings(mainName);
       assert.deepEqual(saved.goals.map(goal => savingsSummary(goal, jsonRows(saved.contributions))), oldSavings, 'All goals, progress, remaining money and contribution history stay equal');
@@ -266,7 +281,7 @@ async function main() {
     };
     const order = await compareDerived();
     const preferenceStore = load('src/storage/preferences.ts');
-    assert.deepEqual(await preferenceStore.getPreferences(settingsName), fixture.preferences);
+    assert.deepEqual(await preferenceStore.getPreferences(settingsName), {...fixture.preferences,showMonthlyLimitOnExpense:false}, 'Old preference JSON acquires the new off default without changing its stored fields');
     const inspectSettings = new DatabaseSync(path.join(folder, settingsName)); connections.add(inspectSettings);
     assert.deepEqual(snapshot(inspectSettings, ['preferences']), fixture.beforeSettings, 'Display preferences preserve the exact stored JSON, not only parsed values');
     assert.equal(inspectSettings.prepare('PRAGMA user_version').get().user_version, 1); inspectSettings.close(); connections.delete(inspectSettings);
@@ -276,14 +291,14 @@ async function main() {
     load = fresh();
     db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
     assert.equal(opened.filter(name => name === legacyName).length, legacyOpens, 'Reopening schema6 must not import the legacy file again');
-    assert.deepEqual(raw(), fixture.before, 'Reopen is idempotent for every original row');
+    assert.deepEqual(raw(), expectedMigratedRows, 'Reopen is idempotent for every migrated original row');
     originalSchemaStillPresent();
     assert.deepEqual(await compareDerived(), order, 'Reopen preserves assigned Activity order');
     assert.deepEqual(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid')), fixture.beforeChoices);
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes);
     inspect.close(); connections.delete(inspect); inspect = undefined;
     const count = Object.values(fixture.before).reduce((sum, rows) => sum + rows.length, 0);
-    console.log(`V1 upgrade preservation passed: schema4→7, ${count} exact financial rows across8 tables,4 exact legacy choices, unchanged settings, all balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
+    console.log(`V1 upgrade preservation passed: schema4→9, ${count} preserved financial rows across8 tables,4 exact legacy choices, unchanged settings, Cash migration, nullable legacy Activity times, balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
   } finally {
     for (const db of connections) db.close();
     fs.rmSync(folder, { recursive: true, force: true });

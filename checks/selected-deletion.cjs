@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');const {createLoader}=require('./load-typescript.cjs');
 const load=createLoader();const preview=load('src/lib/selected-deletion.ts').previewSelectedDeletion;
 assert.equal(typeof preview,'function','Explicit-ID deletion preview must exist');
-const data={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:10000,date:'2026-11-01',reason:'Opening',targetCentavos:null}],transfers:[],transactions:[{id:'a',type:'expense',amountCentavos:100,category:'Food',date:'2026-11-01',paymentMethod:'Cash',walletId:'cash'},{id:'b',type:'income',amountCentavos:500,category:'Pay',date:'2026-11-02',paymentMethod:'Cash'},{id:'c',type:'expense',amountCentavos:20,category:'Food',date:'2026-11-03',paymentMethod:'Cash'}]};
+const data={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:10000,date:'2026-11-01',reason:'Opening',targetCentavos:null}],transfers:[],transactions:[{id:'a',type:'expense',amountCentavos:100,category:'Food',date:'2026-11-01',paymentMethod:'Cash',walletId:'cash'},{id:'b',type:'income',amountCentavos:500,category:'Pay',date:'2026-11-02',paymentMethod:'Cash',walletId:'cash'},{id:'c',type:'expense',amountCentavos:20,category:'Food',date:'2026-11-03',paymentMethod:'Cash',walletId:'cash'}]};
 const original=JSON.stringify(data);const p=preview(data,['a','b']);assert.equal(p.before.totalCentavos,10380);assert.equal(p.after.totalCentavos,9980);assert.deepEqual(p.ids,['a','b']);assert.deepEqual(p.walletIds,['cash']);assert.equal(JSON.stringify(data),original);
 assert.equal(p.signature,preview({...data,transactions:[...data.transactions].reverse()},['b','a']).signature,'Input order does not change approval');
 assert.notEqual(p.signature,preview({...data,wallets:[{...data.wallets[0],included:false}]},['a','b']).signature,'Inclusion changes invalidate approval');
@@ -17,7 +17,7 @@ async function storageChecks(){
  }}});
  try{
  const db=await load('src/storage/database.ts').openDatabase('test-selection.db');
- for(let i=0;i<205;i++)await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod) VALUES(?,?,?,?,?,?)','record-'+i,'expense',1,'Food','2026-11-12','Cash');
+ for(let i=0;i<205;i++)await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,walletId) VALUES(?,?,?,?,?,?,?)','record-'+i,'expense',1,'Food','2026-11-12','Cash','wallet-cash');
  const read=()=>load('src/storage/wallets.ts').getLedger('test-selection.db');const preview=load('src/lib/selected-deletion.ts').previewSelectedDeletion;const remove=load('src/storage/selected-deletion.ts').deleteSelectedTransactions;
  const ids=(await read()).transactions.map(t=>t.id);let approved=preview(await read(),ids);
  await db.runAsync('UPDATE transactions SET note=? WHERE id=?','changed','record-204');await assert.rejects(()=>remove(ids,approved.signature,'test-selection.db'),/changed/i);assert.equal((await read()).transactions.length,205);

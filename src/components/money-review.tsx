@@ -12,7 +12,6 @@ export function MoneyReview({ before, after, walletIds, negativeExplanation = 'C
   const previous = new Map(before.wallets.map(w => [w.id, w.balanceCentavos]));
   return <>
     <View style={ui.soft}><Text style={ui.heading}>Total Budget</Text><Text style={ui.body}>{formatCentavos(before.totalCentavos)} → {formatCentavos(after.totalCentavos)}</Text></View>
-    <View style={ui.card}><Text style={ui.heading}>General</Text><Text style={ui.body}>{formatCentavos(before.generalCentavos)} → {formatCentavos(after.generalCentavos)}</Text>{after.generalCentavos < 0 && <Text style={ui.caption}>General contains transactions without a wallet and can be negative.</Text>}</View>
     {orderWallets(after.wallets.filter(w => walletIds.includes(w.id)), preferences.walletOrder).map(wallet => <View key={wallet.id} style={ui.card}>
       <Text style={ui.heading}>{wallet.name}</Text>
       <Text style={wallet.balanceCentavos < 0 ? ui.error : ui.body}>{formatCentavos(previous.get(wallet.id)!)} → {formatCentavos(wallet.balanceCentavos)}</Text>

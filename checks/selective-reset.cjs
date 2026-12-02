@@ -23,8 +23,8 @@ const fixture = () => ({
     { id: 'ia', type: 'income', amountCentavos: 200, walletId: 'a', category: 'Pay', date: '2026-11-01', paymentMethod: 'Cash' },
     { id: 'eb', type: 'expense', amountCentavos: 20, walletId: 'b', category: 'Food', date: '2026-10-01', paymentMethod: 'Cash' },
     { id: 'ib', type: 'income', amountCentavos: 50, walletId: 'b', category: 'Pay', date: '2026-10-01', paymentMethod: 'Cash' },
-    { id: 'eg', type: 'expense', amountCentavos: 30, category: 'Food', date: '2026-11-01', paymentMethod: 'Not specified' },
-    { id: 'ig', type: 'income', amountCentavos: 70, category: 'Pay', date: '2026-11-01', paymentMethod: 'Not specified' },
+    { id: 'eg', type: 'expense', amountCentavos: 30, walletId: 'c', category: 'Food', date: '2026-11-01', paymentMethod: 'Cash' },
+    { id: 'ig', type: 'income', amountCentavos: 70, walletId: 'c', category: 'Pay', date: '2026-11-01', paymentMethod: 'Cash' },
   ],
   changes: [
     { id: 'oa', walletId: 'a', kind: 'opening', deltaCentavos: 1000, date: '2026-11-01', reason: 'Starting balance', targetCentavos: null },
@@ -43,7 +43,7 @@ function pureChecks(previewReset) {
   let result = previewReset(data, selection());
   assert.deepEqual(result.counts, { expenses: 1, income: 1, transfers: 2, adjustments: 1, startingBalances: 0 });
   assert.equal(result.before.totalCentavos, 855);
-  assert.equal(result.before.generalCentavos, 40);
+  assert.equal(result.before.generalCentavos, 0);
   assert.equal(result.after.totalCentavos, 1040);
   assert.equal(result.after.wallets.find(w => w.id === 'a').balanceCentavos, 1000);
   assert.equal(result.before.wallets.find(w => w.id === 'b').balanceCentavos, 805);
@@ -51,11 +51,6 @@ function pureChecks(previewReset) {
   assert.deepEqual(result.affectedWalletIds, ['a', 'b']);
   assert.equal(result.hasChanges, true);
   assert.equal(JSON.stringify(data), saved, 'preview must not mutate history');
-  result = previewReset(data, selection('general', { kinds: { ...kinds, transfers: false, adjustments: false } }));
-  assert.deepEqual(result.counts, { expenses: 1, income: 1, transfers: 0, adjustments: 0, startingBalances: 0 });
-  assert.equal(result.after.generalCentavos, 0);
-  assert.equal(result.after.totalCentavos, 815);
-  assert.deepEqual(result.affectedWalletIds, []);
   result = previewReset(data, selection('all'));
   assert.deepEqual(result.counts, { expenses: 3, income: 3, transfers: 2, adjustments: 2, startingBalances: 0 });
   assert.equal(result.after.totalCentavos, 1000);
@@ -70,8 +65,10 @@ function pureChecks(previewReset) {
   assert.equal(result.after.totalCentavos, 0);
   assert.equal(result.after.wallets.every(w => !w.configured), true);
   result = previewReset(data, selection('wallet', { walletId: 'c' }));
-  assert.equal(result.hasChanges, false);
-  assert.equal(result.after.totalCentavos, 855);
+  assert.equal(result.hasChanges, true);
+  assert.equal(result.counts.expenses, 1);
+  assert.equal(result.counts.income, 1);
+  assert.equal(result.after.totalCentavos, 815);
   const expenseOnly = selection('wallet', { kinds: { expenses: true, income: false, transfers: false, adjustments: false } });
   assert.equal(previewReset(data, expenseOnly).after.totalCentavos, 955);
   const incomeOnly = selection('wallet', { kinds: { expenses: false, income: true, transfers: false, adjustments: false } });
@@ -129,7 +126,7 @@ async function main() {
     const database = load('src/storage/database.ts');
     async function seed(name) {
       const db = await database.openDatabase(name); const data = fixture();
-      await db.execAsync('DELETE FROM wallets');
+      await db.execAsync('DELETE FROM transactions; DELETE FROM transfers; DELETE FROM balance_changes; DELETE FROM activity_order; DELETE FROM wallets;');
       for (const w of data.wallets) await db.runAsync('INSERT INTO wallets(id,name,nameKey,included,hidden) VALUES(?,?,?,?,?)', w.id, w.name, w.name.toLowerCase(), +w.included, +w.hidden);
       for (const t of data.transactions) await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES(?,?,?,?,?,?,?,?)', t.id, t.type, t.amountCentavos, t.category, t.date, t.paymentMethod, t.note ?? null, t.walletId ?? null);
       for (const c of data.changes) await db.runAsync('INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,?,?,?,?,?)', c.id, c.walletId, c.kind, c.deltaCentavos, c.date, c.reason, c.targetCentavos);
@@ -151,7 +148,6 @@ async function main() {
       ['wallet.db', selection(), { transactions: ['eb','ib','eg','ig'], transfers: [], changes: ['oa','ob','oc','ab'] }],
       ['expense.db', selection('wallet', { kinds: { expenses: true, income: false, transfers: false, adjustments: false } }), { transactions: ['ia','eb','ib','eg','ig'], transfers: ['atob','btoa'], changes: ['oa','ob','oc','aa','ab'] }],
       ['transfer.db', selection('wallet', { kinds: { expenses: false, income: false, transfers: true, adjustments: false } }), { transactions: ['ea','ia','eb','ib','eg','ig'], transfers: [], changes: ['oa','ob','oc','aa','ab'] }],
-      ['general.db', selection('general', { kinds: { ...kinds, transfers: false, adjustments: false } }), { transactions: ['ea','ia','eb','ib'], transfers: ['atob','btoa'], changes: ['oa','ob','oc','aa','ab'] }],
       ['hidden.db', selection('wallet', { walletId: 'b' }), { transactions: ['ea','ia','eg','ig'], transfers: [], changes: ['oa','ob','oc','aa'] }],
       ['all.db', selection('all'), { transactions: [], transfers: [], changes: ['oa','ob','oc'] }],
       ['openings.db', selection('all', { resetStartingBalances: true }), { transactions: [], transfers: [], changes: [] }],
@@ -193,7 +189,7 @@ async function main() {
     await assert.rejects(store.applyReset(pick, preview.signature, name), /read interrupted/);
     failRead = false;
     assert.equal(dump(raw), changed);
-    const noChange = selection('wallet', { walletId: 'c' });
+    const noChange = selection('wallet', { walletId: 'c', kinds: { expenses: false, income: false, transfers: false, adjustments: true } });
     const empty = await store.getResetPreview(noChange, name);
     assert.equal(empty.hasChanges, false);
     await store.applyReset(noChange, empty.signature, name);

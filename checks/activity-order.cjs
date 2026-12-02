@@ -94,7 +94,8 @@ async function main() {
     // additions. Only transaction deletes support Undo and retain tombstones.
     const resetName = 'test-reset-order.db';
     await wallets.setOpening('wallet-gcash', 100000, resetName);
-    await store.saveTransaction({ ...record('general-between'), type: 'income', walletId: null }, resetName);
+    await wallets.setOpening('wallet-maya', 0, resetName);
+    await store.saveTransaction({ ...record('cash-between'), type: 'income', walletId: 'wallet-maya' }, resetName);
     const reset = load('src/storage/selective-reset.ts');
     const pick = { scope: 'wallet', walletId: 'wallet-gcash', kinds: { expenses: true, income: true, transfers: true, adjustments: true }, resetStartingBalances: true };
     const resetBefore = await wallets.getLedger(resetName);
@@ -107,7 +108,7 @@ async function main() {
     await wallets.setOpening('wallet-gcash', 50000, resetName);
     const resetAfter = await wallets.getLedger(resetName);
     const openingOrder = resetAfter.activityOrder.find(row => row.recordId === 'opening-wallet-gcash').sequence;
-    const incomeOrder = resetAfter.activityOrder.find(row => row.recordId === 'general-between').sequence;
+    const incomeOrder = resetAfter.activityOrder.find(row => row.recordId === 'cash-between').sequence;
     assert(openingOrder > incomeOrder, 'A fresh starting balance after reset gets a fresh Activity position');
     const orderDb = await load('src/storage/database.ts').openDatabase(name);
     const maxSnapshot = await backup.createFinancialBackup(name);
@@ -128,6 +129,7 @@ async function main() {
     assert.equal((await keys())[0], 'transaction-after-highwater-repair', 'A healthy restore repairs an oversized old counter without changing money rules');
     let db = await load('src/storage/database.ts').openDatabase(name);
     const moneyBefore = await wallets.getLedger(name); delete moneyBefore.activityOrder;
+    for (const transaction of moneyBefore.transactions) transaction.createdAt = null;
     await db.execAsync('DROP TABLE budget_periods; ALTER TABLE savings_goals DROP COLUMN deadline; DROP TRIGGER activity_transactions_added; DROP TRIGGER activity_transfers_added; DROP TRIGGER activity_changes_added; DROP TRIGGER activity_transfers_removed; DROP TRIGGER activity_changes_removed; DROP TABLE activity_order; PRAGMA user_version=5');
     await db.closeAsync();
     load = fresh(); failMigration = true;
@@ -137,7 +139,7 @@ async function main() {
     assert.equal(inspect.prepare("SELECT name FROM sqlite_master WHERE name='activity_order'").get(), undefined, 'Failed migration rolls table, triggers and metadata back');
     inspect.close(); failMigration = false;
     db = await load('src/storage/database.ts').openDatabase(name);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 7);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
     const migrated = await load('src/storage/wallets.ts').getLedger(name); delete migrated.activityOrder;
     assert.deepEqual(migrated, moneyBefore, 'Metadata migration never changes financial rows');
     await db.execAsync('DROP TABLE budget_periods; ALTER TABLE savings_goals DROP COLUMN deadline; DROP TRIGGER activity_changes_removed; DROP TRIGGER activity_transfers_removed; PRAGMA user_version=6');

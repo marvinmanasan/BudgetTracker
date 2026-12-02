@@ -5,8 +5,8 @@ import { parseAmountToCentavos } from './money';
 import { validateTransaction } from './validation';
 import { deriveBalances, monthlyTotalsByMonth } from './ledger';
 
-// Compare the reviewed before/after wallet effects, including inclusion and
-// General, against a fresh snapshot inside the queued storage transaction.
+// Compare the reviewed before/after wallet effects, including inclusion flags,
+// against a fresh snapshot inside the queued storage transaction.
 export function balanceEffectsSignature(preview: { before: ReturnType<typeof deriveBalances>; after: ReturnType<typeof deriveBalances> }) {
   return JSON.stringify({ before: preview.before, after: preview.after });
 }

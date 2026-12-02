@@ -31,10 +31,11 @@ function queued<T>(name: string, work: (db: SQLite.SQLiteDatabase) => Promise<T>
 async function read(db: SQLite.SQLiteDatabase): Promise<Preferences> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM preferences WHERE id=1');
   if (!row) return { ...DEFAULT_PREFERENCES };
-  const value = JSON.parse(row.value) as Preferences;
-  if (!value || typeof value !== 'object') throw new Error('Could not read saved settings.');
-  validatePreferences(value);
-  return value;
+  const value = JSON.parse(row.value) as Partial<Preferences>;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Could not read saved settings.');
+  const merged = { ...DEFAULT_PREFERENCES, ...value };
+  validatePreferences(merged);
+  return merged;
 }
 export function getPreferences(name = 'bulsa-settings.db') { return queued(name, read); }
 

@@ -54,7 +54,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 7) {
+    if (version > 9) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -193,6 +193,38 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
         ALTER TABLE savings_goals ADD COLUMN deadline TEXT;
         PRAGMA user_version = 7;
       `);
+    });
+    if (version < 8) await db.withTransactionAsync(async () => {
+      let cash = await db.getFirstAsync<{ id: string }>("SELECT id FROM wallets WHERE nameKey='cash'");
+      if (!cash) {
+        let id = 'wallet-cash', suffix = 1;
+        while (await db.getFirstAsync('SELECT id FROM wallets WHERE id=?', id)) id = `wallet-cash-${suffix++}`;
+        await db.runAsync('INSERT INTO wallets(id,name,nameKey,included,hidden) VALUES(?,?,?,?,?)', id, 'Cash', 'cash', 1, 0);
+        cash = { id };
+      }
+      await db.runAsync('UPDATE transactions SET walletId=? WHERE walletId IS NULL', cash.id);
+      await db.execAsync(`
+        CREATE TABLE transactions_cash_migration(
+          id TEXT PRIMARY KEY NOT NULL,
+          type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
+          amountCentavos INTEGER NOT NULL CHECK (amountCentavos > 0),
+          category TEXT NOT NULL,
+          date TEXT NOT NULL,
+          paymentMethod TEXT NOT NULL,
+          note TEXT,
+          walletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT
+        );
+        INSERT INTO transactions_cash_migration(id,type,amountCentavos,category,date,paymentMethod,note,walletId)
+          SELECT id,type,amountCentavos,category,date,paymentMethod,note,walletId FROM transactions;
+        DROP TABLE transactions;
+        ALTER TABLE transactions_cash_migration RENAME TO transactions;
+        CREATE INDEX transaction_wallet ON transactions(walletId);
+      `);
+      await db.execAsync(activityOrderTriggers);
+      await db.execAsync('PRAGMA user_version = 8');
+    });
+    if (version < 9) await db.withTransactionAsync(async () => {
+      await db.execAsync('ALTER TABLE transactions ADD COLUMN createdAt TEXT; PRAGMA user_version = 9');
     });
     return db;
   } catch (error) {

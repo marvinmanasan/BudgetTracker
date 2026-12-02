@@ -18,16 +18,16 @@ async function main() {
   try {
     let load=fresh(), prefs=load('src/storage/preferences.ts');
     const name='settings-test.db';
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false});
     await prefs.updatePreferences({displayName:"A'; DROP TABLE preferences;--",appearance:'dark'},name);
     await Promise.all([prefs.updatePreferences({onboardingComplete:true},name),prefs.updatePreferences({displayName:'Ana'},name)]);
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true});
-    for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
+    for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
     failWrite=true;await assert.rejects(prefs.updatePreferences({displayName:'Lost',appearance:'light'},name),/write failed/);failWrite=false;
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
     failRead=true;await assert.rejects(prefs.getPreferences(name),/read failed/);failRead=false;
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
     const savedOrder = ['wallet-maya', 'wallet-gcash', 'missing'];
     await prefs.updatePreferences({walletOrder:savedOrder},name);
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
@@ -36,9 +36,17 @@ async function main() {
     const reopened = await prefs.getPreferences(name);
     assert.deepEqual(reopened.walletOrder,savedOrder);
     assert.deepEqual(orderWallets(wallets,reopened.walletOrder).map(w=>w.id),['wallet-cash','wallet-maya','wallet-gcash','new']);
-    await prefs.updatePreferences({appearance:'system'},name);
+    await prefs.updatePreferences({appearance:'system',showMonthlyLimitOnExpense:true},name);
     assert.equal((await prefs.getPreferences(name)).appearance,'system');
-    console.log('Preferences SQLite checks passed: defaults, independent database, validation, bound values, concurrent patches, rollback/read errors and reopen.');
+    assert.equal((await prefs.getPreferences(name)).showMonthlyLimitOnExpense,true);
+    for(const db of opened)db.close();opened.clear();
+    const legacyDb=new DatabaseSync(path.join(folder,name));
+    legacyDb.prepare('UPDATE preferences SET value=? WHERE id=1').run(JSON.stringify({displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder}));
+    legacyDb.close();load=fresh();prefs=load('src/storage/preferences.ts');
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false},'Old preference JSON defaults the new switch off and preserves existing fields');
+    await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);
+    assert.equal((await prefs.getPreferences(name)).showMonthlyLimitOnExpense,true,'The visibility switch persists independently');
+    console.log('Preferences SQLite checks passed: defaults, legacy JSON compatibility, independent database, validation, bound values, concurrent patches, rollback/read errors and reopen.');
   } finally {for(const db of opened)db.close();fs.rmSync(folder,{recursive:true,force:true});}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

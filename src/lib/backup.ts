@@ -10,7 +10,7 @@ export const backupColumns = {
   custom_choices: ['id', 'kind', 'name', 'nameKey'],
   activity_order: ['sequence', 'recordType', 'recordId'],
   wallets: ['id', 'name', 'nameKey', 'included', 'hidden', 'createdAt', 'updatedAt'],
-  transactions: ['id', 'type', 'amountCentavos', 'category', 'date', 'paymentMethod', 'note', 'walletId'],
+  transactions: ['id', 'type', 'amountCentavos', 'category', 'date', 'paymentMethod', 'note', 'walletId', 'createdAt'],
   balance_changes: ['id', 'walletId', 'kind', 'deltaCentavos', 'date', 'reason', 'targetCentavos', 'createdAt'],
   transfers: ['id', 'fromWalletId', 'toWalletId', 'amountCentavos', 'date', 'note', 'createdAt'],
   monthly_limits: ['month', 'limitCentavos'],
@@ -22,7 +22,7 @@ export const backupColumns = {
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 2; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 3; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -49,7 +49,7 @@ function total(values: number[]) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2)) fail();
+  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3)) fail();
   text(root.createdAt);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(root.createdAt) || !Number.isFinite(Date.parse(root.createdAt)) || new Date(root.createdAt).toISOString() !== root.createdAt) fail();
   const source = { ...object(root.tables) };
@@ -62,6 +62,11 @@ export function validateBackup(value: unknown): FinancialBackup {
       keys(goal, ['id', 'title', 'targetCentavos']);
       return { ...goal, deadline: null };
     });
+  }
+
+  if (root.version < 3) {
+    if (!Array.isArray(source.transactions)) fail();
+    source.transactions = source.transactions.map(value => ({ ...object(value), createdAt: null }));
   }
 
   if (!Object.hasOwn(source, 'activity_order')) {
@@ -90,7 +95,7 @@ export function validateBackup(value: unknown): FinancialBackup {
         } else if (column.endsWith('Centavos')) {
           if (column === 'targetCentavos' && table === 'balance_changes' && value === null) { /* opening */ }
           else money(value, column === 'deltaCentavos' || (column === 'targetCentavos' && table === 'balance_changes') ? -Number.MAX_SAFE_INTEGER : column === 'limitCentavos' ? 0 : 1);
-        } else if ((column === 'note' || column === 'walletId') && table === 'transactions' && value === null) { /* legacy General / no note */ }
+        } else if ((column === 'note' || column === 'walletId' || (column === 'createdAt' && table === 'transactions')) && value === null) { /* legacy General, missing note or unrecorded saved time */ }
         else text(value, column !== 'note');
         row[column] = value as string | number | null;
       }
@@ -99,10 +104,14 @@ export function validateBackup(value: unknown): FinancialBackup {
       if ('month' in row && (typeof row.month !== 'string' || !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(row.month))) fail();
       for (const column of ['createdAt', 'updatedAt']) {
         if (column in row) {
-          const stamp = row[column] as string;
-          if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp)) fail();
-          validateDate(stamp.slice(0, 10));
-          if (!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(stamp.slice(11))) fail();
+          const stamp = row[column] as string | null;
+          if (table === 'transactions' && column === 'createdAt') {
+            if (stamp !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(stamp) || !Number.isFinite(Date.parse(stamp)) || new Date(stamp).toISOString() !== stamp)) fail();
+          } else {
+            if (typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp)) fail();
+            validateDate(stamp.slice(0, 10));
+            if (!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(stamp.slice(11))) fail();
+          }
         }
       }
       const key = table === 'activity_order' ? String(row.sequence) : table === 'category_allocations' ? JSON.stringify([row.month, row.category]) : String(row.id ?? row.month);
@@ -151,7 +160,6 @@ export function validateBackup(value: unknown): FinancialBackup {
   }
   for (const row of tables.transactions) {
     if (!['income', 'expense'].includes(row.type as string) || (row.walletId !== null && !walletIds.has(row.walletId))) fail();
-    if (row.walletId !== null && !openings.has(row.walletId as string)) fail();
   }
   for (const row of tables.transfers) {
     if (row.fromWalletId === row.toWalletId || !openings.has(row.fromWalletId as string) || !openings.has(row.toWalletId as string)) fail();
@@ -184,7 +192,25 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 2, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 3, createdAt: root.createdAt, tables };
+}
+
+// Read older backups that still contain unassigned transactions into the new
+// Cash-only ledger. Their financial details and transaction ordering stay intact.
+export function assignLegacyTransactionsToCash(input: FinancialBackup): FinancialBackup {
+  const backup = validateBackup(input);
+  if (!backup.tables.transactions.some(row => row.walletId === null)) return backup;
+  const tables = Object.fromEntries(Object.entries(backup.tables).map(([name, rows]) => [name, rows.map(row => ({ ...row }))])) as BackupTables;
+  let cash = tables.wallets.find(row => row.nameKey === 'cash');
+  const stamp = backup.createdAt.slice(0, 19).replace('T', ' ');
+  if (!cash) {
+    let id = 'wallet-cash', suffix = 1;
+    while (tables.wallets.some(row => row.id === id)) id = `wallet-cash-${suffix++}`;
+    cash = { id, name: 'Cash', nameKey: 'cash', included: 1, hidden: 0, createdAt: stamp, updatedAt: stamp };
+    tables.wallets.push(cash);
+  }
+  for (const row of tables.transactions) if (row.walletId === null) row.walletId = cash.id as string;
+  return validateBackup({ ...backup, tables });
 }
 
 // Count the bytes written as UTF-8, including surrogate pairs/replacement
@@ -199,14 +225,14 @@ function checkBackupSize(json: string) {
 }
 
 export function serializeBackup(backup: FinancialBackup) {
-  const json = JSON.stringify(validateBackup(backup));
+  const json = JSON.stringify(assignLegacyTransactionsToCash(backup));
   checkBackupSize(json);
   return json;
 }
 
 export function parseBackup(json: string) {
   checkBackupSize(json);
-  try { return validateBackup(JSON.parse(json)); }
+  try { return assignLegacyTransactionsToCash(validateBackup(JSON.parse(json))); }
   catch (cause) { throw new Error(cause instanceof Error ? cause.message : 'Could not read this backup.'); }
 }
 

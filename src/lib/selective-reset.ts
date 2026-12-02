@@ -2,7 +2,7 @@ import { deriveBalances, monthlyTotalsByMonth } from './ledger';
 import type { Ledger } from '../types/wallet';
 
 export type ResetSelection = {
-  scope: 'wallet' | 'general' | 'all';
+  scope: 'wallet' | 'all';
   walletId?: string;
   kinds: { expenses: boolean; income: boolean; transfers: boolean; adjustments: boolean };
   resetStartingBalances: boolean;
@@ -19,8 +19,8 @@ export type ResetPreview = {
 };
 
 function validateSelection(data: Ledger, selection: ResetSelection) {
-  if (!selection || !['wallet', 'general', 'all'].includes(selection.scope)) {
-    throw new Error('Choose a wallet, General, or all data to reset.');
+  if (!selection || !['wallet', 'all'].includes(selection.scope)) {
+    throw new Error('Choose a wallet or all data to reset.');
   }
   if (selection.scope === 'wallet') {
     if (typeof selection.walletId !== 'string' || !selection.walletId.trim() ||
@@ -37,10 +37,7 @@ function validateSelection(data: Ledger, selection: ResetSelection) {
   }
   if (!keys.some(key => selection.kinds[key])) throw new Error('Choose at least one record kind to reset.');
   if (typeof selection.resetStartingBalances !== 'boolean') throw new Error('Choose whether to reset starting balances.');
-  if (selection.scope === 'general' && (selection.kinds.transfers || selection.kinds.adjustments)) {
-    throw new Error('General only has expense and income records.');
-  }
-  if (selection.resetStartingBalances && (selection.scope === 'general' || !keys.every(key => selection.kinds[key]))) {
+  if (selection.resetStartingBalances && !keys.every(key => selection.kinds[key])) {
     throw new Error('Resetting starting balances requires all four record kinds and a wallet or all-data scope.');
   }
 }
@@ -70,8 +67,7 @@ export function previewReset(data: Ledger, selection: ResetSelection): ResetPrev
   validateSelection(data, selection);
   const before = deriveBalances(data);
   monthlyTotalsByMonth(data);
-  const inScope = (walletId: string | null | undefined) => selection.scope === 'all' ||
-    (selection.scope === 'general' ? walletId == null : walletId === selection.walletId);
+  const inScope = (walletId: string | null | undefined) => selection.scope === 'all' || walletId === selection.walletId;
   const transactions = data.transactions.filter(record => inScope(record.walletId) &&
     (record.type === 'expense' ? selection.kinds.expenses : selection.kinds.income));
   const transfers = data.transfers.filter(record => selection.kinds.transfers &&

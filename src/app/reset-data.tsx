@@ -47,12 +47,12 @@ export default function ResetSelectedData() {
   }
   function prepare() {
     try {
-      if (!scope || !data) throw new Error('Choose a wallet, General or All Wallets.');
+      if (!scope || !data) throw new Error('Choose a wallet or All Wallets.');
       const pending = undo.snapshot();
       if (pending.busy || pending.record) throw new Error('Undo or dismiss the pending deletion before resetting data.');
       const selection: ResetSelection = { scope, ...(scope === 'wallet' ? { walletId } : {}), kinds: { ...kinds }, resetStartingBalances };
       const preview = previewReset(data, selection);
-      const label = scope === 'wallet' ? data.wallets.find(w => w.id === walletId)!.name : scope === 'general' ? 'General' : 'All Wallets and General';
+      const label = scope === 'wallet' ? data.wallets.find(w => w.id === walletId)!.name : 'All Wallets';
       setReview({ selection, preview, label }); setConfirming(false); setTyped(''); setValidation('');
     } catch (cause) { setValidation(cause instanceof Error ? cause.message : 'Check your selection.'); }
   }
@@ -94,16 +94,16 @@ export default function ResetSelectedData() {
       <Text style={ui.caption}>For a wrong balance, use Adjust Balance and keep your correct transactions. Choose records below only when you want to remove them.</Text>
       <BulsaButton secondary title="Manage Wallet Balances" disabled={blocked} onPress={() => router.push('/wallets')} />
       <Text style={ui.heading}>Choose Where</Text>
-      {(['wallet', 'general', 'all'] as const).map(value => <BulsaButton key={value} secondary={scope !== value} selected={scope === value} title={value === 'wallet' ? 'One Wallet' : value === 'general' ? 'General' : 'All Wallets'} disabled={blocked} onPress={() => chooseScope(value)} />)}
+      {(['wallet', 'all'] as const).map(value => <BulsaButton key={value} secondary={scope !== value} selected={scope === value} title={value === 'wallet' ? 'One Wallet' : 'All Wallets'} disabled={blocked} onPress={() => chooseScope(value)} />)}
       {scope === 'wallet' && balances?.wallets.map(w => <BulsaButton key={w.id} secondary={walletId !== w.id} selected={walletId === w.id} title={w.name + (w.hidden ? ' · Hidden' : '') + (!w.included ? ' · Excluded' : '') + (walletId === w.id ? ' · Selected' : '')} disabled={blocked} onPress={() => { setWalletId(previous => previous === w.id ? '' : w.id); setKinds(emptyKinds()); setStarting(false); }} />)}
-      {scope === 'all' && <Text style={ui.body}>Includes General and every hidden or excluded wallet.</Text>}
+      {scope === 'all' && <Text style={ui.body}>Includes every hidden or excluded wallet.</Text>}
       {scope && <>
         <Text style={ui.heading}>Choose What to Remove</Text>
-        {(['expenses', 'income', 'transfers', 'adjustments'] as const).filter(kind => scope !== 'general' || kind === 'expenses' || kind === 'income').map(kind => <View key={kind} style={[ui.card, ui.row]}>
+        {(['expenses', 'income', 'transfers', 'adjustments'] as const).map(kind => <View key={kind} style={[ui.card, ui.row]}>
           <Text style={[ui.body, { flex: 1 }]}>{({ expenses: 'Expenses', income: 'Income', transfers: 'Transfers', adjustments: 'Balance Adjustments' })[kind]}</Text>
           <Switch accessibilityLabel={`Remove ${kind}`} value={kinds[kind]} disabled={blocked} onValueChange={value => { setKinds(previous => ({ ...previous, [kind]: value })); setStarting(false); }} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
         </View>)}
-        {scope === 'general' ? <Text style={ui.caption}>General only contains income and expenses without a wallet.</Text> : <View style={ui.card}><Text style={ui.heading}>Starting Balances</Text><View style={ui.row}><Text style={[ui.body, { flex: 1 }]}>Reset Starting Balances</Text><Switch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={setStarting} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} /></View><Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.</Text></View>}
+        <View style={ui.card}><Text style={ui.heading}>Starting Balances</Text><View style={ui.row}><Text style={[ui.body, { flex: 1 }]}>Reset Starting Balances</Text><Switch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={setStarting} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} /></View><Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.</Text></View>
       </>}
       <View style={ui.soft}><Text style={ui.body}>After choosing where and what to remove, tap Preview Selection to review the affected records and balances. Nothing is deleted until you confirm.</Text></View>
       <BulsaButton title="Preview Selection" disabled={blocked || !!undo.record} onPress={prepare} />

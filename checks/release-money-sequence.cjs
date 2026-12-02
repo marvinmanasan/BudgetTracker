@@ -54,9 +54,9 @@ async function main(){
   plan=await cats.getCategoryPlan('2026-11',name);
   await assert.rejects(cats.saveCategoryAllocations('2026-11',[...plan.allocations,{category:'Travel',limitCentavos:3100}],name,plan.signature),/exceed/);
   assert.equal((await cats.getCategoryPlan('2026-11',name)).signature,plan.signature);
-  const before=await w.getLedger(name);
   await tx.updateTransaction({...expense,amountCentavos:10000},name,expense);
-  await tx.deleteTransaction(expense.id,name);await tx.restoreTransaction(expense,name);
+  const before=await w.getLedger(name);
+  const deleted=await tx.deleteTransaction(expense.id,name);await tx.restoreTransaction(deleted,name);
   assert.deepEqual((await w.getLedger(name)).transactions,before.transactions);
   const backup=await backups.createFinancialBackup(name),signature=backups.financialSignature(backup);
   const clean='qa-restored.db',empty=await backups.createFinancialBackup(clean);

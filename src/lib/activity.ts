@@ -3,10 +3,26 @@ import { formatCentavos } from './money';
 
 export type ActivityRow = {
   key: string; date: string; title: string; detail: string; amount: number;
+  timeLabel: string;
   type: 'expense' | 'income' | 'transfer' | 'opening' | 'adjustment';
   fields: { label: string; value: string }[];
 };
 export type ActivitySection = { date: string; data: ActivityRow[] };
+
+export function formatActivityTime(createdAt?: string | null): string | undefined {
+  if (!createdAt) return undefined;
+  const timestamp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(createdAt)
+    ? `${createdAt.replace(' ', 'T')}Z`
+    : createdAt;
+  const milliseconds = Date.parse(timestamp);
+  if (!Number.isFinite(milliseconds)) return undefined;
+  return new Date(milliseconds).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function savedTimeLabel(createdAt?: string | null) {
+  const time = formatActivityTime(createdAt);
+  return time ? `Saved at ${time}` : 'Time not saved';
+}
 
 // A detail view needs one record, not a rebuilt/sorted copy of the whole feed.
 export function activityRecord(data: Ledger, key: string): ActivityRow | undefined {
@@ -61,15 +77,17 @@ export function filterActivityList(sections: ActivitySection[], filters: Omit<Ac
 // Presentation only: never mutate records or recalculate financial balances here.
 export function activitySections(ledger: Ledger, wallet?: string): ActivitySection[] {
   const names = new Map(ledger.wallets.map(w => [w.id, w.name]));
-  const name = (id?: string | null) => id == null ? 'General' : names.get(id) ?? 'Unknown Wallet';
+  const name = (id?: string | null) => id == null ? 'Cash' : names.get(id) ?? 'Unknown Wallet';
   const rows: ActivityRow[] = [];
   for (const t of ledger.transactions) {
     if (wallet && t.walletId !== wallet) continue;
     rows.push({ key: `transaction-${t.id}`, date: t.date, title: t.category,
       detail: `${t.type === 'income' ? 'Income' : 'Expense'} · ${name(t.walletId)}`,
+      timeLabel: savedTimeLabel(t.createdAt),
       amount: t.amountCentavos * (t.type === 'income' ? 1 : -1), type: t.type,
       fields: [
         { label: 'Wallet', value: name(t.walletId) },
+        { label: 'Saved At', value: savedTimeLabel(t.createdAt) },
         { label: 'Payment Method', value: t.paymentMethod },
         ...(t.note ? [{ label: 'Note', value: t.note }] : []),
       ],
@@ -78,9 +96,10 @@ export function activitySections(ledger: Ledger, wallet?: string): ActivitySecti
   for (const t of ledger.transfers) {
     if (wallet && t.fromWalletId !== wallet && t.toWalletId !== wallet) continue;
     rows.push({ key: `transfer-${t.id}`, date: t.date, title: 'Transfer',
-      detail: `${name(t.fromWalletId)} → ${name(t.toWalletId)}`, amount: t.amountCentavos, type: 'transfer',
+      detail: `${name(t.fromWalletId)} → ${name(t.toWalletId)}`, timeLabel: savedTimeLabel(t.createdAt), amount: t.amountCentavos, type: 'transfer',
       fields: [
         { label: 'From', value: name(t.fromWalletId) }, { label: 'To', value: name(t.toWalletId) },
+        { label: 'Saved At', value: savedTimeLabel(t.createdAt) },
         { label: 'Money Rule', value: 'A transfer is not income or spending.' },
         ...(t.note ? [{ label: 'Note', value: t.note }] : []),
       ],
@@ -90,9 +109,10 @@ export function activitySections(ledger: Ledger, wallet?: string): ActivitySecti
     if (wallet && c.walletId !== wallet) continue;
     rows.push({ key: `change-${c.id}`, date: c.date,
       title: c.kind === 'opening' ? 'Starting Balance' : 'Balance Adjustment',
-      detail: name(c.walletId), amount: c.deltaCentavos, type: c.kind,
+      detail: name(c.walletId), timeLabel: savedTimeLabel(c.createdAt), amount: c.deltaCentavos, type: c.kind,
       fields: [
         { label: 'Wallet', value: name(c.walletId) },
+        { label: 'Saved At', value: savedTimeLabel(c.createdAt) },
         { label: 'Money Rule', value: c.kind === 'opening' ? 'Starting balance is not income.' : 'This fixed balance change is not income or spending.' },
         ...(c.targetCentavos !== null ? [{ label: 'Recorded Target', value: formatCentavos(c.targetCentavos) }] : []),
         ...(c.reason ? [{ label: 'Reason', value: c.reason }] : []),

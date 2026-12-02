@@ -35,7 +35,7 @@ for (const palette of [palettes.LightColors, palettes.DarkColors]) {
   assert(list.indexOf(total) < list.indexOf(named(tree, 'Transfer Money Between Wallets')), 'Balance is the first financial summary');
   assert(!list.some(node => node.type === 'Switch'), 'Inclusion changes belong inside wallet details');
   assert.match(text(tree), /Set Balance/); assert.match(text(tree), /Excluded/);
-  assert.match(text(tree), /Unassigned Money/); assert.match(text(tree), /hidden wallet.*still counts/);
+  assert.doesNotMatch(text(tree), /Unassigned Money|General/); assert.match(text(tree), /hidden wallet.*still counts/);
   named(tree, 'Adjust Total Budget').props.onPress(); assert.equal(routes.pop(), '/edit-total-budget');
   for (const id of ['wallet-cash', 'bank', 'new']) {
     const wallet = ledger.balances.wallets.find(row => row.id === id);
@@ -45,7 +45,7 @@ for (const palette of [palettes.LightColors, palettes.DarkColors]) {
   assert.match(named(tree,'Open Cash').props.accessibilityLabel, /1,000.00.*Included in Total Budget/);
   assert.match(named(tree,'Open A very long bank wallet name & family savings').props.accessibilityLabel, /550.00.*Excluded from Total Budget/);
   named(tree, 'Set Starting Balance For New Wallet').props.onPress(); assert.deepEqual(routes.pop(), { pathname:'/wallets/[id]', params:{id:'new',setup:'entry'} });
-  named(tree, 'About Your Balances').props.onPress(); tree = render(); assert.match(text(tree), /without a wallet/);
+  named(tree, 'About Your Balances').props.onPress(); tree = render(); assert.match(text(tree), /included wallets/);
   assert.equal(named(tree, 'About Your Balances').props.accessibilityState.expanded, true);
   nodes(tree).find(node => node.type === 'Button' && node.props.title === 'Manage Hidden Wallets').props.onPress(); tree = render();
   assert(named(tree, 'Open Hidden Wallet')); assert(!named(tree, 'Open Cash')); assert(tree.props.header);

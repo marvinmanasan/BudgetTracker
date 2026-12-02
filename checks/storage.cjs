@@ -56,10 +56,14 @@ async function main() {
     assert.equal(openCalls, 2, "concurrent callers share retry initialization");
     const store = load("src/storage/transactions.ts");
     assert.equal(typeof store.saveTransaction, "function");
+    await load('src/storage/wallets.ts').setOpening('wallet-cash',100000);
     const record = { id: "check-1", type: "expense", amountCentavos: 18050,
-      category: "Food", date: "2026-11-03", paymentMethod: "Cash", note: "O'Brien'); DROP TABLE transactions; --" };
+      category: "Food", date: "2026-11-03", paymentMethod: "Cash", note: "O'Brien'); DROP TABLE transactions; --", walletId: 'wallet-cash' };
     await store.saveTransaction(record);
-    assert.equal(JSON.stringify(await store.getTransactions()), JSON.stringify([record]));
+    const firstSaved = (await store.getTransactions())[0];
+    const { createdAt: firstSavedAt, ...firstSavedFields } = firstSaved;
+    assert.deepEqual(firstSavedFields, record);
+    assert(Number.isFinite(Date.parse(firstSaved.createdAt)), 'New entries receive a valid saved-time timestamp');
     await assert.rejects(store.saveTransaction(record), /UNIQUE/);
     for (const fields of [
       { amountCentavos: 0 }, { amountCentavos: 1.5 }, { amountCentavos: Infinity },
@@ -75,7 +79,10 @@ async function main() {
     load = fresh();
     database = load("src/storage/database.ts");
     const reopened = await database.openDatabase();
-    assert.equal(JSON.stringify(await load("src/storage/transactions.ts").getTransactions()), JSON.stringify([record]));
+    const reopenedRecord = (await load("src/storage/transactions.ts").getTransactions())[0];
+    const { createdAt: reopenedTime, ...reopenedFields } = reopenedRecord;
+    assert.deepEqual(reopenedFields, record);
+    assert.equal(reopenedTime, firstSavedAt, 'Saved time persists when the database is reopened');
     const income = { ...record, id: "income-check", type: "income", date: "2024-02-29", note: undefined };
     await load("src/storage/transactions.ts").saveTransaction(income);
     const rows = await load("src/storage/transactions.ts").getTransactions();
@@ -84,6 +91,7 @@ async function main() {
     assert.equal(rows[1].note, undefined);
     const storeAgain = load("src/storage/transactions.ts");
     assert.equal((await storeAgain.getTransactions("isolated.db")).length, 0);
+    await load('src/storage/wallets.ts').setOpening('wallet-cash',100000,"isolated.db");
     await storeAgain.saveTransaction({ ...record, amountCentavos: 123 }, "isolated.db");
     assert.equal((await storeAgain.getTransactions())[0].amountCentavos, 18050);
     assert.equal((await storeAgain.getTransactions("isolated.db"))[0].amountCentavos, 123);
@@ -96,12 +104,12 @@ async function main() {
     const storedDraft = (await storeAgain.getTransactions()).find((row) => row.id === "snapshot-check");
     assert.equal(storedDraft.amountCentavos, 2500);
     assert.equal(storedDraft.note, record.note);
-    await reopened.execAsync("PRAGMA user_version = 8");
+    await reopened.execAsync("PRAGMA user_version = 10");
     await reopened.closeAsync();
     await assert.rejects(fresh()("src/storage/database.ts").openDatabase(), /newer|version/i);
     if (native) { native.close(); native = undefined; }
     native = new DatabaseSync(filename);
-    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 8);
+    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 10);
     native.exec("PRAGMA user_version = 0; DROP TABLE budget_periods; DROP TABLE savings_contributions; DROP TABLE savings_goals; DROP TABLE category_allocations; DROP TABLE monthly_limits; DROP TABLE custom_choices; DROP TABLE transfers; DROP TABLE balance_changes; DROP TABLE transactions; DROP TABLE wallets; DROP TABLE activity_order;");
     native.close(); native = undefined;
     failSetup = true;
@@ -114,7 +122,7 @@ async function main() {
     native.close(); native = undefined;
     failSetup = false;
     const retried = await database.openDatabase();
-    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 7);
+    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 9);
     console.log("Storage checks passed: real SQLite persistence, parameter binding, validation, duplicate protection, read failure, initialization retry, concurrency, schema rollback/newer-version protection.");
   } finally {
     if (native) native.close();

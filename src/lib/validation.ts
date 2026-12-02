@@ -19,7 +19,8 @@ export function validateTransaction(record: Transaction): void {
   validateCentavos(record.amountCentavos, true);
   validateDate(record.date);
   if (record.note !== undefined && typeof record.note !== 'string') throw new Error('Note must be text.');
-  if (record.walletId != null && (typeof record.walletId !== 'string' || !record.walletId.trim())) throw new Error('Choose a valid wallet or Not specified.');
+  if (typeof record.walletId !== 'string' || !record.walletId.trim()) throw new Error('Choose a wallet for this entry.');
+  if (record.createdAt != null && (typeof record.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(record.createdAt) || !Number.isFinite(Date.parse(record.createdAt)) || new Date(record.createdAt).toISOString() !== record.createdAt)) throw new Error('Saved time must be a valid timestamp.');
 }
 
 export function localDate(): string {

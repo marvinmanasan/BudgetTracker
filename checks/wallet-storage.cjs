@@ -36,10 +36,10 @@ async function main() {
     interrupt=false;
     await database.openDatabase('legacy.db');
     let store=load('src/storage/wallets.ts');
-    assert.equal((await store.getLedger('legacy.db')).transactions[0].walletId,undefined);
+    assert.equal((await store.getLedger('legacy.db')).transactions[0].walletId,'wallet-cash');
     assert.equal((await store.getLedger('legacy.db')).wallets.length,5);
     const {deriveBalances}=load('src/lib/ledger.ts');
-    assert.equal(deriveBalances(await store.getLedger('legacy.db')).generalCentavos,-123);
+    assert.equal(deriveBalances(await store.getLedger('legacy.db')).generalCentavos,0);
     const dbName='money.db';
     await store.setOpening('wallet-gcash',100000,dbName);
     await store.setOpening('wallet-cash',50000,dbName);
@@ -73,7 +73,7 @@ async function main() {
     assert.equal(deriveBalances(await store.getLedger(concurrent)).totalCentavos,2000);
     await store.createWallet({id:'zero',name:'Zero Opening',openingCentavos:0,included:true},assigned);
     await assert.rejects(store.removeWallet('zero',assigned),/history/,'zero opening still protects a used wallet');
-    await tx.saveTransaction(record,dbName);
+    await tx.saveTransaction({...record,walletId:'wallet-cash'},dbName);
     assert.equal((await balances()).totalCentavos,140000);
     const editReadsBefore = ledgerReads;
     await tx.updateTransaction({...record,walletId:'wallet-gcash'},dbName);

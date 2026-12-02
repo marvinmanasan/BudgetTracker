@@ -39,20 +39,22 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const [category, setCategory] = useState(initial?.category ?? (type === 'income' ? 'Salary' : 'Food'));
   const [date, setDate] = useState(() => initial?.date ?? displayDate(localDate()));
   const [choicesBusy, setChoicesBusy] = useState(false);
-  const [walletId, setWalletId] = useState<string | null>(initial?.walletId ?? null);
+  const [walletId, setWalletId] = useState<string | null>(initial?.walletId ?? ledger.balances?.wallets.find(wallet => wallet.name.toLocaleLowerCase() === 'cash')?.id ?? null);
+  const [walletTouched, setWalletTouched] = useState(false);
   const [picker, setPicker] = useState(false);
   const [setupWallet, setSetupWallet] = useState<{ id: string; previous: typeof ledger.data } | null>(null);
-  const [details, setDetails] = useState(false);
   const [payment] = useState(initial?.payment ?? '');
   const [note, setNote] = useState(initial?.note ?? '');
   const { data, balances, loading, error: readError, reload } = ledger;
   const { busy, error, run } = useSaveAction();
   const blocked = busy || choicesBusy;
-  const selected = balances?.wallets.find(w => w.id === walletId);
-  const { dark, colors } = useBulsaTheme();
-  const [baseline] = useState(() => ({ amount, category, date, walletId, payment, note, type }));
+  const cashWalletId = balances?.wallets.find(wallet => wallet.name.toLocaleLowerCase() === 'cash')?.id ?? null;
+  const selectedWalletId = walletId ?? cashWalletId;
+  const selected = balances?.wallets.find(w => w.id === selectedWalletId);
+  const { dark, colors, preferences } = useBulsaTheme();
+  const [baseline] = useState(() => ({ amount, category, date, walletId: selectedWalletId, payment, note, type }));
   const dirty = amount !== baseline.amount || category !== baseline.category || date !== baseline.date ||
-    walletId !== baseline.walletId || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
+    (walletTouched && selectedWalletId !== (initial?.walletId ?? cashWalletId)) || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
   const leave = useCallback(() => {
     const exit = () => router.canGoBack() ? router.back() : router.replace('/');
     if (!dirty) { exit(); return; }
@@ -105,7 +107,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     setSetupWallet(null);
   }
 
-  const draft = { amount, category, date, walletId, payment, note };
+  const draft = { amount, category, date, walletId: selectedWalletId, payment, note };
   let preview: ReturnType<typeof editPreview> | undefined;
   let validation = '';
   if (original && data && reviewing) {
@@ -133,20 +135,19 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
-      await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
+      await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
     });
     if (saved && original) { router.back(); return; }
-    if (saved) router.replace({ pathname: '/activity', params: { message: `${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'General'}.` } });
+    if (saved) router.replace({ pathname: '/activity', params: { message: `${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.` } });
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>
     <Text style={ui.title}>Choose Wallet</Text>
     {loading || readError || !balances ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
-      <Pressable style={[ui.card, walletId === null && ui.selected]} accessibilityRole="radio" accessibilityState={{ checked: walletId === null }} onPress={() => { setWalletId(null); setPicker(false); }}><Text style={ui.heading}>General</Text><Text style={ui.caption}>Always included in Total Budget. Can go below zero.</Text></Pressable>
       {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
         const available = expenseAvailable(w, original);
         const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
-        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, walletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: walletId === w.id, disabled: insufficient }} onPress={() => { if (!w.configured) {
+        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={() => { setWalletTouched(true); if (!w.configured) {
           setSetupWallet({ id: w.id, previous: data });
           router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
         } else { setWalletId(w.id); setPicker(false); } }}>
@@ -166,16 +167,15 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       <View onLayout={e => { positions.current.amount = e.nativeEvent.layout.y; }}>
         <Field inputRef={amountRef} issue={issue?.field === 'amount' ? issue.message : undefined} label="Amount (PHP)" placeholder="0.00" keyboardType="decimal-pad" value={amount} onChangeText={value => { setAmount(value); if (issue?.field === 'amount') setIssue(null); }} editable={!blocked} />
       </View>
-      <BulsaButton secondary disabled={blocked} title={`Wallet: ${selected?.name ?? 'General'}  ›`} onPress={() => setPicker(true)} />
-      <Text style={ui.caption}>{walletId === null ? 'Use General when you don’t want to choose a wallet. It counts in Total Budget and can go below zero.' : selected?.included ? 'This entry affects the wallet and Total Budget.' : 'This entry affects this wallet only. Expenses still count in monthly spending.'}</Text>
+      <BulsaButton secondary disabled={blocked || !selected} title={`Wallet: ${selected?.name ?? 'Choose Wallet'}  ›`} onPress={() => setPicker(true)} />
+      <Text style={ui.caption}>{selected?.included ? 'This entry affects the wallet and Total Budget.' : selected ? 'This entry affects this wallet only. Expenses still count in monthly spending.' : 'Choose the Cash wallet to record this entry.'}</Text>
       {original && <Text style={ui.caption}>Current {type === 'income' ? 'source' : 'category'}: {category}. Older labels stay available on this record.</Text>}
       <CategoryPicker retainedValue={original?.category} key={type} kind={type} value={category} onChange={setCategory} disabled={busy} onBusyChange={setChoicesBusy} />
       <View onLayout={e => { positions.current.date = e.nativeEvent.layout.y; }}>
         <Field action={<BudgetCalendar label="Choose Date" value={date} disabled={blocked} onChange={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} />} inputRef={dateRef} issue={issue?.field === 'date' ? issue.message : undefined} label="Date (MM-DD-YYYY)" placeholder="MM-DD-YYYY" value={date} onChangeText={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} editable={!blocked} autoCapitalize="none" autoCorrect={false} maxLength={10} />
       </View>
-      <BulsaButton secondary disabled={blocked} title={details ? 'Fewer Details' : 'More Details · Optional'} onPress={() => setDetails(value => !value)} />
-      {details && <><Field label="Note · Optional" value={note} onChangeText={setNote} editable={!blocked} multiline /></>}
-      {type === 'expense' && entryMonth && <MonthlyLimitNotice disabled={blocked} month={entryMonth} spent={monthSpent} projected={projected} />}
+      <Field label="Note · Optional" value={note} onChangeText={setNote} editable={!blocked} multiline />
+      {preferences.showMonthlyLimitOnExpense && type === 'expense' && entryMonth && <MonthlyLimitNotice disabled={blocked} month={entryMonth} spent={monthSpent} projected={projected} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!previewError && <Text style={ui.error}>{previewError}</Text>}
       <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Save Income'} disabled={blocked} onPress={() => { if (!validateFields()) return; if (original && data) { try { editPreview(data, editedTransaction(original, draft)); setPreviewError(''); setReviewing(true); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : 'Check your fields.'); } } else if (type === 'expense') { Keyboard.dismiss(); setReviewing(true); } else void save(); }} />
@@ -187,7 +187,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     </>}>
       <Text style={ui.title}>Review Expense</Text>
       <Text style={ui.money}>{formatCentavos(draftAmount ?? 0)}</Text>
-      <Text style={ui.body}>Wallet: {selected?.name ?? 'General (No Wallet)'}</Text>
+      <Text style={ui.body}>Wallet: {selected?.name ?? 'Cash'}</Text>
       <Text style={ui.body}>Category: {category}</Text>
       <Text style={ui.body}>Date: {date}</Text>
       <Text style={ui.body}>Payment Method: {payment.trim() || 'Not specified'}</Text>
@@ -195,6 +195,6 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!readError && <Text style={ui.error}>{readError}</Text>}
     </CenteredPopup>}
-    {reviewing && original && <CenteredPopup onClose={() => setReviewing(false)} busy={blocked}><Text style={ui.title}>Review Changes</Text>{!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <><MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, walletId]} /><Text style={ui.caption}>This updates the original record once. Income and spending totals follow the corrected amount and date. Transfers and adjustments stay unchanged.</Text><BulsaButton title={busy ? 'Saving…' : 'Save Changes'} disabled={blocked} onPress={() => void save()} /></>}{!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balances" disabled={blocked} onPress={() => { setReviewing(false); void reload(); }} /></>}<BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} /></CenteredPopup>}
+    {reviewing && original && <CenteredPopup onClose={() => setReviewing(false)} busy={blocked}><Text style={ui.title}>Review Changes</Text>{!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <><MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, selectedWalletId]} /><Text style={ui.caption}>This updates the original record once. Income and spending totals follow the corrected amount and date. Transfers and adjustments stay unchanged.</Text><BulsaButton title={busy ? 'Saving…' : 'Save Changes'} disabled={blocked} onPress={() => void save()} /></>}{!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balances" disabled={blocked} onPress={() => { setReviewing(false); void reload(); }} /></>}<BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} /></CenteredPopup>}
   </BulsaScreen>;
 }

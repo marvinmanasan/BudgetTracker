@@ -9,11 +9,11 @@ import { withDatabase } from './database';
 // Internal reader: call inside the storage queue, never enqueue a nested operation.
 export async function readLedger(db: SQLiteDatabase): Promise<Ledger> {
   const rows = await db.getAllAsync<Omit<Wallet, 'included' | 'hidden'> & { included: number; hidden: number }>('SELECT id,name,included,hidden FROM wallets ORDER BY rowid');
-  const raw = await db.getAllAsync<Omit<Transaction, 'note'> & { note: string | null }>('SELECT id,type,amountCentavos,category,date,paymentMethod,note,walletId FROM transactions ORDER BY date DESC,id DESC');
+  const raw = await db.getAllAsync<Omit<Transaction, 'note'> & { note: string | null }>('SELECT id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt FROM transactions ORDER BY date DESC,id DESC');
   const transactions = raw.map(row => ({ ...row, note: row.note ?? undefined, walletId: row.walletId ?? undefined }));
   transactions.forEach(validateTransaction);
-  const changes = await db.getAllAsync<BalanceChange>('SELECT id,walletId,kind,deltaCentavos,date,reason,targetCentavos FROM balance_changes ORDER BY rowid');
-  const transfers = await db.getAllAsync<Transfer>('SELECT id,fromWalletId,toWalletId,amountCentavos,date,note FROM transfers ORDER BY rowid');
+  const changes = await db.getAllAsync<BalanceChange>('SELECT id,walletId,kind,deltaCentavos,date,reason,targetCentavos,createdAt FROM balance_changes ORDER BY rowid');
+  const transfers = await db.getAllAsync<Transfer>('SELECT id,fromWalletId,toWalletId,amountCentavos,date,note,createdAt FROM transfers ORDER BY rowid');
   const activityOrder = await db.getAllAsync<ActivityOrder>(`SELECT sequence,recordType,recordId FROM activity_order o WHERE
     (recordType='transaction' AND EXISTS(SELECT 1 FROM transactions t WHERE t.id=o.recordId)) OR
     (recordType='transfer' AND EXISTS(SELECT 1 FROM transfers t WHERE t.id=o.recordId)) OR
@@ -34,7 +34,7 @@ function walletName(name: string) {
   if (typeof name !== 'string') throw new Error('Enter a wallet name.');
   name = name.trim().normalize('NFC');
   const key = name.toLowerCase();
-  if (!name || name.length > 60 || ['general', 'not specified'].includes(key)) throw new Error('Use a unique wallet name of 1 to 60 characters. General and Not specified are reserved.');
+  if (!name || name.length > 60 || ['cash', 'general', 'not specified'].includes(key)) throw new Error('Use a unique wallet name of 1 to 60 characters. Cash is reserved for your default wallet.');
   return { name, key };
 }
 
@@ -81,6 +81,9 @@ export function setOpening(id: string, amount: number, name = 'bulsa.db') {
 
 export function renameWallet(id: string, value: string, name = 'bulsa.db') {
   return withDatabase(name, async db => {
+    const current = await db.getFirstAsync<{ nameKey: string }>('SELECT nameKey FROM wallets WHERE id=?', id);
+    if (!current) throw new Error('Wallet not found.');
+    if (current.nameKey === 'cash') throw new Error('Cash is the default wallet and cannot be renamed.');
     const label = walletName(value);
     if (await db.getFirstAsync('SELECT id FROM wallets WHERE nameKey=? AND id<>?', label.key, id)) throw new Error(duplicateWalletName);
     const result = await db.runAsync('UPDATE wallets SET name=?,nameKey=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?', label.name, label.key, id);
@@ -102,7 +105,9 @@ export function setWalletFlags(id: string, flags: { included?: boolean; hidden?:
 export function removeWallet(id: string, name = 'bulsa.db') {
   return withDatabase(name, async db => {
     const data = await readLedger(db);
-    if (!data.wallets.some(w => w.id === id)) throw new Error('Wallet not found.');
+    const target = data.wallets.find(w => w.id === id);
+    if (!target) throw new Error('Wallet not found.');
+    if (target.name.toLowerCase() === 'cash') throw new Error('Cash is the default wallet and cannot be deleted.');
     const used = data.changes.some(c => c.walletId === id) || data.transactions.some(t => t.walletId === id) || data.transfers.some(t => t.fromWalletId === id || t.toWalletId === id);
     if (used) throw new Error('This wallet has history. Hide it instead.');
     await db.runAsync('DELETE FROM wallets WHERE id=?', id);

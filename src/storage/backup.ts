@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { backupColumns, validateBackup, type BackupTable, type BackupTables, type FinancialBackup } from '../lib/backup';
+import { assignLegacyTransactionsToCash, backupColumns, validateBackup, type BackupTable, type BackupTables, type FinancialBackup } from '../lib/backup';
 import { withDatabase } from './database';
 
 async function readBackup(db: SQLiteDatabase): Promise<FinancialBackup> {
@@ -12,7 +12,7 @@ async function readBackup(db: SQLiteDatabase): Promise<FinancialBackup> {
         (recordType='change' AND EXISTS(SELECT 1 FROM balance_changes c WHERE c.id=o.recordId)) ORDER BY sequence`)
       : await db.getAllAsync(`SELECT ${backupColumns[table].join(',')} FROM ${table} ORDER BY rowid`);
   }
-  return validateBackup({ format: 'bulsa-financial-backup', version: 2, createdAt: new Date().toISOString(), tables });
+  return validateBackup({ format: 'bulsa-financial-backup', version: 3, createdAt: new Date().toISOString(), tables });
 }
 
 export function createFinancialBackup(name = 'bulsa.db') {
@@ -26,7 +26,7 @@ export function financialSignature(backup: FinancialBackup) {
 }
 
 export function restoreFinancialBackup(input: FinancialBackup, expectedSignature: string, canRestore: () => boolean, name = 'bulsa.db') {
-  const backup = validateBackup(input);
+  const backup = assignLegacyTransactionsToCash(validateBackup(input));
   return withDatabase(name, async db => {
     if (!canRestore()) throw new Error('Finish or dismiss the pending Undo before restoring.');
     if (financialSignature(await readBackup(db)) !== expectedSignature) throw new Error('Your records changed. Choose the backup again and review a fresh preview.');

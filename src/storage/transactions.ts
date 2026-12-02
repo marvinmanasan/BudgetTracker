@@ -6,7 +6,7 @@ import { readLedger, requireWallet, requireWalletInLedger } from "./wallets";
 export { validateTransaction } from "../lib/validation";
 
 export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<void> {
-  record = { ...record };
+  record = { ...record, createdAt: record.createdAt ?? new Date().toISOString() };
   validateTransaction(record);
   await withDatabase(databaseName, async db => {
     if (record.walletId != null) {
@@ -14,9 +14,9 @@ export async function saveTransaction(record: Transaction, databaseName = "bulsa
       if (record.type === 'expense' && wallet.balanceCentavos < record.amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
     }
     await db.runAsync(
-      "INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES(?,?,?,?,?,?,?,?)",
+      "INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)",
       record.id, record.type, record.amountCentavos, record.category,
-      record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null,
+      record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null,
     );
     await readLedger(db);
   }, true);
@@ -70,10 +70,19 @@ export function deleteTransaction(id: string, databaseName = "bulsa.db", expecte
 // Duplicate IDs and missing/invalid wallets fail atomically, never duplicating money.
 export async function restoreTransaction(record: Transaction, databaseName = 'bulsa.db'): Promise<void> {
   record = { ...record };
-  validateTransaction(record);
   await withDatabase(databaseName, async db => {
-    if (record.walletId != null) await requireWallet(db, record.walletId, true);
-    await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES(?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null);
+    if (record.walletId == null) {
+      // Undo snapshots can outlive a schema upgrade in a running app. Keep a
+      // legacy unassigned entry recoverable by attaching it to Cash.
+      const ledger = await readLedger(db);
+      const cash = ledger.wallets.find(wallet => wallet.name.toLowerCase() === 'cash');
+      if (!cash) throw new Error('Cash wallet is unavailable. Reopen the app and try again.');
+      record.walletId = cash.id;
+    } else {
+      await requireWallet(db, record.walletId, true);
+    }
+    validateTransaction(record);
+    await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null);
     await readLedger(db);
   }, true);
 }
