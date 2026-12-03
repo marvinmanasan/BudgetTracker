@@ -15,6 +15,24 @@ import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { recordTransfer } from '../storage/wallets';
 import type { Transfer } from '../types/wallet';
+import type { Transaction } from '../types/transaction';
+
+const tabularNumbers = { fontVariant: ['tabular-nums'] as const };
+
+function parseFeeToCentavos(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed || /^0+(\.0{1,2})?$/.test(trimmed)) return 0;
+  return parseAmountToCentavos(trimmed);
+}
+
+function AmountTransition({ before, after }: { before: number; after: number }) {
+  const ui = useUI();
+  return <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    <Text style={[ui.body, tabularNumbers, { flex: 1, minWidth: 0, textAlign: 'right' }]}>{formatCentavos(before)}</Text>
+    <Text style={[ui.body, tabularNumbers, { width: 18, textAlign: 'center' }]}>→</Text>
+    <Text style={[ui.body, tabularNumbers, { flex: 1, minWidth: 0, textAlign: 'right' }]}>{formatCentavos(after)}</Text>
+  </View>;
+}
 
 export default function TransferScreen() {
   const router = useRouter();
@@ -24,13 +42,13 @@ export default function TransferScreen() {
   const { busy, error, run } = useSaveAction();
   const [id] = useState(() => newRecordId('transfer'));
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
-  const [amount, setAmount] = useState(''), [note, setNote] = useState('');
+  const [amount, setAmount] = useState(''), [fee, setFee] = useState(''), [note, setNote] = useState('');
   const [date, setDate] = useState(() => displayDate(localDate()));
   const [picker, setPicker] = useState<'from' | 'to' | null>(null);
-  const [review, setReview] = useState<{ record: Transfer; effects: ReturnType<typeof transferPreview> } | null>(null);
+  const [review, setReview] = useState<{ record: Transfer; fee?: Transaction; effects: ReturnType<typeof transferPreview> } | null>(null);
   const [validation, setValidation] = useState('');
   const visibleWallets = balances?.wallets.filter(w => !w.hidden) ?? [];
-  const requiredAmount = parseAmountToCentavos(amount) ?? 1;
+  const requiredAmount = BigInt(parseAmountToCentavos(amount) ?? 1) + BigInt(parseFeeToCentavos(fee) ?? 0);
   const choices = visibleWallets.filter(w => w.id !== (picker === 'from' ? to : from));
   const names = new Map(balances?.wallets.map(w => [w.id, w.name]));
   useFocusEffect(useCallback(() => {
@@ -47,16 +65,25 @@ export default function TransferScreen() {
       const cents = parseAmountToCentavos(amount);
       if (!data || cents === null) throw new Error('Enter a positive amount with up to two decimal places.');
       const record = { id, fromWalletId: from, toWalletId: to, amountCentavos: cents, date: parseDisplayDate(date), note: note.trim() };
-      setReview({ record, effects: transferPreview(data, record) }); setValidation('');
+      const feeCents = parseFeeToCentavos(fee);
+      if (feeCents === null) throw new Error('Enter a fee of zero or more, with up to two decimal places.');
+      const sourceName = data.wallets.find(wallet => wallet.id === from)?.name;
+      const destinationName = data.wallets.find(wallet => wallet.id === to)?.name;
+      const feeRecord: Transaction | undefined = feeCents > 0 ? {
+        id: newRecordId('transfer-fee'), type: 'expense', amountCentavos: feeCents,
+        category: 'Transfer Fee', date: record.date, paymentMethod: sourceName ?? 'Transfer',
+        note: `Transfer to ${destinationName ?? 'another wallet'}`, walletId: from,
+      } : undefined;
+      setReview({ record, fee: feeRecord, effects: transferPreview(data, record, feeRecord) }); setValidation('');
     } catch (cause) { setValidation(cause instanceof Error ? cause.message : 'Check the transfer.'); }
   }
   async function save() {
     if (!review) return;
-    const saved = await run(() => recordTransfer(review.record, 'bulsa.db', review.effects.signature));
-    if (saved) router.replace({ pathname: '/activity', params: { message: 'Transfer recorded. Income and spending are unchanged.' } });
+    const saved = await run(() => recordTransfer(review.record, 'bulsa.db', review.effects.signature, review.fee));
+    if (saved) router.replace({ pathname: '/activity', params: { message: review.fee ? 'Transfer and fee recorded. Fee counts as spending.' : 'Transfer recorded. No fee was added.' } });
   }
   function walletRow(wallet: (typeof choices)[number], index: number, rows: typeof choices) {
-    const insufficient = picker === 'from' && wallet.configured && wallet.balanceCentavos < requiredAmount;
+    const insufficient = picker === 'from' && wallet.configured && BigInt(wallet.balanceCentavos) < requiredAmount;
     const disabled = busy || insufficient;
     return <Pressable key={wallet.id} accessibilityRole="button" accessibilityLabel={wallet.configured ? wallet.name : `Set Up ${wallet.name}`} accessibilityState={{ disabled }} disabled={disabled} onPress={() => {
       if (!wallet.configured) { router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } }); return; }
@@ -89,22 +116,33 @@ export default function TransferScreen() {
       <BulsaButton title={busy ? 'Saving…' : 'Confirm Transfer'} disabled={busy} onPress={() => void save()} />
       <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
     </>}><Text style={ui.title}>Review Transfer</Text>
-      <Text style={ui.heading}>{formatCentavos(review.record.amountCentavos)} from {names.get(from)} to {names.get(to)}.</Text>
-      {([['From', from], ['To', to]] as const).map(([label, id]) => <View key={id} style={ui.card}>
-        <Text style={ui.caption}>{label}</Text><Text style={ui.heading}>{names.get(id)}</Text>
-        <Text style={ui.body}>{formatCentavos(review.effects.before.wallets.find(w => w.id === id)!.balanceCentavos)} → {formatCentavos(review.effects.after.wallets.find(w => w.id === id)!.balanceCentavos)}</Text>
-      </View>)}
-      <Text style={ui.heading}>Total Budget</Text>
-      <Text style={ui.body}>{review.effects.before.totalCentavos === review.effects.after.totalCentavos
-        ? `Total Budget stays at ${formatCentavos(review.effects.after.totalCentavos)}.`
-        : `${formatCentavos(review.effects.before.totalCentavos)} → ${formatCentavos(review.effects.after.totalCentavos)}`}</Text>
-      {review.effects.before.totalCentavos !== review.effects.after.totalCentavos && <Text style={ui.caption}>
-        {review.effects.after.totalCentavos > review.effects.before.totalCentavos
-          ? 'Total Budget increases because money moves from an excluded wallet into an included wallet.'
-          : 'Total Budget decreases because money moves from an included wallet into an excluded wallet.'}
-      </Text>}
+      <View style={[ui.card, { padding: 16, gap: 10 }]}>
+        <Text style={ui.heading}>{names.get(from)} → {names.get(to)}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <Text style={ui.body}>Transfer</Text><Text style={[ui.body, tabularNumbers]}>{formatCentavos(review.record.amountCentavos)}</Text>
+        </View>
+        {!!review.fee && <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <Text style={ui.body}>Transfer fee</Text><Text style={[ui.body, tabularNumbers]}>{formatCentavos(review.fee.amountCentavos)}</Text>
+        </View>}
+        <View style={{ height: 1, backgroundColor: C.track }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <Text style={[ui.body, tabularNumbers, { fontWeight: '700', flexShrink: 1 }]}>Total from {names.get(from)}</Text>
+          <Text style={[ui.body, tabularNumbers, { fontWeight: '700' }]}>{formatCentavos(review.record.amountCentavos + (review.fee?.amountCentavos ?? 0))}</Text>
+        </View>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Text style={ui.heading}>Wallet balances</Text>
+        {([['From', from], ['To', to]] as const).map(([label, id]) => <View key={id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <Text style={[ui.body, { width: '34%', flexShrink: 1 }]}>{label}: {names.get(id)}</Text>
+          <AmountTransition before={review.effects.before.wallets.find(w => w.id === id)!.balanceCentavos} after={review.effects.after.wallets.find(w => w.id === id)!.balanceCentavos} />
+        </View>)}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Text style={[ui.body, { width: '34%', fontWeight: '600' }]}>Total Budget</Text>
+        <AmountTransition before={review.effects.before.totalCentavos} after={review.effects.after.totalCentavos} />
+      </View>
       <Text style={ui.caption}>{displayDate(review.record.date)}</Text>
-      {!!review.record.note && <Text style={ui.body}>{review.record.note}</Text>}
+      {!!review.record.note && <Text style={ui.body}>Note: {review.record.note}</Text>}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
       <BulsaButton secondary title={`From: ${names.get(from) ?? 'Choose Wallet'}`} disabled={busy} onPress={() => setPicker('from')} />
@@ -112,6 +150,7 @@ export default function TransferScreen() {
       <BulsaButton secondary title={`To: ${names.get(to) ?? 'Choose Wallet'}`} disabled={busy} onPress={() => setPicker('to')} />
       {to && <Text style={ui.caption}>Current Balance: {formatCentavos(balances.wallets.find(wallet => wallet.id === to)?.balanceCentavos ?? 0)}</Text>}
       <Field editable={!busy} label="Amount (PHP)" value={amount} onChangeText={setAmount} placeholder="0.00" keyboardType="decimal-pad" />
+      <Field editable={!busy} label="Transfer / Cash-out fee · Optional (PHP)" value={fee} onChangeText={setFee} placeholder="0.00" keyboardType="decimal-pad" />
       <Field action={<BudgetCalendar label="Choose Date" value={date} disabled={busy} onChange={setDate} />} editable={!busy} label="Date (MM-DD-YYYY)" value={date} onChangeText={setDate} maxLength={10} />
       <Field editable={!busy} label="Note · Optional" value={note} onChangeText={setNote} multiline />
       <BulsaButton title="Review Transfer" disabled={busy} onPress={prepare} />

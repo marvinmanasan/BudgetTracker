@@ -147,11 +147,11 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
         const available = expenseAvailable(w, original);
         const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
-        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={() => { setWalletTouched(true); if (!w.configured) {
+        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
           setSetupWallet({ id: w.id, previous: data });
           router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
         } else { setWalletId(w.id); setPicker(false); } }}>
-          <Text style={ui.heading}>{w.configured ? w.name : `Set Up ${w.name}`}{insufficient ? '' : '  ›'}</Text><Text style={ui.body}>{w.configured ? formatCentavos(available) : 'Starting Balance Not Set'}</Text><Text style={[ui.caption, insufficient && { color: dark ? colors.muted : '#5E4B43' }]}>{insufficient ? 'Not Enough for This Expense' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
+          <Text style={ui.heading}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}{insufficient ? '' : '  ›'}</Text><Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text><Text style={[ui.caption, insufficient && { color: dark ? colors.muted : '#5E4B43' }]}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
         </Pressable>;
       })}
       {type === 'expense' && <Text style={ui.caption}>Only funded wallets are shown. Enter an amount to check which can cover it. Manage starting balances in Wallets.</Text>}
@@ -168,7 +168,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
         <Field inputRef={amountRef} issue={issue?.field === 'amount' ? issue.message : undefined} label="Amount (PHP)" placeholder="0.00" keyboardType="decimal-pad" value={amount} onChangeText={value => { setAmount(value); if (issue?.field === 'amount') setIssue(null); }} editable={!blocked} />
       </View>
       <BulsaButton secondary disabled={blocked || !selected} title={`Wallet: ${selected?.name ?? 'Choose Wallet'}  ›`} onPress={() => setPicker(true)} />
-      <Text style={ui.caption}>{selected?.included ? 'This entry affects the wallet and Total Budget.' : selected ? 'This entry affects this wallet only. Expenses still count in monthly spending.' : 'Choose the Cash wallet to record this entry.'}</Text>
+      <Text style={ui.caption}>{selected && type === 'income' && !selected.configured ? 'This income starts the wallet at ₱0, then adds to its balance.' : selected?.included ? 'This entry affects the wallet and Total Budget.' : selected ? 'This entry affects this wallet only. Expenses still count in monthly spending.' : 'Choose the Cash wallet to record this entry.'}</Text>
       {original && <Text style={ui.caption}>Current {type === 'income' ? 'source' : 'category'}: {category}. Older labels stay available on this record.</Text>}
       <CategoryPicker retainedValue={original?.category} key={type} kind={type} value={category} onChange={setCategory} disabled={busy} onBusyChange={setChoicesBusy} />
       <View onLayout={e => { positions.current.date = e.nativeEvent.layout.y; }}>
@@ -178,20 +178,24 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {preferences.showMonthlyLimitOnExpense && type === 'expense' && entryMonth && <MonthlyLimitNotice disabled={blocked} month={entryMonth} spent={monthSpent} projected={projected} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!previewError && <Text style={ui.error}>{previewError}</Text>}
-      <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Save Income'} disabled={blocked} onPress={() => { if (!validateFields()) return; if (original && data) { try { editPreview(data, editedTransaction(original, draft)); setPreviewError(''); setReviewing(true); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : 'Check your fields.'); } } else if (type === 'expense') { Keyboard.dismiss(); setReviewing(true); } else void save(); }} />
+      <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Review Income'} disabled={blocked} onPress={() => { if (!validateFields()) return; if (original && data) { try { editPreview(data, editedTransaction(original, draft)); setPreviewError(''); setReviewing(true); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : 'Check your fields.'); } } else { Keyboard.dismiss(); setReviewing(true); } }} />
       {original && <BulsaButton secondary title="Cancel" disabled={blocked} onPress={leave} />}
     </>}
-    {reviewing && !original && type === 'expense' && <CenteredPopup onClose={() => setReviewing(false)} busy={blocked} footer={<>
-      <BulsaButton title={busy ? 'Saving…' : 'Confirm Expense'} disabled={blocked || loading || !!readError || !data} onPress={() => void save()} />
+    {reviewing && !original && <CenteredPopup onClose={() => setReviewing(false)} busy={blocked} footer={<>
+      <BulsaButton title={busy ? 'Saving…' : type === 'expense' ? 'Confirm Expense' : 'Confirm Income'} disabled={blocked || loading || !!readError || !data} onPress={() => void save()} />
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
-      <Text style={ui.title}>Review Expense</Text>
-      <Text style={ui.money}>{formatCentavos(draftAmount ?? 0)}</Text>
-      <Text style={ui.body}>Wallet: {selected?.name ?? 'Cash'}</Text>
-      <Text style={ui.body}>Category: {category}</Text>
-      <Text style={ui.body}>Date: {date}</Text>
-      <Text style={ui.body}>Payment Method: {payment.trim() || 'Not specified'}</Text>
-      <Text style={ui.body}>Note: {note.trim() || 'None'}</Text>
+      <View style={{ gap: 12 }}>
+        <View style={{ gap: 4 }}>
+          <Text style={ui.title}>{type === 'expense' ? 'Review Expense' : 'Review Income'}</Text>
+          <Text style={ui.money}>{formatCentavos(draftAmount ?? 0)}</Text>
+        </View>
+        <Text style={ui.body}>Wallet: {selected?.name ?? 'Cash'}</Text>
+        <Text style={ui.body}>Category: {category}</Text>
+        <Text style={ui.body}>Date: {date}</Text>
+        {type === 'expense' && <Text style={ui.body}>Payment Method: {selected?.name ?? 'Cash'}</Text>}
+        <Text style={ui.body}>Note: {note.trim() || 'None'}</Text>
+      </View>
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!readError && <Text style={ui.error}>{readError}</Text>}
     </CenteredPopup>}

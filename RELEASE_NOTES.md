@@ -1,5 +1,27 @@
 # Bulsa Release Notes
 
+## 1.2.4 — Android Build 9
+
+Prepared December 4, 2026. This patch adds optional transfer fees and improves income entry and database upgrade recovery.
+
+### What changed
+
+- Add an optional Transfer / Cash-out fee beneath Amount. Bulsa deducts it from the source wallet and records it as a **Transfer Fee** expense.
+- Transfer fees count toward monthly spending and category budgets. Transfer and fee save together, with the same Activity timestamp.
+- Transfer review shows transfer amount, fee, total source debit, wallet balances and Total Budget in aligned before/after columns.
+- Income can go into a visible wallet without a starting balance. Bulsa starts that wallet at ₱0.00 and adds the income.
+- New income uses a review screen before saving. Expense review identifies its wallet as the payment method.
+- SQLite upgrades repair duplicate `createdAt` columns, assign unlinked transactions to Cash and normalize legacy saved times.
+- Month totals skip an intermediate filtered-array allocation while preserving the existing amounts.
+- Expo Doctor is pinned as a local development dependency and included in the lockfile.
+
+### Verification
+
+- All 61 automated scripts, Expo lint, TypeScript, Expo Doctor (20/20) and Android JavaScript export passed on December 4, 2026.
+- Android export bundled 1,753 modules. This is a JavaScript export, not APK or device verification.
+- The internal APK artifact and source commit will be recorded after EAS finishes the build.
+- No emulator or physical-device acceptance is claimed by these notes.
+
 ## 1.2.3 — Android Build 8
 
 Prepared December 3, 2026. This release follows 1.2.2 and brings the recent wallet, Activity, category and monthly-spending improvements together.

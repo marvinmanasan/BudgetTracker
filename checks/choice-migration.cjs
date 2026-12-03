@@ -63,7 +63,7 @@ async function main() {
     inspect.close();
     failCopy = false;
     db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 11);
     assert.deepEqual((await db.getAllAsync('SELECT * FROM custom_choices ORDER BY id')).map(row => ({ ...row })), originalRows);
     assert.deepEqual((({activityOrder, ...financial}) => financial)(await load('src/storage/wallets.ts').readLedger(db)), ledgerBefore, 'Migration keeps every financial record intact');
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes, 'Legacy source file is unchanged');

@@ -41,7 +41,9 @@ export function deriveBalances(data: Ledger) {
 
 export function monthlyTotals(data: Ledger, month: string) {
   let income = 0n, expenses = 0n;
-  for (const record of data.transactions.filter(r => r.date.startsWith(month + '-'))) {
+  const monthPrefix = month + '-';
+  for (const record of data.transactions) {
+    if (!record.date.startsWith(monthPrefix)) continue;
     if (record.type === 'income') income += exact(record.amountCentavos);
     else expenses += exact(record.amountCentavos);
   }

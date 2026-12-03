@@ -2,7 +2,7 @@ import type { Transaction } from "../types/transaction";
 import { validateTransaction } from "../lib/validation";
 import { balanceEffectsSignature, deletionPreview, editPreview } from '../lib/editing';
 import { withDatabase } from "./database";
-import { readLedger, requireWallet, requireWalletInLedger } from "./wallets";
+import { ensureIncomeWalletConfigured, readLedger, requireWallet, requireWalletInLedger } from "./wallets";
 export { validateTransaction } from "../lib/validation";
 
 export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<void> {
@@ -10,7 +10,9 @@ export async function saveTransaction(record: Transaction, databaseName = "bulsa
   validateTransaction(record);
   await withDatabase(databaseName, async db => {
     if (record.walletId != null) {
-      const wallet = await requireWallet(db, record.walletId);
+      const wallet = record.type === 'income'
+        ? await ensureIncomeWalletConfigured(db, record.walletId)
+        : await requireWallet(db, record.walletId);
       if (record.type === 'expense' && wallet.balanceCentavos < record.amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
     }
     await db.runAsync(

@@ -67,7 +67,7 @@ async function main() {
     let load = fresh();
     let database = load('src/storage/database.ts');
     const migrated = await database.openDatabase('legacy.db');
-    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 9, 'v2 financial database upgrades through Cash assignment and Activity time schema');
+    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 11, 'v2 financial database upgrades through Cash assignment and Activity metadata schema');
     assert.deepEqual(await migrated.getAllAsync('SELECT * FROM monthly_limits'), [], 'migration never invents a budget');
     const migratedRows = JSON.parse(before);
     for (const row of migratedRows[0][1]) row.createdAt = null;
