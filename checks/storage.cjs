@@ -104,12 +104,49 @@ async function main() {
     const storedDraft = (await storeAgain.getTransactions()).find((row) => row.id === "snapshot-check");
     assert.equal(storedDraft.amountCentavos, 2500);
     assert.equal(storedDraft.note, record.note);
-    await reopened.execAsync("PRAGMA user_version = 10");
+    await reopened.execAsync("PRAGMA user_version = 8");
     await reopened.closeAsync();
+    load = fresh();
+    database = load("src/storage/database.ts");
+    let recovered = await database.openDatabase();
+    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 11,
+      "schema 8 database with a pre-existing createdAt column upgrades safely");
+    await recovered.closeAsync();
+    native = new DatabaseSync(filename);
+    native.exec("PRAGMA foreign_keys = OFF; BEGIN; ALTER TABLE transactions RENAME TO transactions_previous; CREATE TABLE transactions(id TEXT PRIMARY KEY NOT NULL,type TEXT NOT NULL,amountCentavos INTEGER NOT NULL,category TEXT NOT NULL,date TEXT NOT NULL,paymentMethod TEXT NOT NULL,note TEXT,walletId TEXT,createdAt TEXT); INSERT INTO transactions SELECT id,type,amountCentavos,category,date,paymentMethod,note,CASE WHEN id='income-check' THEN NULL ELSE walletId END,CASE WHEN id='income-check' THEN '2026-11-03 01:02:03' ELSE createdAt END FROM transactions_previous; DROP TABLE transactions_previous; CREATE INDEX transaction_wallet ON transactions(walletId); COMMIT; PRAGMA user_version = 9");
+    native.close(); native = undefined;
+    load = fresh();
+    database = load("src/storage/database.ts");
+    recovered = await database.openDatabase();
+    const migratedLedger = await load("src/storage/wallets.ts").getLedger();
+    assert.equal(migratedLedger.transactions.find(row => row.id === 'income-check').walletId, 'wallet-cash',
+      "legacy transactions without a wallet are assigned to Cash without dropping records");
+    assert.equal(migratedLedger.transactions.find(row => row.id === 'income-check').createdAt, '2026-11-03T01:02:03.000Z',
+      "legacy SQLite saved-time text is normalized to the current ISO format");
+    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 11,
+      "schema 9 database advances after repairing legacy wallet links");
+    await recovered.closeAsync();
+    native = new DatabaseSync(filename);
+    native.prepare("UPDATE transactions SET createdAt=? WHERE id=?").run('2026-11-03 01:02:03', 'income-check');
+    native.exec('PRAGMA user_version = 10');
+    native.close(); native = undefined;
+    load = fresh();
+    database = load("src/storage/database.ts");
+    const timestampRecovered = await database.openDatabase();
+    const timestampLedger = await load("src/storage/wallets.ts").getLedger();
+    assert.equal(timestampLedger.transactions.find(row => row.id === 'income-check').createdAt, '2026-11-03T01:02:03.000Z',
+      "schema 10 databases rerun timestamp repair in a new migration");
+    assert.equal((await timestampRecovered.getFirstAsync("PRAGMA user_version")).user_version, 11);
+    await timestampRecovered.closeAsync();
+    load = fresh();
+    database = load("src/storage/database.ts");
+    const current = await database.openDatabase();
+    await current.execAsync("PRAGMA user_version = 12");
+    await current.closeAsync();
     await assert.rejects(fresh()("src/storage/database.ts").openDatabase(), /newer|version/i);
     if (native) { native.close(); native = undefined; }
     native = new DatabaseSync(filename);
-    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 10);
+    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 12);
     native.exec("PRAGMA user_version = 0; DROP TABLE budget_periods; DROP TABLE savings_contributions; DROP TABLE savings_goals; DROP TABLE category_allocations; DROP TABLE monthly_limits; DROP TABLE custom_choices; DROP TABLE transfers; DROP TABLE balance_changes; DROP TABLE transactions; DROP TABLE wallets; DROP TABLE activity_order;");
     native.close(); native = undefined;
     failSetup = true;
@@ -122,7 +159,7 @@ async function main() {
     native.close(); native = undefined;
     failSetup = false;
     const retried = await database.openDatabase();
-    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 9);
+    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 11);
     console.log("Storage checks passed: real SQLite persistence, parameter binding, validation, duplicate protection, read failure, initialization retry, concurrency, schema rollback/newer-version protection.");
   } finally {
     if (native) native.close();

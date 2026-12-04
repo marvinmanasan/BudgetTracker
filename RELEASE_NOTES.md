@@ -1,5 +1,35 @@
 # Bulsa Release Notes
 
+## 1.2.4 — Android Build 9
+
+Prepared December 4, 2026. This patch adds optional transfer fees and improves income entry and database upgrade recovery.
+
+### Android Release
+
+- Internal APK: `Bulsa-1.2.4.apk`, package `com.marvinmanasan.bulsa`, version 1.2.4, Android build 9; 107,644,771 bytes.
+- SHA-256: `2F728F9926306676B2CF09518A364363BA5E860AED8C098341DD0882A4ECD3EF`.
+- Built from source commit `6835d8e6045c0ca169ca11142fcaa2049c334bb2` using the existing EAS-managed Android credentials.
+- [EAS build 89046113-595b-4a38-9e96-d50ffc5bfa3c](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/89046113-595b-4a38-9e96-d50ffc5bfa3c).
+- [Download the internal APK](https://expo.dev/artifacts/eas/56Ga-H1cEw2_q0eh3d13a2QhBx2qSsTSMGznnaASZzo.apk). EAS lists this build's expiration as December 17, 2026.
+- The downloaded APK contains `AndroidManifest.xml`, `classes.dex` and `assets/index.android.bundle`; all 1,319 archive entries streamed without read errors. Device installation and signer comparison were not verified.
+
+### What changed
+
+- Add an optional Transfer / Cash-out fee beneath Amount. Bulsa deducts it from the source wallet and records it as a **Transfer Fee** expense.
+- Transfer fees count toward monthly spending and category budgets. Transfer and fee save together, with the same Activity timestamp.
+- Transfer review shows transfer amount, fee, total source debit, wallet balances and Total Budget in aligned before/after columns.
+- Income can go into a visible wallet without a starting balance. Bulsa starts that wallet at ₱0.00 and adds the income.
+- New income uses a review screen before saving. Expense review identifies its wallet as the payment method.
+- SQLite upgrades repair duplicate `createdAt` columns, assign unlinked transactions to Cash and normalize legacy saved times.
+- Month totals skip an intermediate filtered-array allocation while preserving the existing amounts.
+- Expo Doctor is pinned as a local development dependency and included in the lockfile.
+
+### Verification
+
+- All 61 automated scripts, Expo lint, TypeScript, Expo Doctor (20/20) and Android JavaScript export passed on December 4, 2026.
+- Android export bundled 1,753 modules. This is a JavaScript export, not APK or device verification.
+- No emulator or physical-device acceptance is claimed by these notes.
+
 ## 1.2.3 — Android Build 8
 
 Prepared December 3, 2026. This release follows 1.2.2 and brings the recent wallet, Activity, category and monthly-spending improvements together.

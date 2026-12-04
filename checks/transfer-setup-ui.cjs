@@ -54,19 +54,20 @@ async function checkIncomeSetup() {
   assert.equal(monthlyScans,3,'Returning to the original month recalculates the correct total');
 
   button(form(),'Wallet: Cash  ›').props.onPress();
-  const setup = () => nodes(form()).find(n => n.props.accessibilityRole === 'radio' && nodes(n).some(t => t.props.children?.[0] === 'Set Up Cash'));
-  setup().props.onPress();
-  assert.deepEqual(routes.at(-1), {pathname:'/wallets/[id]',params:{id:'cash',setup:'entry'}});
-  ledger = {...ledger}; // A canceled setup returns with no opening.
-  form();
-  setup().props.onPress();
-  ledger = {...ledger,changes:[{walletId:'cash',kind:'opening',deltaCentavos:0,date:'2026-11-13',id:'open-cash'}]};
-  form(); tree = form();
+  tree = form();
+  const unconfiguredCash = nodes(tree).find(n => n.props?.accessibilityRole === 'radio' && nodes(n).some(t => t.type === 'Text' && String(t.props.children).includes('Income starts at ₱0.00')));
+  assert(unconfiguredCash,'Income wallet picker explains that unconfigured wallet starts at zero');
+  unconfiguredCash.props.onPress();
+  tree = form();
   assert(button(tree,'Wallet: Cash  ›'));
   assert.equal(written.length,0);
   assert.equal(field(tree,'Amount (PHP)').props.value,'200.50');
   assert.equal(field(tree,'Note · Optional').props.value,'My Note');
-  button(tree,'Save Income').props.onPress();
+  button(tree,'Review Income').props.onPress();
+  tree = form();
+  assert.equal(written.length,0,'Reviewing income does not save early');
+  assert(button(tree,'Confirm Income'));
+  button(tree,'Confirm Income').props.onPress();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(written.length,1);
   assert.deepEqual([written[0].walletId,written[0].amountCentavos,written[0].date,written[0].category,written[0].note],
@@ -86,7 +87,7 @@ async function checkIncomeSetup() {
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(written.length,1,'Confirm writes exactly one expense');
   assert.equal(written[0].amountCentavos,1025);
-  console.log('Income setup return passed with cancellation, zero opening, draft retention and one save.');
+  console.log('Income without a starting balance passed with wallet selection, review confirmation, draft retention and one save.');
 }
 (async()=>{
  ledger={...ledger,wallets:[...ledger.wallets].reverse()};
@@ -94,7 +95,9 @@ async function checkIncomeSetup() {
  field(t,'Amount (PHP)').props.onChangeText('250');button(t,'From: Choose Wallet').props.onPress();t=render();assert.equal(nodes(t).find(n=>n.type==='WalletRow').props.accessibilityLabel,'Set Up GoTyme','Transfer retains wallet order even when the first wallet needs setup');button(t,'MariBank').props.onPress();t=render();button(t,'To: Choose Wallet').props.onPress();t=render();
  assert.equal(t.key,'to','Picker remounts its scroll view independently of the form');assert(nodes(t).filter(n=>n.type==='Text'&&String(n.props.children).includes('If it was empty')).length<=1,'Setup explanation is not repeated per wallet');assert(!button(t,'MariBank'),'Destination excludes its own source');button(t,'Set Up GoTyme').props.onPress();assert.deepEqual(routes.at(-1),{pathname:'/wallets/[id]',params:{id:'go'}});assert.equal(written.length,0,'Opening setup never fabricates a transfer or balance');
  ledger={...ledger,changes:[...ledger.changes,{id:'open-go',walletId:'go',kind:'opening',deltaCentavos:0,date:'2026-11-13',reason:'Starting balance',targetCentavos:null}]};t=render();assert.equal(button(t,'GoTyme').props.disabled,false,'A zero-balance destination can receive money');button(t,'GoTyme').props.onPress();t=render();assert.equal(field(t,'Amount (PHP)').props.value,'250','Wallet setup return retains draft amount');button(t,'Review Transfer').props.onPress();t=render();const copy=nodes(t).filter(n=>n.type==='Text').map(n=>[].concat(n.props.children).join('')).join(' ');
- assert(copy.includes('750.00') && copy.includes('250.00') && copy.includes('Total Budget stays at ₱1,000.00.'));
+  assert(copy.includes('₱250.00') && copy.includes('Total from MariBank') && copy.includes('Total Budget'));
+  const transitions=nodes(t).filter(n=>n.type?.name==='AmountTransition').map(n=>[n.props.before,n.props.after]);
+  assert.deepEqual(transitions,[[100000,75000],[0,25000],[100000,100000]],'Review aligns the exact source, destination and Total Budget before/after values');
  assert(!copy.includes('General'),'Named-wallet transfer review omits General');
  const popup=nodes(t).find(n=>n.type==='Popup');
  assert(nodes(popup.props.footer).some(n=>n.type==='Button'&&n.props.title==='Confirm Transfer'),'Confirmation is fixed outside scrolling details');

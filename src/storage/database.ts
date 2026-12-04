@@ -54,7 +54,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 9) {
+    if (version > 11) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -224,7 +224,28 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       await db.execAsync('PRAGMA user_version = 8');
     });
     if (version < 9) await db.withTransactionAsync(async () => {
-      await db.execAsync('ALTER TABLE transactions ADD COLUMN createdAt TEXT; PRAGMA user_version = 9');
+      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+      if (!columns.some(column => column.name === 'createdAt')) {
+        await db.execAsync('ALTER TABLE transactions ADD COLUMN createdAt TEXT');
+      }
+      await db.execAsync('PRAGMA user_version = 9');
+    });
+    if (version < 10) await db.withTransactionAsync(async () => {
+      let cash = await db.getFirstAsync<{ id: string }>("SELECT id FROM wallets WHERE nameKey='cash'");
+      if (!cash) {
+        let id = 'wallet-cash', suffix = 1;
+        while (await db.getFirstAsync('SELECT id FROM wallets WHERE id=?', id)) id = `wallet-cash-${suffix++}`;
+        await db.runAsync('INSERT INTO wallets(id,name,nameKey,included,hidden) VALUES(?,?,?,?,?)', id, 'Cash', 'cash', 1, 0);
+        cash = { id };
+      }
+      await db.runAsync('UPDATE transactions SET walletId=? WHERE walletId IS NULL', cash.id);
+      await db.execAsync('PRAGMA user_version = 10');
+    });
+    if (version < 11) await db.withTransactionAsync(async () => {
+      await db.execAsync(`UPDATE transactions
+        SET createdAt=strftime('%Y-%m-%dT%H:%M:%fZ',createdAt)
+        WHERE length(createdAt)=19 AND substr(createdAt,11,1)=' ' AND datetime(createdAt) IS NOT NULL`);
+      await db.execAsync('PRAGMA user_version = 11');
     });
     return db;
   } catch (error) {

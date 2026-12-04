@@ -37,7 +37,7 @@ async function main(){
    ['unassigned-expense',4000,'2026-11-02','Keep this note'],
    ['unassigned-income',9000,'2026-11-03',null],
   ],'Migration retains record IDs, amounts, dates and notes');
-  assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version,9,'Migration marker advances atomically');
+  assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version,11,'Migration marker advances atomically');
   assert.equal((await db.getAllAsync('PRAGMA foreign_key_check')).length,0,'Migration preserves valid references');
   const activity=await db.getAllAsync('SELECT recordType,recordId FROM activity_order ORDER BY sequence');
   assert.equal(activity.length,3,'Activity ordering remains intact');

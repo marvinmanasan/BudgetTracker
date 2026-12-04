@@ -72,6 +72,17 @@ async function insertOpening(db: SQLiteDatabase, id: string, amount: number) {
   await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'opening',?,?,?,NULL)", 'opening-' + id, id, amount, localDate(), 'Starting balance');
 }
 
+export async function ensureIncomeWalletConfigured(db: SQLiteDatabase, id: string) {
+  const data = await readLedger(db);
+  const wallet = data.wallets.find(item => item.id === id);
+  if (!wallet) throw new Error('Wallet not found.');
+  if (wallet.hidden) throw new Error('Restore this wallet before using it for a new entry.');
+  if (!data.changes.some(change => change.walletId === id && change.kind === 'opening')) {
+    await insertOpening(db, id, 0);
+  }
+  return requireWalletInLedger(await readLedger(db), id);
+}
+
 export function setOpening(id: string, amount: number, name = 'bulsa.db') {
   return withDatabase(name, async db => {
     await insertOpening(db, id, amount);
@@ -114,12 +125,16 @@ export function removeWallet(id: string, name = 'bulsa.db') {
   }, true);
 }
 
-export function recordTransfer(record: Transfer, name = 'bulsa.db', expectedSignature?: string) {
+export function recordTransfer(record: Transfer, name = 'bulsa.db', expectedSignature?: string, fee?: Transaction) {
   record = { ...record };
   return withDatabase(name, async db => {
     validId(record.id); validateDate(record.date); validateCentavos(record.amountCentavos, true);
     if (typeof record.note !== 'string') throw new Error('Note must be text.');
     if (record.fromWalletId === record.toWalletId) throw new Error('Choose two different wallets.');
+    if (fee) {
+      validId(fee.id); validateTransaction(fee);
+      if (fee.type !== 'expense' || fee.category !== 'Transfer Fee' || fee.walletId !== record.fromWalletId || fee.date !== record.date) throw new Error('Transfer fee must be an expense from the source wallet on the transfer date.');
+    }
     const data = await readLedger(db);
     if (expectedSignature !== undefined && JSON.stringify(data) !== expectedSignature) throw new Error('Your records changed. Refresh and review this transfer again.');
     const wallets = deriveBalances(data).wallets;
@@ -127,8 +142,11 @@ export function recordTransfer(record: Transfer, name = 'bulsa.db', expectedSign
     const destination = wallets.find(w => w.id === record.toWalletId);
     if (!source?.configured || !destination?.configured) throw new Error('Set this wallet’s starting balance first.');
     if (source.hidden || destination.hidden) throw new Error('Restore this wallet before using it for a new entry.');
-    if (source.balanceCentavos < record.amountCentavos) throw new Error('Not enough money in the source wallet.');
-    await db.runAsync('INSERT INTO transfers(id,fromWalletId,toWalletId,amountCentavos,date,note) VALUES(?,?,?,?,?,?)', record.id, record.fromWalletId, record.toWalletId, record.amountCentavos, record.date, record.note);
+    if (BigInt(source.balanceCentavos) < BigInt(record.amountCentavos) + BigInt(fee?.amountCentavos ?? 0)) throw new Error('Not enough money in the source wallet for the transfer and fee.');
+    const savedAt = fee ? new Date().toISOString() : undefined;
+    if (fee) await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', fee.id, fee.type, fee.amountCentavos, fee.category, fee.date, fee.paymentMethod, fee.note ?? null, fee.walletId!, savedAt!);
+    if (savedAt) await db.runAsync('INSERT INTO transfers(id,fromWalletId,toWalletId,amountCentavos,date,note,createdAt) VALUES(?,?,?,?,?,?,?)', record.id, record.fromWalletId, record.toWalletId, record.amountCentavos, record.date, record.note, savedAt);
+    else await db.runAsync('INSERT INTO transfers(id,fromWalletId,toWalletId,amountCentavos,date,note) VALUES(?,?,?,?,?,?)', record.id, record.fromWalletId, record.toWalletId, record.amountCentavos, record.date, record.note);
     await readLedger(db);
   }, true);
 }

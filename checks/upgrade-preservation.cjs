@@ -246,7 +246,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 9);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 11);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -298,7 +298,7 @@ async function main() {
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes);
     inspect.close(); connections.delete(inspect); inspect = undefined;
     const count = Object.values(fixture.before).reduce((sum, rows) => sum + rows.length, 0);
-    console.log(`V1 upgrade preservation passed: schema4→9, ${count} preserved financial rows across8 tables,4 exact legacy choices, unchanged settings, Cash migration, nullable legacy Activity times, balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
+    console.log(`V1 upgrade preservation passed: schema4→11, ${count} preserved financial rows across8 tables,4 exact legacy choices, unchanged settings, Cash migration, nullable legacy Activity times, balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
   } finally {
     for (const db of connections) db.close();
     fs.rmSync(folder, { recursive: true, force: true });
