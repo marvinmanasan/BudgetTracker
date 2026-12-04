@@ -23,6 +23,7 @@
 - Amount, category or income source, wallet and date.
 - New-expense review and Confirm Expense/Keep Editing before saving.
 - Income review and Confirm Income/Keep Editing before saving. An unconfigured visible wallet can receive income; Bulsa creates a zero opening balance before saving it.
+- Database upgrades safely repair duplicate `createdAt` columns, assign unlinked transactions to Cash and normalize legacy saved-time formats while preserving existing records.
 - Android calendar entry alongside typed dates.
 - Wallet: General wording explains entries without a specific wallet.
 - Optional note. Historical payment-method values remain saved.
@@ -36,7 +37,6 @@
 - Add an optional Transfer / Cash-out fee below the amount. The source wallet pays the fee as a **Transfer Fee** expense, which counts toward monthly spending and category budgets.
 - Review transfer amount, fee, total source debit, wallet balances and Total Budget in aligned before/after columns before confirming.
 - Transfer and fee appear as separate Activity entries with the same saved time.
-- Database upgrades safely repair duplicate `createdAt` columns, unassigned transactions and legacy saved-time formats while preserving existing records.
 - Adjust a wallet's recorded balance with a reason.
 - Add Amount, Subtract Amount or Set Exact Balance when correcting Total Budget, with reviewed effects on one included wallet.
 
