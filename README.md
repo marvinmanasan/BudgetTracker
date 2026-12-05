@@ -18,7 +18,7 @@ See [features](docs/features.md) and the [user guide](docs/user-guide.md) for de
 
 Latest build is Bulsa 1.2.4, Android version code 9. The internal APK completed cloud build and archive inspection; device installation, offline use, and runtime acceptance remain unverified. The artifact link expires December 17, 2026.
 
-[Download Bulsa 1.2.4 APK](https://expo.dev/artifacts/eas/56Ga-H1cEw2_q0eh3d13a2QhBx2qSsTSMGznnaASZzo.apk) · [Build and verification details](docs/build-checkpoint-2026-12-04.md).
+[Download Bulsa 1.2.4 APK](https://expo.dev/artifacts/eas/56Ga-H1cEw2_q0eh3d13a2QhBx2qSsTSMGznnaASZzo.apk).
 
 Open the APK on Android and follow installation prompts. If Bulsa is installed already, install as an update to keep saved entries.
 
@@ -62,6 +62,4 @@ npx expo-doctor
 
 - [User guide](docs/user-guide.md)
 - [Feature list and limitations](docs/features.md)
-- [Latest build and verification record](docs/build-checkpoint-2026-12-04.md)
 - [Release notes](RELEASE_NOTES.md)
-- [Learning plan](docs/bulsa-learning-plan.md)
