@@ -1,358 +1,312 @@
 # Using Bulsa
 
-Bulsa helps you record money manually, manage wallets and plan spending. Manual dates use MM-DD-YYYY. Overview summaries use written month names, such as November 1–30, 2026.
+Bulsa helps you record money by hand, plan spending and track savings. Everything stays on your phone. Bulsa does not connect to your bank and does not move real money.
+
+- Amounts are in pesos (PHP). Type `1000.50`, without commas or a peso sign.
+- Typed dates use MM-DD-YYYY. On Android, **Choose Date** opens a calendar.
+- Most money changes show a review screen first. Nothing is saved until you confirm.
+
+The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. Settings opens from the profile button on Overview.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Key ideas](#key-ideas)
+- [Overview](#overview)
+- [Wallets](#wallets)
+- [Expenses and income](#expenses-and-income)
+- [Transfers and corrections](#transfers-and-corrections)
+- [Activity](#activity)
+- [Budgets](#budgets)
+- [Savings](#savings)
+- [Settings](#settings)
+- [Backup and restore](#backup-and-restore)
+- [Reset selected data](#reset-selected-data)
+- [Updating Bulsa](#updating-bulsa)
+- [Tips](#tips)
+- [FAQ](#faq)
 
 ## Quick start
 
-1. On Welcome to Bulsa, tap **Set Up Wallets**.
-2. Open a wallet such as Cash. Enter **Starting Balance (PHP)** and tap **Save Starting Balance**.
-3. For your own wallet, open **Wallets**, tap **Add Wallet**, enter its name and starting balance, then tap **Add Wallet**.
-4. Return to **Overview** and tap **Add Expense**.
-5. Enter **Amount (PHP)**, choose a **Category**, select a wallet using the **Wallet:** button, and check **Date (MM-DD-YYYY)**.
-6. Tap **Review Expense**, check the details, then **Confirm Expense**. The record appears in **Activity**.
+1. On **Welcome to Bulsa**, tap **Set Up Wallets**.
+2. Choose a wallet, such as Cash, and enter what is in it today. Tap **Save Starting Balance**.
+3. To track another account, tap **Add Another Wallet**, or **Skip for Now**.
+4. On **Overview**, tap **Add Expense**.
+5. Enter **Amount (PHP)**, choose a **Category**, check the **Wallet:** button and the date.
+6. Tap **Review Expense**, then **Confirm Expense**. The expense appears in **Activity**.
 
-## Add a wallet
+## Key ideas
 
-1. On **Overview**, tap **View Wallets ›**, then **Add Wallet** at the top.
-2. Enter **Wallet Name** and **Starting Balance (PHP)**.
-3. Choose whether **Include in Total Budget** is on.
-4. Tap **Add Wallet**.
+- **Wallet:** a place you keep money, such as Cash or GCash. Bulsa tracks its recorded balance.
+- **Cash:** the default wallet. It is always first and cannot be renamed or deleted. New entries start in Cash.
+- **Starting balance:** what a wallet held before the entries you record. It is not income.
+- **Total Budget:** the sum of all wallets that have **Include in Total Budget** on.
+- **Spending limit:** a plan for how much to spend. It never adds or removes money.
+- **Transfer:** money moved between your own wallets. It is not income or spending.
+- **Adjustment:** a correction to a recorded balance. It is not income or spending.
+- **Savings record:** progress toward your savings goal. It does not move wallet money.
 
-The wallet appears in Wallets. Starting balance is not income.
+Example: Cash 500 and GCash 1,000, both included, make Total Budget 1,500. Spend 100 from GCash: GCash is 900 and Total Budget is 1,400. Transfer 200 from GCash to Cash: GCash is 700, Cash is 700, and Total Budget stays 1,400.
 
-## Set a starting balance
+## Overview
 
-1. In **Wallets**, open a wallet showing **Starting Balance Not Set**.
-2. Enter **Starting Balance (PHP)**.
+Overview shows:
+
+- **Total Budget** across your included wallets.
+- **Add Expense** and **Add Income**.
+- An income and expense summary. Choose **Day**, **Week**, **Month** or **Year**, and use the arrows to change dates. **Back to Today** returns to the current period. Weeks run Monday to Sunday.
+- Your active spending plan and savings goal.
+
+The summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
+
+## Wallets
+
+Bulsa starts with GCash, GoTyme, MariBank, Maya and Cash.
+
+**Add a wallet**
+
+1. Open **Wallets** and tap **Add Wallet**.
+2. Enter **Wallet Name** and **Starting Balance (PHP)**. Zero is allowed.
+3. Choose whether **Include in Total Budget** is on, then tap **Add Wallet**.
+
+**Set a starting balance**
+
+1. In **Wallets**, tap a wallet showing **Set Balance**.
+2. Enter the balance it had before the entries you will record.
 3. Tap **Save Starting Balance**.
 
-Use the balance before the transactions you will record. Zero is allowed. After setup, use Adjust Balance for balance corrections.
+After setup, use **Adjust Balance** to correct it.
 
-## Include or exclude a wallet
+**Include or exclude a wallet**
 
-1. Open **Wallets**.
-2. Turn **Include in Total Budget** on or off beneath a wallet.
+Open the wallet and turn **Include in Total Budget** on or off. Only Total Budget changes. Records stay, and no transaction is created.
 
-Only whether its balance counts in Total Budget changes. Its records remain saved, and no transaction is created.
+**Arrange wallets**
 
-## Add an expense
+1. In **Wallets**, tap **Arrange**.
+2. Drag a wallet's handle up or down, then lift your finger to save. Cash stays first.
+3. Tap **Done**.
+
+**Rename, hide or delete**
+
+- **Rename Wallet:** change **Wallet Name** and tap **Save Name**. Balance and history stay.
+- **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap **Manage Hidden Wallets**, open it and tap **Restore Wallet**.
+- **Delete Unused Wallet:** under **More Wallet Options**. Only a wallet with no history, not even a starting balance, can be deleted. Hide a used wallet instead.
+
+**View one wallet's records**
+
+Open the wallet and tap **View Wallet Activity**.
+
+## Expenses and income
+
+**Add an expense**
 
 1. On **Overview**, tap **Add Expense**.
 2. Enter **Amount (PHP)** and choose a **Category**.
-3. Tap the **Wallet:** button and choose the wallet used.
-4. Check **Date (MM-DD-YYYY)**.
-5. To add a note, tap **More Details · Optional**.
-6. Tap **Review Expense**, check the amount, wallet, category, date and optional details, then tap **Confirm Expense**. **Keep Editing** returns to the draft.
+3. Tap the **Wallet:** button to choose the wallet. Only wallets that can cover the amount are shown.
+4. Check the date. Add a **Note** if you want.
+5. Tap **Review Expense**, then **Confirm Expense**. **Keep Editing** goes back.
 
-Activity shows the expense. The wallet balance falls. Total Budget falls if that wallet is included.
+The wallet balance falls. Total Budget falls if the wallet is included.
 
-## Add income
+**Add income**
 
 1. On **Overview**, tap **Add Income**.
 2. Enter **Amount (PHP)** and choose an **Income Source**.
 3. Choose the receiving wallet and check the date.
-4. Tap **Save Income**.
+4. Tap **Review Income**, then **Confirm Income**.
 
-The wallet balance rises. Total Budget rises if the wallet is included.
+The wallet balance rises. A visible wallet without a starting balance can receive income: Bulsa starts it at ₱0.00, then adds the income.
 
-## Choose or create a category
+**Categories and income sources**
 
-1. In the transaction form, tap a choice under **Category** or **Income Source**.
-2. To create one, tap **Add Custom**.
-3. Enter **Custom Name**, then tap **Save Choice**.
-4. Complete and save the transaction.
+- Tap a choice under **Category** or **Income Source**.
+- To make your own, tap **Add Category** or **Add Income Source**, enter **Custom Name** and tap **Save Choice**.
+- To change your own choices, tap **Manage Categories** or **Manage Income Sources**, then **Rename** or **Remove**. Tap **Done Managing** when finished.
+- Old records keep the name they were saved with.
+- **Everything Else** is reserved for category limits. Use another name.
 
-The custom choice becomes selected. Expense categories and income sources use separate lists. **Everything Else** is reserved for the automatic category allowance, so choose another name for a custom expense category.
-
-## Manage custom choices
-
-1. In the transaction form, tap **Manage Custom**.
-2. To rename, tap **Rename**, enter **Rename Choice**, then tap **Save Choice**.
-3. To remove a choice, tap **Remove**, then confirm with **Remove**.
-4. Tap **Done Managing**.
-
-Old transactions keep their original names. Preset choices are retained.
-
-## Use Wallet: General
-
-1. In a transaction form, tap the **Wallet:** button.
-2. On **Choose Wallet**, tap **General**. The form then shows **Wallet: General**.
-3. Save the transaction.
-4. In **Wallets**, a nonzero balance appears as **Unassigned Money**. **About Your Balances** explains it.
-
-Income adds to General and expenses subtract from it. General always counts in Total Budget and can be negative. Add Expense and Add Income both explain this beside **Wallet: General**.
-
-## Record a transfer
-
-1. In **Wallets**, tap **Transfer Money Between Wallets**.
-2. Tap **From: Choose Wallet** and choose the source.
-3. Tap **To: Choose Wallet** and choose the destination.
-4. Enter **Amount (PHP)**, check the date and add an optional note.
-5. Tap **Review Transfer**, check the balances, then tap **Confirm Transfer**.
-
-Activity shows Transfer. Both wallets must be visible and have starting balances. The source needs enough recorded money. Bulsa records the transfer; it does not send real money.
-
-## Adjust a balance
-
-1. Open **Wallets**, choose the wallet and tap **Adjust Balance**.
-2. Enter **Actual Balance (PHP)** and a **Reason**.
-3. Tap **Review Adjustment**.
-4. Check the difference, then tap **Confirm Adjustment**.
-
-The balance is corrected. Activity shows Balance Adjustment. An unchanged balance creates no adjustment.
-
-## Correct Total Budget
-
-1. Open **Wallets**, then tap **Edit Total Budget**. Balance correction controls live under Wallets.
-2. Choose **Add Amount**, **Subtract Amount** or **Set Exact Balance**, then enter the amount. Add/Subtract require a positive amount; an exact balance may be zero or negative.
-3. Under **Wallet to Adjust**, choose an included wallet with a starting balance.
-4. Enter a **Reason** and tap **Review Change**.
-5. Check the result and tap **Confirm Adjustment**.
-
-Only the chosen wallet receives the difference. General, other wallets and spending limits stay unchanged.
-
-## Edit a transaction
+**Edit an entry**
 
 1. In **Activity**, tap an expense or income.
 2. On **Record Details**, tap **Edit Transaction**.
-3. Correct the fields and tap **Review Changes**.
-4. Check the balances, then tap **Save Changes**.
+3. Change the fields, including the wallet, and tap **Review Changes**.
+4. Check the balances and tap **Save Changes**.
 
-The original record is updated. Income and spending follow its corrected amount and date.
-
-## Assign a wallet to an old transaction
-
-1. Open the transaction in **Activity** and tap **Edit Transaction**.
-2. Tap the **Wallet:** button and select the correct wallet.
-3. Tap **Review Changes** and check the old and new balance effects.
-4. Tap **Save Changes**.
-
-The old money effect is reversed and applied to the chosen wallet. For a record previously assigned to General, its effect is removed from General.
-
-## Delete a transaction
+**Delete an entry**
 
 1. Open the expense or income from **Activity**.
-2. Tap **Delete Transaction**.
-3. Review the balances and tap **Confirm Delete**.
+2. Tap **Delete Transaction**, check the balances, then tap **Confirm Delete**. **Keep Record** cancels.
+3. To bring it back, tap **Undo** on the notice in Activity.
 
-The record is removed. Choose **Keep Record** instead to cancel.
+Undo lasts until you dismiss it or the app closes. Undo or dismiss one deletion before deleting another.
 
-## Undo a deletion
+## Transfers and corrections
 
-1. In **Activity**, find the deletion notice.
-2. Tap **Undo**.
+**Record a transfer**
 
-The original transaction returns. Undo remains available until dismissed or the app process closes. Resolve one deletion before deleting another.
+1. In **Wallets**, tap **Transfer Money**.
+2. Choose **Transfer From** and **Transfer To**.
+3. Enter **Amount (PHP)** and check the date.
+4. If your bank or e-wallet charged a fee, enter **Transfer / Cash-out fee**.
+5. Tap **Review Transfer**. Check the amount, fee, total taken from the source, and balances before and after.
+6. Tap **Confirm Transfer**.
 
-## Rename a wallet
+Both wallets must be visible and have starting balances. The destination can be at ₱0. The source must have enough recorded money for the amount plus fee. The fee is saved as a separate **Transfer Fee** expense, so it counts in spending and category limits.
 
-1. Open the wallet and tap **Rename Wallet**.
-2. Change **Wallet Name**.
-3. Tap **Save Name**.
+**Adjust one wallet's balance**
 
-The wallet keeps its balance and history.
+1. Open the wallet and tap **Adjust Balance**.
+2. Enter **Actual Balance (PHP)** and a **Reason**.
+3. Tap **Review Adjustment**, then **Confirm Adjustment**.
 
-## Hide or restore a wallet
+Activity shows a Balance Adjustment. If the balance already matches, nothing is recorded.
 
-1. Open the wallet and tap **Hide Wallet**.
-2. To restore it, open **Wallets**, then **Manage Hidden Wallets**.
-3. Open the hidden wallet and tap **Restore Wallet**.
+**Correct Total Budget**
 
-Hiding removes it from new transaction choices. An included hidden wallet still counts in Total Budget.
+1. In **Wallets**, tap **Adjust** on the Total Budget card.
+2. Choose **Add Amount**, **Subtract Amount** or **Set Exact Balance**, and enter the amount.
+3. Under **Wallet to Adjust**, choose the included wallet that takes the difference.
+4. Enter a **Reason**, tap **Review Change**, then **Confirm Adjustment**.
 
-## Delete an unused wallet
+Only the chosen wallet changes. Other wallets and spending limits stay the same.
 
-1. Open the wallet and tap **More Wallet Options**.
-2. Tap **Delete Unused Wallet** and confirm with **Delete**.
+## Activity
 
-Only wallets with no financial history can be deleted. A zero starting balance still counts as history. Use Hide Wallet for a used wallet.
+Activity lists every record, newest date first. Within a day, the most recently saved record is first. Each record shows the time it was saved. Older records show **Time not saved**.
 
-## Use Activity
+- **Search Activity:** find records by their details.
+- **Filters:** choose a month, **Record Type**, **Category or Source**, or a past **Payment Method** (shown only when useful). Tap **Apply Filters**. **Clear All Filters** resets them.
+- **Spending by Category:** expenses for the chosen month, split by category. Transfers and adjustments are excluded.
+- **Delete several entries:** tap **Select**, or touch and hold an expense or income. Choose records, tap **Delete Selected**, review, then confirm. This has no Undo.
 
-1. Open **Activity** and enter text in **Search Activity**.
-2. Tap **Filters** to open the filter popup. Choose a month, **Record Type**, **Category or Source**, or a historical **Payment Method** when that filter is useful.
-3. Tap **Apply Filters** to use the choices, or **Back** to keep the current filters.
-4. Tap a result for its details.
-5. Open **Filters** and tap **Clear All Filters**, then **Apply Filters**, to clear the filter choices. Clear the search field separately.
+## Budgets
 
-Records are grouped by date, newest dates first. Search and filters lead into the dated list. View income and spending totals in Overview.
+**Set a monthly spending limit**
 
-## View one wallet's Activity
-
-1. Open a wallet and tap **View Wallet Activity**.
-2. Read or search its records.
-3. Tap **Show All Activity** to remove the wallet restriction.
-
-The wallet view includes its transactions, transfers and balance changes.
-
-## Set a monthly spending limit
-
-1. In **Budgets**, choose a month. Tap the month name to open the month grid, or use **Back to This Month** when browsing another month.
+1. In **Budgets**, choose a month with the arrows, or tap the month name for a month grid. **Back to This Month** returns to now.
 2. Tap **Set Monthly Limit** or **Edit Monthly Limit**.
-3. Enter **Spending Limit (PHP)**.
-4. Check **Remaining With This Limit** and tap **Save Monthly Limit**.
+3. Enter **Spending Limit (PHP)** and tap **Save Monthly Limit**.
 
-The limit is a spending plan. It does not add money. Zero is allowed.
+Zero is a valid limit and differs from no limit. If the current month has no limit, Bulsa copies last month's limit. Category limits are not copied.
 
-## Set category limits
+To show or hide the limit card on the expense form, use **Show monthly limit on expense form** on the limit screen. It applies to every month.
 
-1. In **Budgets**, choose a month with a saved monthly limit.
+**Set category limits**
+
+1. In **Budgets**, choose a month that has a limit.
 2. Tap **Set Category Limits** or **Edit Category Limits**.
-3. Under **Choose Category**, select a category and enter **Category Limit (PHP)**.
-4. Tap **Save Category Limit** to save this category and return to Budgets.
-5. Reopen category limits to add or edit another category.
+3. Under **Choose Category**, pick a category and enter **Category Limit (PHP)**.
+4. Tap **Save Category Limit**. Repeat for other categories.
 
-Everything Else receives the unallocated allowance. Use Edit Allocation to load a saved category, then Save Category Limit to save it. Remove Allocation removes its limit. Named allocations cannot exceed the monthly limit.
+Use **Edit Allocation** to load a saved category and **Remove Allocation** to remove it. Category limits cannot add up to more than the monthly limit. Spending in categories without a limit goes to **Everything Else**.
 
-## View monthly-limit history
+**See past limits**
 
-1. In **Budgets**, tap **Monthly Limit History**.
-2. Read the saved months and limits.
-3. Tap **Edit** beside a saved month to change its limit. An unsuccessful read offers **Try Again**.
+Tap **Monthly Limit History** in Budgets to see saved months.
 
-When the current month has no limit, Bulsa can copy the immediately previous month's limit. Existing values, including zero, remain. Category allocations and unused allowance are not copied.
+**Spending plans for other dates**
 
-## Set or edit a savings goal
+1. In **Budgets**, tap **Start a Plan for Other Dates**.
+2. Enter **Plan Name**, **Spending Limit (PHP)**, **Start Date** and **End Date**.
+3. Tap **Review Spending Plan**, check it, then **Save Spending Plan**.
+
+Both dates count. A plan can be one day or cross months, but plans cannot overlap. Use **Switch Plan** to move between **Monthly Plan** and saved plans. **Manage Plan** edits a plan or deletes it with **Delete Plan**. Category limits stay monthly. When a plan ends, Overview returns to the monthly plan.
+
+## Savings
+
+**Set a savings goal**
 
 1. On **Overview** or **Budgets**, tap **Set Savings Goal**.
-2. Enter **Goal Name** and **Savings Target (PHP)**.
+2. Enter **Goal Name** and **Savings Target (PHP)**. Add a **Target Date** if you want one.
 3. Tap **Save Savings Goal**.
-4. To change it later, open **View Savings**, then tap **Edit Savings Goal**.
 
-Editing preserves previous savings records.
+To change or remove it, open **View Savings**, tap **Manage Goal**, then **Edit Goal** or **Delete Goal**. Deleting a goal also deletes its savings records.
 
-## Record savings
+**Record savings**
 
 1. Open **View Savings** and tap **Record Savings**.
-2. Enter **Amount Saved (PHP)** and check **Date (MM-DD-YYYY)**.
-3. Add **Note (Optional)** if wanted.
-4. Tap **Save Savings Record**.
+2. Enter **Amount Saved (PHP)**, check the date and add a note if you want.
+3. Tap **Save Savings Record**.
 
-Savings History and progress increase. Wallet balances and Total Budget stay unchanged.
+Progress rises. Wallet balances and Total Budget do not change. Saving more than the target is allowed.
 
-## Edit or delete a savings contribution
+**Fix a savings record**
 
-1. Open **View Savings** and find the contribution in **Savings History**.
-2. Tap **Edit Savings Record** to change its amount, date or note.
-3. Tap **Review Correction**, check **Before** and **After**, then **Confirm Correction**.
-4. To remove one contribution instead, tap **Delete Savings Record**, review it, then **Confirm Delete**.
+In **Savings History**, tap **Edit Savings Record** or **Delete Savings Record**. Review the before and after, then confirm. Deleting a savings record has no Undo.
 
-Progress updates from the corrected history. The savings goal, other contributions, wallet balances and Total Budget stay unchanged. Deleting a savings contribution has no Undo. Choose **Cancel** or **Back** before confirming to keep it.
+## Settings
 
-## Backup and Restore
+Open Settings with the profile button on Overview.
+
+- **Display Name (Optional):** shown in the greeting.
+- **Appearance:** **Light**, **Dark** or **System**. Tap **Save Settings**.
+- Text size follows your phone's setting.
+- **Your Records:** links to **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**.
+
+## Backup and restore
+
+Your records live only on this phone. Removing the app or clearing its data deletes them. Keep a backup.
+
+**Save a backup**
 
 1. Open **Settings**, then **Backup and Restore**.
-2. Tap **Save Backup to Device** and choose a destination, or use **Share Backup** to share the JSON file. Check that the destination saved it. Keep a copy outside the app.
-3. To restore, tap **Choose Backup to Restore** and select a supported Bulsa backup file.
-4. Read **Review Replacement** and compare the current and incoming record counts. Restore replaces records rather than merging them.
-5. Keep a separate external backup of your current records. Bulsa also saves a local safety copy before replacement.
-6. Enter RESTORE in **Type RESTORE to Confirm**, then tap **Replace Financial Records**. Choose **Cancel Restore** to leave the current records intact.
+2. Tap **Save Backup to Device** and pick a place, or **Share Backup** to send the file elsewhere.
+3. Check that the file arrived.
 
-The backup contains personal financial records, including wallets, transactions, transfers, balance changes, spending plans and savings. It also includes your custom expense category and income source lists. Keep the file private. It is a readable JSON file. Display settings are not included. Supported files are up to 10 MB and 50,000 financial rows. Finish or dismiss any pending transaction Undo before restoring.
+**Restore a backup**
 
-## Change name or appearance
+1. Tap **Choose Backup to Restore** and pick a Bulsa backup file.
+2. Read **Review Replacement**. It compares current and incoming record counts.
+3. Type `RESTORE` and tap **Replace Financial Records**. **Cancel Restore** keeps your records.
 
-1. On **Overview**, open **Settings** using the profile control.
-2. In **Settings**, enter **Display Name (Optional)** if wanted.
-3. Choose **Light**, **Dark** or **System** under **Appearance**.
-4. Tap **Save Settings**.
+Restore replaces all financial records. It does not merge. Before replacing, Bulsa saves a safety copy of your current records on the phone. You can export it later from **Recovery Copy**. Finish or dismiss any pending Undo first.
 
-Your saved name appears in the greeting. System follows the phone's appearance. Text size follows the phone's text-size setting.
+**What a backup holds**
 
-## Reset selected records
+- Wallets, income, expenses, starting balances, adjustments and transfers.
+- Monthly limits, category limits, custom spending plans and your custom categories and income sources.
+- Savings goals, deadlines and savings records.
+- Not included: display name, appearance and intro status.
 
-1. Open **Settings → Your Records → Reset Selected Data**.
-2. Choose **One Wallet**, **General** or **All Wallets**, and select the wallet if required.
-3. Choose the record kinds to remove.
-4. Tap **Preview Selection** and check the counts and balance effects.
-5. Tap **Continue to Confirmation**.
-6. Enter RESET in **Type RESET to Confirm**, then tap **Delete Selected Records**.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Older backup files still restore, but they hold no custom spending plans or savings deadlines, so a restore removes those.
 
-This permanently removes the selection. Removing a transfer reverses both wallet effects. Reset Starting Balances is available when all four record kinds are selected. Wallet names, inclusion, hidden status, custom choices, spending plans, savings and settings remain.
+## Reset selected data
 
-## Key ideas
+1. Open **Settings**, then **Reset Selected Data**.
+2. Choose **One Wallet** or **All Wallets**.
+3. Turn on what to remove: **Expenses**, **Income**, **Transfers**, **Balance Adjustments**. With all four on, **Reset Starting Balances** is also available.
+4. Tap **Preview Selection** and check the counts and balance changes.
+5. Tap **Continue to Confirmation**, type `RESET`, then tap **Delete Selected Records**.
 
-- **Total Budget:** General plus included wallet balances.
-- **General:** income and expenses saved without choosing a specific wallet. It always counts.
-- **Include in Total Budget:** controls whether a wallet balance contributes to the total.
-- **Monthly Spending Limit:** a plan for spending, separate from recorded money.
-- **Negative balance:** recorded spending or corrections exceed recorded funding.
-- **Transfer:** records movement between wallets, rather than earning or spending.
-- **Adjustment:** corrects recorded money rather than recording ordinary income or purchases.
-- **Savings record:** tracks savings separately from wallet money.
-
-For example, with General at zero: GCash 1,000 and Cash 500, both included, make Total Budget 1,500. Spend 100 from GCash and it becomes 900, with Total Budget 1,400. Transfer 200 from GCash to Cash and they become 700 each. Total Budget stays 1,400.
-
-## Tips
-
-1. Set starting balances before recording the transactions they fund.
-2. Choose the wallet explicitly. A funded wallet must cover a new expense.
-3. Enter amounts such as 1000.50, without commas or a peso sign.
-4. Check dates. A future-dated record affects the recorded balance immediately.
-5. Check inclusion when a wallet change does not change Total Budget.
-6. Edit a mistaken transaction; use Adjust Balance to reconcile a balance while retaining valid transactions.
-7. Check savings amounts and dates before saving.
-8. Read review screens before confirming changes.
-
-## Frequently asked questions
-
-**Why did Total Budget not change?** An excluded wallet does not contribute to it. Transfers between included wallets preserve it. Savings and limit changes also leave it unchanged.
-
-**Why is General negative?** Expenses without a wallet exceed income recorded there. Reassign a transaction if it belongs to a wallet.
-
-**Why does a hidden wallet count?** Hiding controls visibility. Include in Total Budget controls its contribution.
-
-**Why does spending include excluded wallets?** Monthly spending tracks every expense, independently of wallet inclusion.
-
-**Can I recover a deleted transaction?** Use Undo while the deletion notice is available. Bulk reset does not have Undo.
-
-**Why can I not transfer?** Choose two different visible wallets with starting balances. The source needs enough recorded funds.
-
-**Why do old category names remain?** Records retain the names saved with them. Choice renaming does not rewrite history.
-
-**Does Record Savings move money?** No. It updates savings progress separately.
-
-**What does a zero limit mean?** The saved allowance is zero. It is different from having no limit.
-
-**Does next month copy the old plan?** An absent current-month limit can copy the immediately previous month's limit. Category allocations and unused allowance do not carry over.
-
-## Finding Your Wallets and Transfers
-
-Tap **Wallets** in the bottom tabs. **Add Wallet** and **Transfer Money Between Wallets** are at the top. To transfer, choose the source and destination wallets, enter the amount, review the balances and confirm. Transfers move existing money and do not count as income or expenses.
-
-## Activity Order
-
-Activity shows the newest dates first. Within each date, the most recently added record appears first. Editing a record keeps its saved position, and Undo returns a deleted transaction to its original position. Some older records use a stable fallback order because their original save order was not recorded.
-
-## Transferring With One Wallet Set Up
-
-You do not need two funded wallets. Open **Wallets → Transfer Money**, choose the source and destination, enter the amount and review. A destination at ₱0 can receive money. If a wallet is not set up, tap **Set Up** beside its name, enter the balance it had before the transfer, then return and select it. Use ₱0 only if it was empty before the transfer. This records a transfer you made yourself; Bulsa does not send money through your bank.
+This is permanent and has no Undo. Removing a transfer reverses both wallets. Wallet names, settings, limits, savings and custom choices stay. To fix one wrong balance, use **Adjust Balance** instead.
 
 ## Updating Bulsa
 
-Install a compatible new APK over the existing app and choose **Update**. Keep the existing app installed and keep its data. Export a private backup first if your installed version supports it. If Android reports an incompatible update, stop and check the APK; do not uninstall the existing app to force installation.
+Install the new APK over the existing app and choose **Update**. Your records stay. Save a backup first. If Android says the update is not compatible, stop. Do not uninstall the old app, because that deletes your records.
 
-## View income and expenses by date
+## Tips
 
-Overview starts with **Today**. Use the shared **Day / Week / Month / Year** selector above the Income and Expenses cards. The arrows change the date range; **Back to Today** returns from historical periods. Weeks run Monday–Sunday. Totals include every recorded transaction in the displayed inclusive dates, including excluded wallets and General. Transfers, balance corrections and savings are not income or expenses.
+1. Set starting balances before recording entries.
+2. Check the wallet and date before you confirm. A future date changes the balance now.
+3. Fix a wrong entry by editing it. Use Adjust Balance only to match a real balance.
+4. If Total Budget did not change, check whether the wallet is included.
+5. Save a backup before changing phones or clearing app data.
 
-Tap **Spending by Category** to expand the expense breakdown within the same summary. A period with no entries shows zero totals. The date range uses full month names; manual entry elsewhere keeps MM-DD-YYYY.
+## FAQ
 
-## Create a spending plan for other dates
+**Why did Total Budget not change?** The wallet is excluded, or it was a transfer between included wallets. Savings and limits never change it.
 
-1. Open **Budgets**, then **Start a Plan for Other Dates** (or **New Plan** when viewing a saved custom plan).
-2. Enter the plan name, spending limit, Start Date and End Date. On Android, **Calendar** selects a date; typing remains available.
-3. Review the dates, existing expenses and proposed limit, then Save.
-4. Use **Switch Plan** to move between Monthly Plan and saved plans. **Manage Plan** opens the saved custom-plan editor.
+**Why does a hidden wallet still count?** Hiding only removes it from choices. **Include in Total Budget** decides if it counts.
 
-Both dates count. One-day and cross-month plans are supported; custom plans cannot overlap. Category limits remain monthly. A plan does not move money or create income. The active plan appears on Overview; after it ends, the monthly plan returns and the ended plan stays saved.
+**Why does spending include excluded wallets?** Spending tracks every expense, whatever the wallet.
 
-To remove a custom plan, open **Manage Plan**, choose **Delete Plan**, read the confirmation and confirm. **Keep Plan** cancels. Only that plan is removed; expenses and wallet balances stay unchanged.
+**Can I get back a deleted entry?** Yes, with **Undo**, until you dismiss it or close the app. Deleting several entries and Reset Selected Data have no Undo.
 
-## Set a savings deadline
+**Why can't I transfer?** Pick two different visible wallets with starting balances. The source needs enough money for the amount plus fee.
 
-When setting or editing your savings goal, enter an optional Target Date or use Calendar on Android. Clear the field for no deadline. Changing it preserves contributions. Reached/today/passed wording describes progress without moving wallet money.
+**Why do old records show an old category name?** Renaming a choice does not change past records.
 
-## Financial backup compatibility
+**What does a zero limit mean?** You plan to spend nothing. It differs from having no limit.
 
-The new financial backup format is version 2 and includes custom spending plans and savings deadlines. Version 1 files remain importable. Restore replaces financial records: an older file does not contain custom plans or deadlines, so restoring it removes those absent values after the replacement preview and confirmation. Display preferences remain separate. Keep exported files private.
+**Does Bulsa send money or connect to my bank?** No. It only records what you enter.
