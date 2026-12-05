@@ -132,10 +132,18 @@ async function storageChecks() {
     assert(name.startsWith('test-'), 'Never open user databases');
     const db = new DatabaseSync(path.join(folder, name));
     connections.push(db);
+    // Some Node releases (seen on 22.23) cut node:sqlite TEXT at the first NUL
+    // on read. expo-sqlite reads the full length, so read TEXT as UTF-8 bytes.
+    const all = (sql, args) => {
+      if (!/^\s*SELECT/i.test(sql)) return db.prepare(sql).all(...args);
+      const names = db.prepare(sql).columns().map(c => c.name);
+      const wrapped = `SELECT ${names.map(n => `CASE WHEN typeof(q."${n}")='text' THEN CAST(q."${n}" AS BLOB) ELSE q."${n}" END AS "${n}"`).join(',')} FROM (${sql}) q`;
+      return db.prepare(wrapped).all(...args).map(row => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof Uint8Array ? Buffer.from(v).toString('utf8') : v])));
+    };
     return {
       execAsync: async sql => db.exec(sql),
-      getFirstAsync: async (sql, ...args) => db.prepare(sql).get(...args) ?? null,
-      getAllAsync: async (sql, ...args) => db.prepare(sql).all(...args),
+      getFirstAsync: async (sql, ...args) => all(sql, args)[0] ?? null,
+      getAllAsync: async (sql, ...args) => all(sql, args),
       runAsync: async (sql, ...args) => {
         if (failInsert && sql.startsWith('INSERT INTO savings_contributions')) throw Error('injected late insert failure');
         return db.prepare(sql).run(...args);
