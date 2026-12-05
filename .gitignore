@@ -61,10 +61,13 @@ Thumbs.db
 /AGENTS.md
 /example/
 
-# Local planning/design material. Only the two public guides are eligible.
+# Local planning/design material. Only the public docs below are eligible.
 /docs/*
 !/docs/user-guide.md
 !/docs/features.md
+!/docs/architecture.md
+!/docs/data-model.md
+!/docs/decisions.md
 /bulsa-preview.html
 /bulsa-palette-comparison.html
 
