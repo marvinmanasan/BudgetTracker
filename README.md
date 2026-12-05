@@ -2,36 +2,37 @@
 
 A little room for what matters.
 
-Bulsa is an Android-first budget tracker. It records money manually and stores financial records on your device.
+Bulsa is an offline budget tracker for Android. You record money by hand, plan spending and track savings. Your records stay on your phone. Bulsa has no account, no bank connection and no cloud sync.
 
 ## Features
 
-- Wallets, income, expenses, transfers, balance corrections, and transaction history.
-- Monthly and custom-date spending plans, category limits, and savings goal tracking.
-- Daily, weekly, monthly, and yearly summaries.
-- Financial backup and restore with a review step.
-- Light, dark, and system appearance.
+- Wallets, income, expenses, transfers with optional fees, and balance corrections.
+- Activity history with search, filters and spending by category.
+- Monthly spending limits, category limits and spending plans for custom dates.
+- One savings goal with an optional target date.
+- Backup and restore with a review step and a safety copy.
+- Light, dark and system appearance.
 
-See [features](docs/features.md) and the [user guide](docs/user-guide.md) for details and limitations.
+See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
-## Android download
+## Download
 
-Latest build is Bulsa 1.2.4, Android version code 9. The internal APK completed cloud build and archive inspection; device installation, offline use, and runtime acceptance remain unverified. The artifact link expires December 17, 2026.
+Latest: **Bulsa 1.2.4** (Android build 9).
 
-[Download Bulsa 1.2.4 APK](https://expo.dev/artifacts/eas/56Ga-H1cEw2_q0eh3d13a2QhBx2qSsTSMGznnaASZzo.apk).
+[Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
-Open the APK on Android and follow installation prompts. If Bulsa is installed already, install as an update to keep saved entries.
+Open the APK on your phone and follow the prompts. If Bulsa is already installed, install it as an update to keep your records. See [release notes](RELEASE_NOTES.md) for what changed.
 
 ## Run locally
 
-Requirements: Git, Node.js 22.13 or newer, and npm.
+Needs Git, Node.js 22.13 or newer, and npm.
 
 ```sh
 npm ci
 npx expo start
 ```
 
-Open the project in a compatible development build. Expo Go does not include every native module used by the app. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
+Use an Android development build. Expo Go does not work, because Bulsa has its own native backup module. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Build an Android APK
 
@@ -58,8 +59,16 @@ npx tsc --noEmit
 npx expo-doctor
 ```
 
-## Project docs
+## Tech stack
+
+Expo SDK 58, React Native 0.88, Expo Router, expo-sqlite and TypeScript.
+
+## Docs
 
 - [User guide](docs/user-guide.md)
-- [Feature list and limitations](docs/features.md)
+- [Features and limits](docs/features.md)
 - [Release notes](RELEASE_NOTES.md)
+
+## License
+
+[MIT](LICENSE)
