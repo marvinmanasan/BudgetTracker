@@ -1,0 +1,90 @@
+# Data model
+
+What Bulsa stores and how it fits together. Source of truth: `src/storage/database.ts` (schema) and `src/lib/backup.ts` (backup format).
+
+## Rules for all tables
+
+- Money columns end in `Centavos` and hold whole numbers. ₱1.25 is `125`. Limit: `Number.MAX_SAFE_INTEGER`.
+- Dates are text `YYYY-MM-DD`. Months are `YYYY-MM`. Saved times are ISO text.
+- Ids are text. Default wallets use ids like `wallet-cash`.
+- Foreign keys are on and use `ON DELETE RESTRICT`. A wallet with records cannot be deleted.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `bulsa.db` | All financial records (tables below). Schema version 11. |
+| `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, show limit on expense form. Not in backups. |
+| `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
+
+## Tables in `bulsa.db`
+
+| Table | One row is | Key columns |
+|---|---|---|
+| `wallets` | A wallet | `id`, `name`, `nameKey` (lowercase, unique), `included`, `hidden` |
+| `transactions` | An expense or income | `type` (`expense`/`income`), `amountCentavos` (> 0), `category`, `date`, `paymentMethod`, `note`, `walletId`, `createdAt` |
+| `balance_changes` | A starting balance or adjustment | `walletId`, `kind` (`opening`/`adjustment`), `deltaCentavos`, `targetCentavos`, `reason`, `date` |
+| `transfers` | Money moved between two wallets | `fromWalletId`, `toWalletId` (must differ), `amountCentavos`, `date`, `note` |
+| `activity_order` | The saved position of one record | `sequence`, `recordType` (`transaction`/`transfer`/`change`), `recordId` |
+| `monthly_limits` | A month's spending limit | `month` (key), `limitCentavos` (≥ 0) |
+| `category_allocations` | A category limit in a month | `month` + `category` (key), `limitCentavos` |
+| `budget_periods` | A custom-date spending plan | `title`, `startDate`, `endDate` (≥ start), `limitCentavos` |
+| `savings_goals` | The savings goal | `title`, `targetCentavos` (> 0), `deadline` |
+| `savings_contributions` | One savings record | `goalId`, `amountCentavos` (> 0), `date`, `note` |
+| `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind) |
+
+Notes:
+
+- A wallet has at most one `opening` row (unique index).
+- A wallet's balance is its opening + adjustments + income − expenses ± transfers. It is computed, not stored (`src/lib/ledger.ts`).
+- A transfer fee is a normal `transactions` expense with category `Transfer Fee`.
+- `activity_order` is kept by triggers. Deleting an expense or income keeps its slot for Undo.
+- Transactions store category names as text, so renaming a choice never rewrites history.
+
+## Relationships
+
+```mermaid
+erDiagram
+  wallets ||--o{ transactions : "walletId"
+  wallets ||--o{ balance_changes : "walletId"
+  wallets ||--o{ transfers : "fromWalletId"
+  wallets ||--o{ transfers : "toWalletId"
+  monthly_limits ||--o{ category_allocations : "month"
+  savings_goals ||--o{ savings_contributions : "goalId"
+  transactions ||--o| activity_order : "recordId"
+  transfers ||--o| activity_order : "recordId"
+  balance_changes ||--o| activity_order : "recordId"
+```
+
+`budget_periods` and `custom_choices` stand alone.
+
+## Schema history
+
+| Version | Change |
+|---|---|
+| 1–4 | Transactions, then wallets, balance changes, transfers, monthly limits, category allocations and savings. Default wallets added. |
+| 5 | `custom_choices`, copied once from the old `bulsa-choices.db`. |
+| 6 | `activity_order` and its triggers. |
+| 7 | `budget_periods`; `savings_goals.deadline`. |
+| 8 | `transactions.walletId` required. Entries with no wallet move to Cash. |
+| 9 | `transactions.createdAt`. |
+| 10 | Repair: any transaction still without a wallet moves to Cash. |
+| 11 | Repair: old `createdAt` text normalized to ISO format. |
+
+To add a version: add one `if (version < N)` block at the end of `initializeDatabase`, inside `db.withTransactionAsync`, set `PRAGMA user_version = N`, raise the "newer version" guard, and add a check in `checks/upgrade-preservation.cjs`.
+
+## Backup file (version 3)
+
+```json
+{
+  "format": "bulsa-financial-backup",
+  "version": 3,
+  "createdAt": "2026-12-05T10:00:00.000Z",
+  "tables": { "wallets": [], "transactions": [], "...": [] }
+}
+```
+
+- `tables` holds every table above except settings. Allowed columns are listed in `backupColumns` (`src/lib/backup.ts`). Unknown keys fail.
+- Versions 1 and 2 still import. They have no custom plans or savings deadlines.
+- Limits: 10 MB file, 50,000 financial rows.
+- When the schema changes, update `backupColumns`, the parser, and `checks/backup.cjs`.

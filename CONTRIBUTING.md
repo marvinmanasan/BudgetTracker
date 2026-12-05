@@ -1,0 +1,92 @@
+# Contributing to Bulsa
+
+Thanks for helping. This page covers setup, checks, code rules and releases. Read [architecture](docs/architecture.md) and [data model](docs/data-model.md) first.
+
+## Setup
+
+Needs Git, Node.js 22.13 or newer, and npm.
+
+```sh
+npm ci
+npx expo start
+```
+
+- Run on an Android development build. Expo Go does not work, because of the native module in `modules/bulsa-backup`.
+- `npx tsc --noEmit` fails in a fresh clone until `npx expo start` has run once. It creates `expo-env.d.ts`, which is gitignored.
+
+## Checks
+
+Run all four before a pull request:
+
+```sh
+npm test
+npm run lint
+npx tsc --noEmit
+npx expo-doctor
+```
+
+About `npm test`:
+
+- It runs every script in `checks/` with plain Node, one after another. The first failure stops the rest.
+- Logic checks load `src/lib` and `src/storage` code with fake SQLite or Expo modules.
+- UI checks (`*-ui.cjs`) transpile a screen with TypeScript, mock React Native, and inspect the rendered tree. `checks/load-typescript.cjs` is the shared loader.
+- To add a check: create `checks/<name>.cjs` using `node:assert/strict`, then add `&& node checks/<name>.cjs` to the `test` script in `package.json`.
+- To run one check: `node checks/<name>.cjs`.
+
+## Branches and pull requests
+
+- Branch from `main` with a descriptive name, such as `fix/backup-size-check` or `claude/readme-doc-links`. Avoid generic names.
+- Keep one topic per pull request.
+- Say what changed, why, and how you checked it.
+- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the data model for schema changes.
+
+## Code rules
+
+**Money and data**
+
+- Money is always integer centavos. Parse with `parseAmountToCentavos`, show with `formatCentavos`. Never use floats for money.
+- Every database call goes through `withDatabase()`. Writes run in one transaction.
+- Every money change shows a review screen before saving. Edits and deletes pass the review's signature so stale reviews are refused.
+- Schema changes add a new `user_version` step. Never edit an old step. Never invent missing data during a migration.
+- Never change financial data in a way that cannot be shown first. Destructive bulk actions need typed confirmation.
+
+**Structure**
+
+- Pure logic goes in `src/lib/` with no React or SQLite imports, so it can be tested in Node.
+- SQL lives only in `src/storage/`.
+- Screens in `src/app/` stay thin. Shared UI goes in `src/components/`.
+- Use the existing pieces: `BulsaButton`, `Field`, `BulsaScreen`, `CenteredPopup`, `useUI()` and theme colors from `src/constants/`.
+- Use platform files (`.android.tsx`, `.web.tsx`) instead of large `Platform.OS` branches.
+
+**UI and wording**
+
+- Buttons and screen titles use Title Case, for example **Review Expense**.
+- Give every control an `accessibilityLabel` and a touch target of at least 48.
+- Explain effects in plain words: what changes, and what stays the same.
+- Support Light and Dark, and large device text.
+
+**Style**
+
+- TypeScript, checked by `tsc` and Expo's ESLint config.
+- Keep comments short and about *why*.
+
+## Release
+
+1. Bump `version` in `package.json` and `app.json`, and `android.versionCode` in `app.json`.
+2. Run all checks.
+3. Build the APK:
+
+   ```sh
+   npx eas-cli@latest build --platform android --profile preview
+   ```
+
+   Use Bulsa's existing EAS signing credentials. A new key breaks updates for current users. Forks use their own Expo account.
+4. Install the APK as an update on a phone that has data. Check that it installs, works offline, and keeps records after a restart.
+5. Add an entry to [RELEASE_NOTES.md](RELEASE_NOTES.md).
+6. Create a GitHub Release tagged `vX.Y.Z` and attach the APK.
+
+See Expo's [APK build guide](https://docs.expo.dev/build-reference/apk/) and [version management](https://docs.expo.dev/build-reference/app-versions/).
+
+## Security
+
+Report security problems privately. See [SECURITY.md](SECURITY.md).

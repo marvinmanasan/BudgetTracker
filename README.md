@@ -34,22 +34,6 @@ npx expo start
 
 Use an Android development build. Expo Go does not work, because Bulsa has its own native backup module. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
-## Build an Android APK
-
-The `preview` EAS profile creates an internal APK. Use your own Expo account and project credentials for a fork. Do not replace Bulsa's signing credentials when building an update for existing users.
-
-```sh
-git switch main
-git pull --ff-only origin main
-npm ci
-npm test
-npm run lint
-npx tsc --noEmit
-npx eas-cli@latest build --platform android --profile preview
-```
-
-Download the finished APK from the EAS build page. Install as an update, then verify installation, offline launch, and saved records after restart before publishing. See [Expo APK build guide](https://docs.expo.dev/build-reference/apk/) and [version management](https://docs.expo.dev/build-reference/app-versions/).
-
 ## Checks
 
 ```sh
@@ -59,15 +43,27 @@ npx tsc --noEmit
 npx expo-doctor
 ```
 
+See [CONTRIBUTING](CONTRIBUTING.md) for building an APK and releasing.
+
 ## Tech stack
 
 Expo SDK 58, React Native 0.88, Expo Router, expo-sqlite and TypeScript.
 
 ## Docs
 
+For users:
+
 - [User guide](docs/user-guide.md)
 - [Features and limits](docs/features.md)
 - [Release notes](RELEASE_NOTES.md)
+
+For contributors:
+
+- [Contributing](CONTRIBUTING.md): setup, checks, code rules and releases.
+- [Architecture](docs/architecture.md)
+- [Data model](docs/data-model.md)
+- [Decision log](docs/decisions.md)
+- [Security](SECURITY.md)
 
 ## License
 

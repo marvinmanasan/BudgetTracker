@@ -1,0 +1,39 @@
+# Decision log
+
+Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
+
+## Only public guides go in `docs/`
+
+`.gitignore` keeps `docs/*` local except listed public docs. Planning notes and QA material stay private. Add a `!/docs/<file>.md` line for each new public doc. *(Dec 2026)*
+
+## Old records keep what they were saved with
+
+Records keep their original category names and payment methods. Records saved before times were tracked show "Time not saved". Migrations never invent data. *(1.2.3)*
+
+## Transfer fees are expenses
+
+A transfer fee is saved as a separate `Transfer Fee` expense from the source wallet. Fees are real spending, so they count in monthly and category limits. The transfer itself stays neutral. *(1.2.4)*
+
+## Cash replaced "General"
+
+Entries without a wallet used to sit in a virtual General wallet. It was hard to reason about, so schema 8 moved them to Cash (schema 10 repairs any left over). Cash is the default wallet: always first, cannot be renamed or deleted. *(1.2.3)*
+
+## Custom spending plans cannot overlap
+
+Overlapping plans would make "how much is left" unclear. Plans have inclusive dates and cannot overlap. Category limits stay monthly to keep the model simple. *(1.2.0)*
+
+## Restore replaces, never merges
+
+Merging two record sets can double-count money. Restore replaces all financial records in one transaction, after a review, a typed `RESTORE`, and a safety copy of current records. Display settings stay separate. *(before 1.1.0)*
+
+## Review before every money change
+
+Wrong entries are the main risk in a manual tracker. Money changes show their effect on balances first. Edits, deletes, adjustments and resets are refused if records changed since the review. *(early design)*
+
+## Money in integer centavos
+
+Floating-point pesos give rounding errors. All money is stored and computed as whole centavos, and only formatted for display. *(early design)*
+
+## Offline, on-device SQLite
+
+The app holds personal financial records. Keeping them on the phone avoids accounts, servers and data leaks. The cost: no sync and no cloud backup, so backup export matters. *(early design)*
