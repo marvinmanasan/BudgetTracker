@@ -246,7 +246,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 11);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {

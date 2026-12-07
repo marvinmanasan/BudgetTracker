@@ -1,5 +1,13 @@
 # Bulsa Release Notes
 
+## Unreleased
+
+- Create daily, weekly, monthly, and custom-date spending limits from one form. Category limits are visible and optional during setup.
+- Use the Budgets tab to see the active plan, spending progress, category breakdown, and saved plans. Custom dates are inside the spending limit form.
+- Edit or delete limits and goals. Track multiple savings goals with separate progress, deadlines, and contributions.
+- Turn on **Show on expense form** to see the applicable plan and projected remaining balance.
+- SQLite upgrades preserve existing limits and savings. Backup version 5 includes the new timelines and deleted-month settings and accepts earlier supported formats.
+
 ## 1.2.4 — Android Build 9
 
 Prepared December 4, 2026. This patch adds optional transfer fees and improves income entry and database upgrade recovery.

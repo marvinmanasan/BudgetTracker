@@ -55,22 +55,19 @@
 
 ## Budgets and limits
 
-- Month-specific spending limits and remaining allowance.
-- Zero as a valid limit, separate from an unset limit.
-- Current-month copying from the immediately previous month when needed.
-- Monthly Limit History with editing links.
-- Category allocations and automatic Everything Else.
-- Spending progress, Near Limit and Over Limit states.
-- Named custom spending plans with inclusive dates, overlap protection, review, editing, switching and confirmed deletion.
-- Active-plan Overview link, saved upcoming/ended plans and monthly fallback after expiry.
+- Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
+- Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
+- Optional category limits can be set with the spending limit. Their total must fit within the overall limit.
+- Budgets and Overview show the applicable limit and recorded spending. The optional expense preview follows the expense date and accounts for edits.
+- Saved limits can be reviewed, edited, or deleted. Existing monthly limits and custom plans remain accessible.
 
 ## Savings
 
-- One main savings goal with name, target and optional deadline editing.
-- Record Savings with amount, date and optional note.
-- Savings History, progress and above-target amounts.
-- Edit or delete individual contributions with a review before confirming.
-- Savings tracking separate from wallet balances and spending.
+- Multiple goals, each with a name, target amount, and optional deadline.
+- Separate progress and contribution history for each goal.
+- Contributions have an amount, date, and optional note. They can be edited or deleted individually.
+- Edit a goal to update its name, target, or deadline. Confirming goal deletion removes its contributions.
+- Savings tracking is separate from wallet balances and spending.
 
 ## Settings and first use
 
@@ -83,7 +80,7 @@
 ## Backup and Restore
 
 - Settings link for exporting and choosing a local JSON financial backup.
-- Version 2 financial backup includes wallets, monthly/custom plans, savings/deadlines and custom choices; legacy version 1 import remains supported.
+- Version 5 exports include spending timelines, category limits, and deleted-month settings. Versions 1 through 4 remain supported for import.
 - File validation, replacement preview, a local safety copy and typed RESTORE confirmation.
 - Current-record and pending-Undo checks before replacement.
 - All-or-nothing financial replacement.

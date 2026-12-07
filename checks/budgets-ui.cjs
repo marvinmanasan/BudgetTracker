@@ -45,10 +45,10 @@ function texts(tree){
 }
 const notice=props=>component('src/components/monthly-limit-notice.tsx','MonthlyLimitNotice',{month:'2026-12',spent:180000,budgetSummary:true,...props});
 assert(texts(notice()).includes('₱1,800.00 spent so far'));
-assert(texts(notice()).includes('A spending limit helps you track what you spend. Your wallet balance stays the same.'));
-nodes(notice()).find(n=>n.props?.title==='Set Monthly Limit').props.onPress();
-assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-12'}});
-assert(nodes(notice()).some(n=>n.type==='Button'&&n.props.title==='Set Monthly Limit'&&n.props.secondary===false));
+assert(texts(notice()).includes('No monthly limit'));
+nodes(notice()).find(n=>n.props?.title==='Set a spending limit').props.onPress();
+assert.equal(pushes.pop(),'/spending-limit');
+assert(nodes(notice()).some(n=>n.type==='Button'&&n.props.title==='Set a spending limit'&&n.props.secondary===false));
 for(const [value,spent,expected] of [[500000,180000,'₱3,200.00 left'],[0,0,'At Your Limit'],[0,100,'₱1.00 Over Limit'],[500000,500000,'At Your Limit']]){
  limitState={...limitState,value};
  assert(texts(notice({spent})).includes(expected));

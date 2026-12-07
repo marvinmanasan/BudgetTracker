@@ -139,7 +139,7 @@ async function main() {
     assert.equal(inspect.prepare("SELECT name FROM sqlite_master WHERE name='activity_order'").get(), undefined, 'Failed migration rolls table, triggers and metadata back');
     inspect.close(); failMigration = false;
     db = await load('src/storage/database.ts').openDatabase(name);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 11);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
     const migrated = await load('src/storage/wallets.ts').getLedger(name); delete migrated.activityOrder;
     assert.deepEqual(migrated, moneyBefore, 'Metadata migration never changes financial rows');
     await db.execAsync('DROP TABLE budget_periods; ALTER TABLE savings_goals DROP COLUMN deadline; DROP TRIGGER activity_changes_removed; DROP TRIGGER activity_transfers_removed; PRAGMA user_version=6');

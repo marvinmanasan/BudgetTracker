@@ -185,45 +185,36 @@ Records are grouped by date, newest dates first. Search and filters lead into th
 
 The wallet view includes its transactions, transfers and balance changes.
 
-## Set a monthly spending limit
+## Set a spending limit
 
-1. In **Budgets**, choose a month. Tap the month name to open the month grid, or use **Back to This Month** when browsing another month.
-2. Tap **Set Monthly Limit** or **Edit Monthly Limit**.
-3. Enter **Spending Limit (PHP)**.
-4. Check **Remaining With This Limit** and tap **Save Monthly Limit**.
+1. Open **Budgets** and tap **Set a spending limit** or **New spending limit**.
+2. Enter your amount. Zero is a valid limit.
+3. Under **Timeline**, pick **Daily**, **Weekly**, **Monthly**, or **Custom**.
+4. For **Custom**, choose the start and end dates. Both dates count. Custom limits cannot overlap.
+5. If you want category limits, choose a category under **Category limits (optional)**, enter its allowance, and tap **Apply category limit**. Repeat as needed. Leave the section blank to skip it.
+6. Tap **Save limit**. Category limits save with the plan and must fit within its total.
 
-The limit is a spending plan. It does not add money. Zero is allowed.
+Recurring limits restart at the next day, Monday, or first of the month. A newly started recurring timeline begins today. A custom limit takes priority on its dates. The recurring limit resumes afterward and includes expenses recorded during the custom dates that fall within its period.
 
-## Set category limits
+## Manage spending and category limits
 
-1. In **Budgets**, choose a month with a saved monthly limit.
-2. Tap **Set Category Limits** or **Edit Category Limits**.
-3. Under **Choose Category**, select a category and enter **Category Limit (PHP)**.
-4. Tap **Save Category Limit** to save this category and return to Budgets.
-5. Reopen category limits to add or edit another category.
-
-Everything Else receives the unallocated allowance. Use Edit Allocation to load a saved category, then Save Category Limit to save it. Remove Allocation removes its limit. Named allocations cannot exceed the monthly limit.
-
-## View monthly-limit history
-
-1. In **Budgets**, tap **Monthly Limit History**.
-2. Read the saved months and limits.
-3. Tap **Edit** beside a saved month to change its limit. An unsuccessful read offers **Try Again**.
-
-When the current month has no limit, Bulsa can copy the immediately previous month's limit. Existing values, including zero, remain. Category allocations and unused allowance are not copied.
+- Tap **Edit limit** on the current plan. To find other rules, use **History and saved limits**.
+- Use the trash icon and read the confirmation before deleting. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
+- Existing monthly plans still have **Edit Monthly Limit**, the separate **Set Category Limits** or **Edit Category Limits** action, and **Monthly Limit History**. Deleting one of these monthly limits also removes its category allocations for that month.
+- If you want the limit on the expense form, turn on **Show on expense form**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
 ## Set or edit a savings goal
 
-1. On **Overview** or **Budgets**, tap **Set Savings Goal**.
-2. Enter **Goal Name** and **Savings Target (PHP)**.
+1. Tap **Set Savings Goal** for your first goal. In **View Savings**, use **Create a goal** to add another.
+2. Enter the goal name and savings target. Add a target date if you want a deadline.
 3. Tap **Save Savings Goal**.
-4. To change it later, open **View Savings**, then tap **Edit Savings Goal**.
+4. To edit or delete a goal, select it in **View Savings** and open **Manage Goal**.
 
-Editing preserves previous savings records.
+Editing keeps existing contributions. Deleting a goal removes its contributions after confirmation.
 
 ## Record savings
 
-1. Open **View Savings** and tap **Record Savings**.
+1. Open **View Savings**, select the goal, and tap **Record Savings**.
 2. Enter **Amount Saved (PHP)** and check **Date (MM-DD-YYYY)**.
 3. Add **Note (Optional)** if wanted.
 4. Tap **Save Savings Record**.
@@ -275,7 +266,7 @@ This permanently removes the selection. Removing a transfer reverses both wallet
 - **Total Budget:** General plus included wallet balances.
 - **General:** income and expenses saved without choosing a specific wallet. It always counts.
 - **Include in Total Budget:** controls whether a wallet balance contributes to the total.
-- **Monthly Spending Limit:** a plan for spending, separate from recorded money.
+- **Spending Limit:** a plan for spending, separate from recorded money.
 - **Negative balance:** recorded spending or corrections exceed recorded funding.
 - **Transfer:** records movement between wallets, rather than earning or spending.
 - **Adjustment:** corrects recorded money rather than recording ordinary income or purchases.
@@ -302,7 +293,7 @@ For example, with General at zero: GCash 1,000 and Cash 500, both included, make
 
 **Why does a hidden wallet count?** Hiding controls visibility. Include in Total Budget controls its contribution.
 
-**Why does spending include excluded wallets?** Monthly spending tracks every expense, independently of wallet inclusion.
+**Why does spending include excluded wallets?** Spending limits track every expense within the selected dates, independently of wallet inclusion.
 
 **Can I recover a deleted transaction?** Use Undo while the deletion notice is available. Bulk reset does not have Undo.
 
@@ -338,16 +329,9 @@ Overview starts with **Today**. Use the shared **Day / Week / Month / Year** sel
 
 Tap **Spending by Category** to expand the expense breakdown within the same summary. A period with no entries shows zero totals. The date range uses full month names; manual entry elsewhere keeps MM-DD-YYYY.
 
-## Create a spending plan for other dates
+## Find an older custom plan
 
-1. Open **Budgets**, then **Start a Plan for Other Dates** (or **New Plan** when viewing a saved custom plan).
-2. Enter the plan name, spending limit, Start Date and End Date. On Android, **Calendar** selects a date; typing remains available.
-3. Review the dates, existing expenses and proposed limit, then Save.
-4. Use **Switch Plan** to move between Monthly Plan and saved plans. **Manage Plan** opens the saved custom-plan editor.
-
-Both dates count. One-day and cross-month plans are supported; custom plans cannot overlap. Category limits remain monthly. A plan does not move money or create income. The active plan appears on Overview; after it ends, the monthly plan returns and the ended plan stays saved.
-
-To remove a custom plan, open **Manage Plan**, choose **Delete Plan**, read the confirmation and confirm. **Keep Plan** cancels. Only that plan is removed; expenses and wallet balances stay unchanged.
+Use **Switch Plan** in the existing plan view to open a custom plan created before the unified editor. **Manage Plan** opens its editor. Use **Set a spending limit** and select **Custom** for new date ranges.
 
 ## Set a savings deadline
 
@@ -355,4 +339,4 @@ When setting or editing your savings goal, enter an optional Target Date or use 
 
 ## Financial backup compatibility
 
-The new financial backup format is version 2 and includes custom spending plans and savings deadlines. Version 1 files remain importable. Restore replaces financial records: an older file does not contain custom plans or deadlines, so restoring it removes those absent values after the replacement preview and confirmation. Display preferences remain separate. Keep exported files private.
+Current exports use version 5. Bulsa can restore versions 1 through 5. An older backup may lack spending timelines, category allocations for those timelines, or other newer records. Review what the file contains before confirming replacement. Display preferences remain separate. Keep exported files private.

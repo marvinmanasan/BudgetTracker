@@ -18,12 +18,13 @@ export default function Budgets() {
   const { data, loading, error, reload } = useLedger();
   return <BulsaScreen>
     <Text style={ui.title}>Budgets</Text>
+    <Text style={ui.heading}>Spending Limits</Text>
     {loading || error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <BudgetPlans data={data}>
       <MonthPicker compact value={month} onChange={setMonth} />
-      <MonthlyLimitNotice budgetSummary month={month} spent={monthlyTotals(data, month).expenseCentavos} />
-      <CategoryBudgetPanel data={data} month={month} />
+      <MonthlyLimitNotice budgetSummary hideSetup month={month} spent={monthlyTotals(data, month).expenseCentavos} />
+      <CategoryBudgetPanel collapsedInitially data={data} month={month} />
     </BudgetPlans>}
+    <SavingsPreview />
     <MonthlyLimitHistory />
-    <SavingsPreview compact />
   </BulsaScreen>;
 }

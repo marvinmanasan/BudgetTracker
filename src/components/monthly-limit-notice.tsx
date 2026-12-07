@@ -13,14 +13,14 @@ export function SpendingProgress({ spent, limit }: { spent: number; limit: numbe
   const percent = spendingLimitProgressPercent(spent, limit);
   const progressStatus = spendingLimitStatus(limit - spent);
   return <View accessible accessibilityRole="progressbar"
-    accessibilityLabel={`Monthly spending limit progress. ${formatCentavos(spent)} spent of ${formatCentavos(limit)}. ${progressStatus}.`}
+    accessibilityLabel={`Spending limit progress. ${formatCentavos(spent)} spent of ${formatCentavos(limit)}. ${progressStatus}.`}
     accessibilityValue={{ min: 0, max: 100, now: percent }}
     style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.track }}>
     <View accessible={false} style={{ height: '100%', width: `${percent}%`, borderRadius: 4, backgroundColor: spent > limit ? colors.warning : colors.accent }} />
   </View>;
 }
 
-export function MonthlyLimitNotice({ month, spent, projected, disabled = false, compact = false, budgetSummary = false }: { month: string; spent: number; projected?: number; disabled?: boolean; compact?: boolean; budgetSummary?: boolean }) {
+export function MonthlyLimitNotice({ month, spent, projected, disabled = false, compact = false, budgetSummary = false, hideSetup = false }: { month: string; spent: number; projected?: number; disabled?: boolean; compact?: boolean; budgetSummary?: boolean; hideSetup?: boolean }) {
   const [summaryHeight, setSummaryHeight] = useState(240);
   const router = useRouter();
   const ui = useUI();
@@ -35,23 +35,21 @@ export function MonthlyLimitNotice({ month, spent, projected, disabled = false, 
     </Pressable>}
     {!loading && !error && value !== null && <SpendingProgress spent={spent} limit={value} />}
   </View>;
-  if (budgetSummary) return <View onLayout={event => { if (!loading) setSummaryHeight(event.nativeEvent.layout.height); }} style={[ui.card, { minHeight: loading ? summaryHeight : 240 }]} accessibilityState={{ busy: loading }}>
+  if (budgetSummary) return <View onLayout={event => { if (!loading) setSummaryHeight(event.nativeEvent.layout.height); }} style={[ui.card, { minHeight: loading ? summaryHeight : undefined }]} accessibilityState={{ busy: loading }}>
     {loading ? <Text style={ui.caption}>Reading monthly limit…</Text> : error ? <>
       <Text style={ui.error}>{error}</Text>
       <BulsaButton secondary title="Try Again" onPress={() => void reload()} />
     </> : <>
       <Text style={ui.caption}>Monthly Spending Plan · {monthName(month)}</Text>
       {value === null ? <>
-        <Text style={ui.heading}>How much do you want to spend this month?</Text>
+        <Text style={ui.heading}>No monthly limit</Text>
         <Text style={ui.body}>{formatCentavos(spent)} spent so far</Text>
-        <Text style={ui.caption}>A spending limit helps you track what you spend. Your wallet balance stays the same.</Text>
-        <Text style={ui.caption}>You can also set limits for individual categories.</Text>
       </> : <>
         <Text accessibilityLiveRegion="polite" style={ui.title}>{value > spent ? `${formatCentavos(value - spent)} left in your monthly plan` : spendingLimitStatus(value - spent)}</Text>
         <Text style={ui.body}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
         <SpendingProgress spent={spent} limit={value} />
       </>}
-      <BulsaButton secondary={value !== null} disabled={disabled} title={value === null ? 'Set Monthly Limit' : 'Edit Monthly Limit'} onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />
+      {(value !== null || !hideSetup) && <BulsaButton secondary={value !== null} disabled={disabled} title={value === null ? 'Set a spending limit' : 'Edit Monthly Limit'} onPress={() => router.push(value === null ? '/spending-limit' : { pathname: '/monthly-limit', params: { month } })} />}
     </>}
   </View>;
   return <View style={ui.card}>

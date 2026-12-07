@@ -13,7 +13,7 @@ export function SavingsPreview({ compact = false }: { compact?: boolean } = {}) 
   const ui = useUI();
   const { colors } = useBulsaTheme();
   const { data, loading, error, reload } = useSavings();
-  const goal = data?.goals.find(g => g.id === 'main');
+  const goal = data?.goals[0];
   if (compact) return loading || error
     ? <ReadState loading={loading} error={error} retry={() => void reload()} />
     : <BulsaButton secondary title={goal ? 'View Savings' : 'Set Savings Goal'} onPress={() => router.push(goal ? '/savings' : '/savings-goal')} />;
@@ -21,7 +21,7 @@ export function SavingsPreview({ compact = false }: { compact?: boolean } = {}) 
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
   catch (cause) { calculationError = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   return <View style={ui.card}>
-    <Text style={ui.heading}>Savings Goal</Text>
+    <Text style={ui.heading}>Savings Goals</Text>
     {loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       <Text style={ui.body}>{goal && summary ? `${goal.title}: ${formatCentavos(summary.savedCentavos)} of ${formatCentavos(goal.targetCentavos)}` : 'Set a goal and record what you have saved.'}</Text>

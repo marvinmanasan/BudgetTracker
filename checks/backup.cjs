@@ -26,7 +26,7 @@ const fixture = {
 fixture.tables.activity_order = [
   ['change','opening'],['change','bank-opening'],['change','adjust'],['transaction','expense'],['transaction','income'],['transfer','transfer']
 ].map(([recordType,recordId], index) => ({ sequence:index+1,recordType,recordId }));
-fixture.tables = Object.fromEntries(Object.keys(backupColumns).map(table => [table, fixture.tables[table]]));
+fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => table !== 'removed_monthly_limits' && table !== 'spending_limits').map(table => [table, fixture.tables[table]]));
 const clone = value => JSON.parse(JSON.stringify(value));
 const previousFormat = clone(fixture); delete previousFormat.tables.activity_order;
 assert.equal(validateBackup(previousFormat).tables.activity_order.length, 6, 'Earlier unreleased nine-table backups receive deterministic order metadata');

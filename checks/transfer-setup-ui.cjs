@@ -14,7 +14,7 @@ const entryMocks = {
   './bulsa-screen': mocks['../components/bulsa-screen'],
   './bulsa-button': mocks['../components/bulsa-button'],
   './category-picker': { CategoryPicker: 'Category' },
-  './monthly-limit-notice': { MonthlyLimitNotice: 'Limit' },
+  './expense-limit-preview': { ExpenseLimitPreview: 'Limit' },
   './centered-popup': mocks['../components/centered-popup'],
   './money-review': mocks['../components/money-review'],
   '../storage/transactions': { saveTransaction: async row => written.push(row) },
@@ -47,11 +47,9 @@ async function checkIncomeSetup() {
   assert(!button(tree,'More Details · Optional'),'Optional note does not require opening an unnecessary details section');
   assert(!button(tree,'Fewer Details'),'Entry form has no details disclosure control');
   field(tree,'Note · Optional').props.onChangeText('My Note');
-  assert.equal(monthlyScans,1,'Amount, note and same-month date edits reuse the calculated monthly spending');
   field(form(),'Date (MM-DD-YYYY)').props.onChangeText('12-01-2026');form();
-  assert.equal(monthlyScans,2,'Changing the transaction month recalculates spending');
   field(form(),'Date (MM-DD-YYYY)').props.onChangeText('11-13-2026');form();
-  assert.equal(monthlyScans,3,'Returning to the original month recalculates the correct total');
+  assert.equal(monthlyScans,0,'Income entry never calculates spending limits');
 
   button(form(),'Wallet: Cash  ›').props.onPress();
   tree = form();
