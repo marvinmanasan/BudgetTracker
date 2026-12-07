@@ -67,7 +67,7 @@ async function main() {
     let load = fresh();
     let database = load('src/storage/database.ts');
     const migrated = await database.openDatabase('legacy.db');
-    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 11, 'v2 financial database upgrades through Cash assignment and Activity metadata schema');
+    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 13, 'v2 financial database upgrades through Cash assignment and Activity metadata schema');
     assert.deepEqual(await migrated.getAllAsync('SELECT * FROM monthly_limits'), [], 'migration never invents a budget');
     const migratedRows = JSON.parse(before);
     for (const row of migratedRows[0][1]) row.createdAt = null;
@@ -145,6 +145,18 @@ async function main() {
     await budgets.setMonthlyLimit('2027-01',5000,'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),5000);
     assert.equal(await budgets.ensureMonthlyLimit('2027-03','copy.db'),null);
+    await assert.rejects(budgets.deleteMonthlyLimit('2027-01', 0, 'copy.db'), /changed/i);
+    await budgets.deleteMonthlyLimit('2027-01', 5000, 'copy.db');
+    assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'copy.db'), null, 'A deleted limit stays deleted with a preceding limit');
+    const backup = load('src/storage/backup.ts');
+    const snapshot = await backup.createFinancialBackup('copy.db');
+    assert.equal(snapshot.tables.removed_monthly_limits[0].month, '2027-01');
+    const empty = await backup.createFinancialBackup('restored-copy.db');
+    await backup.restoreFinancialBackup(snapshot, backup.financialSignature(empty), () => true, 'restored-copy.db');
+    assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'restored-copy.db'), null);
+    await budgets.setMonthlyLimit('2027-01', 9000, 'copy.db');
+    assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'copy.db'), 9000);
+    assert.equal((await backup.createFinancialBackup('copy.db')).tables.removed_monthly_limits.length, 0);
   } finally {
     for (const db of connections) db.close();
     await new Promise(resolve => setTimeout(resolve, 100));

@@ -1,13 +1,12 @@
 import { BudgetCalendar } from './budget-calendar';
 import { CenteredPopup } from './centered-popup';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, BackHandler, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { BackButton, Field, ReadState, useUI } from './bulsa-form';
 import { CategoryPicker } from './category-picker';
 import { BulsaButton } from './bulsa-button';
-import { MonthlyLimitNotice } from './monthly-limit-notice';
-import { monthlyTotals } from '../lib/ledger';
+import { ExpenseLimitPreview } from './expense-limit-preview';
 import { MoneyReview } from './money-review';
 import { BulsaScreen } from './bulsa-screen';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -115,13 +114,9 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     catch (cause) { validation = cause instanceof Error ? cause.message : 'Check your fields.'; }
   }
 
-  let entryMonth: string | undefined;
-  try { entryMonth = parseDisplayDate(date).slice(0, 7); } catch { /* Validation is shown when saving. */ }
-  const monthSpent = useMemo(() => data && entryMonth ? monthlyTotals(data, entryMonth).expenseCentavos : 0, [data, entryMonth]);
+  let entryDate: string | undefined;
+  try { entryDate = parseDisplayDate(date); } catch { /* Validation is shown when saving. */ }
   const draftAmount = parseAmountToCentavos(amount);
-  const previousEffect = original?.type === 'expense' && entryMonth && original.date.startsWith(entryMonth + '-') ? original.amountCentavos : 0;
-  const projectedAmount = draftAmount === null ? undefined : Number(BigInt(monthSpent) - BigInt(previousEffect) + BigInt(draftAmount));
-  const projected = projectedAmount !== undefined && Number.isSafeInteger(projectedAmount) && projectedAmount >= 0 ? projectedAmount : undefined;
 
   async function save() {
     if (choicesBusy) return;
@@ -166,6 +161,8 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     {loading || readError || !balances ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
       <View onLayout={e => { positions.current.amount = e.nativeEvent.layout.y; }}>
         <Field inputRef={amountRef} issue={issue?.field === 'amount' ? issue.message : undefined} label="Amount (PHP)" placeholder="0.00" keyboardType="decimal-pad" value={amount} onChangeText={value => { setAmount(value); if (issue?.field === 'amount') setIssue(null); }} editable={!blocked} />
+        {preferences.showMonthlyLimitOnExpense && type === 'expense' && entryDate && data &&
+          <ExpenseLimitPreview date={entryDate} data={data} amount={draftAmount} original={original} />}
       </View>
       <BulsaButton secondary disabled={blocked || !selected} title={`Wallet: ${selected?.name ?? 'Choose Wallet'}  ›`} onPress={() => setPicker(true)} />
       <Text style={ui.caption}>{selected && type === 'income' && !selected.configured ? 'This income starts the wallet at ₱0, then adds to its balance.' : selected?.included ? 'This entry affects the wallet and Total Budget.' : selected ? 'This entry affects this wallet only. Expenses still count in monthly spending.' : 'Choose the Cash wallet to record this entry.'}</Text>
@@ -175,7 +172,6 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
         <Field action={<BudgetCalendar label="Choose Date" value={date} disabled={blocked} onChange={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} />} inputRef={dateRef} issue={issue?.field === 'date' ? issue.message : undefined} label="Date (MM-DD-YYYY)" placeholder="MM-DD-YYYY" value={date} onChangeText={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} editable={!blocked} autoCapitalize="none" autoCorrect={false} maxLength={10} />
       </View>
       <Field label="Note · Optional" value={note} onChangeText={setNote} editable={!blocked} multiline />
-      {preferences.showMonthlyLimitOnExpense && type === 'expense' && entryMonth && <MonthlyLimitNotice disabled={blocked} month={entryMonth} spent={monthSpent} projected={projected} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!previewError && <Text style={ui.error}>{previewError}</Text>}
       <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Review Income'} disabled={blocked} onPress={() => { if (!validateFields()) return; if (original && data) { try { editPreview(data, editedTransaction(original, draft)); setPreviewError(''); setReviewing(true); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : 'Check your fields.'); } } else { Keyboard.dismiss(); setReviewing(true); } }} />

@@ -182,58 +182,54 @@ Activity lists every record, newest date first. Within a day, the most recently 
 
 ## Budgets
 
-**Set a monthly spending limit**
+### Set a spending limit
 
-1. In **Budgets**, choose a month with the arrows, or tap the month name for a month grid. **Back to This Month** returns to now.
-2. Tap **Set Monthly Limit** or **Edit Monthly Limit**.
-3. Enter **Spending Limit (PHP)** and tap **Save Monthly Limit**.
+1. Open **Budgets** and tap **Set a spending limit** or **New spending limit**.
+2. Enter your amount. Zero is a valid limit.
+3. Under **Timeline**, pick **Daily**, **Weekly**, **Monthly**, or **Custom**.
+4. For **Custom**, choose the start and end dates. Both dates count. Custom limits cannot overlap.
+5. If you want category limits, choose a category under **Category limits (optional)**, enter its allowance, and tap **Apply category limit**. Repeat as needed. Leave the section blank to skip it.
+6. Tap **Save limit**. Category limits save with the plan and must fit within its total.
 
-Zero is a valid limit and differs from no limit. If the current month has no limit, Bulsa copies last month's limit. Category limits are not copied.
+Recurring limits restart at the next day, Monday, or first of the month. A newly started recurring timeline begins today. A custom limit takes priority on its dates. The recurring limit resumes afterward and includes expenses recorded during the custom dates that fall within its period.
 
-To show or hide the limit card on the expense form, use **Show monthly limit on expense form** on the limit screen. It applies to every month.
+### Manage spending and category limits
 
-**Set category limits**
+- Tap **Edit limit** on the current plan. To find other rules, use **History and saved limits**.
+- Use the trash icon and read the confirmation before deleting. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
+- Existing monthly plans still have **Edit Monthly Limit**, the separate **Set Category Limits** or **Edit Category Limits** action, and **Monthly Limit History**. Deleting one of these monthly limits also removes its category allocations for that month.
+- If you want the limit on the expense form, turn on **Show on expense form**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
-1. In **Budgets**, choose a month that has a limit.
-2. Tap **Set Category Limits** or **Edit Category Limits**.
-3. Under **Choose Category**, pick a category and enter **Category Limit (PHP)**.
-4. Tap **Save Category Limit**. Repeat for other categories.
-
-Use **Edit Allocation** to load a saved category and **Remove Allocation** to remove it. Category limits cannot add up to more than the monthly limit. Spending in categories without a limit goes to **Everything Else**.
-
-**See past limits**
-
-Tap **Monthly Limit History** in Budgets to see saved months.
-
-**Spending plans for other dates**
-
-1. In **Budgets**, tap **Start a Plan for Other Dates**.
-2. Enter **Plan Name**, **Spending Limit (PHP)**, **Start Date** and **End Date**.
-3. Tap **Review Spending Plan**, check it, then **Save Spending Plan**.
-
-Both dates count. A plan can be one day or cross months, but plans cannot overlap. Use **Switch Plan** to move between **Monthly Plan** and saved plans. **Manage Plan** edits a plan or deletes it with **Delete Plan**. Category limits stay monthly. When a plan ends, Overview returns to the monthly plan.
+Use **Switch Plan** in the existing plan view to find older named custom plans. **Manage Plan** opens their editor.
 
 ## Savings
 
-**Set a savings goal**
+### Set or edit a savings goal
 
-1. On **Overview** or **Budgets**, tap **Set Savings Goal**.
-2. Enter **Goal Name** and **Savings Target (PHP)**. Add a **Target Date** if you want one.
+1. Tap **Set Savings Goal** for your first goal. In **View Savings**, use **Create a goal** to add another.
+2. Enter the goal name and savings target. Add a target date if you want a deadline.
 3. Tap **Save Savings Goal**.
+4. To edit or delete a goal, select it in **View Savings** and open **Manage Goal**.
 
-To change or remove it, open **View Savings**, tap **Manage Goal**, then **Edit Goal** or **Delete Goal**. Deleting a goal also deletes its savings records.
+Editing keeps existing contributions. Deleting a goal removes its contributions after confirmation.
 
-**Record savings**
+### Record savings
 
-1. Open **View Savings** and tap **Record Savings**.
-2. Enter **Amount Saved (PHP)**, check the date and add a note if you want.
-3. Tap **Save Savings Record**.
+1. Open **View Savings**, select the goal, and tap **Record Savings**.
+2. Enter **Amount Saved (PHP)** and check **Date (MM-DD-YYYY)**.
+3. Add **Note (Optional)** if wanted.
+4. Tap **Save Savings Record**.
 
-Progress rises. Wallet balances and Total Budget do not change. Saving more than the target is allowed.
+Savings History and progress increase. Wallet balances and Total Budget stay unchanged.
 
-**Fix a savings record**
+### Edit or delete a savings contribution
 
-In **Savings History**, tap **Edit Savings Record** or **Delete Savings Record**. Review the before and after, then confirm. Deleting a savings record has no Undo.
+1. Open **View Savings** and find the contribution in **Savings History**.
+2. Tap **Edit Savings Record** to change its amount, date or note.
+3. Tap **Review Correction**, check **Before** and **After**, then **Confirm Correction**.
+4. To remove one contribution instead, tap **Delete Savings Record**, review it, then **Confirm Delete**.
+
+Progress updates from the corrected history. The savings goal, other contributions, wallet balances and Total Budget stay unchanged. Deleting a savings contribution has no Undo. Choose **Cancel** or **Back** before confirming to keep it.
 
 ## Settings
 
@@ -265,11 +261,11 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 **What a backup holds**
 
 - Wallets, income, expenses, starting balances, adjustments and transfers.
-- Monthly limits, category limits, custom spending plans and your custom categories and income sources.
+- Spending limits, category limits, saved timelines, deleted-month settings, and your custom categories and income sources.
 - Savings goals, deadlines and savings records.
 - Not included: display name, appearance and intro status.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Older backup files still restore, but they hold no custom spending plans or savings deadlines, so a restore removes those.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 5. Versions 1 through 4 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 

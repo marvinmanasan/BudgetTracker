@@ -11,7 +11,7 @@ export async function ensureMonthlyLimit(month: string, name = 'bulsa.db'): Prom
   return withDatabase(name, async db => {
     const existing = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
     if (existing) return existing.limitCentavos;
-    await db.runAsync('INSERT OR IGNORE INTO monthly_limits(month,limitCentavos) SELECT ?,limitCentavos FROM monthly_limits WHERE month=?', month, previous);
+    await db.runAsync('INSERT OR IGNORE INTO monthly_limits(month,limitCentavos) SELECT ?,limitCentavos FROM monthly_limits WHERE month=? AND NOT EXISTS (SELECT 1 FROM removed_monthly_limits WHERE month=?)', month, previous, month);
     const row = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
     return row?.limitCentavos ?? null;
   }, true);
@@ -51,6 +51,20 @@ export async function setMonthlyLimit(month: string, limitCentavos: number, name
       'INSERT INTO monthly_limits(month,limitCentavos) VALUES(?,?) ON CONFLICT(month) DO UPDATE SET limitCentavos=excluded.limitCentavos',
       month, limitCentavos,
     );
+    await db.runAsync('DELETE FROM removed_monthly_limits WHERE month=?', month);
+  }, true);
+}
+
+export async function deleteMonthlyLimit(month: string, expectedLimit: number, name = 'bulsa.db'): Promise<void> {
+  validateMonth(month);
+  await withDatabase(name, async db => {
+    const current = await db.getFirstAsync<MonthlyLimit>('SELECT month,limitCentavos FROM monthly_limits WHERE month=?', month);
+    if (!current || current.limitCentavos !== expectedLimit) {
+      throw new Error('This limit changed. Refresh before deleting it.');
+    }
+    await db.runAsync('DELETE FROM category_allocations WHERE month=?', month);
+    await db.runAsync('DELETE FROM monthly_limits WHERE month=?', month);
+    await db.runAsync('INSERT OR IGNORE INTO removed_monthly_limits(month) VALUES(?)', month);
   }, true);
 }
 

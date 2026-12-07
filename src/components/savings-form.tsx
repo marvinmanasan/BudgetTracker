@@ -22,6 +22,7 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
   const [date, setDate] = useState(() => displayDate(localDate()));
   const [note, setNote] = useState(''), [validation, setValidation] = useState('');
   const [id] = useState(() => newRecordId('savings'));
+  const [newGoalId] = useState(() => newRecordId('goal'));
   const [deadline, setDeadline] = useState(original?.deadline ? displayDate(original.deadline) : '');
   const { busy, error, run } = useSaveAction();
   const blocked = busy || loading || !!readError;
@@ -39,7 +40,7 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     setValidation('');
     const saved = await run(() => contribution
       ? recordSavingsContribution({ id, goalId: original!.id, amountCentavos: cents, date: iso, note })
-      : saveSavingsGoal({ id: original?.id ?? 'main', title: title.trim(), targetCentavos: cents, ...((deadlineDate !== null || original?.deadline) ? { deadline: deadlineDate } : {}) }));
+      : saveSavingsGoal({ id: original?.id ?? newGoalId, title: title.trim(), targetCentavos: cents, ...((deadlineDate !== null || original?.deadline) ? { deadline: deadlineDate } : {}) }));
     if (saved) router.back();
   }
   return <BulsaScreen header={<BackButton disabled={busy} />}>

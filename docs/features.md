@@ -52,21 +52,19 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 
 ## Budgets
 
-- Monthly spending limit per month. Zero is valid and differs from no limit.
-- The current month copies last month's limit when it has none.
-- Category limits per month. Unallocated spending goes to **Everything Else**. Allocations cannot exceed the monthly limit.
-- Progress with Near Limit and Over Limit states.
-- Monthly Limit History.
-- Option to show or hide the limit card on the expense form.
-- Named spending plans for custom dates: inclusive dates, no overlap, review, edit, switch and delete. Monthly plan returns when a plan ends.
+- Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
+- Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
+- Optional category limits can be set with the spending limit. Their total must fit within the overall limit.
+- Budgets and Overview show the applicable limit and recorded spending. The optional expense preview follows the expense date and accounts for edits.
+- Saved limits can be reviewed, edited, or deleted. Existing monthly limits and custom plans remain accessible.
 
 ## Savings
 
-- One savings goal with name, target and optional target date.
-- Record, edit and delete savings contributions, with a review.
-- Progress, amount above target, and target-date status.
-- Delete the goal, with its records.
-- Savings never change wallet balances or Total Budget.
+- Multiple goals, each with a name, target amount, and optional deadline.
+- Separate progress and contribution history for each goal.
+- Contributions have an amount, date, and optional note. They can be edited or deleted individually.
+- Edit a goal to update its name, target, or deadline. Confirming goal deletion removes its contributions.
+- Savings tracking is separate from wallet balances and spending.
 
 ## Settings
 
@@ -78,7 +76,7 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it.
-- Backup format version 3. Versions 1 and 2 still restore.
+- Backup format version 5 includes spending timelines and deleted-month settings. Versions 1 through 4 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - All-or-nothing replace. Display settings are not included.
@@ -102,6 +100,4 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 - Pesos only.
 - Manual entry only. No bank connection, sync or cloud backup.
 - Records live only on the phone. Uninstalling or clearing app data deletes them unless you have a backup.
-- One savings goal at a time.
-- Category limits are monthly, not per custom plan.
 - Undo covers single deletions only, and ends when the app closes.

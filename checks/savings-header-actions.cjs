@@ -7,7 +7,7 @@ const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({
 const mocks = {
   react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = next; }]; } },
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },
-  'expo-router': { useRouter: () => ({ push: route => routes.push(route) }) },
+  'expo-router': { useLocalSearchParams: () => ({}), useRouter: () => ({ push: route => routes.push(route) }) },
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) },
   '../hooks/use-savings': { useSavings: () => ({ ...state, reload: () => reloads++ }) },
   '../components/bulsa-form': { BackButton: 'Back', ReadState: 'ReadState', useUI: () => ({}) },
@@ -29,7 +29,7 @@ manage(tree).props.onPress(); tree = render(); assert(manage(tree).props.accessi
 const menu = value => nodes(value).find(n => n.type === 'GoalActions');
 assert(menu(tree)); assert.equal(menu(tree).props.goal.title, 'Trip');
 menu(tree).props.onClose(); tree = render(); assert(!menu(tree)); assert.equal(routes.length, 0);
-manage(tree).props.onPress(); tree = render(); menu(tree).props.onEdit(); assert.deepEqual(routes, ['/savings-goal']); assert(!menu(render()));
+manage(tree).props.onPress(); tree = render(); menu(tree).props.onEdit(); assert.deepEqual(routes, [{ pathname: '/savings-goal', params: { goalId: 'main' } }]); assert(!menu(render()));
 manage(render()).props.onPress(); tree = render(); menu(tree).props.onDelete(); tree = render();
 const deletion = nodes(tree).find(n => n.type === 'Deletion'); assert(deletion, 'Delete opens confirmation rather than writing'); assert.deepEqual(deletion.props.goal, state.data.goals[0]); assert.deepEqual(deletion.props.contributions, state.data.contributions);
 deletion.props.onClose(); assert.equal(reloads, 1);

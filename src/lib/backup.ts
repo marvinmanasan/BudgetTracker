@@ -1,6 +1,7 @@
 import { deriveBalances, monthlyTotalsByMonth } from './ledger';
 import { validateBudgetPeriod, periodSpending } from './budget-periods';
 import type { BudgetPeriod } from '../storage/budget-periods';
+import { validateSpendingLimit, type SpendingLimit } from './spending-limits';
 import { validateDate } from './validation';
 import { legacyActivityOrder } from './activity';
 import type { Ledger } from '../types/wallet';
@@ -14,6 +15,8 @@ export const backupColumns = {
   balance_changes: ['id', 'walletId', 'kind', 'deltaCentavos', 'date', 'reason', 'targetCentavos', 'createdAt'],
   transfers: ['id', 'fromWalletId', 'toWalletId', 'amountCentavos', 'date', 'note', 'createdAt'],
   monthly_limits: ['month', 'limitCentavos'],
+  spending_limits: ['id', 'cadence', 'startDate', 'endDate', 'limitCentavos', 'allocations'],
+  removed_monthly_limits: ['month'],
   category_allocations: ['month', 'category', 'limitCentavos'],
   budget_periods: ['id', 'title', 'startDate', 'endDate', 'limitCentavos'],
   savings_goals: ['id', 'title', 'targetCentavos', 'deadline'],
@@ -22,7 +25,7 @@ export const backupColumns = {
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 3; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 5; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -49,7 +52,7 @@ function total(values: number[]) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3)) fail();
+  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3 && root.version !== 4 && root.version !== 5)) fail();
   text(root.createdAt);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(root.createdAt) || !Number.isFinite(Date.parse(root.createdAt)) || new Date(root.createdAt).toISOString() !== root.createdAt) fail();
   const source = { ...object(root.tables) };
@@ -75,6 +78,14 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (![source.transactions, source.transfers, source.balance_changes].every(Array.isArray)) fail();
     source.activity_order = legacyActivityOrder({ transactions: source.transactions as { id: string }[], transfers: source.transfers as { id: string; createdAt?: string }[], changes: source.balance_changes as { id: string; createdAt?: string }[] });
   }
+  if (root.version < 4) {
+    if (Object.hasOwn(source, 'removed_monthly_limits')) fail();
+    source.removed_monthly_limits = [];
+  }
+  if (root.version < 5) {
+    if (Object.hasOwn(source, 'spending_limits')) fail();
+    source.spending_limits = [];
+  }
   keys(source, Object.keys(backupColumns));
   const tables = {} as BackupTables;
   let count = 0;
@@ -88,7 +99,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       const row: BackupRow = {};
       for (const column of backupColumns[table]) {
         const value = raw[column];
-        if (column === 'deadline' && value === null) { /* no deadline */ }
+        if ((column === 'deadline' || table === 'spending_limits' && column === 'endDate') && value === null) { /* no deadline */ }
         else if (table === 'activity_order' && column === 'sequence') money(value, 1);
         else if (column === 'included' || column === 'hidden') {
           if (value !== 0 && value !== 1) fail();
@@ -166,6 +177,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   }
   for (const row of tables.balance_changes) if (row.kind === 'adjustment' && !openings.has(row.walletId as string)) fail();
   const months = new Map(tables.monthly_limits.map(row => [row.month, row.limitCentavos as number]));
+  if (tables.removed_monthly_limits.some(row => months.has(row.month))) fail();
   const allocatedByMonth = new Map<string, bigint>();
   for (const row of tables.category_allocations) {
     if (!months.has(row.month) || (row.category as string).trim().toLowerCase() === 'everything else') fail();
@@ -174,7 +186,15 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (allocated > BigInt(Number.MAX_SAFE_INTEGER) || allocated > BigInt(months.get(month)!)) fail();
     allocatedByMonth.set(month, allocated);
   }
+  const rules = tables.spending_limits as SpendingLimit[];
+  rules.forEach(validateSpendingLimit);
   const periods = tables.budget_periods as BudgetPeriod[];
+  const customWindows = [...periods, ...rules.filter(rule => rule.cadence === 'Custom')];
+  const recurringWindows = rules.filter(rule => rule.cadence !== 'Custom');
+  for (const group of [customWindows, recurringWindows]) {
+    const sorted = group.sort((a, b) => a.startDate.localeCompare(b.startDate));
+    if (sorted.some((row, index) => index > 0 && (sorted[index - 1].endDate ?? '9999-12-31') >= row.startDate)) fail();
+  }
   const sortedPeriods = [...periods].sort((a, b) => a.startDate.localeCompare(b.startDate));
   for (let index = 0; index < sortedPeriods.length; index++) {
     validateBudgetPeriod(sortedPeriods[index]);
@@ -192,7 +212,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 3, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 5, createdAt: root.createdAt, tables };
 }
 
 // Read older backups that still contain unassigned transactions into the new
@@ -237,5 +257,5 @@ export function parseBackup(json: string) {
 }
 
 export function backupCounts(backup: FinancialBackup) {
-  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order').map(table => ({ table, count: backup.tables[table].length }));
+  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits' && table !== 'spending_limits').map(table => ({ table, count: backup.tables[table].length }));
 }

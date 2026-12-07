@@ -6,10 +6,12 @@ Bulsa is an offline budget tracker for Android. You record money by hand, plan s
 
 ## Features
 
+This list describes the current source. Check [release notes](RELEASE_NOTES.md) for what is in the downloadable APK.
+
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Activity history with search, filters and spending by category.
-- Monthly spending limits, category limits and spending plans for custom dates.
-- One savings goal with an optional target date.
+- Daily, weekly, monthly and custom-date spending limits with optional category limits.
+- Multiple savings goals with optional target dates and separate contribution histories.
 - Backup and restore with a review step and a safety copy.
 - Light, dark and system appearance.
 

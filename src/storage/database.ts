@@ -54,7 +54,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 11) {
+    if (version > 13) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -247,6 +247,17 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
         WHERE length(createdAt)=19 AND substr(createdAt,11,1)=' ' AND datetime(createdAt) IS NOT NULL`);
       await db.execAsync('PRAGMA user_version = 11');
     });
+    if (version < 12) await db.withTransactionAsync(() => db.execAsync(`
+      CREATE TABLE IF NOT EXISTS removed_monthly_limits (month TEXT PRIMARY KEY NOT NULL);
+      PRAGMA user_version = 12;
+    `));
+    if (version < 13) await db.withTransactionAsync(() => db.execAsync(`
+      CREATE TABLE IF NOT EXISTS spending_limits (
+        id TEXT PRIMARY KEY NOT NULL, cadence TEXT NOT NULL, startDate TEXT NOT NULL, endDate TEXT,
+        limitCentavos INTEGER NOT NULL CHECK (limitCentavos >= 0), allocations TEXT NOT NULL
+      );
+      PRAGMA user_version = 13;
+    `));
     return db;
   } catch (error) {
     await db.closeAsync().catch(() => {});

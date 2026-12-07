@@ -46,7 +46,7 @@ const load=createLoader({'expo-file-system':{File,Directory,Paths:{document:'pri
  await assert.rejects(()=>service.latestRestoreSafetyCopy(),/readable recovery copy/i,'Do not silently treat corrupt history as no history');
  const strictLoad=createLoader({'expo-file-system':{File,Directory,Paths:{document:'private-documents'}}});
  const codec=strictLoad('src/lib/backup.ts');
- const valid={format:'bulsa-financial-backup',version:2,createdAt:'2026-11-27T00:00:00.000Z',tables:Object.fromEntries(Object.keys(codec.backupColumns).map(table=>[table,[]]))};
+ const valid={format:'bulsa-financial-backup',version:5,createdAt:'2026-11-27T00:00:00.000Z',tables:Object.fromEntries(Object.keys(codec.backupColumns).map(table=>[table,[]]))};
  files.clear();files.set('private-documents/Bulsa-Before-Restore-1-valid.json',codec.serializeBackup(valid));
  files.set('private-documents/Bulsa-Before-Restore-2-invalid.json','{}');
  const strictService=strictLoad('src/services/restore-safety.ts');

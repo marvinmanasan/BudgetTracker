@@ -28,8 +28,10 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `activity_order` | The saved position of one record | `sequence`, `recordType` (`transaction`/`transfer`/`change`), `recordId` |
 | `monthly_limits` | A month's spending limit | `month` (key), `limitCentavos` (≥ 0) |
 | `category_allocations` | A category limit in a month | `month` + `category` (key), `limitCentavos` |
+| `removed_monthly_limits` | Months excluded from legacy limit carry-forward | `month` (key) |
+| `spending_limits` | Recurring or custom spending timeline | `id`, `cadence`, `startDate`, optional `endDate`, `limitCentavos`, `allocations` (JSON) |
 | `budget_periods` | A custom-date spending plan | `title`, `startDate`, `endDate` (≥ start), `limitCentavos` |
-| `savings_goals` | The savings goal | `title`, `targetCentavos` (> 0), `deadline` |
+| `savings_goals` | A savings goal | `title`, `targetCentavos` (> 0), `deadline` |
 | `savings_contributions` | One savings record | `goalId`, `amountCentavos` (> 0), `date`, `note` |
 | `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind) |
 
@@ -56,7 +58,7 @@ erDiagram
   balance_changes ||--o| activity_order : "recordId"
 ```
 
-`budget_periods` and `custom_choices` stand alone.
+`budget_periods`, `spending_limits`, `removed_monthly_limits` and `custom_choices` stand alone.
 
 ## Schema history
 
@@ -70,21 +72,23 @@ erDiagram
 | 9 | `transactions.createdAt`. |
 | 10 | Repair: any transaction still without a wallet moves to Cash. |
 | 11 | Repair: old `createdAt` text normalized to ISO format. |
+| 12 | `removed_monthly_limits` prevents deleted monthly limits from copying back. |
+| 13 | `spending_limits` stores timelines and their category allocations. |
 
 To add a version: add one `if (version < N)` block at the end of `initializeDatabase`, inside `db.withTransactionAsync`, set `PRAGMA user_version = N`, raise the "newer version" guard, and add a check in `checks/upgrade-preservation.cjs`.
 
-## Backup file (version 3)
+## Backup file (version 5)
 
 ```json
 {
   "format": "bulsa-financial-backup",
-  "version": 3,
+  "version": 5,
   "createdAt": "2026-12-05T10:00:00.000Z",
   "tables": { "wallets": [], "transactions": [], "...": [] }
 }
 ```
 
 - `tables` holds every table above except settings. Allowed columns are listed in `backupColumns` (`src/lib/backup.ts`). Unknown keys fail.
-- Versions 1 and 2 still import. They have no custom plans or savings deadlines.
+- Versions 1 through 4 still import. Older versions may lack spending timelines, deleted-month settings, or other newer records.
 - Limits: 10 MB file, 50,000 financial rows.
 - When the schema changes, update `backupColumns`, the parser, and `checks/backup.cjs`.
