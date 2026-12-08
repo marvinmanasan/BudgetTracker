@@ -11,7 +11,8 @@ mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
 mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
 const result={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/app/(tabs)/budgets.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
+// Budgets passes cards through slot props (monthly, categories), so walk those too.
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.categories)]:[];
 const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
 state={...state,error:'Read failed'};assert(!render().some(n=>n.type==='CategoryPanel'),'Do not show category spending as current when source ledger refresh failed');assert(render().some(n=>n.type==='ReadState'&&n.props.error==='Read failed'));
@@ -31,6 +32,7 @@ const componentMocks={
  '../lib/validation':{localDate:()=> '2026-11-15'},
  './bulsa-button':{BulsaButton:'Button'},
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
+ './manage-row':{ManageRow:'ManageRow'},
 };
 function component(path,name,props){
  const module={exports:{}};
@@ -105,6 +107,7 @@ componentMocks.react.useMemo=fn=>fn();
 let categoryState={plan:{limitCentavos:10000,allocations:[]},loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/use-category-plan']={useCategoryPlan:()=>categoryState};
 componentMocks['../lib/category-budgets']=load('src/lib/category-budgets.ts');
+componentMocks['./monthly-limit-notice']={SpendingProgress:'Progress'};
 const panel=()=>component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},month:'2026-12'});
 let c=panel(),cn=nodes(c);
 assert(cn.findIndex(n=>n.props?.title==='Set Category Limits')<cn.findIndex(n=>n.props?.children==='Everything Else'));
@@ -120,3 +123,27 @@ const realCategorySummary=componentMocks['../lib/category-budgets'].categoryBudg
 componentMocks['../lib/category-budgets']={categoryBudgetSummary(...args){categoryScans++;return realCategorySummary(...args);}};
 categoryState.error='';categoryState.loading=true;panel();assert.equal(categoryScans,0,'Do not calculate hidden stale category results while loading a month');
 categoryState.loading=false;panel();assert.equal(categoryScans,1,'Loaded category results still calculate');
+
+// Budgets redesign (docs/budgets-redesign-2026-12-08.md): Manage rows keep every destination reachable.
+savings.error='';savings.data.goals=[];
+let savingsRow=component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
+assert.equal(savingsRow.props.title,'Savings Goals');assert.equal(savingsRow.props.summary,'Set a Goal');
+savingsRow.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000}];
+savingsRow=component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
+assert.equal(savingsRow.props.summary,'₱0.00 of ₱100.00');savingsRow.props.onPress();assert.equal(pushes.pop(),'/savings');
+const collapsedPanel=()=>component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},month:'2026-12',collapsedInitially:true});
+const categoryRow=nodes(collapsedPanel()).find(n=>n.type==='ManageRow');
+assert.equal(categoryRow.props.title,'Category Limits');assert.equal(categoryRow.props.summary,'1 Set');
+assert(!nodes(collapsedPanel()).some(n=>n.props?.title==='Edit Category Limits'),'Collapsed category row hides its actions');
+componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}})};
+const manageRow=props=>component('src/components/manage-row.tsx','ManageRow',{onPress(){},...props});
+let row=manageRow({title:'Spending Plans',summary:'Monthly Plan',expanded:false,children:'hidden'});
+const pressable=nodes(row).find(n=>n.type==='Pressable');
+assert.equal(pressable.props.accessibilityLabel,'Spending Plans, Monthly Plan');
+assert.equal(pressable.props.accessibilityState.expanded,false);
+assert(!texts(row).includes('hidden'),'Collapsed rows do not render their content');
+row=manageRow({title:'Savings Goals'});
+assert(!('expanded' in nodes(row).find(n=>n.type==='Pressable').props.accessibilityState),'Navigation rows do not announce an expanded state');
+assert(texts(manageRow({title:'History',expanded:true,children:'shown'})).includes('shown'));
+console.log('Budgets redesign rows passed: savings and category summaries, collapsed content and row accessibility.');

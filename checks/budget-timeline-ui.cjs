@@ -29,7 +29,8 @@ for(const prefix of ['./','../components/']){
  mocks[prefix+'bulsa-button']={BulsaButton:'Button'};
  mocks[prefix+'bulsa-screen']={BulsaScreen:'Screen'};
  mocks[prefix+'budget-period-card']={BudgetPeriodCard:'Period'};
- mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly'};
+ mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress'};
+ mocks[prefix+'manage-row']={ManageRow:'ManageRow'};
 }
 function read(file){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+js+'})')(k=>{if(!(k in mocks))throw Error(k);return mocks[k]},m,m.exports);return m.exports;}
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
@@ -72,23 +73,28 @@ periodState={...periodState,periods:[]};assert.equal(preview({data:ledger,month:
 periodState={...periodState,error:'Read failed'};assert.equal(preview({data:ledger,month:'2026-11',spent:85000}).type,'ReadState');
 periodState={loaded:true,periods:[period],loading:false,error:'',reload:async()=>{}};
 const plans=read('src/components/budget-plans.tsx').BudgetPlans;
-cursor=0;let tree=plans({data:ledger,children:'monthly content'});
+// BudgetPlans hands the status card and its Manage rows to the panel as slot props.
+const view=t=>[t.props.status,t.props.manage];
+const renderPlans=()=>{cursor=0;return view(plans({data:ledger,monthly:'monthly content'}));};
+let tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
-button(tree,'Switch Plan').props.onPress();cursor=0;
-tree=plans({data:ledger,children:'monthly content'});
-button(tree,'Monthly Plan').props.onPress();cursor=0;
-tree=plans({data:ledger,children:'monthly content'});assert(text(tree).includes('monthly content'));
+button(tree,'Spending Plans').props.onPress();
+tree=renderPlans();
+button(tree,'Monthly Plan').props.onPress();
+tree=renderPlans();assert(text(tree).includes('monthly content'));
 
-button(tree,'Switch Plan').props.onPress();cursor=0;
-tree=plans({data:ledger,children:'monthly content'});
+button(tree,'Spending Plans').props.onPress();
+tree=renderPlans();
 const savedPlan=nodes(tree).find(n=>n.props?.title?.startsWith('Payday ·'));
-savedPlan.props.onPress();cursor=0;
-tree=plans({data:ledger,children:'monthly content'});
+savedPlan.props.onPress();
+tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
-assert(!button(tree,'Close Plan List'),'Selecting a plan closes the list');
-periodState={...periodState,periods:[]};cursor=0;
-assert(!button(plans({data:ledger,children:'monthly content'}),'Switch Plan'));
+assert(!button(tree,'Monthly Plan'),'Selecting a plan closes the list');
+periodState={...periodState,periods:[]};
+assert(!button(renderPlans(),'Spending Plans'));
 periodState={...periodState,periods:[period]};
+button(tree,'Spending Plans').props.onPress();
+tree=renderPlans();
 const customSetup=button(tree,'New Plan');
 assert(customSetup?.props.secondary,'Custom setup should be quieter than the monthly setup');
 customSetup.props.onPress();

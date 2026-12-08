@@ -8,7 +8,7 @@ const mocks={
  '@/constants/bulsa':palettes,
  '../lib/money':createLoader()('src/lib/money.ts'),
  'expo-router':{useRouter:()=>({push(){}})},
- './bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},
+ './bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./manage-row':{ManageRow:'ManageRow'},
  '../lib/savings-summary':createLoader()('src/lib/savings-summary.ts'),
  '../hooks/use-savings':{useSavings:()=>({data:{goals:[{id:'main',title:'My Goal',targetCentavos:10000}],contributions:[{id:'saved',goalId:'main',amountCentavos:12000,date:'2026-11-12',note:''}]},loading:false,error:'',reload(){}})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaStyles:factory=>factory(colors)},

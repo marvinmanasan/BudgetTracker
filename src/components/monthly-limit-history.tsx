@@ -6,6 +6,7 @@ import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
+import { ManageRow } from './manage-row';
 
 export function MonthlyLimitHistory() {
   const router = useRouter();
@@ -23,14 +24,13 @@ export function MonthlyLimitHistory() {
   useFocusEffect(useCallback(() => { void reload(); return () => { request.current++; }; }, [reload]));
   if (loading || error) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
   if (!rows.length) return null;
-  return <View style={{ gap: 12 }}>
-    <BulsaButton secondary title={expanded ? 'Hide Monthly History' : 'Monthly Limit History'} onPress={() => setExpanded(value => !value)} />
+  return <ManageRow title="Monthly Limit History" summary={rows.length === 1 ? '1 Month' : `${rows.length} Months`} expanded={expanded} onPress={() => setExpanded(value => !value)}>
     {expanded && <>
       <Text style={ui.caption}>Saved monthly spending plans</Text>
-      {rows.map(row => <View key={row.month} style={ui.card}>
+      {rows.map(row => <View key={row.month} style={{ gap: 8 }}>
         <Text style={ui.body}>{monthName(row.month)} · {formatCentavos(row.limitCentavos)}</Text>
         <BulsaButton secondary title={`Edit ${monthName(row.month)}`} onPress={() => router.push({ pathname: '/monthly-limit', params: { month: row.month } })} />
       </View>)}
     </>}
-  </View>;
+  </ManageRow>;
 }

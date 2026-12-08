@@ -5,11 +5,12 @@ import { localDate } from '../lib/validation';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 
-export function MonthPicker({ value, onChange, allowAll = false, compact = false }: {value:string; onChange:(month:string)=>void; allowAll?:boolean; compact?:boolean}) {
+export function MonthPicker({ value, onChange, allowAll = false, compact = false, bare = false }: {value:string; onChange:(month:string)=>void; allowAll?:boolean; compact?:boolean; bare?:boolean}) {
   const ui = useUI(), current = localDate().slice(0,7), selected = value || current;
   const [choosing, setChoosing] = useState(false);
   const [year, setYear] = useState(Number(selected.slice(0,4)));
-  return <View style={ui.card}>
+  // `bare` drops the card so the picker can sit inside another card's header.
+  return <View style={bare ? { gap: 8 } : ui.card}>
     {!compact && <Text style={ui.caption}>Month</Text>}
     <View style={ui.row}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous Month" disabled={selected==='0001-01'} onPress={()=>onChange(shiftMonth(selected,-1))} style={[ui.choice, { minWidth: 48, alignItems: 'center' }]}><Text style={ui.heading}>‹</Text></Pressable>

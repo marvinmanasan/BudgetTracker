@@ -20,7 +20,7 @@ export function SpendingProgress({ spent, limit }: { spent: number; limit: numbe
   </View>;
 }
 
-export function MonthlyLimitNotice({ month, spent, projected, disabled = false, compact = false, budgetSummary = false, hideSetup = false }: { month: string; spent: number; projected?: number; disabled?: boolean; compact?: boolean; budgetSummary?: boolean; hideSetup?: boolean }) {
+export function MonthlyLimitNotice({ month, spent, projected, disabled = false, compact = false, budgetSummary = false, hideSetup = false, bare = false }: { month: string; spent: number; projected?: number; disabled?: boolean; compact?: boolean; budgetSummary?: boolean; hideSetup?: boolean; bare?: boolean }) {
   const [summaryHeight, setSummaryHeight] = useState(240);
   const router = useRouter();
   const ui = useUI();
@@ -35,21 +35,22 @@ export function MonthlyLimitNotice({ month, spent, projected, disabled = false, 
     </Pressable>}
     {!loading && !error && value !== null && <SpendingProgress spent={spent} limit={value} />}
   </View>;
-  if (budgetSummary) return <View onLayout={event => { if (!loading) setSummaryHeight(event.nativeEvent.layout.height); }} style={[ui.card, { minHeight: loading ? summaryHeight : undefined }]} accessibilityState={{ busy: loading }}>
+  if (budgetSummary) return <View onLayout={event => { if (!loading) setSummaryHeight(event.nativeEvent.layout.height); }} style={[bare ? { gap: 8 } : ui.card, { minHeight: loading ? summaryHeight : undefined }]} accessibilityState={{ busy: loading }}>
     {loading ? <Text style={ui.caption}>Reading monthly limit…</Text> : error ? <>
       <Text style={ui.error}>{error}</Text>
       <BulsaButton secondary title="Try Again" onPress={() => void reload()} />
     </> : <>
-      <Text style={ui.caption}>Monthly Spending Plan · {monthName(month)}</Text>
+      {!bare && <Text style={ui.caption}>Monthly Spending Plan · {monthName(month)}</Text>}
       {value === null ? <>
         <Text style={ui.heading}>No monthly limit</Text>
         <Text style={ui.body}>{formatCentavos(spent)} spent so far</Text>
+        {bare && <Text style={ui.caption}>Set a limit to see how much is left to spend this month.</Text>}
       </> : <>
         <Text accessibilityLiveRegion="polite" style={ui.title}>{value > spent ? `${formatCentavos(value - spent)} left in your monthly plan` : spendingLimitStatus(value - spent)}</Text>
-        <Text style={ui.body}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
         <SpendingProgress spent={spent} limit={value} />
+        <Text style={ui.body}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
       </>}
-      {(value !== null || !hideSetup) && <BulsaButton secondary={value !== null} disabled={disabled} title={value === null ? 'Set a spending limit' : 'Edit Monthly Limit'} onPress={() => router.push(value === null ? '/spending-limit' : { pathname: '/monthly-limit', params: { month } })} />}
+      {(value !== null || !hideSetup) && <BulsaButton secondary={value !== null && !bare} disabled={disabled} title={value === null ? 'Set a spending limit' : 'Edit Monthly Limit'} onPress={() => router.push(value === null ? '/spending-limit' : { pathname: '/monthly-limit', params: { month } })} />}
     </>}
   </View>;
   return <View style={ui.card}>
