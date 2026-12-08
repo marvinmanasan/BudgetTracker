@@ -99,13 +99,14 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
   function edit(target: number) { setIssue(''); setReturnToReview(true); setStep(target); }
 
   // Returns true when Back moved within the form instead of leaving it.
+  // The category picker only reports "not busy" while mounted, so stay on its step until it finishes.
   const stepBack = useCallback(() => {
-    if (busy) return true;
+    if (busy || (step === 2 && categoryBusy)) return true;
     setIssue('');
     if (returnToReview) { setReturnToReview(false); setStep(REVIEW); return true; }
     if (step > 0 && !(initial && step === REVIEW)) { setStep(step - 1); return true; }
     return false;
-  }, [busy, returnToReview, step, initial]);
+  }, [busy, categoryBusy, returnToReview, step, initial]);
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
@@ -143,7 +144,7 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
   const nextTitle = returnToReview ? 'Done' : step === 2 ? (allocations.length || category || categoryAmount ? 'Review' : 'Skip for Now') : 'Next';
 
   return <BulsaScreen header={<View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-    <BackButton disabled={busy} onPress={() => { if (!stepBack()) { if (canGoBack) router.back(); else router.replace('/budgets'); } }} />
+    <BackButton disabled={busy || (step === 2 && categoryBusy)} onPress={() => { if (!stepBack()) { if (canGoBack) router.back(); else router.replace('/budgets'); } }} />
     {initial && <HeaderDeleteButton accessibilityLabel="Delete spending limit" disabled={busy} onPress={confirmDelete} />}
   </View>}>
     <View style={{ gap: 4 }}>
@@ -210,7 +211,7 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
     {!!issue && <Text accessibilityLiveRegion="polite" style={ui.error}>{issue}</Text>}
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     {step === REVIEW
-      ? <BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy || categoryBusy} onPress={() => void saveLimit()} />
+      ? <BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy} onPress={() => void saveLimit()} />
       : <BulsaButton title={nextTitle} disabled={busy || (step === 2 && categoryBusy)} onPress={next} />}
   </BulsaScreen>;
 }

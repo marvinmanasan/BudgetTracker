@@ -62,6 +62,18 @@ Android Expo Go on `Bulsa_API_36`:
 - The card **Edit** pill opened Edit Savings Goal.
 - Nothing was saved or deleted.
 
+### Review pass (same day)
+
+I re-read every change on the branch and found two problems:
+
+- **Fixed: a stuck Save button.** On the spending-limit form, leaving the Category Limits step while a new custom category was still saving could leave **Save Limit** disabled for good. The picker only reports "done" while it is on screen.
+  - Back is now blocked on that step until the picker finishes.
+  - Save on Review no longer depends on the picker.
+  - `spending-limit-steps-ui.cjs` covers this.
+- **Cleaned up: an empty row in the month picker.** It drew an empty button row, which added a gap in the Budgets card. The row is now drawn only when it has a button.
+
+Note: when a spending limit is active, the Spending Limits row now opens by default. It then also shows the monthly plan view inside it.
+
 ### Still open
 
 - Not yet seen natively: the Spending Limits row starting open. The emulator had no saved limits at the time; the check covers it.

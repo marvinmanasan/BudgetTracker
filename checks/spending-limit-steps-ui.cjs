@@ -45,6 +45,10 @@ const back=tree=>nodes(tree.props.header).find(n=>n.type==='Back').props.onPress
  button(tree,'Weekly').props.onPress();tree=render();
  button(tree,'Next').props.onPress();tree=render();
  assert(text(tree).includes('Step 3 of 4'));
+ const picker=()=>nodes(render()).find(n=>n.type==='Categories');
+ picker().props.onBusyChange(true);tree=render();
+ assert.equal(hardware(),true);tree=render();assert(text(tree).includes('Step 3 of 4'),'Cannot leave while a new category is still saving');
+ picker().props.onBusyChange(false);tree=render();
  button(tree,'Skip for Now').props.onPress();tree=render();
  assert(button(tree,'Save Limit'),'Last step is a review with one save button');
  assert(text(review(tree,'Amount').props.value).includes('₱2,500.00'));
