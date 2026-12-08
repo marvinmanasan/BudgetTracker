@@ -18,7 +18,7 @@ const mocks = {
   '../storage/savings': { deleteSavingsGoal: async (...args) => { if (fail) throw Error('Deletion failed'); deletions.push(args); } },
   '../components/bulsa-form': { BackButton: 'Back', ReadState: 'ReadState', useUI: () => ({}) },
   '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' },
-  '../components/header-delete-button': { HeaderDeleteButton: 'DeleteButton' },
+  '../components/header-delete-button': { HeaderDeleteButton: 'DeleteButton' }, '../components/savings-progress': { SavingsProgress: 'SavingsProgress' },
   '../components/savings-deadline': { SavingsDeadline: 'Deadline' }, '../components/savings-correction-popup': { SavingsCorrectionPopup: 'Correction' },
   '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
 };
@@ -34,6 +34,7 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   assert.equal(trash(tree).props.accessibilityLabel, 'Delete Savings Goal');
   assert(!nodes(tree.props.header).some(n => n.props?.accessibilityLabel === 'Manage Savings Goal'), 'The Manage Goal menu is gone');
   assert(!nodes(tree).some(n => n.type === 'Button' && /Savings Goal$/.test(n.props.title)), 'No large edit/delete goal buttons');
+  assert.equal(nodes(tree).find(n => n.type === 'SavingsProgress').props.savedCentavos, 25025, 'Goal card uses the shared, accessible savings bar');
 
   edit(tree).props.onPress();
   assert.deepEqual(routes.pop(), { pathname: '/savings-goal', params: { goalId: 'main' } }, 'Card Edit opens the goal editor');

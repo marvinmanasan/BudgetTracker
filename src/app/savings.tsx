@@ -14,6 +14,7 @@ import { formatCentavos } from '../lib/money';
 import { displayDate } from '../lib/display-date';
 import { useState } from 'react';
 import { SavingsCorrectionPopup } from '../components/savings-correction-popup';
+import { SavingsProgress } from '../components/savings-progress';
 import { deleteSavingsGoal, type SavingsContribution, type SavingsGoal } from '../storage/savings';
 
 
@@ -59,7 +60,7 @@ export default function SavingsScreen() {
       <Text style={ui.body}>No savings goal yet.</Text><BulsaButton title="Set Savings Goal" onPress={() => router.push('/savings-goal')} />
     </> : summary ? <>
       <BulsaButton secondary title="Create a goal" onPress={() => router.push('/savings-goal')} />
-      {data?.goals.length && data.goals.length > 1 ? <View style={ui.row}>
+      {data && data.goals.length > 1 ? <View style={ui.row}>
         {data.goals.map(row => <BulsaButton key={row.id} secondary selected={row.id === goal.id} title={row.title}
           onPress={() => router.setParams({ goalId: row.id })} />)}
       </View> : null}
@@ -75,7 +76,7 @@ export default function SavingsScreen() {
         </View>
         <Text style={ui.money}>{formatCentavos(summary.savedCentavos)}</Text><Text style={ui.body}>Target: {formatCentavos(goal.targetCentavos)}</Text>
         <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />
-        <View accessible={false} style={{ height: 8, backgroundColor: C.track, borderRadius: 4, overflow: 'hidden' }}><View style={{ height: 8, backgroundColor: C.accent, width: `${summary.progress * 100}%` }} /></View>
+        <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
         <Text style={ui.body}>{summary.remainingCentavos > 0 ? `${formatCentavos(summary.remainingCentavos)} to go` : summary.remainingCentavos === 0 ? 'Goal reached.' : `Goal reached. ${formatCentavos(-summary.remainingCentavos)} above target.`}</Text>
       </View>
       <BulsaButton title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} />

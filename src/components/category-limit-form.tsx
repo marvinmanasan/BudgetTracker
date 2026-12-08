@@ -1,5 +1,5 @@
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { getChoices } from '../storage/choices';
 import { saveCategoryAllocations, type CategoryPlan } from '../storage/categories';
@@ -34,14 +34,18 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   }, []);
   useEffect(() => { mounted.current = true; let active = true; void getChoices('expense').then(next => { if (active) setCustom(next.map(c => c.name)); }).catch(cause => { if (active) setChoicesError(cause instanceof Error ? cause.message : 'Could not read choices.'); }); return () => { active = false; mounted.current = false; }; }, []);
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => busy); return () => sub.remove(); }, [busy]));
-  const options = [...new Set([...PRESET_CHOICES.expense, ...custom, ...rows.map(r => r.category), ...(data?.transactions.filter(t => t.type === 'expense').map(t => t.category) ?? [])])].filter(name => name.trim().toLowerCase() !== 'everything else');
-  const presetNames = new Set(PRESET_CHOICES.expense);
-  const customNames = new Set(custom);
-  const sections = [
-    { options: options.filter(name => presetNames.has(name)).map(name => ({ id: `preset-${name}`, name })) },
-    { title: 'Your Custom Categories', options: options.filter(name => customNames.has(name) && !presetNames.has(name)).map(name => ({ id: `custom-${name}`, name })) },
-    { title: 'Previously Used Categories', options: options.filter(name => !presetNames.has(name) && !customNames.has(name)).map(name => ({ id: `previous-${name}`, name })) },
-  ];
+  // Built once per source change, not on every keystroke in the amount field.
+  // It scans every expense for previously used category names.
+  const sections = useMemo(() => {
+    const options = [...new Set([...PRESET_CHOICES.expense, ...custom, ...rows.map(r => r.category), ...(data?.transactions.filter(t => t.type === 'expense').map(t => t.category) ?? [])])].filter(name => name.trim().toLowerCase() !== 'everything else');
+    const presetNames = new Set(PRESET_CHOICES.expense);
+    const customNames = new Set(custom);
+    return [
+      { options: options.filter(name => presetNames.has(name)).map(name => ({ id: `preset-${name}`, name })) },
+      { title: 'Your Custom Categories', options: options.filter(name => customNames.has(name) && !presetNames.has(name)).map(name => ({ id: `custom-${name}`, name })) },
+      { title: 'Previously Used Categories', options: options.filter(name => !presetNames.has(name) && !customNames.has(name)).map(name => ({ id: `previous-${name}`, name })) },
+    ];
+  }, [custom, rows, data]);
   const cap = original.limitCentavos;
   const allocated = rows.reduce((sum, row) => sum + BigInt(parseBalance(row.amount) ?? 0), 0n);
   async function save(nextRows = rows) {

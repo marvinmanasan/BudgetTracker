@@ -4,6 +4,66 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: Optimization pass on the Budgets and Savings work
+
+Branch `feat/budgets-redesign`.
+
+### Why
+
+The user asked for a review and an optimization pass. It covers every file touched since the Budgets redesign, plus the files directly related to them. It does not cover the whole codebase. Nothing visible could be lost.
+
+### Scope checked
+
+- **Screens:** `(tabs)/budgets.tsx`, `spending-limit.tsx`, `savings.tsx`.
+- **Components:**
+  - `budget-plans`, `spending-limits-panel`, `manage-row`, `header-delete-button`.
+  - `month-picker`, `monthly-limit-notice`, `monthly-limit-form`, `monthly-limit-history`, `category-budget-panel`, `category-limit-form`.
+  - `budget-period-card`, `savings-preview`, `savings-deadline`, `spending-plan-preview`.
+- **Data hooks:** spending limits, plans, savings, monthly limit, category plan, ledger.
+- **Checks:** the checks for all of the above.
+
+### What did not change
+
+- Anything visible on Budgets, Overview or Savings, apart from the Savings screen's bar now being read by screen readers.
+- Money logic, storage and routes.
+
+### Changes
+
+- **Removed unused code:**
+  - `MonthlyLimitNotice` had an old default card (with "After Saving", `projected` and `disabled`). No screen uses it; the expense form uses `ExpenseLimitPreview`.
+  - The `budgetSummary` and `bare` props were removed. The non-compact notice is now the Budgets card body.
+- **Removed an unused `SavingsPreview` mode.** No screen used its `compact` mode. Budgets uses `row` and Overview uses the full card. The repeated route and loading code is shared within the file.
+- **New `savings-progress.tsx`.** It is one savings bar for the Overview card and the Savings screen. Before, the Savings screen copy was hidden from screen readers (`accessible={false}`). It now announces "goal, ₱saved saved of ₱target".
+- **`category-limit-form.tsx`.** The category list scans every expense. It is now built in a `useMemo` on choices, rows and ledger, not on every keystroke in the amount field.
+- **`savings.tsx`.** Simplified the multiple-goals condition.
+
+### Measured
+
+Hermes JS bundle from `npx expo export --platform android`: 4,535,425 to 4,533,437 bytes, which is 1,988 fewer (about 0.04%). This is the JS bundle only, not APK size.
+
+### Checks
+
+- **`budgets-ui.cjs`:**
+  - Savings is checked through its row.
+  - `hideSetup` hides only first-time setup.
+  - The "After Saving" check was removed with its code.
+- **`budget-reset-ui.cjs`:** the disabled-link checks for the removed `disabled` prop were removed. The compact Overview label check stays.
+- **`theme-ui.cjs`:** renders the shared savings bar in both themes, including its track color.
+- **`savings-header-actions.cjs`:** the goal card uses the shared bar.
+- **`category-ui.cjs`:** adds a `useMemo` mock.
+- `npm test` passed (61 scripts), as did tsc and lint.
+
+### Verification
+
+In Expo Go, Overview showed the compact monthly card and the savings card with its bar. The Savings screen's bar is now in the accessibility tree as "test, ₱0.00 saved of ₱1,000.00". Nothing was saved.
+
+### Not changed, for the user to decide
+
+- **Reloading Budgets.** Every time you return to Budgets, it re-reads your records. While it does, it shows "Reading your records…" and closes any open rows. This is on purpose, so old money figures are never shown as current. Keeping old figures on screen while reloading would remove the flash, but it would go against that rule.
+- **Two "new limit" buttons.** "New Plan" in the Spending Plans row and "New Spending Limit" in the Spending Limits row open the same screen.
+
+---
+
 ## 2026-12-08 (follow-up): Spending Limits default and Savings goal buttons
 
 Branch `feat/budgets-redesign`.

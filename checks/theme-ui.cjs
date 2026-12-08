@@ -18,6 +18,8 @@ function component(file){const result={exports:{}};const code=ts.transpileModule
 const button=component('src/components/bulsa-button.tsx').BulsaButton;
 assert.equal(button({title:'Adjust',accessibilityLabel:'Adjust Total Budget',onPress(){}}).props.accessibilityLabel,'Adjust Total Budget','Shared buttons retain a descriptive accessible label when visible text is short');
 const summary=component('src/components/summary-card.tsx').SummaryCard;
+const savingsBar=component('src/components/savings-progress.tsx').SavingsProgress;
+mocks['./savings-progress']={SavingsProgress:savingsBar};
 const preview=component('src/components/savings-preview.tsx').SavingsPreview;
 for(const palette of [palettes.LightColors,palettes.DarkColors]){
  colors=palette;
@@ -38,7 +40,10 @@ for(const palette of [palettes.LightColors,palettes.DarkColors]){
  const expense=summary({label:'Expenses',tone:'expense',amountCentavos:125});
  assert.equal(expense.props.children[1].props.children,'-₱1.25');
  const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
- const progress=nodes(preview()).find(n=>n.props?.accessibilityRole==='progressbar');
+ // The card passes its numbers to the shared bar; render that bar to read what it announces.
+ const barNode=nodes(preview()).find(n=>n.type===savingsBar);
+ const progress=nodes(savingsBar(barNode.props)).find(n=>n.props?.accessibilityRole==='progressbar');
+ assert.equal(progress.props.style.backgroundColor,palette.track);
  assert(progress,'Savings preview exposes progress in both themes');assert.equal(progress.props.accessibilityValue.now,100);assert(progress.props.accessibilityValue.text.includes('₱120.00'),'Actual savings must not be clipped to target');
 }
 console.log('Theme button checks passed: light/dark surfaces, foregrounds and disabled semantics. Native rendering not covered.');

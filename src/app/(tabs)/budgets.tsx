@@ -23,7 +23,7 @@ export default function Budgets() {
     {loading || error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <BudgetPlans data={data}
       monthly={nested => <View style={nested ? { gap: 12 } : [ui.card, { gap: 12 }]}>
         <MonthPicker compact bare value={month} onChange={setMonth} />
-        <MonthlyLimitNotice budgetSummary bare hideSetup={nested} month={month} spent={monthlyTotals(data, month).expenseCentavos} />
+        <MonthlyLimitNotice hideSetup={nested} month={month} spent={monthlyTotals(data, month).expenseCentavos} />
       </View>}
       categories={<CategoryBudgetPanel collapsedInitially data={data} month={month} />} />}
     <SavingsPreview row />

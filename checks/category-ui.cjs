@@ -25,7 +25,7 @@ async function categorySaveChecks(){
  let slots=[],cursor=0,writes=[],back=0;
  const nativeMocks={
   'react/jsx-runtime':jsx,
-  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f},
+  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
   'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
   'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(){}},
   '../storage/choices':{getChoices:async()=>[]},
