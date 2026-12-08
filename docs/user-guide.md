@@ -212,7 +212,7 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 - Use the trash icon and read the confirmation before deleting. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
 - For a monthly limit, use the month arrows in the top card, then **Edit Monthly Limit**. On that screen, **Use a Different Timeline** starts a daily, weekly or custom limit with the same amount.
 - Open **Category Limits** in Manage, then **Set Category Limits** or **Edit Category Limits**. Tap **Add Category Limit** to choose a category and amount in a popup. Deleting a monthly limit also removes its category limits for that month.
-- If you want the limit on the expense form, turn on **Show on expense form**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
+- If you want the limit on the expense form, turn on **Show on expense form**. It is on the **Review** step of a spending limit and on the **Monthly Limit** screen. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
 To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor. To make a new plan for dates you choose, tap **New Plan for Custom Dates** in that row. Or tap **New Spending Limit** and pick **Custom Dates**.
 
