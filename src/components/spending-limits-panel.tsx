@@ -21,7 +21,8 @@ import { ManageRow } from './manage-row';
 // inside the Spending Limits row so it stays reachable.
 export function SpendingLimitsPanel({ data, periods, status, manage }: { data: Ledger; periods: BudgetPeriod[]; status: (nested: boolean) => ReactNode; manage?: ReactNode }) {
   const { rules, loading, error, reload } = useSpendingLimits();
-  const [showHistory, setShowHistory] = useState(false);
+  // null until the user taps the row: it then starts open when saved limits exist.
+  const [showHistory, setShowHistory] = useState<boolean | null>(null);
   const today = useCurrentDate();
   const router = useRouter();
   const ui = useUI();
@@ -29,14 +30,15 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
   const rule = rules.find(item => item.id === active?.id);
   if (loading || error) return <ReadState loading={loading} error={error} retry={reload} />;
   const others = rules.filter(item => item.id !== rule?.id);
+  const open = showHistory ?? rules.length > 0;
   const summary = active && rule ? `${rule.cadence} Active` : rules.length ? `${rules.length} Saved` : 'None Yet';
 
   return <View style={{ gap: 16 }}>
     {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : status(false)}
     <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Manage</Text>
     {!(active && rule) && manage}
-    <ManageRow title="Spending Limits" summary={summary} expanded={showHistory} onPress={() => setShowHistory(value => !value)}>
-      {showHistory && <>
+    <ManageRow title="Spending Limits" summary={summary} expanded={open} onPress={() => setShowHistory(!open)}>
+      {open && <>
         <Text style={ui.caption}>Limits that repeat weekly or monthly, or cover dates you choose.</Text>
         {others.map(item => <BulsaButton secondary key={item.id}
           title={item.cadence + ' · ' + displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}

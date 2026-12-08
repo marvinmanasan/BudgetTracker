@@ -188,7 +188,7 @@ The top card answers one question: how much can you still spend? It shows the li
 |---|---|
 | **Category Limits** | This month's category limits and **Set Category Limits** or **Edit Category Limits**. Shown once the month has a limit. |
 | **Spending Plans** | **Monthly Plan** and your named custom plans. Pick one to show it in the top card. Shown once you have a custom plan. |
-| **Spending Limits** | Your saved daily, weekly, monthly or custom limits and **New Spending Limit**. |
+| **Spending Limits** | Your saved daily, weekly, monthly or custom limits and **New Spending Limit**. Opens on its own when you have saved limits. |
 | **Savings Goals** | Opens Savings, or goal setup if you have no goal yet. |
 | **Monthly Limit History** | Earlier months with a limit, each with an **Edit** button. Shown once a month has a limit. |
 
@@ -223,9 +223,10 @@ To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan*
 1. Tap **Set Savings Goal** for your first goal. In **View Savings**, use **Create a goal** to add another.
 2. Enter the goal name and savings target. Add a target date if you want a deadline.
 3. Tap **Save Savings Goal**.
-4. To edit or delete a goal, select it in **View Savings** and open **Manage Goal**.
+4. To edit a goal, select it in **View Savings** and tap **Edit** at the top right of its card.
+5. To delete a goal, select it and tap the trash icon at the top right of the screen. Tap **Delete goal** to confirm, or **Keep goal** to cancel.
 
-Editing keeps existing contributions. Deleting a goal removes its contributions after confirmation.
+Editing keeps existing contributions. Deleting a goal also deletes its contributions and cannot be undone.
 
 ### Record savings
 

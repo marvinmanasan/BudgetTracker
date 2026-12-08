@@ -147,3 +147,17 @@ row=manageRow({title:'Savings Goals'});
 assert(!('expanded' in nodes(row).find(n=>n.type==='Pressable').props.accessibilityState),'Navigation rows do not announce an expanded state');
 assert(texts(manageRow({title:'History',expanded:true,children:'shown'})).includes('shown'));
 console.log('Budgets redesign rows passed: savings and category summaries, collapsed content and row accessibility.');
+
+// Spending Limits row starts open when saved limits exist, closed (but present) when none.
+let ruleState={rules:[],loading:false,error:'',reload(){}};
+componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
+componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState};
+componentMocks['../hooks/use-current-date']={useCurrentDate:()=> '2026-12-08'};
+componentMocks['../lib/budget-periods']=load('src/lib/budget-periods.ts');
+componentMocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
+const limitsRow=()=>nodes(component('src/components/spending-limits-panel.tsx','SpendingLimitsPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},periods:[],status:()=> 'status',manage:null})).find(n=>n.type==='ManageRow'&&n.props.title==='Spending Limits');
+assert.equal(limitsRow().props.expanded,false,'No saved limits: row stays closed');
+ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,startDate:'2026-11-01',endDate:'2026-11-02',allocations:'[]'}]};
+assert.equal(limitsRow().props.expanded,true,'Saved limits: row opens by default');
+assert(nodes(limitsRow()).some(n=>n.props?.title==='New Spending Limit'));
+console.log('Spending Limits row default passed: open with saved limits, closed without.');

@@ -67,6 +67,7 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 - Contributions have an amount, date, and optional note. They can be edited or deleted individually.
 - Edit a goal to update its name, target, or deadline. Confirming goal deletion removes its contributions.
 - Savings tracking is separate from wallet balances and spending.
+- Each goal card has an **Edit** button. The trash button at the top right deletes the selected goal after a confirmation dialog.
 
 ## Settings
 

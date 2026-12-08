@@ -4,6 +4,71 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-08 (follow-up): Spending Limits default and Savings goal buttons
+
+Branch `feat/budgets-redesign`.
+
+### Why
+
+The user asked for three things:
+- The Spending Limits row should be open when saved limits exist and closed when there are none.
+- "Manage Goal" on Savings should become a delete button that matches Edit Spending Limit, in both look and behavior.
+- Each goal card should have its own edit button.
+
+### What did not change
+
+- The savings storage, `deleteSavingsGoal`, and the `/savings-goal?goalId=` editor.
+- Deleting still needs a confirmation, and it still copies the goal and its records when the dialog opens.
+- The Overview savings card.
+
+### Changes
+
+- **`spending-limits-panel.tsx`.** The row state starts as `null`, and `open = showHistory ?? rules.length > 0`. The row is always shown. It starts open when saved limits exist and closed when there are none. Once the user taps it, their choice wins.
+- **`src/app/savings.tsx`: delete button.** The header button is now `HeaderDeleteButton`, the same round trash button as Edit Spending Limit and Monthly Limit.
+  - Tapping it opens a native `Alert.alert` titled "Delete savings goal?", with **Keep goal** and **Delete goal**. This follows `spending-limit.tsx`.
+  - The message names the goal and its record count, and says wallets and Total Budget stay the same.
+  - A failed delete shows its error under the header.
+- **`src/app/savings.tsx`: edit button.** The goal card has a pencil + **Edit** pill at its top right (`accessibilityLabel="Edit Savings Goal"`). It opens the goal editor.
+- **Removed:**
+  - `savings-goal-actions.tsx` (the Manage Goal sheet).
+  - `savings-goal-deletion-popup.tsx` (the custom delete card).
+  - `checks/savings-goal-deletion-ui.cjs`.
+
+### Label changes
+
+| Before | After |
+|---|---|
+| Manage Goal ▾ → Goal Options sheet → Edit Goal / Delete Goal | Trash icon (header) + **Edit** pill (goal card) |
+| Delete Savings Goal? popup with Delete Goal / Delete Goal And Records / Cancel | Native dialog: Keep goal / Delete goal |
+
+### Checks
+
+- **`checks/savings-header-actions.cjs`, rewritten.** It covers:
+  - The shared trash button, and that the old Manage menu is gone.
+  - The dialog text and its buttons.
+  - That a delete removes exactly what the dialog described.
+  - Wording with no savings records.
+  - A failed delete showing an error.
+  - The card Edit route.
+  - No goal actions while loading or on error, with no goal, or with a bad goal.
+- **`checks/budgets-ui.cjs`** adds a check that the Spending Limits row starts open with saved limits and closed without.
+- `npm test` passed (61 scripts), as did tsc and lint.
+
+### Verification
+
+Android Expo Go on `Bulsa_API_36`:
+- Budgets with no saved limits showed Spending Limits closed ("None Yet").
+- On Savings, the trash icon opened the "Delete savings goal?" dialog. **Keep goal** kept the goal.
+- The card **Edit** pill opened Edit Savings Goal.
+- Nothing was saved or deleted.
+
+### Still open
+
+- Not yet seen natively: the Spending Limits row starting open. The emulator had no saved limits at the time; the check covers it.
+- Not tested: TalkBack reading the Edit pill.
+
+---
+
 ## 2026-12-08: Budgets tab redesign
 
 Branch `feat/budgets-redesign`. Commits `2d9965b`, `bc7e621`, `b2557dc`, `502ce64`.
