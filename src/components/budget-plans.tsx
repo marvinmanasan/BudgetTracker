@@ -12,9 +12,9 @@ import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
 import { ManageRow } from './manage-row';
 
-// `monthly` is the monthly status card; `categories` is its Category Limits row.
+// `monthly(nested)` draws the monthly status card; `categories` is its Category Limits row.
 // A selected custom plan replaces both, as before.
-export function BudgetPlans({ data, monthly, categories }: { data: Ledger; monthly: ReactNode; categories?: ReactNode }) {
+export function BudgetPlans({ data, monthly, categories }: { data: Ledger; monthly: (nested: boolean) => ReactNode; categories?: ReactNode }) {
   const { periods, loading, error, reload } = useBudgetPeriods();
   const { period } = useLocalSearchParams<{ period?: string }>();
   const selection = period ?? 'auto';
@@ -24,9 +24,9 @@ export function BudgetPlans({ data, monthly, categories }: { data: Ledger; month
   const today = useCurrentDate();
   const selected = selection === 'auto' ? activeBudgetPeriod(periods, today) : periods.find(row => row.id === selection);
   if (loading || error) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
-  const status = <>
+  const status = (nested: boolean) => <>
     {selection !== 'auto' && selection !== 'monthly' && !selected && <Text style={ui.caption}>This spending plan is no longer available. Your monthly plan is shown below.</Text>}
-    {selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly}
+    {selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly(nested)}
   </>;
   const manage = <>
     {!selected && categories}

@@ -74,8 +74,8 @@ periodState={...periodState,error:'Read failed'};assert.equal(preview({data:ledg
 periodState={loaded:true,periods:[period],loading:false,error:'',reload:async()=>{}};
 const plans=read('src/components/budget-plans.tsx').BudgetPlans;
 // BudgetPlans hands the status card and its Manage rows to the panel as slot props.
-const view=t=>[t.props.status,t.props.manage];
-const renderPlans=()=>{cursor=0;return view(plans({data:ledger,monthly:'monthly content'}));};
+const view=t=>[t.props.status(false),t.props.manage];
+const renderPlans=()=>{cursor=0;return view(plans({data:ledger,monthly:()=>'monthly content'}));};
 let tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
 button(tree,'Spending Plans').props.onPress();

@@ -15,10 +15,11 @@ import { SpendingProgress } from './monthly-limit-notice';
 import { ManageRow } from './manage-row';
 
 // Budgets layout: one status card first, then the Manage list.
-// `status` is the monthly or custom-plan card; `manage` holds the rows that belong to it.
+// `status(nested)` draws the monthly or custom-plan card; `manage` holds the rows that belong to it.
+// nested is true when it is drawn inside the Spending Limits row, where it drops its own setup button.
 // An active spending limit takes the status slot, as before; the monthly view then moves
 // inside the Spending Limits row so it stays reachable.
-export function SpendingLimitsPanel({ data, periods, status, manage }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; manage?: ReactNode }) {
+export function SpendingLimitsPanel({ data, periods, status, manage }: { data: Ledger; periods: BudgetPeriod[]; status: (nested: boolean) => ReactNode; manage?: ReactNode }) {
   const { rules, loading, error, reload } = useSpendingLimits();
   const [showHistory, setShowHistory] = useState(false);
   const today = useCurrentDate();
@@ -31,7 +32,7 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
   const summary = active && rule ? `${rule.cadence} Active` : rules.length ? `${rules.length} Saved` : 'None Yet';
 
   return <View style={{ gap: 16 }}>
-    {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : status}
+    {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : status(false)}
     <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Manage</Text>
     {!(active && rule) && manage}
     <ManageRow title="Spending Limits" summary={summary} expanded={showHistory} onPress={() => setShowHistory(value => !value)}>
@@ -43,7 +44,7 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
         <BulsaButton secondary title="New Spending Limit" onPress={() => router.push('/spending-limit')} />
         {active && rule && <View style={{ gap: 12 }}>
           <Text style={ui.caption}>Your monthly plan, shown while this limit is active</Text>
-          {status}
+          {status(true)}
           {manage}
         </View>}
       </>}
