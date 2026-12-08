@@ -4,6 +4,27 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: Test build 1.2.5 (Android build 10)
+
+### Why
+
+The user wants to test an APK built from `feat/budgets-redesign` before merging into `main`.
+
+### Changes
+
+- **Version bump.** Version 1.2.5, Android `versionCode` 10. Updated in `app.json`, `package.json` and `package-lock.json`.
+- **Version-named docs.** `docs/features.md` now names 1.2.5. `RELEASE_NOTES.md` "Unreleased" is now "1.2.5 — Android Build 10 (test build)".
+- **Unchanged.** `README.md` still names 1.2.4 as the latest download until 1.2.5 is released.
+- **Branch.** The branch was pushed to GitHub with a draft pull request. `main` is unchanged.
+
+### Still open
+
+- The EAS build result and its APK link, size and SHA-256.
+- Install-as-update and offline checks on a phone that has data.
+- The merge into `main`.
+
+---
+
 ## 2026-12-09: Optimization pass on the Budgets and Savings work
 
 Branch `feat/budgets-redesign`.

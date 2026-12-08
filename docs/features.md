@@ -1,6 +1,6 @@
 # Bulsa features
 
-What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
