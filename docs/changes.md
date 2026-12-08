@@ -57,10 +57,23 @@ Hermes JS bundle from `npx expo export --platform android`: 4,535,425 to 4,533,4
 
 In Expo Go, Overview showed the compact monthly card and the savings card with its bar. The Savings screen's bar is now in the accessibility tree as "test, ₱0.00 saved of ₱1,000.00". Nothing was saved.
 
-### Not changed, for the user to decide
+### Decided by the user after this pass
 
-- **Reloading Budgets.** Every time you return to Budgets, it re-reads your records. While it does, it shows "Reading your records…" and closes any open rows. This is on purpose, so old money figures are never shown as current. Keeping old figures on screen while reloading would remove the flash, but it would go against that rule.
-- **Two "new limit" buttons.** "New Plan" in the Spending Plans row and "New Spending Limit" in the Spending Limits row open the same screen.
+1. **Keep content while reloading** (the user's choice).
+   - Each part of Budgets now shows "Reading…" only in these cases: before its first read, when the month changes (monthly card and category limits), or when a read fails.
+   - A same-month refresh keeps the current figures and open rows. The new figures replace them when the read finishes.
+   - This applies to the ledger, plans, spending limits, monthly card, category limits, monthly history and the Savings row.
+   - `useSpendingLimits` returns a new `loaded` flag. The other screens that use it are unchanged.
+   - Overview still shows its loading state, as before.
+2. **Two "new" buttons.** The user asked that making a new plan be intuitive.
+   - "New Plan" in Spending Plans is now **New Plan for Custom Dates**. It opens the limit steps with **Custom Dates** already picked, using a new optional `cadence=Custom` param on `/spending-limit`. Before, it opened the same generic flow as New Spending Limit. It now shows whenever the Spending Plans row is open, not only when a plan is selected.
+   - The **Custom** timeline choice is now labelled **Custom Dates**. The stored cadence value is still `Custom`.
+   - The Timeline question and the Spending Limits row caption now mention plans for chosen dates, like payday to payday.
+   - Checks were updated or added in `budgets-ui.cjs`, `budget-timeline-ui.cjs` and `spending-limit-steps-ui.cjs`.
+   - Expo Go:
+     - I opened Spending Limits, went to Savings and back, and the row stayed open.
+     - The Timeline step showed **Custom Dates**.
+     - I backed out without saving.
 
 ---
 

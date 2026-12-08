@@ -19,14 +19,15 @@ import { limitAllocations, limitCadences, limitWindow, type LimitCadence, type S
 import { deleteSpendingLimit, saveSpendingLimit } from '../storage/spending-limits';
 
 export default function SpendingLimitScreen() {
-  const { id, amount: startingAmount } = useLocalSearchParams<{ id?: string; amount?: string }>();
+  // cadence=Custom comes from "New Plan for Custom Dates"; amount comes from the Monthly Limit screen.
+  const { id, amount: startingAmount, cadence: startingCadence } = useLocalSearchParams<{ id?: string; amount?: string; cadence?: string }>();
   const state = useSpendingLimits();
   const initial = state.rules.find(rule => rule.id === id);
   if (state.error || state.loading && !initial || id && !initial) {
     return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading}
       error={state.error || (!state.loading ? 'This limit is no longer available.' : '')} retry={state.reload} /></BulsaScreen>;
   }
-  return <LimitForm key={id ?? 'new'} initial={initial} startingAmount={startingAmount} />;
+  return <LimitForm key={id ?? 'new'} initial={initial} startingAmount={startingAmount} startCustom={startingCadence === 'Custom'} />;
 }
 
 // The form is split into steps so each screen asks one thing.
@@ -35,7 +36,7 @@ export default function SpendingLimitScreen() {
 const STEPS = ['Amount', 'Timeline', 'Category Limits', 'Review'] as const;
 const REVIEW = 3;
 
-function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; startingAmount?: string }) {
+function LimitForm({ initial, startingAmount, startCustom = false }: { initial?: SpendingLimit; startingAmount?: string; startCustom?: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
@@ -43,7 +44,7 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
   const { colors, preferences, saving, save } = useBulsaTheme();
   const { busy, error, run } = useSaveAction();
   const [id] = useState(() => newRecordId('limit'));
-  const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? 'Monthly');
+  const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? (startCustom ? 'Custom' : 'Monthly'));
   const [amount, setAmount] = useState(initial ? centavosInput(initial.limitCentavos) : startingAmount ?? '');
   const [start, setStart] = useState(displayDate(initial?.startDate ?? today));
   const [end, setEnd] = useState(displayDate(initial?.endDate ?? today));
@@ -64,7 +65,7 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
     : today;
   const timelineText = pastRecurring ? `${displayDate(initial.startDate)} – ${displayDate(initial.endDate!)}`
     : window ? `Repeats ${cadence.toLowerCase()} · ${displayDate(starts)} – ${displayDate(window.endDate)}`
-    : `Custom · ${start} – ${end}`;
+    : `Custom Dates · ${start} – ${end}`;
 
   function categoryDraft() {
     if (!category && !categoryAmount) return allocations;
@@ -160,11 +161,11 @@ function LimitForm({ initial, startingAmount }: { initial?: SpendingLimit; start
     </>}
 
     {step === 1 && <>
-      <Text style={ui.body}>How often should this limit start over?</Text>
+      <Text style={ui.body}>Should this limit start over every day, week or month, or cover dates you choose?</Text>
       <View style={{ gap: 8 }}>
         {timelines.map(row => <View key={row[0]} style={{ flexDirection: 'row', gap: 8 }}>
           {row.map(item => <View key={item} style={{ flex: 1 }}>
-            <BulsaButton secondary selected={cadence === item} disabled={busy} title={item} onPress={() => setCadence(item)} />
+            <BulsaButton secondary selected={cadence === item} disabled={busy} title={item === 'Custom' ? 'Custom Dates' : item} onPress={() => setCadence(item)} />
           </View>)}
         </View>)}
       </View>

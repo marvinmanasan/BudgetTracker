@@ -66,6 +66,10 @@ const back=tree=>nodes(tree.props.header).find(n=>n.type==='Back').props.onPress
  assert.equal(writes.length,1);
  assert.equal(writes[0][0].cadence,'Weekly');assert.equal(writes[0][0].limitCentavos,300000);assert.equal(writes[0][0].allocations,'[]');
  assert.deepEqual(dismissed,['/budgets']);
+ params={cadence:'Custom'};tree=start();
+ field(tree,'Spending Limit (PHP)').props.onChangeText('500');tree=render();button(tree,'Next').props.onPress();tree=render();
+ assert.equal(button(tree,'Custom Dates').props.selected,true,'New Plan opens with Custom Dates picked');
+ assert(field(tree,'Start Date (MM-DD-YYYY)'),'Custom Dates shows the date fields');
  rules=[{id:'r1',cadence:'Monthly',limitCentavos:100000,startDate:'2026-12-01',endDate:null,allocations:'[]'}];params={id:'r1'};
  tree=start();
  assert(button(tree,'Save Limit'),'Existing limits open on review');

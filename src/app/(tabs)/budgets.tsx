@@ -17,10 +17,11 @@ import { MonthPicker } from '@/components/month-picker';
 export default function Budgets() {
   const ui = useUI();
   const [month, setMonth] = useState(() => localDate().slice(0, 7));
+  // Refreshes keep the current screen (rows stay open). A failed refresh still hides old figures.
   const { data, loading, error, reload } = useLedger();
   return <BulsaScreen>
     <Text style={ui.title}>Budgets</Text>
-    {loading || error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <BudgetPlans data={data}
+    {error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <BudgetPlans data={data}
       monthly={nested => <View style={nested ? { gap: 12 } : [ui.card, { gap: 12 }]}>
         <MonthPicker compact bare value={month} onChange={setMonth} />
         <MonthlyLimitNotice hideSetup={nested} month={month} spent={monthlyTotals(data, month).expenseCentavos} />

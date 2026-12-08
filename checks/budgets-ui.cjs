@@ -16,7 +16,9 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...no
 const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
 state={...state,error:'Read failed'};assert(!render().some(n=>n.type==='CategoryPanel'),'Do not show category spending as current when source ledger refresh failed');assert(render().some(n=>n.type==='ReadState'&&n.props.error==='Read failed'));
-state={...state,error:'',loading:true};assert(!render().some(n=>n.type==='CategoryPanel'),'Hide stale category spending during source reload');
+// User choice (2026-12-09): a refresh keeps the current screen so open rows stay open.
+state={...state,error:'',loading:true};assert(render().some(n=>n.type==='CategoryPanel'),'A refresh keeps the current Budgets content');
+const loadedData=state.data;state={...state,data:null};assert(render().some(n=>n.type==='ReadState'&&n.props.loading),'First read still shows Reading');state={...state,data:loadedData,loading:false};
 console.log('Budgets boundary checks passed: source loading/errors do not show stale category spending as current. Native rendering not covered.');
 const pushes=[];
 let limitState={value:null,loading:false,error:'',reload:async()=>{}};
@@ -153,7 +155,7 @@ assert(texts(manageRow({title:'History',expanded:true,children:'shown'})).includ
 console.log('Budgets redesign rows passed: savings and category summaries, collapsed content and row accessibility.');
 
 // Spending Limits row starts open when saved limits exist, closed (but present) when none.
-let ruleState={rules:[],loading:false,error:'',reload(){}};
+let ruleState={rules:[],loaded:true,loading:false,error:'',reload(){}};
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
 componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState};
 componentMocks['../hooks/use-current-date']={useCurrentDate:()=> '2026-12-08'};
@@ -164,4 +166,13 @@ assert.equal(limitsRow().props.expanded,false,'No saved limits: row stays closed
 ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,startDate:'2026-11-01',endDate:'2026-11-02',allocations:'[]'}]};
 assert.equal(limitsRow().props.expanded,true,'Saved limits: row opens by default');
 assert(nodes(limitsRow()).some(n=>n.props?.title==='New Spending Limit'));
+ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
+ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');
+ruleState={...ruleState,loaded:true,loading:false};
+// Same-month refresh keeps the monthly figures; a new month shows Reading.
+limitState={value:500000,loading:true,error:'',reload:async()=>{},resolvedMonth:'2026-12'};
+assert(texts(notice({spent:0})).includes('left in your monthly plan'),'Same-month refresh keeps figures');
+limitState={...limitState,resolvedMonth:'2026-11'};
+assert(texts(notice({spent:0})).includes('Reading monthly limit'),'Switching month shows Reading, never the old month');
 console.log('Spending Limits row default passed: open with saved limits, closed without.');
+console.log('Refresh behavior passed: content and rows stay during refresh; first read, new month and errors still show Reading or the error.');

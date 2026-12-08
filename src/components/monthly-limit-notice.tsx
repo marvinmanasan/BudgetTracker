@@ -26,7 +26,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const [summaryHeight, setSummaryHeight] = useState(240);
   const router = useRouter();
   const ui = useUI();
-  const { value, loading, error, reload } = useMonthlyLimit(month);
+  const { value, loading, error, reload, resolvedMonth } = useMonthlyLimit(month);
   if (compact) return <View style={ui.card}>
     {loading ? <Text style={ui.caption}>Reading monthly limit…</Text> : error ? <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Try Again" onPress={() => void reload()} /></> : <Pressable
       accessibilityRole="button"
@@ -37,9 +37,11 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
     </Pressable>}
     {!loading && !error && value !== null && <SpendingProgress spent={spent} limit={value} />}
   </View>;
+  // Only a new month shows "Reading…"; a refresh of the same month keeps the current figures.
   // Keep the last height while reading so the card does not jump.
-  return <View onLayout={event => { if (!loading) setSummaryHeight(event.nativeEvent.layout.height); }} style={{ gap: 8, minHeight: loading ? summaryHeight : undefined }} accessibilityState={{ busy: loading }}>
-    {loading ? <Text style={ui.caption}>Reading monthly limit…</Text> : error ? <>
+  const reading = loading && resolvedMonth !== month;
+  return <View onLayout={event => { if (!reading) setSummaryHeight(event.nativeEvent.layout.height); }} style={{ gap: 8, minHeight: reading ? summaryHeight : undefined }} accessibilityState={{ busy: loading }}>
+    {reading ? <Text style={ui.caption}>Reading monthly limit…</Text> : error ? <>
       <Text style={ui.error}>{error}</Text>
       <BulsaButton secondary title="Try Again" onPress={() => void reload()} />
     </> : <>

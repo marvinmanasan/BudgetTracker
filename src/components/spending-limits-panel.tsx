@@ -20,7 +20,7 @@ import { ManageRow } from './manage-row';
 // An active spending limit takes the status slot, as before; the monthly view then moves
 // inside the Spending Limits row so it stays reachable.
 export function SpendingLimitsPanel({ data, periods, status, manage }: { data: Ledger; periods: BudgetPeriod[]; status: (nested: boolean) => ReactNode; manage?: ReactNode }) {
-  const { rules, loading, error, reload } = useSpendingLimits();
+  const { rules, loaded, loading, error, reload } = useSpendingLimits();
   // null until the user taps the row: it then starts open when saved limits exist.
   const [showHistory, setShowHistory] = useState<boolean | null>(null);
   const today = useCurrentDate();
@@ -28,7 +28,7 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
   const ui = useUI();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
-  if (loading || error) return <ReadState loading={loading} error={error} retry={reload} />;
+  if (error || !loaded) return <ReadState loading={loading} error={error} retry={reload} />;
   const others = rules.filter(item => item.id !== rule?.id);
   const open = showHistory ?? rules.length > 0;
   const summary = active && rule ? `${rule.cadence} Active` : rules.length ? `${rules.length} Saved` : 'None Yet';
@@ -39,7 +39,7 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
     {!(active && rule) && manage}
     <ManageRow title="Spending Limits" summary={summary} expanded={open} onPress={() => setShowHistory(!open)}>
       {open && <>
-        <Text style={ui.caption}>Limits that repeat weekly or monthly, or cover dates you choose.</Text>
+        <Text style={ui.caption}>Limits that repeat daily, weekly or monthly, or a plan for dates you choose, like payday to payday.</Text>
         {others.map(item => <BulsaButton secondary key={item.id}
           title={item.cadence + ' · ' + displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}
           onPress={() => router.push({ pathname: '/spending-limit', params: { id: item.id } })} />)}

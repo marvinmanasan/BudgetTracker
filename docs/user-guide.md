@@ -198,7 +198,7 @@ When a spending limit is active, the top card shows it. Your monthly view (month
 
 1. Open **Budgets**. With no limit set, tap **Set a spending limit** in the top card. Otherwise open **Spending Limits** and tap **New Spending Limit**.
 2. **Step 1, Amount:** enter your amount and tap **Next**. Zero is a valid limit.
-3. **Step 2, Timeline:** pick **Daily**, **Weekly**, **Monthly**, or **Custom**. For **Custom**, choose the start and end dates. Both dates count. Custom limits cannot overlap.
+3. **Step 2, Timeline:** pick **Daily**, **Weekly**, **Monthly**, or **Custom Dates**. For **Custom Dates**, choose the start and end dates, for example payday to payday. Both dates count. Custom date limits cannot overlap.
 4. **Step 3, Category Limits (optional):** choose a category, enter its limit and tap **Add Category Limit**. Repeat as needed, then tap **Review**. To skip, tap **Skip for Now**.
 5. **Review:** check the amount, timeline and category limits. Tap **Edit** beside any of them to change it, then **Done** to come back. Tap **Save Limit**.
 
@@ -214,7 +214,9 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 - Open **Category Limits** in Manage, then **Set Category Limits** or **Edit Category Limits**. Tap **Add Category Limit** to choose a category and amount in a popup. Deleting a monthly limit also removes its category limits for that month.
 - If you want the limit on the expense form, turn on **Show on expense form**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
-To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor.
+To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor. To make a new plan for dates you choose, tap **New Plan for Custom Dates** in that row. Or tap **New Spending Limit** and pick **Custom Dates**.
+
+When you come back to Budgets, it refreshes quietly: what you see stays on screen and open rows stay open. If a refresh fails, the figures are hidden and an error with **Try Again** shows instead.
 
 ## Savings
 

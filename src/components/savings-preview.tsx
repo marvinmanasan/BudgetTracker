@@ -16,12 +16,13 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   const { data, loading, error, reload } = useSavings();
   const goal = data?.goals[0];
   const open = () => router.push(goal ? '/savings' : '/savings-goal');
+  // The Budgets row keeps showing during a refresh; the Overview card keeps its existing behavior.
   const readState = loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : null;
   let summary: ReturnType<typeof savingsSummary> | null = null, calculationError = '';
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
   catch (cause) { calculationError = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   const amounts = goal && summary ? `${formatCentavos(summary.savedCentavos)} of ${formatCentavos(goal.targetCentavos)}` : '';
-  if (row) return readState ?? <ManageRow title="Savings Goals" onPress={open}
+  if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ManageRow title="Savings Goals" onPress={open}
     summary={amounts || (calculationError ? 'Open Savings' : 'Set a Goal')} />;
   return <View style={ui.card}>
     <Text style={ui.heading}>Savings Goals</Text>

@@ -16,7 +16,9 @@ export function CategoryBudgetPanel({ data, month, collapsedInitially = false }:
   const [lastHeight, setLastHeight] = useState(0);
   const router = useRouter();
   const ui = useUI();
-  const { plan, loading, error, reload } = useCategoryPlan(month);
+  const { plan, loading: hookLoading, error, reload, resolved } = useCategoryPlan(month);
+  // Only a new month counts as loading; a refresh of the same month keeps the rows on screen.
+  const loading = hookLoading && (resolved !== month || !plan);
   const result = useMemo(() => {
     if (loading || !plan || plan.limitCentavos === null) return null;
     try { return { summary: categoryBudgetSummary(data, month, plan.limitCentavos, plan.allocations), error: '' }; }
