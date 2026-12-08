@@ -124,7 +124,7 @@ componentMocks['../lib/category-budgets']={categoryBudgetSummary(...args){catego
 categoryState.error='';categoryState.loading=true;panel();assert.equal(categoryScans,0,'Do not calculate hidden stale category results while loading a month');
 categoryState.loading=false;panel();assert.equal(categoryScans,1,'Loaded category results still calculate');
 
-// Budgets redesign (docs/budgets-redesign-2026-12-08.md): Manage rows keep every destination reachable.
+// Budgets redesign (docs/changes.md): Manage rows keep every destination reachable.
 savings.error='';savings.data.goals=[];
 let savingsRow=component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
 assert.equal(savingsRow.props.title,'Savings Goals');assert.equal(savingsRow.props.summary,'Set a Goal');

@@ -1,4 +1,4 @@
-// Spending limit form steps (docs/budgets-redesign-2026-12-08.md):
+// Spending limit form steps (docs/changes.md):
 // new limits walk Amount → Timeline → Category Limits → Review, edits open on Review,
 // Back moves between steps, and Save still writes the same draft.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');

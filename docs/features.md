@@ -52,6 +52,8 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 
 ## Budgets
 
+- The Budgets tab opens on one status card (what is left to spend, with one main button) and a short **Manage** list for category limits, plans, saved limits, savings and monthly history.
+- Setting a spending limit is a four-step flow: Amount, Timeline, optional Category Limits, then Review. Editing opens on Review.
 - Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
 - Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
 - Optional category limits can be set with the spending limit. Their total must fit within the overall limit.

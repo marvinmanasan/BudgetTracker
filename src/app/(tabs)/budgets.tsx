@@ -13,7 +13,7 @@ import { localDate } from '@/lib/validation';
 import { MonthPicker } from '@/components/month-picker';
 
 // Layout: one status card (what you can still spend), then a short Manage list.
-// See docs/budgets-redesign-2026-12-08.md.
+// See docs/changes.md.
 export default function Budgets() {
   const ui = useUI();
   const [month, setMonth] = useState(() => localDate().slice(0, 7));

@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Budgets shows one status card, then a Manage list
+
+The old Budgets tab stacked about nine sections with buttons of equal weight, so new users could not tell where to start. The tab now answers "how much can I still spend?" first, with one main button, and moves everything else into tappable rows. Heavy forms are split into steps. Only layout and wording changed: money, storage and routes did not. Details in [changes.md](changes.md). *(Dec 2026)*
+
 ## Only public guides go in `docs/`
 
 `.gitignore` keeps `docs/*` local except listed public docs. Planning notes and QA material stay private. Add a `!/docs/<file>.md` line for each new public doc. *(Dec 2026)*
