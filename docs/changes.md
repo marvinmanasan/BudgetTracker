@@ -75,6 +75,11 @@ In Expo Go, Overview showed the compact monthly card and the savings card with i
      - The Timeline step showed **Custom Dates**.
      - I backed out without saving.
 
+### Docs updated (2026-12-09)
+
+- **Public:** user guide (Budgets, Savings, refresh behavior, Custom Dates), features, decision log, release notes (Unreleased), and CONTRIBUTING (shared Budgets/Savings components, plus a change-log entry for each change).
+- **Local:** budgets-ux-follow-up and the first-time-user test script. Their routes and labels now match the redesign.
+
 ---
 
 ## 2026-12-08 (follow-up): Spending Limits default and Savings goal buttons

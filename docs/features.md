@@ -52,8 +52,9 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 
 ## Budgets
 
-- The Budgets tab opens on one status card (what is left to spend, with one main button) and a short **Manage** list for category limits, plans, saved limits, savings and monthly history.
-- Setting a spending limit is a four-step flow: Amount, Timeline, optional Category Limits, then Review. Editing opens on Review.
+- The Budgets tab opens on one status card (what is left to spend, with one main button) and a short **Manage** list for category limits, plans, saved limits, savings and monthly history. The Spending Limits row opens on its own when saved limits exist.
+- Returning to Budgets refreshes quietly. Figures and open rows stay until new figures arrive. A failed refresh hides them behind an error.
+- Setting a spending limit is a four-step flow: Amount, Timeline (Daily, Weekly, Monthly or Custom Dates), optional Category Limits, then Review. Editing opens on Review. **New Plan for Custom Dates** starts with Custom Dates picked.
 - Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
 - Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
 - Optional category limits can be set with the spending limit. Their total must fit within the overall limit.
@@ -65,7 +66,7 @@ What Bulsa 1.2.4 does today, and its limits. For how to use each feature, see th
 - Multiple goals, each with a name, target amount, and optional deadline.
 - Separate progress and contribution history for each goal.
 - Contributions have an amount, date, and optional note. They can be edited or deleted individually.
-- Edit a goal to update its name, target, or deadline. Confirming goal deletion removes its contributions.
+- Edit a goal to update its name, target, or deadline. Deleting a goal also deletes its contributions, after confirmation.
 - Savings tracking is separate from wallet balances and spending.
 - Each goal card has an **Edit** button. The trash button at the top right deletes the selected goal after a confirmation dialog.
 

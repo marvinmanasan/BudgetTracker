@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Budgets redesign.** The tab opens on one status card: what is left to spend, with one main button. A short **Manage** list holds Category Limits, Spending Plans, Spending Limits, Savings Goals and Monthly Limit History. The Spending Limits row opens on its own when you have saved limits. Returning to Budgets keeps what you see and any open rows while it refreshes.
+- **Spending limit steps.** Setting a spending limit is now four steps: Amount, Timeline, optional Category Limits, then Review. Editing opens on Review. The custom timeline is called **Custom Dates**. **New Plan for Custom Dates** starts with it already picked.
+- **Category limits.** The Category Limits editor shows the month's totals first. **Add Category Limit** opens the category choices in a popup.
+- **Savings goals.** Each savings goal card has an **Edit** button. Deleting a goal uses the trash button and the same confirmation dialog as spending limits. The old Manage Goal menu is gone. Screen readers now announce the Savings screen's progress bar.
+- **Fixes.** A `?` showed between dates on past limits, and the delete button read "Deleting?". Both are fixed.
 - Create daily, weekly, monthly, and custom-date spending limits from one form. Category limits are visible and optional during setup.
 - Use the Budgets tab to see the active plan, spending progress, category breakdown, and saved plans. Custom dates are inside the spending limit form.
 - Edit or delete limits and goals. Track multiple savings goals with separate progress, deadlines, and contributions.
