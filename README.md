@@ -19,7 +19,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest: **Bulsa 1.2.4** (Android build 9).
+Latest: **Bulsa 1.2.5** (Android build 10).
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
