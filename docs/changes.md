@@ -4,6 +4,37 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: One command to open Bulsa in Expo Go on the emulator
+
+### Why
+
+The user wants one command to run on their own, without asking the assistant. It should open the emulator with Bulsa in Expo Go from the local code, with the whole emulator window on screen.
+
+### Changes
+
+- **New `scripts/open-emulator.ps1`**, run with `npm run emulator`. It:
+  1. Starts the `Bulsa_API_36` emulator if none is running. Its console log window is hidden, and it keeps running after the script stops.
+  2. Waits for Android to finish booting.
+  3. Shrinks the emulator window to fit the screen height, keeping its shape. It moves it to the right edge with room for the side toolbar and keeps it on top. It works in real screen pixels, so it also works at 200% display scaling.
+  4. Starts Expo (`--go --port 8082`) in the same terminal, then opens Bulsa in Expo Go through `adb reverse` and an `exp://127.0.0.1:8082` link.
+  - If Expo is already running on port 8082, it only opens the app.
+- **`package.json`:** new `emulator` script.
+
+### What did not change
+
+- App code. Nothing is built or installed: this is an Expo Go preview, not an APK.
+
+### Checks
+
+- From a stopped emulator and a free port, `npm run emulator` booted the emulator and placed it at x=2009, y=16, size 747×1672, on a 2880×1704 work area. Expo bundled, and Bulsa's Overview showed in Expo Go (emulator screenshot).
+- The first run failed: under `$ErrorActionPreference = 'Stop'`, Windows PowerShell 5.1 treats adb's "device offline" message as fatal. The script now uses `'Continue'`.
+
+### Still open
+
+- The user should confirm on their screen that the whole emulator window is visible. A desktop screenshot did not capture the emulator's layered window.
+
+---
+
 ## 2026-12-09: Plain-language notes for the 1.2.5 release
 
 ### Why
