@@ -44,6 +44,8 @@ export function SpendingLimitsPanel({ data, periods, status, manage }: { data: L
           title={item.cadence + ' · ' + displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}
           onPress={() => router.push({ pathname: '/spending-limit', params: { id: item.id } })} />)}
         <BulsaButton secondary title="New Spending Limit" onPress={() => router.push('/spending-limit')} />
+        {/* Without older plans the Spending Plans row is hidden, so its Custom Dates shortcut lives here. */}
+        {!periods.length && <BulsaButton secondary title="New Plan for Custom Dates" onPress={() => router.push({ pathname: '/spending-limit', params: { cadence: 'Custom' } })} />}
         {active && rule && <View style={{ gap: 12 }}>
           <Text style={ui.caption}>Your monthly plan, shown while this limit is active</Text>
           {status(true)}

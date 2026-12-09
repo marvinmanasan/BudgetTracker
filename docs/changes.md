@@ -4,6 +4,103 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: Fixes from the 1.2.5 QA audit, keeping the design
+
+### Why
+
+Codex's Android QA of 1.2.5 (`.expo/bulsa-1.2.5-qa/qa-report.md`, local only) found four problems:
+1. **Release blocker:** after a transfer with a fee, Save Backup, Share Backup and restore review failed with "This file is not a valid supported Bulsa financial backup."
+2. Activity showed **Recorded Target** ₱250.25 after the Total Budget was set to ₱1,250.25. It is the wallet's balance, but it read like the Total Budget.
+3. A category limit larger than the spending limit passed the Category Limits step and failed only at Save. The error then stayed after the amount was fixed.
+4. With no older custom plans, **New Plan for Custom Dates** was missing, because the Spending Plans row is hidden.
+
+The user asked for fixes that change the design as little as possible.
+
+### What did not change
+
+- Layout. Codex's earlier fix (git stash "pre-1.2.5-reset local changes 2026-12-09") always showed the Spending Plans row and stacked the review as Before / New captions. The user turned both down. The review keeps its before → after arrows, and no row was added.
+- Money rules, wallet choice, no-op adjustments, backup format (version 5), and the storage check for category limits.
+- "Set Exact Balance" sets the whole Total Budget through one chosen wallet. The user will review that logic separately.
+- No APK was built.
+
+### Changes
+
+- `src/lib/backup.ts`: `transfers.createdAt` may be ISO UTC (fee transfers) or the older SQLite format. Both are kept verbatim.
+- `src/lib/activity.ts`: adjustment details add **Adjustment Amount** and rename the target to **Wallet Balance After Adjustment**. Other balance changes keep **Recorded Target**.
+- `src/app/edit-total-budget.tsx`: **Adjustment:** → **Adjustment Amount:**. The below-zero warning names the chosen wallet. `MoneyReview` is unchanged.
+- `src/lib/spending-limits.ts`: new `validateLimitAllocations(limitCentavos, rows)`, also used by `limitAllocations`.
+- `src/app/spending-limit.tsx`: category limits are checked when adding one, leaving the Category Limits step, returning to Review after lowering the amount, and before Save. Errors show on the Category Limits step and clear when a field changes.
+- `src/components/spending-limits-panel.tsx`: when no older custom plans exist, the Spending Limits row adds a secondary **New Plan for Custom Dates** button after **New Spending Limit**. It opens the steps with Custom Dates picked.
+- Backup, Activity, limit-steps and adjustment-review code and checks reuse Codex's stash. The review and shortcut parts were rewritten to keep the design.
+
+### Label changes
+
+| Where | Before | After |
+|---|---|---|
+| Activity adjustment details | Recorded Target | Wallet Balance After Adjustment |
+| Activity adjustment details | (none) | Adjustment Amount |
+| Review Total Budget | Adjustment: | Adjustment Amount: |
+| Review Total Budget, below zero | Generic "Corrected records exceed…" | "`<Wallet>` would fall below zero after this adjustment." |
+| Spending Limits row (no custom plans) | (none) | New Plan for Custom Dates |
+
+### Checks
+
+- `checks/backup.cjs`: ISO transfer timestamps accepted; bad ISO forms and ISO in other tables rejected. A real SQLite ledger with a fee transfer and a fee-free transfer is saved to device, shared, and restored over a ledger that already has a fee transfer. Transfers, fee rows, timestamps, activity order, monthly spending and balances match.
+- `checks/activity.cjs`: new adjustment labels.
+- `checks/adjustment-review-ui.cjs` (new, in `npm test`): arrows kept, **Adjustment Amount**, wallet-named warning, other included and excluded wallets unchanged, no-op has no Confirm.
+- `checks/spending-limit-steps-ui.cjs`: cap equal to the limit saves; one centavo over (one cap or two caps) is caught on the step; lowering a saved limit sends you to Category Limits; correcting clears the error and saves.
+- `checks/budgets-ui.cjs`: shortcut shown in Spending Limits without custom plans, opens Custom Dates, hidden when custom plans exist.
+
+### Optimization
+
+Scope: every file touched above and the checks that cover them. Behavior is identical.
+- `src/lib/backup.ts`: the exact ISO UTC timestamp check was written out 3 times. It is now one `isIsoUtc` helper.
+- `src/app/spending-limit.tsx`: Save validated the category rows, then rebuilt them for storage. It now validates once and saves those rows. Repeated message code became `clearMessages()`, `showIssue()` and `AMOUNT_ISSUE`.
+- Android JS bundle (`npx expo export --platform android`, Hermes bytecode): 4,553,450 bytes before these fixes, 4,552,404 after the fixes, 4,552,363 after the cleanup. This is not APK size.
+
+### Verification
+
+- `npm test` passed (all checks), before and after the cleanup. `npx expo lint` and `npx tsc --noEmit` passed.
+
+### Still open
+
+- Check in Expo Go on the emulator: fee transfer then Save Backup, adjustment labels, category cap error, shortcut.
+- Build an APK and verify export, share and restore over existing fee-transfer records. A share handoff to another app is not verified.
+- "Set Exact Balance" logic: the user will raise it separately.
+
+---
+
+## 2026-12-09: One command to open Bulsa in Expo Go on the emulator
+
+### Why
+
+The user wants one command to run on their own, without asking the assistant. It should open the emulator with Bulsa in Expo Go from the local code, with the whole emulator window on screen.
+
+### Changes
+
+- **New `scripts/open-emulator.ps1`**, run with `npm run emulator`. It:
+  1. Starts the `Bulsa_API_36` emulator if none is running. Its console log window is hidden, and it keeps running after the script stops.
+  2. Waits for Android to finish booting.
+  3. Shrinks the emulator window to fit the screen height, keeping its shape. It moves it to the right edge with room for the side toolbar and keeps it on top. It works in real screen pixels, so it also works at 200% display scaling.
+  4. Starts Expo (`--go --port 8082`) in the same terminal, then opens Bulsa in Expo Go through `adb reverse` and an `exp://127.0.0.1:8082` link.
+  - If Expo is already running on port 8082, it only opens the app.
+- **`package.json`:** new `emulator` script.
+
+### What did not change
+
+- App code. Nothing is built or installed: this is an Expo Go preview, not an APK.
+
+### Checks
+
+- From a stopped emulator and a free port, `npm run emulator` booted the emulator and placed it at x=2009, y=16, size 747×1672, on a 2880×1704 work area. Expo bundled, and Bulsa's Overview showed in Expo Go (emulator screenshot).
+- The first run failed: under `$ErrorActionPreference = 'Stop'`, Windows PowerShell 5.1 treats adb's "device offline" message as fatal. The script now uses `'Continue'`.
+
+### Still open
+
+- The user should confirm on their screen that the whole emulator window is visible. A desktop screenshot did not capture the emulator's layered window.
+
+---
+
 ## 2026-12-09: Plain-language notes for the 1.2.5 release
 
 ### Why

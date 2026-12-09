@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## 1.2.5 QA fixes keep the design
+
+The 1.2.5 audit suggested always showing the Spending Plans row and a stacked before/after layout in the Total Budget review. Both would change the design, so the user chose smaller fixes. The Custom Dates shortcut sits inside the existing Spending Limits row when no custom plan exists. The review keeps its before → after arrows and only changes wording. *(Dec 2026)*
+
 ## Budgets keeps its content while refreshing
 
 Returning to Budgets used to show "Reading your records…" and close every open row, so old figures were never on screen. The user preferred a calmer tab. Now a refresh keeps the current content, and the new figures replace it when the read finishes. These cases still hide old figures: the first read, switching months, and a failed refresh. *(Dec 2026)*

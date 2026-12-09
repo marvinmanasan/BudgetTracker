@@ -54,10 +54,10 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 
 - The Budgets tab opens on one status card (what is left to spend, with one main button) and a short **Manage** list for category limits, plans, saved limits, savings and monthly history. The Spending Limits row opens on its own when saved limits exist.
 - Returning to Budgets refreshes quietly. Figures and open rows stay until new figures arrive. A failed refresh hides them behind an error.
-- Setting a spending limit is a four-step flow: Amount, Timeline (Daily, Weekly, Monthly or Custom Dates), optional Category Limits, then Review. Editing opens on Review. **New Plan for Custom Dates** starts with Custom Dates picked.
+- Setting a spending limit is a four-step flow: Amount, Timeline (Daily, Weekly, Monthly or Custom Dates), optional Category Limits, then Review. Editing opens on Review. **New Plan for Custom Dates** starts with Custom Dates picked. It is in the Spending Plans row, or in the Spending Limits row before any custom plan exists.
 - Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
 - Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
-- Optional category limits can be set with the spending limit. Their total must fit within the overall limit.
+- Optional category limits can be set with the spending limit. Their total must fit within the overall limit. Bulsa checks this on the Category Limits step, when you add a category limit or leave the step, and again if you lower the overall limit. The message clears once you correct the amount.
 - Budgets and Overview show the applicable limit and recorded spending. The optional expense preview follows the expense date and accounts for edits.
 - Saved limits can be reviewed, edited, or deleted. Existing monthly limits and custom plans remain accessible.
 
@@ -79,7 +79,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 
 ## Backup and restore
 
-- Save a JSON backup to a chosen folder, or share it.
+- Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
 - Backup format version 5 includes spending timelines and deleted-month settings. Versions 1 through 4 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.

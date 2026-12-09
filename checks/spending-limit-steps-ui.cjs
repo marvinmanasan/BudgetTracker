@@ -3,7 +3,7 @@
 // Back moves between steps, and Save still writes the same draft.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[];
+let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionError='';
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
 let params={};
 const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
@@ -14,7 +14,7 @@ const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(t
  '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{showMonthlyLimitOnExpense:false},saving:false,save:async()=>true})},
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
- '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:'',run:async work=>{await work();return true;}})},
+ '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:actionError,clearError:()=>{actionError='';},run:async work=>{actionError='';try{await work();return true;}catch(cause){actionError=cause.message;return false;}}})},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-12-08'},
  '../storage/spending-limits':{saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async()=>{}},
 };
@@ -75,5 +75,36 @@ const back=tree=>nodes(tree.props.header).find(n=>n.type==='Back').props.onPress
  assert(button(tree,'Save Limit'),'Existing limits open on review');
  assert(nodes(tree.props.header).some(n=>n.props?.accessibilityLabel==='Delete spending limit'));
  assert.equal(hardware(),false,'Back from an existing limit review leaves the screen');
+ rules=[];params={};writes.length=0;actionError='';tree=start();
+ field(tree,'Spending Limit (PHP)').props.onChangeText('500');tree=render();button(tree,'Next').props.onPress();tree=render();button(tree,'Next').props.onPress();tree=render();
+ assert(text(tree).includes('Step 3 of 4'));
+ const categoryPicker=()=>nodes(render()).find(n=>n.type==='Categories');
+ categoryPicker().props.onChange('Food');tree=render();field(tree,'Category Limit (PHP)').props.onChangeText('500.01');tree=render();
+ button(tree,'Add Category Limit').props.onPress();tree=render();
+ assert(text(tree).includes('Category limits must fit within your spending limit.'),'Reject a cap one centavo above the overall limit in Category Limits');
+ assert.equal(field(tree,'Category Limit (PHP)').props.value,'500.01','Keep the invalid cap available for correction');
+ actionError='Category limits must fit within your spending limit.';tree=render();
+ field(tree,'Category Limit (PHP)').props.onChangeText('500.00');tree=render();
+ assert(!text(tree).includes('Category limits must fit within your spending limit.'),'Clear a stale category error when the draft changes');
+ button(tree,'Add Category Limit').props.onPress();tree=render();assert(!text(tree).includes('Category limits must fit within your spending limit.'));
+ button(tree,'Review').props.onPress();tree=render();await button(tree,'Save Limit').props.onPress();await new Promise(r=>setImmediate(r));
+ assert.equal(writes.length,1,'A cap equal to the overall limit saves');
+ assert.equal(writes[0][0].allocations,'[{"category":"Food","limitCentavos":50000}]');
+ tree=start();field(tree,'Spending Limit (PHP)').props.onChangeText('500');tree=render();button(tree,'Next').props.onPress();tree=render();button(tree,'Next').props.onPress();tree=render();
+ categoryPicker().props.onChange('Food');tree=render();field(tree,'Category Limit (PHP)').props.onChangeText('300');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();
+ categoryPicker().props.onChange('Travel');tree=render();field(tree,'Category Limit (PHP)').props.onChangeText('200.01');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();
+ assert(text(tree).includes('Category limits must fit within your spending limit.'),'Catch a two-cap total that exceeds the limit by one centavo');
+ field(tree,'Category Limit (PHP)').props.onChangeText('200');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();assert(!text(tree).includes('Category limits must fit within your spending limit.'));
+ rules=[{id:'saved',cadence:'Monthly',limitCentavos:50000,startDate:'2026-12-01',endDate:null,allocations:'[{"category":"Food","limitCentavos":40000}]'}];params={id:'saved'};tree=start();
+ review(tree,'Amount').props.onEdit();tree=render();field(tree,'Spending Limit (PHP)').props.onChangeText('399.99');tree=render();button(tree,'Done').props.onPress();tree=render();
+ assert(text(tree).includes('Category limits must fit within your spending limit.'),'Recheck saved caps after lowering the overall amount');
+ assert(text(tree).includes('Step 3 of 4'),'Show the correction on the Category Limits step');
+ const editFood=nodes(tree).find(n=>n.type==='Button'&&n.props.accessibilityLabel==='Edit limit for Food');editFood.props.onPress();tree=render();
+ field(tree,'Category Limit (PHP)').props.onChangeText('399.99');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();
+ assert(!text(tree).includes('Category limits must fit within your spending limit.'));
+ button(tree,'Review').props.onPress();tree=render();await button(tree,'Save Limit').props.onPress();await new Promise(r=>setImmediate(r));
+ assert.equal(writes.length,2,'A corrected existing draft saves');
+ assert.equal(writes[1][0].limitCentavos,39999);
+ assert.equal(writes[1][0].allocations,'[{"category":"Food","limitCentavos":39999}]');
  console.log('Spending limit steps passed: one step at a time, amount check, Back between steps, review edits and unchanged save.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

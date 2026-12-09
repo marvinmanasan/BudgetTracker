@@ -161,11 +161,17 @@ componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState}
 componentMocks['../hooks/use-current-date']={useCurrentDate:()=> '2026-12-08'};
 componentMocks['../lib/budget-periods']=load('src/lib/budget-periods.ts');
 componentMocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
-const limitsRow=()=>nodes(component('src/components/spending-limits-panel.tsx','SpendingLimitsPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},periods:[],status:()=> 'status',manage:null})).find(n=>n.type==='ManageRow'&&n.props.title==='Spending Limits');
+const limitsRow=(periods=[])=>nodes(component('src/components/spending-limits-panel.tsx','SpendingLimitsPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},periods,status:()=> 'status',manage:null})).find(n=>n.type==='ManageRow'&&n.props.title==='Spending Limits');
 assert.equal(limitsRow().props.expanded,false,'No saved limits: row stays closed');
 ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,startDate:'2026-11-01',endDate:'2026-11-02',allocations:'[]'}]};
 assert.equal(limitsRow().props.expanded,true,'Saved limits: row opens by default');
 assert(nodes(limitsRow()).some(n=>n.props?.title==='New Spending Limit'));
+// QA 1.2.5: without older plans the Spending Plans row is hidden, so the Custom Dates shortcut sits in this row.
+const customShortcut=nodes(limitsRow()).find(n=>n.props?.title==='New Plan for Custom Dates');
+assert(customShortcut?.props.secondary,'No older plans: Spending Limits row offers a secondary Custom Dates shortcut');
+customShortcut.props.onPress();
+assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{cadence:'Custom'}},'The shortcut opens the limit steps with Custom Dates picked');
+assert(!nodes(limitsRow([{id:'plan',title:'Trip',startDate:'2026-12-01',endDate:'2026-12-31',limitCentavos:1000}])).some(n=>n.props?.title==='New Plan for Custom Dates'),'With older plans the Spending Plans row keeps the only shortcut');
 ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
 ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');
 ruleState={...ruleState,loaded:true,loading:false};

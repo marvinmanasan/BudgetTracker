@@ -30,7 +30,12 @@ export function limitWindow(cadence: Exclude<LimitCadence, 'Custom'>, date: stri
 
 export function limitAllocations(limit: SpendingLimit): LimitAllocation[] {
   const rows: unknown = JSON.parse(limit.allocations);
+  return validateLimitAllocations(limit.limitCentavos, rows);
+}
+
+export function validateLimitAllocations(limitCentavos: number, rows: unknown): LimitAllocation[] {
   if (!Array.isArray(rows)) throw new Error('Check the category limits.');
+  if (!Number.isSafeInteger(limitCentavos) || limitCentavos < 0) throw new Error('Enter a valid spending limit.');
   const seen = new Set<string>();
   let total = 0n;
   for (const row of rows) {
@@ -40,7 +45,7 @@ export function limitAllocations(limit: SpendingLimit): LimitAllocation[] {
     seen.add(row.category);
     total += BigInt(row.limitCentavos);
   }
-  if (total > BigInt(limit.limitCentavos)) throw new Error('Category limits must fit within your spending limit.');
+  if (total > BigInt(limitCentavos)) throw new Error('Category limits must fit within your spending limit.');
   return rows;
 }
 

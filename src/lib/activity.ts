@@ -114,7 +114,8 @@ export function activitySections(ledger: Ledger, wallet?: string): ActivitySecti
         { label: 'Wallet', value: name(c.walletId) },
         { label: 'Saved At', value: savedTimeLabel(c.createdAt) },
         { label: 'Money Rule', value: c.kind === 'opening' ? 'Starting balance is not income.' : 'This fixed balance change is not income or spending.' },
-        ...(c.targetCentavos !== null ? [{ label: 'Recorded Target', value: formatCentavos(c.targetCentavos) }] : []),
+        ...(c.kind === 'adjustment' ? [{ label: 'Adjustment Amount', value: formatCentavos(c.deltaCentavos) }] : []),
+        ...(c.targetCentavos !== null ? [{ label: c.kind === 'adjustment' ? 'Wallet Balance After Adjustment' : 'Recorded Target', value: formatCentavos(c.targetCentavos) }] : []),
         ...(c.reason ? [{ label: 'Reason', value: c.reason }] : []),
       ],
     });
