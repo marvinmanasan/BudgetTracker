@@ -11,7 +11,8 @@ Released December 9, 2026. This release redesigns the Budgets tab and adds step-
 - Built from source commit `60c53d6f4fd739a8961b5249bf4737307f912e22` (EAS `preview` profile) using the existing EAS-managed Android credentials.
 - [EAS build 2643cca1-0ffe-496c-a600-2fbfc80941ac](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/2643cca1-0ffe-496c-a600-2fbfc80941ac). EAS lists this build's expiration as December 22, 2026.
 - [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v1.2.5). The tag `v1.2.5` is on `main` at `7e1befd`, which has the same files as the build commit.
-- The package, version and build number were read from the APK file. Its size matches the EAS artifact. Installing it as an update on a phone with existing data, and offline use, were not verified.
+- The package, version and build number were read from the APK file. Its size matches the EAS artifact.
+- Tested by the developer on their own Android phone: installed as an update over 1.2.4 with existing data, and used offline. Everything worked.
 
 ### What changed
 
@@ -19,7 +20,7 @@ Released December 9, 2026. This release redesigns the Budgets tab and adds step-
 - **Spending limit steps.** Setting a spending limit is now four steps: Amount, Timeline, optional Category Limits, then Review. Editing opens on Review. The custom timeline is called **Custom Dates**. **New Plan for Custom Dates** starts with it already picked.
 - **Category limits.** The Category Limits editor shows the month's totals first. **Add Category Limit** opens the category choices in a popup.
 - **Savings goals.** Each savings goal card has an **Edit** button. Deleting a goal uses the trash button and the same confirmation dialog as spending limits. The old Manage Goal menu is gone. Screen readers now announce the Savings screen's progress bar.
-- **Fixes.** A `?` showed between dates on past limits, and the delete button read "Deleting?". Both are fixed.
+- **Fixes.** Past spending limits now show a dash between their dates (for example, Dec 1 – Dec 7). Before, a question mark showed there by mistake. While a spending limit is being deleted, the button now reads **Deleting…** instead of "Deleting?".
 - Create daily, weekly, monthly, and custom-date spending limits from one form. Category limits are visible and optional during setup.
 - Use the Budgets tab to see the active plan, spending progress, category breakdown, and saved plans. Custom dates are inside the spending limit form.
 - Edit or delete limits and goals. Track multiple savings goals with separate progress, deadlines, and contributions.

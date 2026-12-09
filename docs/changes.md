@@ -4,6 +4,41 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: Plain-language notes for the 1.2.5 release
+
+### Why
+
+The user found the release's "Fixes" line hard to understand ("A `?` no longer shows between dates…"). They asked for notes that app users can follow.
+
+### What did not change
+
+- The release, its tag, the attached APK and the app itself.
+- Older release-note sections.
+
+### Changes
+
+- **GitHub release body** for `v1.2.5`, rewritten for app users:
+  - "What's new" grouped by area: Budgets tab, spending limit steps, category limits, savings goals.
+  - "Fixes" says what users saw before and what they see now: a dash between dates instead of a question mark, and "Deleting…" instead of "Deleting?".
+  - New "How to install or update" steps. They say to install as an update, not to uninstall first, and to save a backup from **Settings → Backup and Restore** first.
+  - The APK hash, build commit and test status moved to "Technical details" at the end.
+- **`RELEASE_NOTES.md`.** The 1.2.5 "Fixes" bullet uses the same plain wording.
+
+### Checks
+
+- `gh release view v1.2.5` shows the new body, and `Bulsa-1.2.5.apk` is still attached.
+- The fix wording matches commit `bc7e621`. It changed `?` to `–` in the past-limit date range and `'Deleting?'` to `'Deleting…'` on the Delete limit button.
+
+### Verification
+
+- **Reported by the user (2026-12-09):** they installed the 1.2.5 APK on their own Android phone as an update over 1.2.4 with existing data and used it offline. Everything worked. This is the user's own test, not one the assistant ran. The release notes and the GitHub release now say so.
+
+### Still open
+
+- These doc changes are on `feat/budgets-redesign` and still need to reach `main`.
+
+---
+
 ## 2026-12-09: Released 1.2.5 (Android build 10) on GitHub
 
 ### Why
