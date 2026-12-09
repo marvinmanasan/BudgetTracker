@@ -4,6 +4,42 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-09: Released 1.2.5 (Android build 10) on GitHub
+
+### Why
+
+The user asked to publish a GitHub release with the 1.2.5 APK, built only from committed files, and then to update the docs to match.
+
+### What did not change
+
+- App code, version numbers and money logic.
+- Older release-note sections.
+
+### Changes
+
+- **GitHub release.** [Bulsa 1.2.5 — Android Build 10](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v1.2.5) is published and marked Latest, with `Bulsa-1.2.5.apk` attached. The tag `v1.2.5` is on `main` at `7e1befd` (the merge of pull request #12).
+- **`RELEASE_NOTES.md`.** The 1.2.5 section is no longer a test build. It now has an "Android Release" part with the APK size, SHA-256, build commit and EAS build, like 1.2.4.
+- **`README.md`.** The latest download now names 1.2.5 (Android build 10).
+
+### Checks
+
+- `feat/budgets-redesign` and `main` matched GitHub before the release. Neither had uncommitted changes.
+- `main` at `7e1befd` has the same files as the build commit `60c53d6`.
+- EAS build `2643cca1-0ffe-496c-a600-2fbfc80941ac` records version 1.2.5, build 10 and commit `60c53d6`. It was started about a minute after that commit. EAS does not record whether the working tree had uncommitted files.
+- `aapt2 dump badging` on the APK: package `com.marvinmanasan.bulsa`, `versionName` 1.2.5, `versionCode` 10.
+- The APK size (107,680,819 bytes) matches the EAS artifact. The SHA-256 of the uploaded asset matches the local file.
+
+### Verification
+
+Before the release, Bulsa ran in Expo Go on the `Bulsa_API_36` emulator. That was not an APK install.
+
+### Still open
+
+- Installing the APK as an update on a phone with existing data, and offline use.
+- These doc changes are on `feat/budgets-redesign` and still need to reach `main`.
+
+---
+
 ## 2026-12-09: Test build 1.2.5 (Android build 10)
 
 ### Why

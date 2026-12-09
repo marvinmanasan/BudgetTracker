@@ -1,8 +1,19 @@
 # Bulsa Release Notes
 
-## 1.2.5 — Android Build 10 (test build)
+## 1.2.5 — Android Build 10
 
-Prepared December 9, 2026. This is a test APK built from branch `feat/budgets-redesign`, before merging into `main`. It is not released yet. The APK details will be added after it is built and tested.
+Released December 9, 2026. This release redesigns the Budgets tab and adds step-by-step spending limits and editable savings goals.
+
+### Android Release
+
+- APK: `Bulsa-1.2.5.apk`, package `com.marvinmanasan.bulsa`, version 1.2.5, Android build 10; 107,680,819 bytes.
+- SHA-256: `4F2C98757D382DC6C551D6AE68A347BE9721F5A1650C34E831BD7A3FF1062909`.
+- Built from source commit `60c53d6f4fd739a8961b5249bf4737307f912e22` (EAS `preview` profile) using the existing EAS-managed Android credentials.
+- [EAS build 2643cca1-0ffe-496c-a600-2fbfc80941ac](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/2643cca1-0ffe-496c-a600-2fbfc80941ac). EAS lists this build's expiration as December 22, 2026.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v1.2.5). The tag `v1.2.5` is on `main` at `7e1befd`, which has the same files as the build commit.
+- The package, version and build number were read from the APK file. Its size matches the EAS artifact. Installing it as an update on a phone with existing data, and offline use, were not verified.
+
+### What changed
 
 - **Budgets redesign.** The tab opens on one status card: what is left to spend, with one main button. A short **Manage** list holds Category Limits, Spending Plans, Spending Limits, Savings Goals and Monthly Limit History. The Spending Limits row opens on its own when you have saved limits. Returning to Budgets keeps what you see and any open rows while it refreshes.
 - **Spending limit steps.** Setting a spending limit is now four steps: Amount, Timeline, optional Category Limits, then Review. Editing opens on Review. The custom timeline is called **Custom Dates**. **New Plan for Custom Dates** starts with it already picked.
