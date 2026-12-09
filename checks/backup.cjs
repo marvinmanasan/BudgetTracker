@@ -28,6 +28,9 @@ fixture.tables.activity_order = [
 ].map(([recordType,recordId], index) => ({ sequence:index+1,recordType,recordId }));
 fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => table !== 'removed_monthly_limits' && table !== 'spending_limits').map(table => [table, fixture.tables[table]]));
 const clone = value => JSON.parse(JSON.stringify(value));
+const isoTransfer = clone(fixture);
+isoTransfer.tables.transfers[0].createdAt = '2026-11-13T12:34:56.789Z';
+assert.equal(validateBackup(isoTransfer).tables.transfers[0].createdAt, '2026-11-13T12:34:56.789Z', 'Fee transfers retain canonical ISO timestamps');
 const previousFormat = clone(fixture); delete previousFormat.tables.activity_order;
 assert.equal(validateBackup(previousFormat).tables.activity_order.length, 6, 'Earlier unreleased nine-table backups receive deterministic order metadata');
 // The normal storage API allows long notes and embedded NUL characters.
@@ -77,6 +80,7 @@ const badCases = [
   b => b.tables.transactions[0].amountCentavos = '100',
   b => b.tables.transactions[0].amountCentavos = Number.MAX_SAFE_INTEGER + 1,
   b => b.tables.transactions[0].date = '2026-02-30',
+  b => { b.version = 5; b.tables.removed_monthly_limits = []; b.tables.spending_limits = []; b.tables.transactions[0].createdAt = '2026-11-13 12:00:00'; },
   b => b.tables.transactions.push(clone(b.tables.transactions[0])),
   b => b.tables.transactions[0].walletId = 'missing',
   b => b.tables.wallets[1].nameKey = 'cash',
@@ -84,6 +88,10 @@ const badCases = [
   b => b.tables.wallets[0].included = true,
   b => b.tables.balance_changes.push({ ...b.tables.balance_changes[0], id: 'duplicate-opening' }),
   b => b.tables.transfers[0].toWalletId = 'cash',
+  b => b.tables.transfers[0].createdAt = '2026-11-13T12:00:00.000+00:00',
+  b => b.tables.transfers[0].createdAt = '2026-02-30T12:00:00.000Z',
+  b => b.tables.wallets[0].createdAt = '2026-11-13T12:00:00.000Z',
+  b => b.tables.balance_changes[0].createdAt = '2026-11-13T12:00:00.000Z',
   b => b.tables.category_allocations[0].month = '2026-12',
   b => b.tables.category_allocations[0].category = 'Everything Else',
   b => b.tables.category_allocations[0].limitCentavos = 5001,
@@ -162,6 +170,55 @@ async function storageChecks() {
     const { createFinancialBackup, restoreFinancialBackup, financialSignature } = loader('src/storage/backup.ts');
     const { deriveBalances, monthlyTotalsByMonth } = loader('src/lib/ledger.ts');
     const { readLedger } = loader('src/storage/wallets.ts');
+    const { setOpening, recordTransfer } = loader('src/storage/wallets.ts');
+    const database = loader('src/storage/database.ts');
+    const seedTransferLedger = async (name, prefix) => {
+      await database.openDatabase(name);
+      await setOpening('wallet-cash', 100000, name);
+      await setOpening('wallet-gcash', 50000, name);
+      await recordTransfer({ id: `${prefix}-fee-transfer`, fromWalletId: 'wallet-cash', toWalletId: 'wallet-gcash', amountCentavos: 10000, date: '2026-12-09', note: 'Fee transfer' }, name, undefined,
+        { id: `${prefix}-fee`, type: 'expense', amountCentavos: 325, category: 'Transfer Fee', date: '2026-12-09', paymentMethod: 'Cash', note: 'Transfer fee', walletId: 'wallet-cash' });
+      if (prefix === 'source') await recordTransfer({ id: 'source-free-transfer', fromWalletId: 'wallet-gcash', toWalletId: 'wallet-cash', amountCentavos: 5000, date: '2026-12-09', note: 'No fee' }, name);
+    };
+    const sourceName = 'test-transfer-source.db';
+    const targetName = 'test-transfer-target.db';
+    await seedTransferLedger(sourceName, 'source');
+    await seedTransferLedger(targetName, 'target');
+    const sourceBackup = await createFinancialBackup(sourceName);
+    const targetBackup = await createFinancialBackup(targetName);
+    let exportedJson='', shared=[];
+    const exportLoader = createLoader({
+      expo: { requireOptionalNativeModule: () => ({ chooseFile: async name => { assert.match(name, /^Bulsa-Backup-\d{2}-\d{2}-\d{4}\.json$/); return 'content://test/backup'; } }) },
+      'expo-file-system/legacy': {}, 'expo-file-system': { File: class {
+        constructor(parent, name) { this.uri = name ? `${parent}/${name}` : parent; this.size = 0; }
+        create() {}
+        async write(json) { exportedJson = json; this.size = Buffer.byteLength(json); }
+      }, Paths: { cache: 'test-cache' } },
+      'expo-sharing': { isAvailableAsync: async () => true, shareAsync: async (...args) => { shared = args; } },
+      'react-native': { Platform: { OS: 'android' } },
+    });
+    const backupFiles = exportLoader('src/services/backup-files.ts');
+    assert.equal(await backupFiles.saveFinancialBackup(sourceBackup), true);
+    assert.deepEqual(parseBackup(exportedJson), sourceBackup, 'Device export serializes canonical and legacy transfer timestamps');
+    exportedJson='';
+    await backupFiles.shareFinancialBackup(sourceBackup);
+    assert.deepEqual(parseBackup(exportedJson), sourceBackup, 'Share export serializes canonical and legacy transfer timestamps');
+    assert.match(shared[0], /^test-cache\/Bulsa-Backup-\d+\.json$/);
+    assert.deepEqual(shared[1], { mimeType: 'application/json', dialogTitle: 'Save Bulsa Backup', UTI: 'public.json' });
+    assert.equal(targetBackup.tables.transactions.filter(row => row.category === 'Transfer Fee').length, 1, 'Restore replaces a ledger that already has fee history');
+    assert.equal(sourceBackup.version, 5, 'Timestamp compatibility keeps the existing backup format');
+    assert.equal(sourceBackup.tables.transfers.length, 2);
+    assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-fee-transfer').createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-free-transfer').createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    const sourceLedger = await readLedger(await database.openDatabase(sourceName));
+    await restoreFinancialBackup(sourceBackup, financialSignature(targetBackup), () => true, targetName);
+    const restoredBackup = await createFinancialBackup(targetName);
+    const restoredLedger = await readLedger(await database.openDatabase(targetName));
+    assert.deepEqual(restoredBackup.tables.transfers, sourceBackup.tables.transfers, 'Restore preserves both saved transfer timestamps verbatim');
+    assert.deepEqual(restoredBackup.tables.transactions.filter(row => row.category === 'Transfer Fee'), sourceBackup.tables.transactions.filter(row => row.category === 'Transfer Fee'), 'Restore preserves the related fee transaction');
+    assert.deepEqual(restoredBackup.tables.activity_order, sourceBackup.tables.activity_order, 'Restore preserves activity order');
+    assert.deepEqual(deriveBalances(restoredLedger), deriveBalances(sourceLedger), 'Restore preserves wallet balances and Total Budget');
+    assert.deepEqual([...monthlyTotalsByMonth(restoredLedger)], [...monthlyTotalsByMonth(sourceLedger)], 'Restore preserves monthly spending');
     let before = await createFinancialBackup(name);
     const read = () => createFinancialBackup(name);
     const signature = async () => financialSignature(await read());

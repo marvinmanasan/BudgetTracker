@@ -47,6 +47,12 @@ function total(values: number[]) {
   return result;
 }
 
+// True only for an exact ISO UTC timestamp with milliseconds, as Date.toISOString() writes it.
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+function isIsoUtc(stamp: string) {
+  return ISO_UTC.test(stamp) && Number.isFinite(Date.parse(stamp)) && new Date(stamp).toISOString() === stamp;
+}
+
 // Strict allowlist: no SQL, arbitrary tables, implicit coercion or unknown versions.
 // Return a fresh snapshot so callers cannot alter an approved file while queued.
 export function validateBackup(value: unknown): FinancialBackup {
@@ -54,7 +60,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   keys(root, ['format', 'version', 'createdAt', 'tables']);
   if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3 && root.version !== 4 && root.version !== 5)) fail();
   text(root.createdAt);
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(root.createdAt) || !Number.isFinite(Date.parse(root.createdAt)) || new Date(root.createdAt).toISOString() !== root.createdAt) fail();
+  if (!isIsoUtc(root.createdAt)) fail();
   const source = { ...object(root.tables) };
   if (root.version === 1) {
     if (Object.hasOwn(source, 'budget_periods')) fail();
@@ -117,7 +123,10 @@ export function validateBackup(value: unknown): FinancialBackup {
         if (column in row) {
           const stamp = row[column] as string | null;
           if (table === 'transactions' && column === 'createdAt') {
-            if (stamp !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(stamp) || !Number.isFinite(Date.parse(stamp)) || new Date(stamp).toISOString() !== stamp)) fail();
+            if (stamp !== null && !isIsoUtc(stamp)) fail();
+          } else if (table === 'transfers' && column === 'createdAt' && typeof stamp === 'string' && ISO_UTC.test(stamp)) {
+            // Fee transfers save ISO UTC; older transfers keep the SQLite format below. Both stay verbatim.
+            if (!isIsoUtc(stamp)) fail();
           } else {
             if (typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(stamp)) fail();
             validateDate(stamp.slice(0, 10));

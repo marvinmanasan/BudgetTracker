@@ -28,7 +28,10 @@ assert.equal(expense.timeLabel, 'Saved at 4:15 PM', 'Transaction timestamps are 
 assert(expense.fields.some(f => f.value === 'Keep me'));
 assert.equal(rows.find(r => r.type === 'income').amount, 500);
 assert.match(rows.find(r => r.type === 'transfer').detail, /Cash → Unknown Wallet/);
-assert(rows.find(r => r.type === 'adjustment').fields.some(f => f.label === 'Recorded Target' && f.value === '₱0.00'));
+const adjustment = rows.find(r => r.type === 'adjustment');
+assert(adjustment.fields.some(f => f.label === 'Adjustment Amount' && f.value === '-₱0.50'), 'Activity names the signed adjustment');
+assert(adjustment.fields.some(f => f.label === 'Wallet Balance After Adjustment' && f.value === '₱0.00'), 'Activity names the resulting wallet balance');
+assert(!adjustment.fields.some(f => f.label === 'Recorded Target'), 'Activity does not imply the saved wallet target was the overall budget');
 assert.equal(rows.find(r => r.type === 'opening').amount, 0);
 assert.equal(rows.find(r => r.key === 'transaction-older').timeLabel, 'Time not saved', 'Older transactions do not get an invented time');
 assert.equal(rows.find(r => r.type === 'transfer').timeLabel, 'Saved at 9:00 AM', 'Transfer timestamps are readable in local time');

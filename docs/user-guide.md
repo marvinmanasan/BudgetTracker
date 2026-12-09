@@ -169,7 +169,9 @@ Activity shows a Balance Adjustment. If the balance already matches, nothing is 
 3. Under **Wallet to Adjust**, choose the included wallet that takes the difference.
 4. Enter a **Reason**, tap **Review Change**, then **Confirm Adjustment**.
 
-Only the chosen wallet changes. Other wallets and spending limits stay the same.
+Only the chosen wallet changes. Other wallets and spending limits stay the same. The review shows each change as before → after, plus the **Adjustment Amount**. If the chosen wallet would go below zero, the review names that wallet.
+
+In Activity, an adjustment's details show the **Adjustment Amount** (the signed change) and the **Wallet Balance After Adjustment** (the chosen wallet's balance, not the Total Budget).
 
 ## Activity
 
@@ -188,7 +190,7 @@ The top card answers one question: how much can you still spend? It shows the li
 |---|---|
 | **Category Limits** | This month's category limits and **Set Category Limits** or **Edit Category Limits**. Shown once the month has a limit. |
 | **Spending Plans** | **Monthly Plan** and your named custom plans. Pick one to show it in the top card. Shown once you have a custom plan. |
-| **Spending Limits** | Your saved daily, weekly, monthly or custom limits and **New Spending Limit**. Opens on its own when you have saved limits. |
+| **Spending Limits** | Your saved daily, weekly, monthly or custom limits and **New Spending Limit**. Until you have a custom plan, it also holds **New Plan for Custom Dates**. Opens on its own when you have saved limits. |
 | **Savings Goals** | Opens Savings, or goal setup if you have no goal yet. |
 | **Monthly Limit History** | Earlier months with a limit, each with an **Edit** button. Shown once a month has a limit. |
 
@@ -214,7 +216,7 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 - Open **Category Limits** in Manage, then **Set Category Limits** or **Edit Category Limits**. Tap **Add Category Limit** to choose a category and amount in a popup. Deleting a monthly limit also removes its category limits for that month.
 - If you want the limit on the expense form, turn on **Show on expense form**. It is on the **Review** step of a spending limit and on the **Monthly Limit** screen. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
-To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor. To make a new plan for dates you choose, tap **New Plan for Custom Dates** in that row. Or tap **New Spending Limit** and pick **Custom Dates**.
+To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor. To make a new plan for dates you choose, tap **New Plan for Custom Dates** in that row. Before you have a custom plan, that button is in the **Spending Limits** row instead. Or tap **New Spending Limit** and pick **Custom Dates**.
 
 When you come back to Budgets, it refreshes quietly: what you see stays on screen and open rows stay open. If a refresh fails, the figures are hidden and an error with **Try Again** shows instead.
 

@@ -54,8 +54,9 @@ export default function EditTotalBudget() {
     <Text style={ui.title}>{'Edit Total Budget'}</Text>
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !balances ? null : <>
     {review && <CenteredPopup onClose={() => setReview(null)} busy={busy}><Text style={ui.title}>Review Total Budget</Text>
-      <MoneyReview before={review.before} after={review.after} walletIds={[walletId]} />
-      <Text style={ui.body}>Adjustment: {formatCentavos(review.deltaCentavos)}</Text><Text style={ui.body}>Reason: {reason}</Text>
+      <MoneyReview before={review.before} after={review.after} walletIds={[walletId]}
+        negativeExplanation={`${eligible.find(w => w.id === walletId)?.name ?? 'This wallet'} would fall below zero after this adjustment.`} />
+      <Text style={ui.body}>Adjustment Amount: {formatCentavos(review.deltaCentavos)}</Text><Text style={ui.body}>Reason: {reason}</Text>
       <Text style={ui.caption}>Only the chosen wallet changes. This is not income or spending.</Text>
       {review.deltaCentavos === 0 ? <Text style={ui.body}>Total Budget already matches. No adjustment will be recorded.</Text> : <BulsaButton title={busy ? 'Saving…' : 'Confirm Adjustment'} disabled={busy} onPress={() => void save()} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}

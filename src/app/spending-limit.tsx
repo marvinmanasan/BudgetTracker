@@ -15,7 +15,7 @@ import { centavosInput } from '../lib/editing';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { newRecordId, parseBalance } from '../lib/form-money';
 import { formatCentavos } from '../lib/money';
-import { limitAllocations, limitCadences, limitWindow, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
+import { limitAllocations, limitCadences, limitWindow, validateLimitAllocations, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
 import { deleteSpendingLimit, saveSpendingLimit } from '../storage/spending-limits';
 
 export default function SpendingLimitScreen() {
@@ -42,7 +42,7 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
   const ui = useUI();
   const today = useCurrentDate();
   const { colors, preferences, saving, save } = useBulsaTheme();
-  const { busy, error, run } = useSaveAction();
+  const { busy, error, run, clearError } = useSaveAction();
   const [id] = useState(() => newRecordId('limit'));
   const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? (startCustom ? 'Custom' : 'Monthly'));
   const [amount, setAmount] = useState(initial ? centavosInput(initial.limitCentavos) : startingAmount ?? '');
@@ -67,6 +67,11 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
     : window ? `Repeats ${cadence.toLowerCase()} · ${displayDate(starts)} – ${displayDate(window.endDate)}`
     : `Custom Dates · ${start} – ${end}`;
 
+  const AMOUNT_ISSUE = 'Enter a spending limit of zero or more.';
+  // Any edit clears both the step message and a failed-save message, so a corrected value never shows a stale error.
+  function clearMessages() { setIssue(''); clearError(); }
+  function showIssue(cause: unknown, fallback: string) { setIssue(cause instanceof Error ? cause.message : fallback); }
+
   function categoryDraft() {
     if (!category && !categoryAmount) return allocations;
     const value = parseBalance(categoryAmount);
@@ -77,21 +82,30 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
   }
 
   function applyCategory() {
-    try { setAllocations(categoryDraft()); setCategory(''); setCategoryAmount(''); setIssue(''); return true; }
-    catch (cause) { setIssue(cause instanceof Error ? cause.message : 'Check this category limit.'); return false; }
+    try {
+      const limitCentavos = parseBalance(amount);
+      if (limitCentavos === null || limitCentavos < 0) throw new Error(AMOUNT_ISSUE);
+      setAllocations(validateLimitAllocations(limitCentavos, categoryDraft()));
+      setCategory(''); setCategoryAmount(''); clearMessages(); return true;
+    }
+    catch (cause) { showIssue(cause, 'Check this category limit.'); return false; }
   }
 
   // Checks only the current step, so mistakes show where they were made. Save still validates everything.
   function next() {
     if (step === 0) {
       const value = parseBalance(amount);
-      if (value === null || value < 0) { setIssue('Enter a spending limit of zero or more.'); return; }
+      if (value === null || value < 0) { setIssue(AMOUNT_ISSUE); return; }
+      if (returnToReview) {
+        try { validateLimitAllocations(value, allocations); }
+        catch (cause) { showIssue(cause, 'Check the category limits.'); setReturnToReview(false); setStep(2); return; }
+      }
     }
     if (step === 1 && cadence === 'Custom' && !pastRecurring) {
       try { parseDisplayDate(start); parseDisplayDate(end); }
-      catch (cause) { setIssue(cause instanceof Error ? cause.message : 'Check these dates.'); return; }
+      catch (cause) { showIssue(cause, 'Check these dates.'); return; }
     }
-    if (step === 2 && (category || categoryAmount) && !applyCategory()) return;
+    if (step === 2 && !applyCategory()) return;
     setIssue('');
     setReturnToReview(false);
     setStep(returnToReview ? REVIEW : step + 1);
@@ -115,16 +129,20 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
   }, [stepBack]));
 
   async function saveLimit() {
+    const limitCentavos = parseBalance(amount);
+    if (limitCentavos === null || limitCentavos < 0) { setIssue(AMOUNT_ISSUE); setStep(0); setReturnToReview(false); return; }
+    // Validate once here; the same rows are saved below.
+    let rows: ReturnType<typeof validateLimitAllocations>;
+    try { rows = validateLimitAllocations(limitCentavos, categoryDraft()); }
+    catch (cause) { showIssue(cause, 'Check the category limits.'); setStep(2); setReturnToReview(false); return; }
     const success = await run(async () => {
-      const limitCentavos = parseBalance(amount);
-      if (limitCentavos === null || limitCentavos < 0) throw new Error('Enter a spending limit of zero or more.');
       const custom = cadence === 'Custom';
       const editExisting = initial && (pastRecurring || (custom && initial.cadence === 'Custom'));
       const draft = {
         id: editExisting ? initial.id : id, cadence, limitCentavos,
         startDate: custom ? parseDisplayDate(start) : pastRecurring ? initial.startDate : today,
         endDate: custom ? parseDisplayDate(end) : pastRecurring ? initial.endDate : null,
-        allocations: JSON.stringify(categoryDraft()),
+        allocations: JSON.stringify(rows),
       };
       await saveSpendingLimit(draft, initial);
     });
@@ -156,7 +174,7 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
 
     {step === 0 && <>
       <Text style={ui.body}>How much do you want to spend at most?</Text>
-      <Field label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" editable={!busy} autoFocus={!initial} />
+      <Field label="Spending Limit (PHP)" value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} keyboardType="decimal-pad" placeholder="0.00" editable={!busy} autoFocus={!initial} />
       <Text style={ui.caption}>Zero is allowed. A limit never moves wallet money.</Text>
     </>}
 
@@ -184,12 +202,12 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
       {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }]}>
         <Text style={[ui.body, { flex: 1, minWidth: 140 }]}>{row.category} · {formatCentavos(row.limitCentavos)}</Text>
         <BulsaButton secondary title="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
-          onPress={() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); }} />
+          onPress={() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); clearMessages(); }} />
         <BulsaButton secondary title="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={busy}
-          onPress={() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } }} />
+          onPress={() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } clearMessages(); }} />
       </View>)}
-      <CategoryPicker kind="expense" value={category} onChange={setCategory} disabled={busy} onBusyChange={setCategoryBusy} />
-      <Field label="Category Limit (PHP)" value={categoryAmount} onChangeText={setCategoryAmount} keyboardType="decimal-pad" placeholder="0.00" editable={!busy} />
+      <CategoryPicker kind="expense" value={category} onChange={value => { setCategory(value); clearMessages(); }} disabled={busy} onBusyChange={setCategoryBusy} />
+      <Field label="Category Limit (PHP)" value={categoryAmount} onChangeText={value => { setCategoryAmount(value); clearMessages(); }} keyboardType="decimal-pad" placeholder="0.00" editable={!busy} />
       <BulsaButton secondary disabled={busy || categoryBusy || !category} title="Add Category Limit" onPress={applyCategory} />
     </>}
 

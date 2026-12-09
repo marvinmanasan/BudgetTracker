@@ -1,5 +1,14 @@
 # Bulsa Release Notes
 
+## Unreleased
+
+Fixes from the 1.2.5 Android QA audit. Not yet in an APK.
+
+- **Backups with transfer fees.** Saving, sharing or restoring a backup no longer fails with "This file is not a valid supported Bulsa financial backup." after you record a transfer with a fee.
+- **Clearer adjustment details.** In Activity, an adjustment now shows **Adjustment Amount** and **Wallet Balance After Adjustment** instead of "Recorded Target". The Total Budget review says **Adjustment Amount**, and its below-zero warning names the wallet.
+- **Category limits checked earlier.** A category limit larger than the spending limit is caught on the Category Limits step, not at Save. The message clears when you fix the amount.
+- **New Plan for Custom Dates** is now in the Spending Limits row when you have no custom plan yet.
+
 ## 1.2.5 — Android Build 10
 
 Released December 9, 2026. This release redesigns the Budgets tab and adds step-by-step spending limits and editable savings goals.
