@@ -38,7 +38,7 @@ About `npm test`:
 - Branch from `main` with a descriptive name, such as `fix/backup-size-check` or `claude/readme-doc-links`. Avoid generic names.
 - Keep one topic per pull request.
 - Say what changed, why, and how you checked it.
-- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the data model for schema changes.
+- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the data model for schema changes. Add an entry at the top of the [change log](docs/changes.md): what changed, why, checks and what is still open.
 
 ## Code rules
 
@@ -56,6 +56,12 @@ About `npm test`:
 - SQL lives only in `src/storage/`.
 - Screens in `src/app/` stay thin. Shared UI goes in `src/components/`.
 - Use the existing pieces: `BulsaButton`, `Field`, `BulsaScreen`, `CenteredPopup`, `useUI()` and theme colors from `src/constants/`.
+- On Budgets and Savings, also reuse these:
+  - `ManageRow` for rows in the Manage list.
+  - `HeaderDeleteButton` for delete in a screen header. Pair it with an `Alert.alert` confirmation.
+  - `SpendingProgress` for spending bars and `SavingsProgress` for savings bars.
+
+  The layout rules are in the [change log](docs/changes.md).
 - Use platform files (`.android.tsx`, `.web.tsx`) instead of large `Platform.OS` branches.
 
 **UI and wording**

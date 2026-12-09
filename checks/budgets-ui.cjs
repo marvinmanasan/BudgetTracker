@@ -11,11 +11,14 @@ mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
 mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
 const result={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/app/(tabs)/budgets.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
+// Budgets passes cards through slot props (monthly, categories), so walk those too.
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.categories)]:[];
 const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
 state={...state,error:'Read failed'};assert(!render().some(n=>n.type==='CategoryPanel'),'Do not show category spending as current when source ledger refresh failed');assert(render().some(n=>n.type==='ReadState'&&n.props.error==='Read failed'));
-state={...state,error:'',loading:true};assert(!render().some(n=>n.type==='CategoryPanel'),'Hide stale category spending during source reload');
+// User choice (2026-12-09): a refresh keeps the current screen so open rows stay open.
+state={...state,error:'',loading:true};assert(render().some(n=>n.type==='CategoryPanel'),'A refresh keeps the current Budgets content');
+const loadedData=state.data;state={...state,data:null};assert(render().some(n=>n.type==='ReadState'&&n.props.loading),'First read still shows Reading');state={...state,data:loadedData,loading:false};
 console.log('Budgets boundary checks passed: source loading/errors do not show stale category spending as current. Native rendering not covered.');
 const pushes=[];
 let limitState={value:null,loading:false,error:'',reload:async()=>{}};
@@ -31,6 +34,7 @@ const componentMocks={
  '../lib/validation':{localDate:()=> '2026-11-15'},
  './bulsa-button':{BulsaButton:'Button'},
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
+ './manage-row':{ManageRow:'ManageRow'},
 };
 function component(path,name,props){
  const module={exports:{}};
@@ -48,7 +52,7 @@ assert(texts(notice()).includes('₱1,800.00 spent so far'));
 assert(texts(notice()).includes('No monthly limit'));
 nodes(notice()).find(n=>n.props?.title==='Set a spending limit').props.onPress();
 assert.equal(pushes.pop(),'/spending-limit');
-assert(nodes(notice()).some(n=>n.type==='Button'&&n.props.title==='Set a spending limit'&&n.props.secondary===false));
+assert(nodes(notice()).some(n=>n.type==='Button'&&n.props.title==='Set a spending limit'&&!n.props.secondary));
 for(const [value,spent,expected] of [[500000,180000,'₱3,200.00 left'],[0,0,'At Your Limit'],[0,100,'₱1.00 Over Limit'],[500000,500000,'At Your Limit']]){
  limitState={...limitState,value};
  assert(texts(notice({spent})).includes(expected));
@@ -62,8 +66,10 @@ limitState={...limitState,loading:false,error:'Read failed'};
 assert(texts(notice()).includes('Read failed'));
 assert(!texts(notice()).includes('spent of'));
 limitState={value:500000,loading:false,error:'',reload:async()=>{}};
-assert(texts(notice({budgetSummary:false,projected:510000})).includes('After Saving'));
-assert(texts(notice({budgetSummary:false,compact:true})).includes('Left to Spend'));
+assert(texts(notice({compact:true})).includes('Left to Spend'));
+assert(nodes(notice({hideSetup:true})).some(n=>n.props?.title==='Edit Monthly Limit'),'hideSetup only hides first-time setup');
+limitState={...limitState,value:null};assert(!nodes(notice({hideSetup:true})).some(n=>n.type==='Button'),'Nested monthly view has no second setup button');
+limitState={...limitState,value:500000};
 const picker=(value,compact=true,allowAll=false)=>component('src/components/month-picker.tsx','MonthPicker',{value,compact,allowAll,onChange:value=>pushes.push(value)});
 assert(!nodes(picker('2026-11')).some(n=>n.props?.title==='Back to This Month'));
 const december=picker('2026-12');
@@ -96,15 +102,18 @@ componentMocks['./savings-deadline']={SavingsDeadline:'Deadline'};
 let savings={data:{goals:[],contributions:[]},loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/use-savings']={useSavings:()=>savings};
 componentMocks['../lib/savings-summary']=load('src/lib/savings-summary.ts');
-const savingsLink=()=>component('src/components/savings-preview.tsx','SavingsPreview',{compact:true});
-let link=savingsLink();assert.equal(link.props.title,'Set Savings Goal');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
+// Budgets shows Savings as one Manage row that opens setup or the Savings screen.
+const savingsLink=()=>component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
+let link=savingsLink();assert.equal(link.props.summary,'Set a Goal');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
 savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000}];
-link=savingsLink();assert.equal(link.props.title,'View Savings');link.props.onPress();assert.equal(pushes.pop(),'/savings');
+link=savingsLink();assert.equal(link.props.title,'Savings Goals');link.props.onPress();assert.equal(pushes.pop(),'/savings');
 savings.error='Read failed';assert.equal(savingsLink().type,'ReadState');
 componentMocks.react.useMemo=fn=>fn();
 let categoryState={plan:{limitCentavos:10000,allocations:[]},loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/use-category-plan']={useCategoryPlan:()=>categoryState};
 componentMocks['../lib/category-budgets']=load('src/lib/category-budgets.ts');
+componentMocks['./monthly-limit-notice']={SpendingProgress:'Progress'};
 const panel=()=>component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},month:'2026-12'});
 let c=panel(),cn=nodes(c);
 assert(cn.findIndex(n=>n.props?.title==='Set Category Limits')<cn.findIndex(n=>n.props?.children==='Everything Else'));
@@ -120,3 +129,50 @@ const realCategorySummary=componentMocks['../lib/category-budgets'].categoryBudg
 componentMocks['../lib/category-budgets']={categoryBudgetSummary(...args){categoryScans++;return realCategorySummary(...args);}};
 categoryState.error='';categoryState.loading=true;panel();assert.equal(categoryScans,0,'Do not calculate hidden stale category results while loading a month');
 categoryState.loading=false;panel();assert.equal(categoryScans,1,'Loaded category results still calculate');
+
+// Budgets redesign (docs/changes.md): Manage rows keep every destination reachable.
+savings.error='';savings.data.goals=[];
+let savingsRow=component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
+assert.equal(savingsRow.props.title,'Savings Goals');assert.equal(savingsRow.props.summary,'Set a Goal');
+savingsRow.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000}];
+savingsRow=component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
+assert.equal(savingsRow.props.summary,'₱0.00 of ₱100.00');savingsRow.props.onPress();assert.equal(pushes.pop(),'/savings');
+const collapsedPanel=()=>component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},month:'2026-12',collapsedInitially:true});
+const categoryRow=nodes(collapsedPanel()).find(n=>n.type==='ManageRow');
+assert.equal(categoryRow.props.title,'Category Limits');assert.equal(categoryRow.props.summary,'1 Set');
+assert(!nodes(collapsedPanel()).some(n=>n.props?.title==='Edit Category Limits'),'Collapsed category row hides its actions');
+componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}})};
+const manageRow=props=>component('src/components/manage-row.tsx','ManageRow',{onPress(){},...props});
+let row=manageRow({title:'Spending Plans',summary:'Monthly Plan',expanded:false,children:'hidden'});
+const pressable=nodes(row).find(n=>n.type==='Pressable');
+assert.equal(pressable.props.accessibilityLabel,'Spending Plans, Monthly Plan');
+assert.equal(pressable.props.accessibilityState.expanded,false);
+assert(!texts(row).includes('hidden'),'Collapsed rows do not render their content');
+row=manageRow({title:'Savings Goals'});
+assert(!('expanded' in nodes(row).find(n=>n.type==='Pressable').props.accessibilityState),'Navigation rows do not announce an expanded state');
+assert(texts(manageRow({title:'History',expanded:true,children:'shown'})).includes('shown'));
+console.log('Budgets redesign rows passed: savings and category summaries, collapsed content and row accessibility.');
+
+// Spending Limits row starts open when saved limits exist, closed (but present) when none.
+let ruleState={rules:[],loaded:true,loading:false,error:'',reload(){}};
+componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
+componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState};
+componentMocks['../hooks/use-current-date']={useCurrentDate:()=> '2026-12-08'};
+componentMocks['../lib/budget-periods']=load('src/lib/budget-periods.ts');
+componentMocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
+const limitsRow=()=>nodes(component('src/components/spending-limits-panel.tsx','SpendingLimitsPanel',{data:{transactions:[],wallets:[],changes:[],transfers:[]},periods:[],status:()=> 'status',manage:null})).find(n=>n.type==='ManageRow'&&n.props.title==='Spending Limits');
+assert.equal(limitsRow().props.expanded,false,'No saved limits: row stays closed');
+ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,startDate:'2026-11-01',endDate:'2026-11-02',allocations:'[]'}]};
+assert.equal(limitsRow().props.expanded,true,'Saved limits: row opens by default');
+assert(nodes(limitsRow()).some(n=>n.props?.title==='New Spending Limit'));
+ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
+ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');
+ruleState={...ruleState,loaded:true,loading:false};
+// Same-month refresh keeps the monthly figures; a new month shows Reading.
+limitState={value:500000,loading:true,error:'',reload:async()=>{},resolvedMonth:'2026-12'};
+assert(texts(notice({spent:0})).includes('left in your monthly plan'),'Same-month refresh keeps figures');
+limitState={...limitState,resolvedMonth:'2026-11'};
+assert(texts(notice({spent:0})).includes('Reading monthly limit'),'Switching month shows Reading, never the old month');
+console.log('Spending Limits row default passed: open with saved limits, closed without.');
+console.log('Refresh behavior passed: content and rows stay during refresh; first read, new month and errors still show Reading or the error.');

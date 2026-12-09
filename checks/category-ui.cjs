@@ -25,14 +25,14 @@ async function categorySaveChecks(){
  let slots=[],cursor=0,writes=[],back=0;
  const nativeMocks={
   'react/jsx-runtime':jsx,
-  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f},
+  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
   'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
   'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(){}},
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
   '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
-  './choice-chip-groups':{ChoiceChipGroups:'ChoiceChipGroups'},
+  './choice-chip-groups':{ChoiceChipGroups:'ChoiceChipGroups'},'./centered-popup':{CenteredPopup:'Popup'},
  };
  const load=require('./load-typescript.cjs').createLoader();
  for(const lib of ['choices','editing','form-money','money','display-date'])nativeMocks['../lib/'+lib]=load('src/lib/'+lib+'.ts');
@@ -44,6 +44,9 @@ async function categorySaveChecks(){
  slots[4]=['Travel'];
  function render(allocations=[]){cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry(){}});}
  let t=render();
+ // The category picker lives in a popup opened by one button.
+ assert(!nodes(t).some(n=>n.type==='ChoiceChipGroups'),'Picker stays closed until asked for');
+ button(t,'Add Category Limit').props.onPress();t=render();
  const group=tree=>nodes(tree).find(n=>n.type==='ChoiceChipGroups');
  assert.deepEqual(group(t).props.sections.map(section=>section.title),[undefined,'Your Custom Categories','Previously Used Categories']);
  assert(group(t).props.sections.flatMap(s=>s.options).some(option=>option.name==='Old Place'),'Historical expense labels remain available');
@@ -54,7 +57,7 @@ async function categorySaveChecks(){
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[0],['2026-11',[{category:'Food',limitCentavos:6000}],'bulsa.db','original']);
  assert.equal(back,1,'One save persists and exits');
- slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);group(t).props.onChange('Transport');t=render();nodes(t).find(n=>n.type==='Field').props.onChangeText('31');button(render(),'Save Category Limit').props.onPress();
+ slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);button(t,'Add Category Limit').props.onPress();t=render([{category:'Food',limitCentavos:7000}]);group(t).props.onChange('Transport');t=render();nodes(t).find(n=>n.type==='Field').props.onChangeText('31');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));assert.equal(writes.length,1,'Over-allocation creates no write');
  assert(nodes(render()).some(n=>n.type==='Text'&&n.props.children==='Category limits cannot exceed the monthly limit.'));
  console.log('Category editor passed: one-action save, signature retained and over-allocation rejected before writing.');

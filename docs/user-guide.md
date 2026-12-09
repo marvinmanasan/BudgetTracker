@@ -182,25 +182,41 @@ Activity lists every record, newest date first. Within a day, the most recently 
 
 ## Budgets
 
+The top card answers one question: how much can you still spend? It shows the limit that applies today, what you have spent, and one main button. Below it, **Manage** lists everything else. Tap a row to open it; tap again to close it.
+
+| Row | What it holds |
+|---|---|
+| **Category Limits** | This month's category limits and **Set Category Limits** or **Edit Category Limits**. Shown once the month has a limit. |
+| **Spending Plans** | **Monthly Plan** and your named custom plans. Pick one to show it in the top card. Shown once you have a custom plan. |
+| **Spending Limits** | Your saved daily, weekly, monthly or custom limits and **New Spending Limit**. Opens on its own when you have saved limits. |
+| **Savings Goals** | Opens Savings, or goal setup if you have no goal yet. |
+| **Monthly Limit History** | Earlier months with a limit, each with an **Edit** button. Shown once a month has a limit. |
+
+When a spending limit is active, the top card shows it. Your monthly view (month picker, monthly limit and category limits) is then inside the **Spending Limits** row.
+
 ### Set a spending limit
 
-1. Open **Budgets** and tap **Set a spending limit** or **New spending limit**.
-2. Enter your amount. Zero is a valid limit.
-3. Under **Timeline**, pick **Daily**, **Weekly**, **Monthly**, or **Custom**.
-4. For **Custom**, choose the start and end dates. Both dates count. Custom limits cannot overlap.
-5. If you want category limits, choose a category under **Category limits (optional)**, enter its allowance, and tap **Apply category limit**. Repeat as needed. Leave the section blank to skip it.
-6. Tap **Save limit**. Category limits save with the plan and must fit within its total.
+1. Open **Budgets**. With no limit set, tap **Set a spending limit** in the top card. Otherwise open **Spending Limits** and tap **New Spending Limit**.
+2. **Step 1, Amount:** enter your amount and tap **Next**. Zero is a valid limit.
+3. **Step 2, Timeline:** pick **Daily**, **Weekly**, **Monthly**, or **Custom Dates**. For **Custom Dates**, choose the start and end dates, for example payday to payday. Both dates count. Custom date limits cannot overlap.
+4. **Step 3, Category Limits (optional):** choose a category, enter its limit and tap **Add Category Limit**. Repeat as needed, then tap **Review**. To skip, tap **Skip for Now**.
+5. **Review:** check the amount, timeline and category limits. Tap **Edit** beside any of them to change it, then **Done** to come back. Tap **Save Limit**.
+
+**Back** goes to the previous step without losing what you typed. Category limits save with the limit and must fit within its total.
 
 Recurring limits restart at the next day, Monday, or first of the month. A newly started recurring timeline begins today. A custom limit takes priority on its dates. The recurring limit resumes afterward and includes expenses recorded during the custom dates that fall within its period.
 
 ### Manage spending and category limits
 
-- Tap **Edit limit** on the current plan. To find other rules, use **History and saved limits**.
+- Tap **Edit Limit** on the top card. It opens the review; tap **Edit** beside the part to change. Other saved limits are in the **Spending Limits** row.
 - Use the trash icon and read the confirmation before deleting. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
-- Existing monthly plans still have **Edit Monthly Limit**, the separate **Set Category Limits** or **Edit Category Limits** action, and **Monthly Limit History**. Deleting one of these monthly limits also removes its category allocations for that month.
-- If you want the limit on the expense form, turn on **Show on expense form**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
+- For a monthly limit, use the month arrows in the top card, then **Edit Monthly Limit**. On that screen, **Use a Different Timeline** starts a daily, weekly or custom limit with the same amount.
+- Open **Category Limits** in Manage, then **Set Category Limits** or **Edit Category Limits**. Tap **Add Category Limit** to choose a category and amount in a popup. Deleting a monthly limit also removes its category limits for that month.
+- If you want the limit on the expense form, turn on **Show on expense form**. It is on the **Review** step of a spending limit and on the **Monthly Limit** screen. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
-Use **Switch Plan** in the existing plan view to find older named custom plans. **Manage Plan** opens their editor.
+To view a named custom plan, open **Spending Plans** and pick it. **Manage Plan** on its card opens the editor. To make a new plan for dates you choose, tap **New Plan for Custom Dates** in that row. Or tap **New Spending Limit** and pick **Custom Dates**.
+
+When you come back to Budgets, it refreshes quietly: what you see stays on screen and open rows stay open. If a refresh fails, the figures are hidden and an error with **Try Again** shows instead.
 
 ## Savings
 
@@ -209,9 +225,10 @@ Use **Switch Plan** in the existing plan view to find older named custom plans. 
 1. Tap **Set Savings Goal** for your first goal. In **View Savings**, use **Create a goal** to add another.
 2. Enter the goal name and savings target. Add a target date if you want a deadline.
 3. Tap **Save Savings Goal**.
-4. To edit or delete a goal, select it in **View Savings** and open **Manage Goal**.
+4. To edit a goal, select it in **View Savings** and tap **Edit** at the top right of its card.
+5. To delete a goal, select it and tap the trash icon at the top right of the screen. Tap **Delete goal** to confirm, or **Keep goal** to cancel.
 
-Editing keeps existing contributions. Deleting a goal removes its contributions after confirmation.
+Editing keeps existing contributions. Deleting a goal also deletes its contributions and cannot be undone.
 
 ### Record savings
 

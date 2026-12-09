@@ -12,27 +12,45 @@ import type { Ledger } from '../types/wallet';
 import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { SpendingProgress } from './monthly-limit-notice';
+import { ManageRow } from './manage-row';
 
-export function SpendingLimitsPanel({ data, periods, children }: { data: Ledger; periods: BudgetPeriod[]; children: ReactNode }) {
-  const { rules, loading, error, reload } = useSpendingLimits();
-  const [showHistory, setShowHistory] = useState(false);
+// Budgets layout: one status card first, then the Manage list.
+// `status(nested)` draws the monthly or custom-plan card; `manage` holds the rows that belong to it.
+// nested is true when it is drawn inside the Spending Limits row, where it drops its own setup button.
+// An active spending limit takes the status slot, as before; the monthly view then moves
+// inside the Spending Limits row so it stays reachable.
+export function SpendingLimitsPanel({ data, periods, status, manage }: { data: Ledger; periods: BudgetPeriod[]; status: (nested: boolean) => ReactNode; manage?: ReactNode }) {
+  const { rules, loaded, loading, error, reload } = useSpendingLimits();
+  // null until the user taps the row: it then starts open when saved limits exist.
+  const [showHistory, setShowHistory] = useState<boolean | null>(null);
   const today = useCurrentDate();
   const router = useRouter();
+  const ui = useUI();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
-  if (loading || error) return <ReadState loading={loading} error={error} retry={reload} />;
+  if (error || !loaded) return <ReadState loading={loading} error={error} retry={reload} />;
+  const others = rules.filter(item => item.id !== rule?.id);
+  const open = showHistory ?? rules.length > 0;
+  const summary = active && rule ? `${rule.cadence} Active` : rules.length ? `${rules.length} Saved` : 'None Yet';
 
-  return <View style={{ gap: 12 }}>
-    {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : children}
-    <BulsaButton title={active ? 'New spending limit' : 'Set a spending limit'} secondary={!!active}
-      onPress={() => router.push('/spending-limit')} />
-    <BulsaButton secondary title={showHistory ? 'Hide saved limits' : 'History and saved limits'} onPress={() => setShowHistory(value => !value)} />
-      {showHistory && <>
-        {rules.filter(item => item.id !== rule?.id).map(item => <BulsaButton secondary key={item.id}
+  return <View style={{ gap: 16 }}>
+    {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : status(false)}
+    <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Manage</Text>
+    {!(active && rule) && manage}
+    <ManageRow title="Spending Limits" summary={summary} expanded={open} onPress={() => setShowHistory(!open)}>
+      {open && <>
+        <Text style={ui.caption}>Limits that repeat daily, weekly or monthly, or a plan for dates you choose, like payday to payday.</Text>
+        {others.map(item => <BulsaButton secondary key={item.id}
           title={item.cadence + ' · ' + displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}
           onPress={() => router.push({ pathname: '/spending-limit', params: { id: item.id } })} />)}
-        {rule && children}
+        <BulsaButton secondary title="New Spending Limit" onPress={() => router.push('/spending-limit')} />
+        {active && rule && <View style={{ gap: 12 }}>
+          <Text style={ui.caption}>Your monthly plan, shown while this limit is active</Text>
+          {status(true)}
+          {manage}
+        </View>}
       </>}
+    </ManageRow>
   </View>;
 }
 
@@ -58,15 +76,12 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
   }
   const range = displayDate(period.startDate) + (period.startDate === period.endDate ? '' : ' – ' + displayDate(period.endDate));
   return <View style={[ui.card, { gap: 12 }]}>
-    <View style={[ui.row, { justifyContent: 'space-between' }]}>
-      <Text style={ui.heading}>{rule.cadence} limit</Text>
-      <Text style={ui.caption}>{range}</Text>
-    </View>
-    <Text style={[ui.money, { color: remaining < 0 ? colors.warning : colors.accent }]}>{spendingLimitStatus(remaining)}</Text>
+    <Text style={ui.caption}>{rule.cadence} Limit · {range}</Text>
+    <Text accessibilityLiveRegion="polite" style={[ui.money, { color: remaining < 0 ? colors.warning : colors.accent }]}>{spendingLimitStatus(remaining)}</Text>
     <SpendingProgress spent={spent} limit={period.limitCentavos} />
     <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
     {!compact && allocations.length > 0 && <>
-      <BulsaButton secondary title={showCategories ? 'Hide categories' : 'Category limits'} onPress={() => setShowCategories(value => !value)} />
+      <BulsaButton secondary title={showCategories ? 'Hide Category Limits' : 'Category Limits'} onPress={() => setShowCategories(value => !value)} />
       {showCategories && allocations.map(row => {
         const categorySpent = categoryTotals.get(row.category) ?? 0;
         return <View key={row.category} style={{ gap: 4 }}>
@@ -76,7 +91,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
         </View>;
       })}
     </>}
-    <BulsaButton secondary title={compact ? 'View spending limits' : 'Edit limit'} onPress={() => router.push(compact
+    <BulsaButton secondary={compact} title={compact ? 'View Spending Limits' : 'Edit Limit'} onPress={() => router.push(compact
       ? '/budgets' : { pathname: '/spending-limit', params: { id: rule.id } })} />
   </View>;
 }

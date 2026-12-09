@@ -1,0 +1,322 @@
+# Change log
+
+A running record of changes to Bulsa: what changed, why, how it was checked, and what is still open. Read this before changing a screen listed here. Add new entries at the top, using the same headings.
+
+---
+
+## 2026-12-09: Test build 1.2.5 (Android build 10)
+
+### Why
+
+The user wants to test an APK built from `feat/budgets-redesign` before merging into `main`.
+
+### Changes
+
+- **Version bump.** Version 1.2.5, Android `versionCode` 10. Updated in `app.json`, `package.json` and `package-lock.json`.
+- **Version-named docs.** `docs/features.md` now names 1.2.5. `RELEASE_NOTES.md` "Unreleased" is now "1.2.5 — Android Build 10 (test build)".
+- **Unchanged.** `README.md` still names 1.2.4 as the latest download until 1.2.5 is released.
+- **Branch.** The branch was pushed to GitHub with a draft pull request. `main` is unchanged.
+
+### Still open
+
+- The EAS build result and its APK link, size and SHA-256.
+- Install-as-update and offline checks on a phone that has data.
+- The merge into `main`.
+
+---
+
+## 2026-12-09: Optimization pass on the Budgets and Savings work
+
+Branch `feat/budgets-redesign`.
+
+### Why
+
+The user asked for a review and an optimization pass. It covers every file touched since the Budgets redesign, plus the files directly related to them. It does not cover the whole codebase. Nothing visible could be lost.
+
+### Scope checked
+
+- **Screens:** `(tabs)/budgets.tsx`, `spending-limit.tsx`, `savings.tsx`.
+- **Components:**
+  - `budget-plans`, `spending-limits-panel`, `manage-row`, `header-delete-button`.
+  - `month-picker`, `monthly-limit-notice`, `monthly-limit-form`, `monthly-limit-history`, `category-budget-panel`, `category-limit-form`.
+  - `budget-period-card`, `savings-preview`, `savings-deadline`, `spending-plan-preview`.
+- **Data hooks:** spending limits, plans, savings, monthly limit, category plan, ledger.
+- **Checks:** the checks for all of the above.
+
+### What did not change
+
+- Anything visible on Budgets, Overview or Savings, apart from the Savings screen's bar now being read by screen readers.
+- Money logic, storage and routes.
+
+### Changes
+
+- **Removed unused code:**
+  - `MonthlyLimitNotice` had an old default card (with "After Saving", `projected` and `disabled`). No screen uses it; the expense form uses `ExpenseLimitPreview`.
+  - The `budgetSummary` and `bare` props were removed. The non-compact notice is now the Budgets card body.
+- **Removed an unused `SavingsPreview` mode.** No screen used its `compact` mode. Budgets uses `row` and Overview uses the full card. The repeated route and loading code is shared within the file.
+- **New `savings-progress.tsx`.** It is one savings bar for the Overview card and the Savings screen. Before, the Savings screen copy was hidden from screen readers (`accessible={false}`). It now announces "goal, ₱saved saved of ₱target".
+- **`category-limit-form.tsx`.** The category list scans every expense. It is now built in a `useMemo` on choices, rows and ledger, not on every keystroke in the amount field.
+- **`savings.tsx`.** Simplified the multiple-goals condition.
+
+### Measured
+
+Hermes JS bundle from `npx expo export --platform android`: 4,535,425 to 4,533,437 bytes, which is 1,988 fewer (about 0.04%). This is the JS bundle only, not APK size.
+
+### Checks
+
+- **`budgets-ui.cjs`:**
+  - Savings is checked through its row.
+  - `hideSetup` hides only first-time setup.
+  - The "After Saving" check was removed with its code.
+- **`budget-reset-ui.cjs`:** the disabled-link checks for the removed `disabled` prop were removed. The compact Overview label check stays.
+- **`theme-ui.cjs`:** renders the shared savings bar in both themes, including its track color.
+- **`savings-header-actions.cjs`:** the goal card uses the shared bar.
+- **`category-ui.cjs`:** adds a `useMemo` mock.
+- `npm test` passed (61 scripts), as did tsc and lint.
+
+### Verification
+
+In Expo Go, Overview showed the compact monthly card and the savings card with its bar. The Savings screen's bar is now in the accessibility tree as "test, ₱0.00 saved of ₱1,000.00". Nothing was saved.
+
+### Decided by the user after this pass
+
+1. **Keep content while reloading** (the user's choice).
+   - Each part of Budgets now shows "Reading…" only in these cases: before its first read, when the month changes (monthly card and category limits), or when a read fails.
+   - A same-month refresh keeps the current figures and open rows. The new figures replace them when the read finishes.
+   - This applies to the ledger, plans, spending limits, monthly card, category limits, monthly history and the Savings row.
+   - `useSpendingLimits` returns a new `loaded` flag. The other screens that use it are unchanged.
+   - Overview still shows its loading state, as before.
+2. **Two "new" buttons.** The user asked that making a new plan be intuitive.
+   - "New Plan" in Spending Plans is now **New Plan for Custom Dates**. It opens the limit steps with **Custom Dates** already picked, using a new optional `cadence=Custom` param on `/spending-limit`. Before, it opened the same generic flow as New Spending Limit. It now shows whenever the Spending Plans row is open, not only when a plan is selected.
+   - The **Custom** timeline choice is now labelled **Custom Dates**. The stored cadence value is still `Custom`.
+   - The Timeline question and the Spending Limits row caption now mention plans for chosen dates, like payday to payday.
+   - Checks were updated or added in `budgets-ui.cjs`, `budget-timeline-ui.cjs` and `spending-limit-steps-ui.cjs`.
+   - Expo Go:
+     - I opened Spending Limits, went to Savings and back, and the row stayed open.
+     - The Timeline step showed **Custom Dates**.
+     - I backed out without saving.
+
+### Docs updated (2026-12-09)
+
+- **Public:** user guide (Budgets, Savings, refresh behavior, Custom Dates), features, decision log, release notes (Unreleased), and CONTRIBUTING (shared Budgets/Savings components, plus a change-log entry for each change).
+- **Local:** budgets-ux-follow-up and the first-time-user test script. Their routes and labels now match the redesign.
+
+---
+
+## 2026-12-08 (follow-up): Spending Limits default and Savings goal buttons
+
+Branch `feat/budgets-redesign`.
+
+### Why
+
+The user asked for three things:
+- The Spending Limits row should be open when saved limits exist and closed when there are none.
+- "Manage Goal" on Savings should become a delete button that matches Edit Spending Limit, in both look and behavior.
+- Each goal card should have its own edit button.
+
+### What did not change
+
+- The savings storage, `deleteSavingsGoal`, and the `/savings-goal?goalId=` editor.
+- Deleting still needs a confirmation, and it still copies the goal and its records when the dialog opens.
+- The Overview savings card.
+
+### Changes
+
+- **`spending-limits-panel.tsx`.** The row state starts as `null`, and `open = showHistory ?? rules.length > 0`. The row is always shown. It starts open when saved limits exist and closed when there are none. Once the user taps it, their choice wins.
+- **`src/app/savings.tsx`: delete button.** The header button is now `HeaderDeleteButton`, the same round trash button as Edit Spending Limit and Monthly Limit.
+  - Tapping it opens a native `Alert.alert` titled "Delete savings goal?", with **Keep goal** and **Delete goal**. This follows `spending-limit.tsx`.
+  - The message names the goal and its record count, and says wallets and Total Budget stay the same.
+  - A failed delete shows its error under the header.
+- **`src/app/savings.tsx`: edit button.** The goal card has a pencil + **Edit** pill at its top right (`accessibilityLabel="Edit Savings Goal"`). It opens the goal editor.
+- **Removed:**
+  - `savings-goal-actions.tsx` (the Manage Goal sheet).
+  - `savings-goal-deletion-popup.tsx` (the custom delete card).
+  - `checks/savings-goal-deletion-ui.cjs`.
+
+### Label changes
+
+| Before | After |
+|---|---|
+| Manage Goal ▾ → Goal Options sheet → Edit Goal / Delete Goal | Trash icon (header) + **Edit** pill (goal card) |
+| Delete Savings Goal? popup with Delete Goal / Delete Goal And Records / Cancel | Native dialog: Keep goal / Delete goal |
+
+### Checks
+
+- **`checks/savings-header-actions.cjs`, rewritten.** It covers:
+  - The shared trash button, and that the old Manage menu is gone.
+  - The dialog text and its buttons.
+  - That a delete removes exactly what the dialog described.
+  - Wording with no savings records.
+  - A failed delete showing an error.
+  - The card Edit route.
+  - No goal actions while loading or on error, with no goal, or with a bad goal.
+- **`checks/budgets-ui.cjs`** adds a check that the Spending Limits row starts open with saved limits and closed without.
+- `npm test` passed (61 scripts), as did tsc and lint.
+
+### Verification
+
+Android Expo Go on `Bulsa_API_36`:
+- Budgets with no saved limits showed Spending Limits closed ("None Yet").
+- On Savings, the trash icon opened the "Delete savings goal?" dialog. **Keep goal** kept the goal.
+- The card **Edit** pill opened Edit Savings Goal.
+- Nothing was saved or deleted.
+
+### Review pass (same day)
+
+I re-read every change on the branch and found two problems:
+
+- **Fixed: a stuck Save button.** On the spending-limit form, leaving the Category Limits step while a new custom category was still saving could leave **Save Limit** disabled for good. The picker only reports "done" while it is on screen.
+  - Back is now blocked on that step until the picker finishes.
+  - Save on Review no longer depends on the picker.
+  - `spending-limit-steps-ui.cjs` covers this.
+- **Cleaned up: an empty row in the month picker.** It drew an empty button row, which added a gap in the Budgets card. The row is now drawn only when it has a button.
+
+Note: when a spending limit is active, the Spending Limits row now opens by default. It then also shows the monthly plan view inside it.
+
+### Still open
+
+- Not yet seen natively: the Spending Limits row starting open. The emulator had no saved limits at the time; the check covers it.
+- Not tested: TalkBack reading the Edit pill.
+
+---
+
+## 2026-12-08: Budgets tab redesign
+
+Branch `feat/budgets-redesign`. Commits `2d9965b`, `bc7e621`, `b2557dc`, `502ce64`.
+
+### Why
+
+The Budgets tab felt overwhelming. The user named four problems:
+
+- Too many sections.
+- Unclear what to tap.
+- Plans and limits felt like the same idea.
+- The sub-screens were heavy.
+
+The old tab stacked about nine sections, and most buttons looked the same. The goal was the same functions with a calmer layout. A first-time user should see how much they can still spend and what to tap first.
+
+### What did not change
+
+- Money calculations, storage, route names and route params. Nothing in `src/lib/`, `src/storage/` or `src/hooks/` changed.
+- Every screen that was reachable from Budgets is still reachable.
+- The warm palette, the system font and the shared `useUI` styles.
+- The Overview (Home) tab, which still uses the full savings card and the compact monthly card.
+
+### Budgets tab layout
+
+```
+Budgets
+┌ Status card ─────────────────────┐
+│ ‹ December 2026 ›                 │  month arrows, monthly view only
+│ ₱4,200 left in your monthly plan  │
+│ ████████░░░░                      │
+│ ₱5,800 spent of ₱10,000           │
+│ [ Edit Monthly Limit ]  primary   │
+└───────────────────────────────────┘
+Manage
+› Category Limits        2 Set
+› Spending Plans         Monthly Plan
+› Spending Limits        None Yet
+› Savings Goals          ₱2,000 of ₱5,000
+› Monthly Limit History  3 Months
+```
+
+- **Status card.** It shows the limit that applies today, in the same order as before:
+  1. An active spending limit (`SpendingLimitCard`, captioned "Weekly Limit · dates").
+  2. Otherwise, a selected custom plan (`BudgetPeriodCard`, captioned "Spending Plan · Active · dates").
+  3. Otherwise, the monthly view: month picker plus `MonthlyLimitNotice`.
+- **One main button per card.** With no limit, the monthly card's main button is **Set a spending limit**. With a limit, it is **Edit Monthly Limit**, **Edit Limit** or **Manage Plan**.
+- **Manage rows** use the new `ManageRow`. Rows with ▾ open in place; rows with › open another screen. Each row shows a short summary on the right.
+- **Active spending limit.** When one is active, the monthly view (month picker, monthly card, Category Limits row) moves inside the **Spending Limits** row. It drops its own card background and its setup button there, so the screen keeps a single main button.
+
+### Screens opened from Budgets
+
+- **Spending limit** (`src/app/spending-limit.tsx`) is now four steps: Amount, Timeline, Category Limits (optional, with **Skip for Now**), then Review.
+  - A 4-part progress bar and "Step N of 4" show where you are.
+  - Each step checks only its own fields; Save still runs the original checks.
+  - Existing limits open on Review. **Edit** beside a section opens that step, and **Done** returns to Review.
+  - Header Back and Android hardware Back go to the previous step. From an existing limit's Review, they leave the screen.
+  - The save payload is unchanged.
+- **Monthly limit** (`src/components/monthly-limit-form.tsx`):
+  - The month and the title "Monthly Limit" come first, then the amount field.
+  - Spent and remaining now fit on one line. The "Show on expense form" switch comes after that.
+- **Category limits** (`src/components/category-limit-form.tsx`):
+  - The month's totals (Monthly Limit, Everything Else) and the saved category limits are shown first.
+  - **Add Category Limit** opens the category chips and amount in a `CenteredPopup`. **Edit Allocation** opens the same popup, filled in.
+- **Spending plan card** (`budget-period-card.tsx`) uses the shared progress bar. Its caption now starts with "Spending Plan".
+
+### Components
+
+| Component | Change |
+|---|---|
+| `manage-row.tsx` | **New.** Tappable row with title, summary and chevron. Has `accessibilityRole="button"`; `expanded` is announced only for rows that open in place. Callers render children only while expanded. |
+| `header-delete-button.tsx` | **New.** Round trash button, previously copied in two screens. |
+| `budget-plans.tsx` | Props changed from `children` to `monthly(nested)` and `categories`. The plan switcher is the **Spending Plans** row. |
+| `spending-limits-panel.tsx` | Props changed to `status(nested)` and `manage`. Draws the status card, the **Manage** heading, the rows, and the **Spending Limits** row. |
+| `month-picker.tsx` | New `bare` prop: no card wrapper, for use inside the status card. |
+| `monthly-limit-notice.tsx` | New `bare` prop for the Budgets card. The bar sits under the headline amount, and the main button is primary. |
+| `category-budget-panel.tsx` | With `collapsedInitially`, it renders as the **Category Limits** row. Category bars use the shared `SpendingProgress`. |
+| `savings-preview.tsx` | New `row` mode: the **Savings Goals** row. The `compact` and full modes are unchanged. |
+| `monthly-limit-history.tsx` | Renders as the **Monthly Limit History** row. |
+
+### Label changes
+
+| Before | After |
+|---|---|
+| Switch Plan / Close Plan List | **Spending Plans** row |
+| History and saved limits / Hide saved limits | **Spending Limits** row |
+| New spending limit | New Spending Limit (inside the Spending Limits row) |
+| Category limits / Hide category limits | **Category Limits** row |
+| Hide Monthly History | Monthly Limit History row (closes on tap) |
+| Edit limit / View spending limits | Edit Limit / View Spending Limits |
+| {cadence} limit (heading) | {cadence} Limit · dates (caption) |
+| Set a spending limit (screen title) | Step titles, then "Review Your Limit" or "Edit Spending Limit" |
+| Apply category limit | Add Category Limit |
+| Save limit | Save Limit |
+| Spending Limits (monthly screen title) | Monthly Limit |
+| Change timeline | Use a Different Timeline |
+| `?` between dates, "Deleting?" | `–` and "Deleting…" (character bugs fixed) |
+
+"Set a spending limit" stays the same on the button. The checks require that exact text and require it to be primary.
+
+### Checks
+
+- **Updated:**
+  - `budgets-ui.cjs` reads slot props and mocks `manage-row`. It adds checks for the savings and category row summaries, collapsed content and row accessibility.
+  - `budget-timeline-ui.cjs` drives the Spending Plans row through slot props.
+  - `category-ui.cjs` opens the popup first and checks that the picker starts closed.
+  - `theme-ui.cjs` and `monthly-limit-card-ui.cjs` only add mocks.
+- **New:** `spending-limit-steps-ui.cjs` covers the step order, the amount check, Back between steps, review edits with Done, hardware Back, existing limits opening on Review, and an unchanged save payload.
+
+### Verification on 2026-12-08
+
+- `npm test` passed (62 check scripts), as did `npx tsc --noEmit` and `npx expo lint`.
+- Android Expo Go on the `Bulsa_API_36` emulator, with existing emulator data and nothing saved:
+  - Budgets with an active monthly spending limit showed the status card and the Manage rows.
+  - Opening **Spending Limits** showed the nested monthly view with no second main button.
+  - **Edit Limit** opened Review. **Edit** next to Timeline opened step 2 with **Done**.
+  - Hardware Back went step → Review → Budgets.
+- This was an Expo Go preview. It is not APK or physical-device QA.
+
+### Still open
+
+- Not yet seen natively:
+  - New-limit steps 1–3.
+  - The Category Limits popup.
+  - The custom-plan status card.
+  - Dark mode.
+  - 200% text.
+  - TalkBack.
+- First-time user walkthrough (`docs/budgets-first-time-user-test.md`) not run.
+- Not redesigned: the Savings screens and `budget-period.tsx`. They kept their layout.
+- Card padding is still mixed (16/18/20). No spacing tokens were added.
+- No APK built from this branch.
+
+### Rules for future Budgets work
+
+1. **Main button.** Keep one primary button in the status card. Anything else goes in a Manage row.
+2. **New features.** Add each new Budgets feature as a `ManageRow` or inside an existing row. Do not add stacked buttons under the card.
+3. **Manage row children.** Render a row's children only while it is expanded. The checks rely on collapsed rows having no content.
+4. **Progress bars.** Use `SpendingProgress` from `monthly-limit-notice.tsx` for spending bars. Do not copy the bar inline.
+5. **Button labels.** Use Title Case for button and row labels and sentence case for explanations. These are the rules in `docs/bulsa-video-design-rules.md`.
+6. **New imports.** When a component gains an import, add a mock for it in the checks that load that file.

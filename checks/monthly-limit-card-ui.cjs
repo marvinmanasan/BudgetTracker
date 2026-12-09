@@ -10,7 +10,7 @@ const mocks={
  'react':react,'react/jsx-runtime':jsx,'expo-symbols':{SymbolView:'Symbol'},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',Switch:'Switch',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
  'expo-router':{useCanGoBack:()=>true,useRouter:()=>({back(){},replace(){},push(){},canGoBack:()=>true}),useFocusEffect(){}},
- './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-button':{BulsaButton:'Button'},
+ './header-delete-button':{HeaderDeleteButton:'DeleteButton'},'./bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-button':{BulsaButton:'Button'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,dark,colors})},'../hooks/use-ledger':{useLedger:()=>({data:ledgerData,loading:false,error:'',reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',run:async work=>{await work();return true;}})},
  '../storage/budgets':{setMonthlyLimit:async()=>{},deleteMonthlyLimit:async (...args)=>deletions.push(args)},'../lib/editing':{centavosInput:value=>String(value)},'../lib/form-money':{parseBalance:value=>value===''?null:Number(value)*100,newRecordId:()=> 'entry-test'},
  '../lib/ledger':{monthlyTotals:()=>({expenseCentavos:0,incomeCentavos:0})},'../lib/display-date':{monthName:()=> 'December 2026',displayDate:()=> '12-01-2026',parseDisplayDate:()=> '2026-12-01'},'../lib/money':{formatCentavos:value=>`₱${(value/100).toFixed(2)}`,parseAmountToCentavos:()=>null},
