@@ -43,6 +43,7 @@
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "emulator": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/open-emulator.ps1",
+    "emulator:close": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/close-emulator.ps1",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint"
