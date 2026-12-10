@@ -4,6 +4,53 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-11: Redesign Edit Total Budget, Transfer, Budgets, Activity and Add Expense/Income
+
+### Why
+
+The user wanted these screens to be easier for people who aren't comfortable with technology. The goals were fewer sentences, fewer things to type, simple icons, one consistent look, and every function kept. Drafts were approved on a design canvas before any code changed.
+
+### Changes
+
+- **Shared kit (`src/components/bulsa-ui.tsx`).** Chip comes in three kinds: choice (white; when selected, tan with a brown border and a check), value (soft, for Today, Cash and dates) and add (dashed, for "Add note" and "Transfer/Cash-out fee"). The kit also adds ChipGrid (equal-width and adaptive), SegmentedControl, AmountCard (big ₱), ListRow, IconTile, InfoHint and DateChip. BulsaScreen has a `footer` for the one pinned primary button. CenteredPopup has a `plain` option, a white card with no Back row, used by the reviews.
+- **Edit Total Budget.** A hero with the current total and an Add / Subtract / Set exact switch. Wallet cards show before → after amounts and are auto-picked when only one wallet qualifies. Splits are pre-filled evenly, with the remainder on the last wallet. The reason is a chip (Recount, Forgot to record, Fee or interest, Other), so nothing needs typing.
+- **Transfer.** From and To cards with a swap button. The last pair is remembered, and when exactly two wallets exist they are picked for you. The fee and note are hidden behind chips, and the date is a Today chip. The picker is a bottom sheet with "Not enough" and "Set up" badges.
+- **Budgets.** The status card keeps the same progress logic. There is one month line and one Manage card of icon rows. A new limit asks for the amount and Repeats on one screen, and custom dates end at month end by default. Review has Edit links. Category limits show bars. Savings has goal chips, a goal card and minimal record forms. The seven repeated "doesn't move wallet money" sentences are now one hint.
+- **Activity.** A search bar, Filters with a count badge, removable filter chips, a collapsible spending card with bars, icon rows and friendly date headers. Select mode has a bottom action bar, and Undo is a snackbar. Record details have destructive Delete styling.
+- **Add Expense / Income.** An Expense/Income switch, a big amount, and category chips with icons in an adaptive grid. Custom categories can pick one of 20 icons (optional; the tag icon otherwise). The wallet chip remembers the last wallet used. Today and Add note are chips.
+- **Data.** Database schema v14 adds a nullable `custom_choices.icon`. Backups are version 6 and carry the icon; v1–v5 backups still restore, with no icon. Preferences gain optional remembered wallet ids, and a bad value is dropped instead of blocking settings.
+- **Colors.** There is a new `outline` token for add chips (3.5:1 on white). The dark `selected` color now differs from `soft`.
+
+### Checks and evidence
+
+- `npm test` (80 checks, including the new `checks/category-icons.cjs`), `npx expo lint` and `npx tsc --noEmit` pass.
+- UI checks were rewritten for the new screens. Behavior asserts (money values, payloads, signatures, validation, stale reviews, guards) were kept or added.
+- Three parallel code reviews found 1 bug (category names like "constructor" resolved through Object.prototype) and several risks. All were fixed with asserts.
+- Expo Go on the Android emulator:
+  - At the Oppo A16 size (360 dp), Budgets, Activity, Add Expense, the new-category icon picker, Adjust Total Budget and Transfer matched the drafts.
+  - At 320 dp with font 2.0, the layouts adapted: chips went to one column, the switches stacked, and the month line and Set chip wrapped.
+  - Two layout issues found there were fixed: the Add/Subtract/Set switch wrapped into uneven rows, and the month line split apart.
+  - The emulator screen and font were reset afterwards.
+- The Android JS bundle (`expo export`, Hermes) went from 4,562,387 to 4,649,780 bytes (+87 KB, +1.9%) for the five areas and the shared kit. APK size was not measured.
+
+### Still open
+
+- Not yet checked: a real phone, dark mode on every screen, and the screens outside these five areas.
+- Deviations from the drafts:
+  - Category grids drop to fewer columns rather than split a word.
+  - The check on a selected chip wraps above its label when tight.
+  - The new-category picker is a centered popup, not a bottom sheet.
+  - Activity's wallet section is labeled "Payment method".
+  - Savings uses a bar, not a ring.
+  - The Spending limits, History and Plans rows open popups instead of expanding.
+- Possible clean-up: `manage-row.tsx` is unused, and there are local icon buttons (Activity `ActionButton` and `DeleteButton`, Budgets `SoftButton`) that a `BulsaButton` icon prop would replace. Unused files are not bundled, so this would not shrink the app.
+- Open questions from review:
+  - Should a transfer fee be deletable apart from its transfer? This is earlier behavior.
+  - Should the monthly limit save get an optimistic lock? Also earlier behavior.
+  - Should Back from an edit that began on Review discard silently? That is how it works now.
+
+---
+
 ## 2026-12-10: Adapt layouts to every phone size and font setting
 
 ### Why

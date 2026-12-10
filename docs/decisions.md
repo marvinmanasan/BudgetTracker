@@ -6,6 +6,22 @@ Short records of choices that shape Bulsa. Add new entries at the top. Format: d
 
 Bulsa keeps its design text sizes on every phone and respects the phone font setting without a cap, as Android and iOS accessibility guidance and WCAG 1.4.4 recommend. Small screens or large text change the layout instead: 16 dp side padding below 380 dp, fewer chip columns, stacked rows, and a 2×2 period selector. Only large money figures may shrink to stay on one line, never below 50% and never cut off. Words in labels are never split. Shrinking all text with the screen size was rejected because it makes text hard to read on small phones. (December 10, 2026)
 
+## One kit, three chip kinds, fewer inputs
+
+Redesigned screens share `src/components/bulsa-ui.tsx`, so they look and behave the same:
+
+- **Chips.** Every chip is one of three kinds: choice, value or add.
+- **Screen layout.** Each screen has one pinned primary button and at most one short hint.
+- **Optional fields.** Fee, note and date stay hidden behind chips.
+- **Fewer inputs.**
+  - When only one wallet qualifies, it is picked.
+  - Transfers and entries remember the last wallet or pair.
+  - Reasons are tap-to-choose.
+  - Custom-date limits end at month end.
+- **Category icons.** Custom categories may pick one of 20 icons. With no pick they use the tag icon.
+
+The user approved these from drafts and asked that every screen adapt to phone size and font setting. (December 11, 2026)
+
 ## Adjust sets the whole Total Budget
 
 The Adjust button on the Total Budget card takes a target for the combined total. A single wallet can take the difference, or the user can split it manually across several included wallets. This lets the user decide which balances carry the correction. Adjust Balance inside an individual wallet remains available for correcting that wallet directly. (December 10, 2026)

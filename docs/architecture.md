@@ -103,6 +103,19 @@ Rules for new UI:
 - Use `BulsaSymbol` instead of `SymbolView` for icons.
 - Test at 360 dp (Oppo A16: `adb shell wm size 720x1600` and `adb shell wm density 320`), at 320 dp and at the default size. Use font scales 1.0, 1.3 and 2.0 (`adb shell settings put system font_scale 1.3`), then reset with `wm size reset`, `wm density reset` and `font_scale 1.0`.
 
+## Shared UI kit (2026-12 redesign)
+
+| Piece | Role |
+|---|---|
+| `src/components/bulsa-ui.tsx` | `Chip` (choice / value / add), `ChipGrid` (equal-width, measured, adaptive columns), `SegmentedControl` (one row; icons above labels when tight; grid last), `AmountCard`, `ListRow`, `IconTile`, `InfoHint`, `DateChip`, `walletIcon`, `Icons` |
+| `src/components/bulsa-screen.tsx` | `footer` prop: the one pinned primary action |
+| `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
+| `src/lib/category-icons.ts` | 20 custom category icons, preset icons, `categorySymbol` (own-key lookup) |
+| `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
+| `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
+
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`.
+
 ## Platforms
 
 - Android is the only shipped target. Builds use EAS (`eas.json`, `preview` profile makes an APK).
