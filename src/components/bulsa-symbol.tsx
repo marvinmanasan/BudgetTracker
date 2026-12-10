@@ -1,5 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Platform, useWindowDimensions } from 'react-native';
+import type { SymbolName } from '../lib/category-icons';
 
 /** Icon box size for a symbol of `size`: on Android it grows with the phone font setting (see BulsaSymbol). */
 export function symbolBox(size: number, fontScale: number) {
@@ -11,8 +12,10 @@ export function symbolBox(size: number, fontScale: number) {
  * grows with the phone font setting while its frame stays `size`; this grows the frame to match.
  * iOS and web draw a fixed-size image, so nothing changes there.
  */
-export function BulsaSymbol({ size = 24, style, ...props }: SymbolViewProps) {
+// name also accepts the app's plain-string SymbolName (src/lib/category-icons.ts); those names are
+// checked against expo-symbols' Android list in checks/category-icons.cjs.
+export function BulsaSymbol({ size = 24, style, name, ...props }: Omit<SymbolViewProps, 'name'> & { name: SymbolViewProps['name'] | SymbolName }) {
   const { fontScale } = useWindowDimensions();
   const box = symbolBox(size, fontScale);
-  return <SymbolView size={size} style={[{ width: box, height: box }, style]} {...props} />;
+  return <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} {...props} />;
 }

@@ -109,7 +109,7 @@ async function main() {
     load = fresh();
     database = load("src/storage/database.ts");
     let recovered = await database.openDatabase();
-    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 13,
+    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 14,
       "schema 8 database with a pre-existing createdAt column upgrades safely");
     await recovered.closeAsync();
     native = new DatabaseSync(filename);
@@ -123,7 +123,7 @@ async function main() {
       "legacy transactions without a wallet are assigned to Cash without dropping records");
     assert.equal(migratedLedger.transactions.find(row => row.id === 'income-check').createdAt, '2026-11-03T01:02:03.000Z',
       "legacy SQLite saved-time text is normalized to the current ISO format");
-    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 13,
+    assert.equal((await recovered.getFirstAsync("PRAGMA user_version")).user_version, 14,
       "schema 9 database advances after repairing legacy wallet links");
     await recovered.closeAsync();
     native = new DatabaseSync(filename);
@@ -136,17 +136,17 @@ async function main() {
     const timestampLedger = await load("src/storage/wallets.ts").getLedger();
     assert.equal(timestampLedger.transactions.find(row => row.id === 'income-check').createdAt, '2026-11-03T01:02:03.000Z',
       "schema 10 databases rerun timestamp repair in a new migration");
-    assert.equal((await timestampRecovered.getFirstAsync("PRAGMA user_version")).user_version, 13);
+    assert.equal((await timestampRecovered.getFirstAsync("PRAGMA user_version")).user_version, 14);
     await timestampRecovered.closeAsync();
     load = fresh();
     database = load("src/storage/database.ts");
     const current = await database.openDatabase();
-    await current.execAsync("PRAGMA user_version = 14");
+    await current.execAsync("PRAGMA user_version = 15");
     await current.closeAsync();
     await assert.rejects(fresh()("src/storage/database.ts").openDatabase(), /newer|version/i);
     if (native) { native.close(); native = undefined; }
     native = new DatabaseSync(filename);
-    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 14);
+    assert.equal(native.prepare("PRAGMA user_version").get().user_version, 15);
     native.exec("PRAGMA user_version = 0; DROP TABLE budget_periods; DROP TABLE savings_contributions; DROP TABLE savings_goals; DROP TABLE category_allocations; DROP TABLE monthly_limits; DROP TABLE custom_choices; DROP TABLE transfers; DROP TABLE balance_changes; DROP TABLE transactions; DROP TABLE wallets; DROP TABLE activity_order;");
     native.close(); native = undefined;
     failSetup = true;
@@ -159,7 +159,7 @@ async function main() {
     native.close(); native = undefined;
     failSetup = false;
     const retried = await database.openDatabase();
-    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 13);
+    assert.equal((await retried.getFirstAsync("PRAGMA user_version")).user_version, 14);
     console.log("Storage checks passed: real SQLite persistence, parameter binding, validation, duplicate protection, read failure, initialization retry, concurrency, schema rollback/newer-version protection.");
   } finally {
     if (native) native.close();

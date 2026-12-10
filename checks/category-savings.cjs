@@ -44,7 +44,7 @@ async function main() {
       INSERT INTO monthly_limits VALUES('2026-11',1000),('2026-10',500);
       PRAGMA user_version=3;`);
     const tables = ['wallets','transactions','balance_changes','transfers','custom_choices'];
-    const snapshot = db => JSON.stringify(tables.map(table => [table, db.prepare(`SELECT * FROM ${table} ORDER BY id`).all()]));
+    const snapshot = db => JSON.stringify(tables.map(table => [table, db.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map(row=>{if(!('icon' in row))return row;if(row.icon!==null)throw new Error('Migrated custom choice must have no icon');const {icon,...rest}=row;return rest;})]));
     const before = snapshot(legacy); legacy.close();
     let load = fresh(), database = load('src/storage/database.ts');
     failMigration = true;
@@ -54,7 +54,7 @@ async function main() {
     assert.equal(inspect.prepare("SELECT name FROM sqlite_master WHERE name='category_allocations'").get(), undefined);
     assert.equal(snapshot(inspect), before); inspect.close(); failMigration = false;
     const db = await database.openDatabase(filename);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
     inspect = new DatabaseSync(path.join(folder, filename));
     const migratedTables = JSON.parse(snapshot(inspect));
     const oldTables = JSON.parse(before);

@@ -1,12 +1,13 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, Text } from 'react-native';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
-export function BudgetCalendar({ label, value, onChange, disabled }: {
-  label: string; value: string; onChange: (value: string) => void; disabled: boolean;
+// renderTrigger: draw your own opener (e.g. a "Today" date chip) instead of the Calendar button.
+export function BudgetCalendar({ label, value, onChange, disabled, renderTrigger }: {
+  label: string; value: string; onChange: (value: string) => void; disabled: boolean; renderTrigger?: (open: () => void) => ReactNode;
 }) {
   const [date, setDate] = useState<Date | null>(null);
   const { dark, colors } = useBulsaTheme();
@@ -20,10 +21,10 @@ export function BudgetCalendar({ label, value, onChange, disabled }: {
     setDate(initial);
   }
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={open}
+    {renderTrigger ? renderTrigger(open) : <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={open}
       style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.soft }}>
       <Text style={{ fontWeight: '600', color: colors.accent }}>Calendar</Text>
-    </Pressable>
+    </Pressable>}
     {date && <DateTimePicker value={date} mode="date" presentation="dialog" themeVariant={dark ? 'dark' : 'light'}
       onDismiss={() => setDate(null)}
       onValueChange={(_, selected) => {

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const withoutNewIcon=rows=>rows.map(row=>{const {icon,...rest}=row;if(icon!==undefined&&icon!==null)throw new Error("Migrated custom choice must have no icon");return rest;});
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -246,7 +247,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -264,7 +265,7 @@ async function main() {
     };
     originalSchemaStillPresent();
     assert.deepEqual(raw(), expectedMigratedRows, 'Every pre-existing row keeps its ID, date, label, amount, note, flag, timestamp and rowid while old unassigned entries move to Cash');
-    assert.deepEqual(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid')), fixture.beforeChoices, 'Legacy choice identities, spacing, keys and reserved names migrate exactly');
+    assert.deepEqual(withoutNewIcon(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid'))), fixture.beforeChoices, 'Legacy choice identities, spacing, keys and reserved names migrate exactly');
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes, 'Legacy choices file remains byte-identical');
     assert.deepEqual(fs.readFileSync(path.join(folder, settingsName)), settingsBytes, 'Financial migration never writes the settings file');
     assert(!opened.includes(settingsName), 'Financial migration must not open preferences');
@@ -294,7 +295,7 @@ async function main() {
     assert.deepEqual(raw(), expectedMigratedRows, 'Reopen is idempotent for every migrated original row');
     originalSchemaStillPresent();
     assert.deepEqual(await compareDerived(), order, 'Reopen preserves assigned Activity order');
-    assert.deepEqual(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid')), fixture.beforeChoices);
+    assert.deepEqual(withoutNewIcon(jsonRows(await db.getAllAsync('SELECT * FROM custom_choices ORDER BY rowid'))), fixture.beforeChoices);
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes);
     inspect.close(); connections.delete(inspect); inspect = undefined;
     const count = Object.values(fixture.before).reduce((sum, rows) => sum + rows.length, 0);

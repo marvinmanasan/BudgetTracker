@@ -1,0 +1,47 @@
+// Custom category icons, backup v6 and remembered wallets (2026-12 redesign foundation).
+const assert = require('node:assert/strict');
+const load = require('./load-typescript.cjs').createLoader();
+const icons = load('src/lib/category-icons.ts');
+const androidSymbols = require('../node_modules/expo-symbols/src/android/symbols.json');
+
+// 20 extra icons, unique ids, every Android name exists in expo-symbols.
+assert.equal(icons.CUSTOM_CATEGORY_ICONS.length, 20);
+assert.equal(new Set(icons.CUSTOM_CATEGORY_ICONS.map(icon => icon.id)).size, 20);
+for (const icon of icons.CUSTOM_CATEGORY_ICONS) assert(icon.symbol.android in androidSymbols, `Android symbol missing: ${icon.symbol.android}`);
+assert(icons.TAG_SYMBOL.android in androidSymbols);
+assert(icons.isCategoryIconId('coffee'));
+assert(!icons.isCategoryIconId('rocket'));
+assert(!icons.isCategoryIconId(null));
+
+// Presets keep fixed icons; custom names use their chosen icon, else the tag.
+assert.equal(icons.categorySymbol('Food').android, 'restaurant');
+assert.equal(icons.categorySymbol(' food ').android, 'restaurant');
+const custom = new Map([['badminton', 'sports'], ['mobile data', null]]);
+assert.equal(icons.categorySymbol('Badminton', custom).android, 'sports_tennis');
+assert.equal(icons.categorySymbol('Mobile Data', custom).android, 'sell');
+assert.equal(icons.categorySymbol('Unknown').android, 'sell');
+
+// Backup: version 6 carries icon; version 5 files load with icon null; a bad icon is rejected.
+const backup = load('src/lib/backup.ts');
+const base = { format: 'bulsa-financial-backup', createdAt: '2026-12-11T00:00:00.000Z', tables: Object.fromEntries(Object.keys(backup.backupColumns).map(table => [table, []])) };
+const v6 = JSON.parse(JSON.stringify({ ...base, version: 6 }));
+v6.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton', icon: 'sports' }];
+assert.equal(backup.validateBackup(v6).tables.custom_choices[0].icon, 'sports');
+const v5 = JSON.parse(JSON.stringify({ ...base, version: 5 }));
+v5.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton' }];
+const upgraded = backup.validateBackup(v5);
+assert.equal(upgraded.version, 6);
+assert.equal(upgraded.tables.custom_choices[0].icon, null, 'Older backups restore with the tag icon');
+const bad = JSON.parse(JSON.stringify(v6)); bad.tables.custom_choices[0].icon = 'rocket';
+assert.throws(() => backup.validateBackup(bad), /not a valid/);
+const sneaky = JSON.parse(JSON.stringify(v5)); sneaky.tables.custom_choices[0].icon = 'sports';
+assert.throws(() => backup.validateBackup(sneaky), /not a valid/, 'A version 5 backup cannot carry the version 6 column');
+
+// Remembered wallets are optional strings.
+const prefs = load('src/lib/preferences.ts');
+const ok = { ...prefs.DEFAULT_PREFERENCES, lastExpenseWalletId: 'wallet-cash', lastTransferFromId: 'a', lastTransferToId: 'b' };
+prefs.validatePreferences(ok);
+assert.throws(() => prefs.validatePreferences({ ...prefs.DEFAULT_PREFERENCES, lastIncomeWalletId: '' }), /remembered wallet/);
+assert.throws(() => prefs.validatePreferences({ ...prefs.DEFAULT_PREFERENCES, lastTransferToId: 7 }), /remembered wallet/);
+
+console.log('Category icon checks passed: 20 valid icons, preset/custom/tag lookup, backup v6 with v5 upgrade and bad-icon rejection, remembered wallet validation.');

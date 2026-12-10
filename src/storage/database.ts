@@ -54,7 +54,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 13) {
+    if (version > 14) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -258,6 +258,13 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       );
       PRAGMA user_version = 13;
     `));
+    // v14: optional icon per custom category (NULL = tag icon). Additive; old rows keep working.
+    if (version < 14) await db.withTransactionAsync(async () => {
+      const table = await db.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name='custom_choices'");
+      const columns = table ? await db.getAllAsync<{ name: string }>('PRAGMA table_info(custom_choices)') : [];
+      if (table && !columns.some(column => column.name === 'icon')) await db.execAsync('ALTER TABLE custom_choices ADD COLUMN icon TEXT');
+      await db.execAsync('PRAGMA user_version = 14');
+    });
     return db;
   } catch (error) {
     await db.closeAsync().catch(() => {});

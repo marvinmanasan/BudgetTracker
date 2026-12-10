@@ -43,7 +43,7 @@ async function main() {
   const filename = path.join(folder, 'legacy.db');
   function legacySnapshot(db) {
     return JSON.stringify(['transactions', 'wallets', 'balance_changes', 'transfers', 'custom_choices'].map(table =>
-      [table, db.prepare(`SELECT * FROM ${table} ORDER BY id`).all()]));
+      [table, db.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map(row=>{if(!('icon' in row))return row;if(row.icon!==null)throw new Error('Migrated custom choice must have no icon');const {icon,...rest}=row;return rest;})]));
   }
   try {
     // Independent v2 fixture: removing/reseeding a wallet or altering history must fail preservation.
@@ -67,7 +67,7 @@ async function main() {
     let load = fresh();
     let database = load('src/storage/database.ts');
     const migrated = await database.openDatabase('legacy.db');
-    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 13, 'v2 financial database upgrades through Cash assignment and Activity metadata schema');
+    assert.equal((await migrated.getFirstAsync('PRAGMA user_version')).user_version, 14, 'v2 financial database upgrades through Cash assignment and Activity metadata schema');
     assert.deepEqual(await migrated.getAllAsync('SELECT * FROM monthly_limits'), [], 'migration never invents a budget');
     const migratedRows = JSON.parse(before);
     for (const row of migratedRows[0][1]) row.createdAt = null;

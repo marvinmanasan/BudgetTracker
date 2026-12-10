@@ -1,0 +1,227 @@
+// Shared redesign building blocks (2026-12 UI/UX refresh). Every screen uses these so chips,
+// choices, amounts and rows look and behave the same, and all adapt to the phone width and the
+// phone font setting through useResponsive / measured widths (see docs/architecture.md).
+import { useState, type ReactNode } from 'react';
+import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { BulsaSymbol } from './bulsa-symbol';
+import { BudgetCalendar } from './budget-calendar';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
+import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
+import { displayDate } from '../lib/display-date';
+import { localDate } from '../lib/validation';
+import type { SymbolName } from '../lib/category-icons';
+
+export type { SymbolName };
+const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
+export const Icons = {
+  check: sym('checkmark', 'check'),
+  plus: sym('plus', 'add'),
+  minus: sym('minus', 'remove'),
+  equals: sym('equal', 'drag_handle'),
+  calendar: sym('calendar', 'calendar_month'),
+  note: sym('note.text', 'edit_note'),
+  swap: sym('arrow.up.arrow.down', 'swap_vert'),
+  search: sym('magnifyingglass', 'search'),
+  close: sym('xmark', 'close'),
+  filter: sym('line.3.horizontal.decrease', 'tune'),
+  trash: sym('trash', 'delete'),
+  info: sym('info.circle', 'info'),
+  chevron: sym('chevron.right', 'chevron_right'),
+  wallet: sym('wallet.pass', 'account_balance_wallet'),
+  cash: sym('banknote', 'payments'),
+  repeat: sym('repeat', 'repeat'),
+  savings: sym('banknote', 'savings'),
+  history: sym('clock.arrow.circlepath', 'history'),
+  category: sym('square.grid.2x2', 'category'),
+  expense: sym('arrow.up.right', 'arrow_upward'),
+  income: sym('arrow.down.left', 'arrow_downward'),
+  transfer: sym('arrow.left.arrow.right', 'swap_horiz'),
+  edit: sym('pencil', 'edit'),
+  select: sym('checkmark.circle', 'check_circle'),
+  target: sym('target', 'flag'),
+  pie: sym('chart.pie', 'pie_chart'),
+};
+
+/** Small square tile holding an accent icon (rows, wallet cards). */
+export function IconTile({ icon, size = 40, tone }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning' }) {
+  const { colors: C } = useBulsaTheme();
+  const { fontScale } = useResponsive();
+  const box = Math.ceil(size * Math.min(1.5, fontScale));
+  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}>
+    <BulsaSymbol name={icon} size={Math.round(size * 0.5)} tintColor={tone ? C[tone] : C.accent} accessible={false} />
+  </View>;
+}
+
+export type ChipKind = 'choice' | 'value' | 'add';
+/**
+ * The three chip kinds (see the shared design rules):
+ * choice = pick one of several (white, selected = tan + 2px accent + check);
+ * value = shows a current value you can tap to change (soft fill + icon);
+ * add = reveals something optional (dashed border, accent text, plus icon).
+ * `stacked` puts the icon above the label (used in equal-width category grids).
+ */
+export function Chip({ kind = 'choice', label, icon, selected = false, onPress, disabled = false, stacked = false, trailingClose = false, accessibilityLabel, style }: {
+  kind?: ChipKind; label: string; icon?: SymbolName; selected?: boolean; onPress?: () => void; disabled?: boolean; stacked?: boolean;
+  trailingClose?: boolean; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
+}) {
+  const { colors: C } = useBulsaTheme();
+  const isChoice = kind === 'choice';
+  const on = isChoice && selected;
+  const leading = kind === 'add' ? Icons.plus : icon;
+  const border = kind === 'value' ? { borderWidth: 0 } : on ? { borderWidth: 2, borderColor: C.accent } : kind === 'add' ? { borderWidth: 1, borderColor: C.outline, borderStyle: 'dashed' as const } : { borderWidth: 1, borderColor: C.track };
+  // 1px less padding when the border is 2px so selecting never changes the chip's size.
+  const pad = stacked ? (on ? 5 : 6) : (on ? 13 : kind === 'value' ? 14 : 13);
+  const labelNode = <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 22, fontWeight: on || kind === 'add' ? '600' : '500', color: kind === 'add' ? C.accent : C.text, textAlign: stacked ? 'center' : 'left', flexShrink: 1 }}>{label}</Text>;
+  const check = on ? <BulsaSymbol name={Icons.check} size={16} tintColor={C.accent} accessible={false} /> : null;
+  return <Pressable
+    accessibilityRole={isChoice ? 'radio' : 'button'}
+    accessibilityState={isChoice ? { checked: on, disabled } : { disabled }}
+    accessibilityLabel={accessibilityLabel ?? label}
+    disabled={disabled || !onPress}
+    onPress={onPress}
+    style={({ pressed }) => [{
+      minHeight: stacked ? 64 : 44, paddingHorizontal: pad, paddingVertical: stacked ? pad : 6, borderRadius: 14,
+      flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 6,
+      backgroundColor: on ? C.selected : kind === 'value' ? C.soft : kind === 'add' ? 'transparent' : C.surface,
+      opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
+    }, border, style]}>
+    {stacked ? <>
+      {leading && <BulsaSymbol name={leading} size={20} tintColor={C.accent} accessible={false} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>{check}{labelNode}</View>
+    </> : <>
+      {check ?? (leading && <BulsaSymbol name={leading} size={18} tintColor={C.accent} accessible={false} />)}
+      {labelNode}
+      {trailingClose && <BulsaSymbol name={Icons.close} size={16} tintColor={C.accent} accessible={false} />}
+    </>}
+  </Pressable>;
+}
+
+/**
+ * Equal-width grid that adapts: measures its own width and uses the most columns (up to `max`)
+ * where each item is at least `minItemWidth` (grown with the font setting). Children are laid
+ * out in order; each gets the same width, so chips in a group are uniform.
+ */
+export function ChipGrid({ children, max = 3, minItemWidth = 96, gap = 8 }: { children: ReactNode[]; max?: number; minItemWidth?: number; gap?: number }) {
+  const { contentWidth, fontScale } = useResponsive();
+  const [measured, setMeasured] = useState(0);
+  const available = measured || contentWidth;
+  const columns = fitColumns({ available, gap, minItemWidth: minItemWidth * Math.max(1, fontScale), max });
+  const width = columnWidth(available, gap, columns);
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }} onLayout={({ nativeEvent }) => {
+    const next = Math.floor(nativeEvent.layout.width);
+    setMeasured(previous => (previous === next ? previous : next));
+  }}>
+    {children.filter(Boolean).map((child, index) => <View key={index} style={{ width }}>{child}</View>)}
+  </View>;
+}
+
+export type Segment<T extends string> = { value: T; label: string; icon?: SymbolName };
+/**
+ * Segmented choice (Add / Subtract / Set exact, Expense / Income, Daily…Custom). Solid accent
+ * marks the active segment. All segments sit in one row when the longest label fits, otherwise
+ * they wrap into a grid (2×2 for four) so nothing scrolls off-screen.
+ */
+export function SegmentedControl<T extends string>({ label, options, value, onChange, disabled = false }: {
+  label: string; options: Segment<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean;
+}) {
+  const { colors: C } = useBulsaTheme();
+  const { contentWidth, fontScale } = useResponsive();
+  const [measured, setMeasured] = useState(0);
+  const row = (measured || contentWidth) - 8;
+  const longest = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, 16, fontScale, true) + (option.icon ? 24 : 0)), 0);
+  const fit = fitColumns({ available: row, gap: 4, minItemWidth: longest + 16, max: options.length });
+  const columns = fit >= options.length ? options.length : Math.max(1, Math.min(fit, Math.ceil(options.length / 2)));
+  const width = columnWidth(row, 4, columns);
+  return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={({ nativeEvent }) => {
+    const next = Math.floor(nativeEvent.layout.width);
+    setMeasured(previous => (previous === next ? previous : next));
+  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.soft }}>
+    {options.map(option => {
+      const active = option.value === value;
+      return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
+        disabled={disabled} onPress={() => onChange(option.value)}
+        style={({ pressed }) => ({ width, minHeight: 48, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        {option.icon && <BulsaSymbol name={option.icon} size={18} tintColor={active ? C.onAccent : C.accent} accessible={false} />}
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: active ? C.onAccent : C.text, flexShrink: 1 }}>{option.label}</Text>
+      </Pressable>;
+    })}
+  </View>;
+}
+
+/** Big money input: small label, large ₱ amount. The amount shrinks to one line on narrow phones. */
+export function AmountCard({ label, value, onChangeText, inputRef, editable = true, emphasis = false, tone, footer, issue, autoFocus, ...props }: {
+  label: string; value: string; onChangeText: (value: string) => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>; editable?: boolean;
+  emphasis?: boolean; tone?: 'income' | 'warning'; footer?: ReactNode; issue?: string;
+} & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder'>) {
+  const { colors: C } = useBulsaTheme();
+  const accent = tone ? C[tone] : C.text;
+  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 0, borderColor: tone ? C[tone] : C.accent }}>
+    <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Text accessible={false} style={{ fontSize: 32, fontWeight: '700', color: tone ? C[tone] : C.muted }}>₱</Text>
+      <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={onChangeText} editable={editable} autoFocus={autoFocus}
+        keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
+        style={{ flex: 1, minWidth: 0, fontSize: 32, fontWeight: '700', color: accent, paddingVertical: 4, fontVariant: ['tabular-nums'] }} />
+    </View>
+    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
+    {footer}
+  </View>;
+}
+
+/** One-line row: icon tile, title, value on the right, chevron. Wraps value under title when tight. */
+export function ListRow({ icon, title, value, onPress, accessibilityLabel, disabled = false, last = false, tone }: {
+  icon?: SymbolName; title: string; value?: string; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean; last?: boolean; tone?: 'income' | 'warning';
+}) {
+  const { colors: C } = useBulsaTheme();
+  const { compact, fontScale } = useResponsive();
+  const stack = compact && fontScale > 1.15;
+  return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? (value ? `${title}, ${value}` : title)}
+    disabled={disabled || !onPress} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
+    {icon && <IconTile icon={icon} />}
+    <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
+      <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+      {!!value && <Text style={{ marginLeft: stack ? 0 : 'auto', flexShrink: 1, textAlign: stack ? 'left' : 'right', fontSize: 14, lineHeight: 21, color: tone ? C[tone] : C.muted }}>{value}</Text>}
+    </View>
+    {onPress && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />}
+  </Pressable>;
+}
+
+/** The one short hint a screen may have, with an info icon. */
+export function InfoHint({ text }: { text: string }) {
+  const { colors: C } = useBulsaTheme();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <BulsaSymbol name={Icons.info} size={18} tintColor={C.muted} accessible={false} />
+    <Text style={{ flex: 1, fontSize: 14, lineHeight: 21, color: C.muted }}>{text}</Text>
+  </View>;
+}
+
+/** Short label for a MM-DD-YYYY date: "Today" or "Dec 10". */
+export function friendlyDate(display: string) {
+  if (display === displayDate(localDate())) return 'Today';
+  const [m, d] = display.split('-').map(Number);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return m >= 1 && m <= 12 && d ? `${months[m - 1]} ${d}` : display;
+}
+
+/**
+ * Date as a value chip ("Today" / "Dec 10") that opens the Android calendar. Platforms without the
+ * calendar (web preview) keep the typed MM-DD-YYYY field. Errors show under it.
+ */
+export function DateChip({ label, value, onChange, disabled = false, issue, prefix }: {
+  label: string; value: string; onChange: (value: string) => void; disabled?: boolean; issue?: string; prefix?: string;
+}) {
+  const { colors: C } = useBulsaTheme();
+  const typing = Platform.OS !== 'android';
+  const shown = `${prefix ? `${prefix} · ` : ''}${friendlyDate(value)}`;
+  return <View style={{ gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <BudgetCalendar label={`${label}, ${shown}`} value={value} onChange={onChange} disabled={disabled}
+        renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={`${label}, ${shown}. Change date`} onPress={open} disabled={disabled} />} />
+    </View>
+    {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={onChange} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
+      keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.track, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
+    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
+  </View>;
+}

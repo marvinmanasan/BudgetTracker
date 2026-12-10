@@ -17,6 +17,8 @@ export const LightColors = {
   soft: "#F2E4D4",
   excluded: "#F0E9E1",
   switchThumb: "#FFFFFF",
+  // Dashed border of "add" chips (+ Add note, Transfer/Cash-out fee).
+  outline: "#C9B6A6",
 };
 
 export type BulsaColors = typeof LightColors;
@@ -24,6 +26,7 @@ export const DarkColors: BulsaColors = {
   background: '#211B18', surface: '#332A25', soft: '#49382E', excluded: '#332A25',
   text: '#F8F1E9', muted: '#D6C6B9', accent: '#D8AD8D', warning: '#F0B2A3',
   summary: '#49382E', onSummary: '#F8F1E9', summaryMuted: '#D6C6B9',
-  onAccent: '#382D29', selected: '#49382E', track: '#685348', income: '#A9D2AD',
-  switchThumb: '#F8F1E9',
+  // selected differs from soft so chosen items stay visible in dark mode (it equalled soft before).
+  onAccent: '#382D29', selected: '#6B4E3D', track: '#685348', income: '#A9D2AD',
+  switchThumb: '#F8F1E9', outline: '#8C7466',
 };
