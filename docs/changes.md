@@ -4,6 +4,45 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-10: Prepare Bulsa 1.3.0 Android build 11
+
+The app and npm package version are now 1.3.0. Android build 11 keeps the existing application ID and is one build number above the published 1.2.5 APK. The release notes remain under Unreleased until the new APK is ready to publish.
+
+---
+
+## 2026-12-10: Safely close the emulator from the terminal
+
+- Use npm run emulator:close to request a normal emulator shutdown. Choose whether Expo should stop too.
+- The close command stops waiting when ADB hangs or returns an error. It reports a normal close only after ADB successfully reports that the emulator is no longer listed.
+- Expo stops only when the listener belongs to this checkout's Expo start command. The script leaves other listeners alone.
+- PowerShell checks covered the actual launcher command shape, unrelated commands, an ADB timeout, failed responses, and valid and invalid device lists. A live shutdown was not part of this check.
+- The public [emulator guide](emulator-scripts.md) covers setup, both close choices, and the Expo Go limits. The architecture and data model describe how a wallet split is saved.
+
+---
+
+## 2026-12-10: Set the exact Total Budget and split adjustments across wallets
+
+### Why
+
+The Adjust Money QA audit found that switching modes carried the amount into a different operation. The negative-balance wording could misdescribe an improvement, field errors lingered, and the refresh action was outside an outdated review.
+
+### Changes
+
+- **Set Exact Total Budget** sets the combined total. Choose one included wallet for the full change, or choose several and enter a positive portion for each. Review shows the total and each selected wallet before and after.
+- Switching modes clears the amount and portions while keeping wallet choices and the reason. Editing a field clears its old validation message. An outdated review offers **Refresh and Review Again** in the popup and asks you to choose wallets again.
+- The negative warning distinguishes a wallet that would fall below zero from one that would remain below zero. The existing cards, arrows and money rules still apply.
+- The split must add up to the total change exactly. Storage rechecks the reviewed ledger and saves all wallet adjustments in one transaction. Activity shows one entry per adjusted wallet.
+
+### Checks and evidence
+
+All 62 automated checks, Expo lint, and TypeScript passed. Tests cover mode changes, split validation, stale reviews, and a simulated failure during the second write that rolls back both entries. On Android Expo Go, a split short by one centavo was blocked. Correcting it showed a ₱50.10 decrease across ₱20.00 and ₱30.10 wallet portions. Canceling returned to the unchanged Wallets total.
+
+### Still open
+
+A second Expo Go check on the separate QA emulator saved a Set Exact Total Budget split with fictional balances. The total went from ₱1,500 to ₱1,250.25. Cash reopened at ₱400 and GCash at ₱850.25. Activity showed two adjustment entries with the correct amounts, wallet balances, and QA reason. Both balances and Activity entries survived closing and reopening Expo Go. Rollback was verified in isolated SQLite. Standalone APK verification remains open.
+
+---
+
 ## 2026-12-10: Resolve Expo dependency advisories and the SafeAreaView warning
 
 ### Changes

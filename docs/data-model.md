@@ -13,7 +13,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 
 | File | Holds |
 |---|---|
-| `bulsa.db` | All financial records (tables below). Schema version 11. |
+| `bulsa.db` | All financial records (tables below). Schema version 13. |
 | `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, show limit on expense form. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
@@ -38,6 +38,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 Notes:
 
 - A wallet has at most one `opening` row (unique index).
+- A split Total Budget adjustment writes one `adjustment` row per wallet in a single transaction. Each row holds that wallet's signed change and final balance. The change uses the existing schema and backup format.
 - A wallet's balance is its opening + adjustments + income − expenses ± transfers. It is computed, not stored (`src/lib/ledger.ts`).
 - A transfer fee is a normal `transactions` expense with category `Transfer Fee`.
 - `activity_order` is kept by triggers. Deleting an expense or income keeps its slot for Undo.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Split a Total Budget adjustment across wallets.** Choose one wallet for the full change or enter a portion for each selected wallet. **Set Exact Total Budget** names the total you are setting, and an outdated review offers a refresh before you can confirm again.
+
 - **Spending limits save the category caps shown in Review.** An unfinished cap left in the editor after tapping Back stays out of the saved limit.
 
 Fixes from the 1.2.5 Android QA audit. Not yet in an APK.

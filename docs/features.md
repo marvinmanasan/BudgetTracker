@@ -39,7 +39,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Optional transfer or cash-out fee. It is saved as a **Transfer Fee** expense and counts in spending and category limits.
 - Transfer review shows amount, fee, total debit, wallet balances and Total Budget before and after.
 - Adjust one wallet's balance with a reason.
-- Correct Total Budget with Add Amount, Subtract Amount or Set Exact Balance, applied to one chosen wallet.
+- Correct Total Budget with Add Amount, Subtract Amount or Set Exact Total Budget. Apply the change to one included wallet or enter a split across several. Review shows every selected wallet, and all portions save together.
 
 ## Activity
 

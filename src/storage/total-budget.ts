@@ -1,18 +1,29 @@
 import { withDatabase } from './database';
 import { readLedger } from './wallets';
-import { totalBudgetPreview } from '../lib/total-budget';
+import { staleTotalBudgetReview, totalBudgetPreview, type AdjustmentSplit } from '../lib/total-budget';
 import { validateDate } from '../lib/validation';
 
-export async function setTotalBudget(input: { id: string; walletId: string; targetCentavos: number; reason: string; date: string }, signature: string, name = 'bulsa.db'): Promise<void> {
+type TotalBudgetInput = { id: string; targetCentavos: number; reason: string; date: string }
+  & ({ walletId: string } | { splits: readonly AdjustmentSplit[] });
+
+export async function setTotalBudget(input: TotalBudgetInput, signature: string, name = 'bulsa.db'): Promise<void> {
   input = { ...input };
+  const selection = 'walletId' in input ? input.walletId : input.splits.map(split => ({ ...split }));
   if (!input.id.trim() || !input.reason.trim()) throw new Error('Enter a reason for this correction.');
   validateDate(input.date);
   await withDatabase(name, async db => {
     const data = await readLedger(db);
-    if (JSON.stringify(data) !== signature) throw new Error('Your records changed. Refresh and review the Total Budget again.');
-    const preview = totalBudgetPreview(data, input.walletId, input.targetCentavos);
+    if (JSON.stringify(data) !== signature) throw new Error(staleTotalBudgetReview);
+    const preview = totalBudgetPreview(data, selection, input.targetCentavos);
     if (!preview.deltaCentavos) return;
-    await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'adjustment',?,?,?,?)", input.id, input.walletId, preview.deltaCentavos, input.date, input.reason.trim(), preview.walletTargetCentavos);
+    const reason = input.reason.trim();
+    for (const [index, adjustment] of preview.adjustments.entries()) {
+      const id = preview.adjustments.length === 1 ? input.id : `${input.id}:${index + 1}`;
+      await db.runAsync(
+        "INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'adjustment',?,?,?,?)",
+        id, adjustment.walletId, adjustment.deltaCentavos, input.date, reason, adjustment.targetCentavos,
+      );
+    }
     await readLedger(db);
   }, true);
 }

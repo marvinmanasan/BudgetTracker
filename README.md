@@ -34,7 +34,9 @@ npm ci
 npx expo start
 ```
 
-Use an Android development build. Expo Go does not work, because Bulsa has its own native backup module. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
+On Windows, use `npm run emulator` to preview Bulsa in Expo Go. Use `npm run emulator:close` when you finish. See the [emulator guide](docs/emulator-scripts.md) for setup and options.
+
+Use an Android development build to test Bulsa's custom backup file picker. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Checks
 
@@ -62,6 +64,7 @@ For users:
 For contributors:
 
 - [Contributing](CONTRIBUTING.md): setup, checks, code rules and releases.
+- [Emulator guide](docs/emulator-scripts.md)
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data-model.md)
 - [Decision log](docs/decisions.md)

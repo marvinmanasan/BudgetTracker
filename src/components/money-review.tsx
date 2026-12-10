@@ -6,7 +6,9 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useUI } from './bulsa-form';
 
 type Balances = ReturnType<typeof deriveBalances>;
-export function MoneyReview({ before, after, walletIds, negativeExplanation = 'Corrected records exceed recorded funding. You can save this correction. Existing transfers and adjustments stay unchanged.' }: { before: Balances; after: Balances; walletIds: (string | null | undefined)[]; negativeExplanation?: string }) {
+type NegativeExplanation = string | ((wallet: Balances['wallets'][number], previousBalance: number) => string);
+
+export function MoneyReview({ before, after, walletIds, negativeExplanation = 'Corrected records exceed recorded funding. You can save this correction. Existing transfers and adjustments stay unchanged.' }: { before: Balances; after: Balances; walletIds: (string | null | undefined)[]; negativeExplanation?: NegativeExplanation }) {
   const ui = useUI();
   const { preferences } = useBulsaTheme();
   const previous = new Map(before.wallets.map(w => [w.id, w.balanceCentavos]));
@@ -16,7 +18,9 @@ export function MoneyReview({ before, after, walletIds, negativeExplanation = 'C
       <Text style={ui.heading}>{wallet.name}</Text>
       <Text style={wallet.balanceCentavos < 0 ? ui.error : ui.body}>{formatCentavos(previous.get(wallet.id)!)} → {formatCentavos(wallet.balanceCentavos)}</Text>
       {!wallet.configured && <Text style={ui.caption}>Starting balance setup required.</Text>}
-      {wallet.balanceCentavos < 0 && <Text style={ui.error}>{negativeExplanation}</Text>}
+      {wallet.balanceCentavos < 0 && <Text style={ui.error}>{typeof negativeExplanation === 'function'
+        ? negativeExplanation(wallet, previous.get(wallet.id)!)
+        : negativeExplanation}</Text>}
     </View>)}
   </>;
 }

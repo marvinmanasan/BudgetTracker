@@ -165,13 +165,13 @@ Activity shows a Balance Adjustment. If the balance already matches, nothing is 
 **Correct Total Budget**
 
 1. In **Wallets**, tap **Adjust** on the Total Budget card.
-2. Choose **Add Amount**, **Subtract Amount** or **Set Exact Balance**, and enter the amount.
-3. Under **Wallet to Adjust**, choose the included wallet that takes the difference.
+2. Choose **Add Amount**, **Subtract Amount** or **Set Exact Total Budget**, and enter the amount. Set Exact Total Budget uses the total you want across all included wallets.
+3. Under **Wallets to Adjust**, choose one wallet to take the whole change, or choose several and enter a portion for each. Enter each portion as a positive amount. The form tells you how much you are adding or subtracting in total.
 4. Enter a **Reason**, tap **Review Change**, then **Confirm Adjustment**.
 
-Only the chosen wallet changes. Other wallets and spending limits stay the same. The review shows each change as before → after, plus the **Adjustment Amount**. If the chosen wallet would go below zero, the review names that wallet.
+Review shows the Total Budget and each selected wallet before and after the change. A split saves only when the portions add up to the full adjustment. Other wallets, spending limits and savings stay the same. If records changed after you reviewed them, tap **Refresh and Review Again**, choose your wallets again, and review the new result.
 
-In Activity, an adjustment's details show the **Adjustment Amount** (the signed change) and the **Wallet Balance After Adjustment** (the chosen wallet's balance, not the Total Budget).
+In Activity, each adjusted wallet has its own entry with the **Adjustment Amount** and **Wallet Balance After Adjustment**.
 
 ## Activity
 

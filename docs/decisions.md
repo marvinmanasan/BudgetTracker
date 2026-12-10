@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Adjust sets the whole Total Budget
+
+The Adjust button on the Total Budget card takes a target for the combined total. A single wallet can take the difference, or the user can split it manually across several included wallets. This lets the user decide which balances carry the correction. Adjust Balance inside an individual wallet remains available for correcting that wallet directly. (December 10, 2026)
+
 ## Review defines which category limits are saved
 
 Save uses the category limits shown on Review so a draft left in the editor after Back cannot be saved by surprise. (December 10, 2026)

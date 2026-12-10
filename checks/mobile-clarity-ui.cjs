@@ -4,7 +4,7 @@ let slots=[],cursor=0,writes=[],back=0;
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],next=>slots[i]=typeof next==='function'?next(slots[i]):next];},useCallback:f=>f,useMemo:f=>f()};
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const data={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],transactions:[],transfers:[],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:50000,date:'2026-11-01',reason:'',targetCentavos:null}]};
-const mocks={react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',ScrollView:'Scroll',Pressable:'Pressable',useWindowDimensions:()=>({width:390,fontScale:1}),BackHandler:{addEventListener:()=>({remove(){}})}},'expo-router':{useRouter:()=>({back(){back++},push(){}}),useFocusEffect(){}},'../hooks/use-current-date':{useCurrentDate:()=> '2026-11-27'},'../hooks/use-ledger':{useLedger:()=>({data,balances:load('src/lib/ledger.ts').deriveBalances(data),loading:false,error:''}),useSaveAction:()=>({busy:false,error:'',run:async f=>{await f();return true;}})},'../storage/total-budget':{setTotalBudget:async(...args)=>writes.push(args)}};
+const mocks={react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',ScrollView:'Scroll',Pressable:'Pressable',useWindowDimensions:()=>({width:390,fontScale:1}),BackHandler:{addEventListener:()=>({remove(){}})}},'expo-router':{useRouter:()=>({back(){back++},push(){}}),useFocusEffect(){}},'../hooks/use-current-date':{useCurrentDate:()=> '2026-11-27'},'../hooks/use-ledger':{useLedger:()=>({data,balances:load('src/lib/ledger.ts').deriveBalances(data),loading:false,error:''}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/total-budget':{setTotalBudget:async(...args)=>writes.push(args)}};
 for(const prefix of ['./','../components/']){
  mocks[prefix+'bulsa-screen']={BulsaScreen:'Screen'};mocks[prefix+'bulsa-button']={BulsaButton:'Button'};mocks[prefix+'bulsa-form']={useUI:()=>({}),BackButton:'Back',Field:'Field'};mocks[prefix+'centered-popup']={CenteredPopup:'Popup'};mocks[prefix+'money-review']={MoneyReview:'Money'};
 }
@@ -17,9 +17,9 @@ const edit=component('src/app/edit-total-budget.tsx','default');
 let history=true,replacements=[],saveSucceeds=true;
 const originalRouter=mocks['expo-router'].useRouter;
 mocks['expo-router'].useRouter=()=>({...originalRouter(),canGoBack:()=>history,replace:path=>replacements.push(path)});
-mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',run:async work=>{if(!saveSucceeds)return false;await work();return true;}});
+mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(){},run:async work=>{if(!saveSucceeds)return false;await work();return true;}});
 (async()=>{
- for(const [mode,label,input,expected] of [['Add Amount','Amount to Add (PHP)','200',70000],['Subtract Amount','Amount to Subtract (PHP)','200',30000],['Set Exact Balance','New Total Budget (PHP)','0',0]]){
+ for(const [mode,label,input,expected] of [['Add Amount','Amount to Add (PHP)','200',70000],['Subtract Amount','Amount to Subtract (PHP)','200',30000],['Set Exact Total Budget','New Total Budget (PHP)','0',0]]){
   slots=[];button(edit(),mode).props.onPress();field(edit(),label).props.onChangeText(input);field(edit(),'Reason').props.onChangeText('Correction');button(edit(),'Cash').props.onPress();button(edit(),'Review Change').props.onPress();let t=edit();const money=nodes(t).find(n=>n.type==='Money');assert.equal(money.props.after.totalCentavos,expected);const before=writes.length;button(t,'Keep Editing').props.onPress();assert.equal(writes.length,before);assert.equal(field(edit(),label).props.value,input);button(edit(),'Review Change').props.onPress();await button(edit(),'Confirm Adjustment').props.onPress();assert.equal(writes.at(-1)[0].targetCentavos,expected);assert.equal(writes.at(-1)[1],JSON.stringify(data));
  }
  await new Promise(resolve=>setImmediate(resolve));
