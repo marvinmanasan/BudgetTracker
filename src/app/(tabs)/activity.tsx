@@ -5,26 +5,68 @@ import { CenteredPopup } from '@/components/centered-popup';
 import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useRouter, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, SectionList, Text, View } from 'react-native';
+import { BackHandler, Pressable, SectionList, Text, TextInput, View } from 'react-native';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
-import { Field, ReadState, useUI } from '@/components/bulsa-form';
+import { BulsaSymbol } from '@/components/bulsa-symbol';
+import { Chip, IconTile, Icons, walletIcon, type SymbolName } from '@/components/bulsa-ui';
+import { ReadState, useUI } from '@/components/bulsa-form';
 import { ActivityAmount } from '@/components/activity-amount';
 import { useLedger, useSaveAction } from '@/hooks/use-ledger';
+import { useCategoryIcons } from '@/hooks/use-category-icons';
+import { useResponsive } from '@/hooks/use-responsive';
 import { activitySections, filterActivityList, type ActivityFilters, type ActivityRow } from '@/lib/activity';
-import { ActivityFilterPanel } from '@/components/activity-filters';
+import { ActivityFilterPanel, ADJUSTMENT_ICON, RECORD_TYPES } from '@/components/activity-filters';
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
 
 import { formatCentavos } from '@/lib/money';
-import { displayDate } from '@/lib/display-date';
+import { displayDate, monthName } from '@/lib/display-date';
+import { localDate } from '@/lib/validation';
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// "Today · Dec 10" for today's group; other days show the date.
+function sectionLabel(date: string) {
+  return date === localDate() ? `Today · ${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}` : displayDate(date);
+}
+// Expense and income rows show the wallet (the icon and colour already say the type); others keep their detail.
+function rowDetail(item: ActivityRow) {
+  return item.type === 'expense' || item.type === 'income' ? item.fields.find(field => field.label === 'Wallet')?.value ?? item.detail : item.detail;
+}
+const RowGap = () => <View style={{ height: 8 }} />;
+
+// Icon + label button used for Filters, Select and the selection bar. tone: soft (secondary), danger (delete), text (link).
+function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone = 'soft', grow = false, accessibilityLabel }: {
+  title: string; icon?: SymbolName; badge?: number; onPress: () => void; disabled?: boolean; tone?: 'soft' | 'danger' | 'text'; grow?: boolean; accessibilityLabel?: string;
+}) {
+  const { colors: C } = useBulsaTheme();
+  const { fontScale } = useResponsive();
+  const color = tone === 'danger' ? C.warning : C.accent;
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => ({
+      // Equal halves when both fit; at large font sizes each button takes its own line instead of splitting words.
+      ...(grow ? { flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) } : null),
+      minHeight: 48, paddingHorizontal: tone === 'text' ? 8 : 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16,
+      backgroundColor: tone === 'soft' ? C.soft : tone === 'danger' ? C.surface : 'transparent',
+      borderWidth: tone === 'soft' ? 1 : tone === 'danger' ? 1.5 : 0, borderColor: color,
+      opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
+    })}>
+    {icon && <BulsaSymbol name={icon} size={20} tintColor={color} accessible={false} />}
+    <Text style={{ fontSize: 16, fontWeight: '600', color, flexShrink: 1 }}>{title}</Text>
+    {badge > 0 && <View style={{ minWidth: 22, minHeight: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: C.onAccent }}>{badge}</Text>
+    </View>}
+  </Pressable>;
+}
 
 export default function Activity() {
   const router = useRouter();
   const navigation = useNavigation<{ setParams: (params: { wallet?: string; message?: string }) => void }>();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
+  const { screenPadding } = useResponsive();
+  const { symbolFor } = useCategoryIcons();
   const { message, wallet } = useLocalSearchParams<{ message?: string; wallet?: string }>();
   const { data, loading, error, reload } = useLedger();
   const [filters, setFilters] = useState<ActivityFilters>({});
@@ -65,6 +107,12 @@ export default function Activity() {
   function openFilters() { setNotice(''); setDraftFilters({ ...filters }); setDraftMonth(month); setClearWallet(false); setExpanded(true); }
   const records = useMemo(() => data ? activitySections(data, wallet) : [], [data, wallet]);
   const sections = useMemo(() => filterActivityList(records, { ...filters, query, month: monthKey }), [records, filters, query, monthKey]);
+  // Live count for "Show N results": the draft filters over the same list (all wallets when the wallet scope is cleared).
+  const draftCount = useMemo(() => {
+    if (!expanded || !data) return 0;
+    const scope = clearWallet && wallet ? activitySections(data) : records;
+    return filterActivityList(scope, { ...draftFilters, query, month: draftMonth || undefined }).reduce((sum, section) => sum + section.data.length, 0);
+  }, [expanded, data, clearWallet, wallet, records, draftFilters, query, draftMonth]);
 
   const matchingIds = useMemo(() => sections.flatMap(section => section.data.filter(item => item.type === 'expense' || item.type === 'income').map(item => item.key.slice('transaction-'.length))), [sections]);
   const matchingSet = useMemo(() => new Set(matchingIds), [matchingIds]);
@@ -96,16 +144,18 @@ export default function Activity() {
     });
     if (saved) { setDeleteReview(null); setSelectedIds([]); setSelecting(false); setNotice(`${approved.ids.length} transactions deleted.`); await reload(true); }
   }
-  const selectionToolbar = <View style={{ gap: 8 }}>
-    <View style={[ui.row, { justifyContent: 'space-between' }]}><Text accessibilityLiveRegion="polite" style={ui.heading}>{chosenIds.length} Selected</Text><BulsaButton secondary title="Done" disabled={blocked} onPress={finishSelection} /></View>
-    <View style={ui.row}>
-      <BulsaButton secondary title="Select All Matching" disabled={blocked || !matchingIds.length} onPress={() => setSelectedIds([...matchingIds])} />
-      {chosenIds.length === 1 && <BulsaButton secondary title="Edit" disabled={blocked || !!error} onPress={() => router.push({ pathname: '/edit-entry', params: { id: chosenIds[0] } })} />}
-      <BulsaButton title="Delete Selected" disabled={blocked || !!undo.record || !chosenIds.length || !!error} onPress={prepareDeletion} />
-    </View>
-    <Text style={ui.caption}>Only expenses and income matching your current filters can be selected.</Text>
-    {!!undo.record && <Text style={ui.caption}>Undo or dismiss the previous deletion before deleting more records.</Text>}
+  const selectionBar = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48 }}>
+    <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: '600', color: C.text }}>{chosenIds.length} selected</Text>
+    <ActionButton tone="text" title="Done" disabled={blocked} onPress={finishSelection} />
+  </View>;
+  const selectionActions = <View style={{ gap: 8 }}>
     {!!selectionError && <Text accessibilityLiveRegion="polite" style={ui.error}>{selectionError}</Text>}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <ActionButton tone="text" title="Select all" disabled={blocked || !matchingIds.length} onPress={() => setSelectedIds([...matchingIds])} />
+      <View style={{ flexGrow: 1 }} />
+      {chosenIds.length === 1 && <ActionButton title="Edit" icon={Icons.edit} disabled={blocked || !!error} onPress={() => router.push({ pathname: '/edit-entry', params: { id: chosenIds[0] } })} />}
+      <ActionButton tone="danger" title={`Delete ${chosenIds.length}`} icon={Icons.trash} disabled={blocked || !!undo.record || !chosenIds.length || !!error} onPress={prepareDeletion} />
+    </View>
   </View>;
   const expenseCategories = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'expense').map(t => t.category))].sort(), [data]);
   const incomeSources = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'income').map(t => t.category))].sort(), [data]);
@@ -113,34 +163,68 @@ export default function Activity() {
   const filtering = !!(wallet || query.trim() || month || filters.type || filters.category || filters.payment);
   function clear() { setNotice(''); setFilters({}); setQuery(''); setMonth(''); navigation.setParams({ wallet: undefined }); }
   const walletName = data?.wallets.find(w => w.id === wallet)?.name ?? 'Unknown Wallet';
-  const header = selecting ? undefined : <View style={{ gap: 12 }}>
-    <Text style={ui.title}>Activity</Text>
-    <Field label="Search Activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { setNotice(''); setQuery(value); }} placeholder="Category, wallet or note" autoCorrect={false} />
-    <View style={ui.row}><BulsaButton secondary title="Filters" onPress={openFilters} /><BulsaButton secondary title="Select" disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} /></View>
-    {wallet && <Text style={ui.caption}>{walletName} Records</Text>}
-    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} />}
-    {filtering && sections.length > 0 && <BulsaButton secondary title="Clear Filters" onPress={clear} />}
-    {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
+  const typeOption = RECORD_TYPES.find(option => option.value === filters.type);
+  // Applied filters as value chips; × removes just that one.
+  const activeFilters: { key: string; label: string; icon: SymbolName; remove: () => void }[] = [];
+  if (wallet) activeFilters.push({ key: 'wallet', label: walletName, icon: walletIcon(walletName), remove: () => navigation.setParams({ wallet: undefined }) });
+  if (month) activeFilters.push({ key: 'month', label: monthName(month), icon: Icons.calendar, remove: () => setMonth('') });
+  if (typeOption) activeFilters.push({ key: 'type', label: typeOption.label, icon: typeOption.icon, remove: () => setFilters(previous => ({ ...previous, type: undefined })) });
+  if (filters.category) activeFilters.push({ key: 'category', label: filters.category, icon: symbolFor(filters.category), remove: () => setFilters(previous => ({ ...previous, category: undefined })) });
+  if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
+  const searchBar = <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 4, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track, borderRadius: 14 }}>
+    <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
+    <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { setNotice(''); setQuery(value); }}
+      placeholder="Search" placeholderTextColor={C.muted} autoCorrect={false} returnKeyType="search"
+      style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, fontSize: 16, color: C.text }} />
+    {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setNotice(''); setQuery(''); }}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      <BulsaSymbol name={Icons.close} size={18} tintColor={C.muted} accessible={false} />
+    </Pressable>}
   </View>;
-  return <BulsaScreen scrollable={false} header={selecting ? selectionToolbar : undefined}>
+  const header = selecting ? <View style={{ paddingBottom: 4 }}>{searchBar}</View> : <View style={{ gap: 12 }}>
+    <Text style={ui.title}>Activity</Text>
+    {searchBar}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
+      <ActionButton grow title="Select" icon={Icons.select} disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
+    </View>
+    {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
+    </View>}
+    {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
+    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} />}
+  </View>;
+  const rowIcon = (item: ActivityRow): SymbolName => item.type === 'expense' || item.type === 'income' ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
+  const showUndo = !!(undo.record || undo.error);
+  return <BulsaScreen scrollable={false} footer={selecting ? selectionActions : undefined}>
+    {selecting && selectionBar}
     {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <SectionList
       style={{ flex: 1 }}
       ref={list}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
       sections={sections}
-      extraData={selectedIds}
+      extraData={[selectedIds, selecting, blocked, symbolFor]}
       keyExtractor={item => item.key}
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 24 }}
-      ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-      renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[ui.caption, { paddingVertical: 12 }]}>{displayDate(section.date)}</Text>}
-      ListEmptyComponent={<View style={[ui.card, { marginTop: 20, gap: 16 }]}><Text style={ui.heading}>{filtering ? 'No Matching Records' : 'No Records Yet'}</Text><Text style={ui.body}>{filtering ? 'Change or clear your filters to see more records.' : 'Record an expense, income or starting balance to see it here.'}</Text><BulsaButton title={filtering ? "Clear Filters" : "Add Expense"} onPress={filtering ? clear : () => router.push('/entry')} /></View>}
-      renderItem={({ item }) => {
+      contentContainerStyle={{ paddingBottom: showUndo ? 96 : 24 }}
+      ItemSeparatorComponent={selecting ? RowGap : undefined}
+      renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.muted, paddingTop: 16, paddingBottom: 8 }}>{sectionLabel(section.date)}</Text>}
+      ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
+        <IconTile icon={filtering ? Icons.search : Icons.history} />
+        <Text style={[ui.heading, { textAlign: 'center' }]}>{filtering ? 'No matching records' : 'No records yet'}</Text>
+        <View style={{ alignSelf: 'stretch' }}><BulsaButton title={filtering ? 'Clear Filters' : 'Add Expense'} onPress={filtering ? clear : () => router.push('/entry')} /></View>
+      </View>}
+      renderItem={({ item, index, section }) => {
         const eligible = item.type === 'expense' || item.type === 'income';
         const selected = eligible && chosenSet.has(item.key.slice('transaction-'.length));
-        return <Pressable
+        const first = index === 0, last = index === section.data.length - 1;
+        // Normal: one white card per day with dividers. Select mode: separate cards, selected = tan + 2px accent.
+        const frame = selecting
+          ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
+          : { backgroundColor: C.surface, paddingHorizontal: 16, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
+        return <View style={frame}><Pressable
           accessibilityRole={selecting && eligible ? 'checkbox' : 'button'}
           accessibilityLabel={`${item.title}, ${item.detail}, ${item.timeLabel}, ${formatCentavos(item.amount)}`}
           accessibilityState={{ checked: selecting && eligible ? selected : undefined, disabled: blocked || (selecting && !eligible) }}
@@ -148,31 +232,51 @@ export default function Activity() {
           disabled={blocked || (selecting && !eligible)}
           onLongPress={eligible ? () => toggleSelection(item.key) : undefined}
           onPress={() => { setNotice(''); if (selecting) toggleSelection(item.key); else router.push({ pathname: '/activity-record', params: { record: item.key } }); }}
-          style={({ pressed }) => [{ minHeight: 72, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: selected ? C.soft : 'transparent', borderWidth: 1, borderColor: selected ? C.accent : 'transparent', opacity: pressed || (selecting && !eligible) ? 0.65 : 1 }]}
+          style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: !selecting && !first ? 1 : 0, borderColor: C.track, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
         >
-          {selecting && eligible ? <View style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: C.accent, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.onAccent, fontSize: 22 }}>{selected ? '✓' : ''}</Text></View> : <View style={{ width: 44, minHeight: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}><Text style={ui.heading}>{Array.from(item.title)[0]}</Text></View>}
-          <View style={{ flex: 1, minWidth: 120, gap: 2 }}><Text style={[ui.body, { fontWeight: '700' }]}>{item.title}</Text><Text style={ui.caption}>{item.detail}</Text><Text style={ui.caption}>{item.timeLabel}</Text></View>
-          <ActivityAmount item={item} />
-        </Pressable>;
+          {selecting && (eligible
+            ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>
+            : <View style={{ width: 24 }} />)}
+          <IconTile icon={rowIcon(item)} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{item.title}</Text>
+            <Text style={{ fontSize: 14, lineHeight: 21, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel}</Text></Text>
+          </View>
+          <ActivityAmount item={item} plain={selected} />
+        </Pressable></View>;
       }}
     />}
-    {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}>
-        <Text style={ui.title}>Filter Activity</Text>
-        {wallet && !clearWallet && <Text style={ui.caption}>Wallet: {walletName}</Text>}
+    {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}
+      footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
         <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={setDraftMonth} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
-        <BulsaButton title="Apply Filters" onPress={() => { setFilters(draftFilters); setMonth(draftMonth); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />
+        {wallet && !clearWallet && <View style={{ flexDirection: 'row' }}><Chip kind="value" icon={walletIcon(walletName)} label={walletName} trailingClose accessibilityLabel={`Remove filter ${walletName}`} onPress={() => setClearWallet(true)} /></View>}
     </CenteredPopup>}
-    {deleteReview && <CenteredPopup onClose={finishSelection} busy={blocked}>
-      <Text style={ui.title}>Delete {deleteReview.ids.length} Transactions?</Text>
-      <Text style={ui.body}>Review exactly the selected records and their balance changes. Nothing has been deleted yet.</Text>
-      {deleteReview.records.map(record => <View key={record.id} style={ui.card}><Text style={ui.heading}>{record.category}</Text><Text style={ui.body}>{record.type === 'expense' ? 'Expense' : 'Income'} · {displayDate(record.date)} · {formatCentavos(record.amountCentavos)}</Text><Text style={ui.caption}>{data?.wallets.find(w => w.id === record.walletId)?.name ?? 'Cash'} · {record.paymentMethod}</Text>{!!record.note && <Text style={ui.body}>{record.note}</Text>}</View>)}
+    {deleteReview && <CenteredPopup plain onClose={finishSelection} busy={blocked} footer={<>
+      <ActionButton tone="danger" icon={Icons.trash} title={saveAction.busy ? 'Deleting…' : `Delete ${deleteReview.ids.length}`} disabled={blocked || !!undo.record} onPress={() => void confirmSelectedDeletion()} />
+      <BulsaButton secondary title="Refresh review" disabled={blocked} onPress={() => { setDeleteReview(null); void reload(true); }} />
+      <BulsaButton secondary title="Keep records" disabled={blocked} onPress={() => setDeleteReview(null)} />
+    </>}>
+      <Text style={ui.title}>Delete {deleteReview.ids.length} records?</Text>
+      <View style={{ borderWidth: 1, borderColor: C.track, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 }}>
+        {deleteReview.records.map((record, index) => {
+          const walletLabel = data?.wallets.find(w => w.id === record.walletId)?.name ?? 'Cash';
+          const payment = record.paymentMethod && record.paymentMethod !== 'Not specified' && record.paymentMethod !== walletLabel ? ` · ${record.paymentMethod}` : '';
+          return <View key={record.id} style={{ paddingVertical: 10, gap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{record.category}</Text>
+              <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{formatCentavos(record.amountCentavos)}</Text>
+            </View>
+            <Text style={ui.caption}>{record.type === 'expense' ? 'Expense' : 'Income'} · {displayDate(record.date)} · {walletLabel}{payment}</Text>
+            {!!record.note && <Text style={ui.caption}>{record.note}</Text>}
+          </View>;
+        })}
+      </View>
       <MoneyReview before={deleteReview.before} after={deleteReview.after} walletIds={deleteReview.walletIds} />
-      <Text style={ui.error}>Deleting multiple transactions is permanent. Undo is not available for this group deletion. Starting balances, transfers, adjustments and unselected transactions stay saved.</Text>
+      <Text style={ui.error}>This can’t be undone. Other records stay saved.</Text>
       {!!saveAction.error && <Text accessibilityLiveRegion="polite" style={ui.error}>{saveAction.error}</Text>}
-      <BulsaButton title={saveAction.busy ? 'Deleting…' : `Delete ${deleteReview.ids.length} Transactions`} disabled={blocked || !!undo.record} onPress={() => void confirmSelectedDeletion()} />
-      <BulsaButton secondary title="Refresh and Review Again" disabled={blocked} onPress={() => { setDeleteReview(null); void reload(true); }} />
-      <BulsaButton secondary title="Keep Records" disabled={blocked} onPress={() => setDeleteReview(null)} />
     </CenteredPopup>}
-    <UndoNotice onRestored={() => void reload(true)} />
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: 12 }}>
+      <UndoNotice onRestored={() => void reload(true)} />
+    </View>
   </BulsaScreen>;
 }

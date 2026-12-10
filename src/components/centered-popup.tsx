@@ -5,7 +5,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BackButton } from './bulsa-form';
 
-export function CenteredPopup({ children, onClose, busy = false, stepKey = 'content', dismissOnBackdropPress = false, footer }: PropsWithChildren<{ onClose: () => void; busy?: boolean; stepKey?: string; footer?: ReactNode; dismissOnBackdropPress?: boolean }>) {
+// plain: the redesign's review style - white card, no Back row (the footer's Keep Editing closes it;
+// Android Back and onRequestClose still close it).
+export function CenteredPopup({ children, onClose, busy = false, stepKey = 'content', dismissOnBackdropPress = false, footer, plain = false }: PropsWithChildren<{ onClose: () => void; busy?: boolean; stepKey?: string; footer?: ReactNode; dismissOnBackdropPress?: boolean; plain?: boolean }>) {
   const { colors: C } = useBulsaTheme();
   const reducedMotion = useReducedMotion();
   const close = () => { if (!busy) onClose(); };
@@ -13,9 +15,9 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
     <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
       {dismissOnBackdropPress && <Pressable accessible={false} importantForAccessibility="no" disabled={busy} onPress={close} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, backgroundColor: C.background, borderWidth: 1, borderColor: C.track, overflow: 'hidden' }}>
-          <View style={{ paddingHorizontal: 20, paddingTop: 8 }}><BackButton disabled={busy} onPress={close} /></View>
-          <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, backgroundColor: plain ? C.surface : C.background, borderWidth: 1, borderColor: C.track, overflow: 'hidden' }}>
+          {!plain && <View style={{ paddingHorizontal: 20, paddingTop: 8 }}><BackButton disabled={busy} onPress={close} /></View>}
+          <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: plain ? 20 : 8, gap: 16 }}>
             {children}
           </ScrollView>
           {!!footer && <View style={{ padding: 16, gap: 8, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}

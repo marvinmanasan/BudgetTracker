@@ -1,11 +1,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const mocks={react:{useMemo:f=>f()},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'../types/wallet':{},'../lib/spending-statistics':load('src/lib/spending-statistics.ts'),'../lib/display-date':load('src/lib/display-date.ts'),'../lib/money':load('src/lib/money.ts'),'../hooks/use-current-date':{useCurrentDate:()=> '2026-12-02'},'./bulsa-form':{useUI:()=>({card:'card',row:'row',heading:'heading',caption:'caption',body:'body',error:'error'})}};
+let slots=[],cursor=0;
+const icons=[];
+const mocks={react:{useMemo:f=>f(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},'../types/wallet':{},'../lib/spending-statistics':load('src/lib/spending-statistics.ts'),'../lib/display-date':load('src/lib/display-date.ts'),'../lib/money':load('src/lib/money.ts'),'../hooks/use-current-date':{useCurrentDate:()=> '2026-12-02'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},'../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:name=>{icons.push(name);return {ios:'tag',android:'sell',web:'sell'};}})},'./bulsa-symbol':{BulsaSymbol:'Symbol'},'./bulsa-ui':{IconTile:'IconTile'},'./bulsa-form':{useUI:()=>({card:'card',row:'row',heading:'heading',caption:'caption',body:'body',error:'error'})}};
 const moduleObject={exports:{}};
 const code=ts.transpileModule(fs.readFileSync('src/components/activity-category-breakdown.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>{assert(name in mocks,name);return mocks[name]},moduleObject,moduleObject.exports);
-const render=(props)=>moduleObject.exports.ActivityCategoryBreakdown(props);
+const render=(props)=>{cursor=0;return moduleObject.exports.ActivityCategoryBreakdown(props);};
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
 const text=t=>nodes(t).filter(n=>n.type==='Text').map(n=>Array.isArray(n.props.children)?n.props.children.join(''):String(n.props.children)).join(' ');
 const data={wallets:[],transfers:[],changes:[],transactions:[
@@ -16,13 +18,22 @@ const data={wallets:[],transfers:[],changes:[],transactions:[
  {id:'bank',type:'expense',amountCentavos:50000,category:'Bills',walletId:'bank',date:'2026-12-02'},
 ]};
 let tree=render({data,month:'',walletId:'cash'}),output=text(tree);
-assert(output.includes('Spending by Category'),'Breakdown is visible by default');
-assert(output.includes('December 2026'),'Unfiltered month defaults to current month');
+const toggle=t=>nodes(t).find(n=>n.type==='Pressable'&&n.props.accessibilityState&&'expanded' in n.props.accessibilityState);
+assert(output.includes('Spending · December'),'Breakdown is visible by default with the month in its heading: '+output);
+assert.equal(toggle(tree).props.accessibilityLabel,'Spending, December 2026','Unfiltered month defaults to current month');
+assert.equal(toggle(tree).props.accessibilityState.expanded,true,'Breakdown starts expanded');
 assert(output.includes('Food')&&output.includes('₱1,243.00'),'Monthly expense category and formatted amount render');
 assert(output.includes('Transport')&&output.includes('₱246.00'),'Second category renders');
 assert(!output.includes('Salary')&&!output.includes('Bills')&&!output.includes('Old'),'Income, other wallets and other months are excluded');
-assert(!nodes(tree).some(n=>n.type==='Button'),'Breakdown has no show/hide button');
+assert(!output.includes('Expenses only'),'Footer paragraph removed');
+assert(icons.includes('Food')&&icons.includes('Transport'),'Rows use the category icon');
+const bars=nodes(tree).filter(n=>n.type==='View'&&typeof n.props.style?.width==='string').map(n=>n.props.style.width);
+assert.deepEqual(bars,['100%','20%'],'Bars are proportional to the largest category');
+toggle(tree).props.onPress();tree=render({data,month:'',walletId:'cash'});output=text(tree);
+assert.equal(toggle(tree).props.accessibilityState.expanded,false);assert(output.includes('Spending · December')&&!output.includes('Food'),'Collapsed card keeps only its heading');
+toggle(tree).props.onPress();tree=render({data,month:'',walletId:'cash'});assert(text(tree).includes('Food'),'Card expands again');
 tree=render({data,month:'2026-11'});output=text(tree);
-assert(output.includes('November 2026')&&output.includes('Old')&&!output.includes('Food'),'Applied Activity month controls the breakdown');
+assert(output.includes('Spending · November')&&output.includes('Old')&&!output.includes('Food'),'Applied Activity month controls the breakdown');
+tree=render({data,month:'2025-11'});assert(text(tree).includes('Spending · November 2025'),'Other years keep the year');
 tree=render({data:{...data,transactions:[]},month:'2026-12'});assert(text(tree).includes('No expenses in December 2026.'),'Empty month has a clear explanation: '+text(tree));
-console.log('Activity category breakdown UI passed: default visibility, month and wallet scope, expense-only totals, empty state and no toggle.');
+console.log('Activity category breakdown UI passed: default expanded, collapse toggle, month and wallet scope, expense-only totals, icons, proportional bars and empty state.');

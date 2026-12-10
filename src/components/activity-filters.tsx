@@ -1,20 +1,72 @@
-import { Text, View } from 'react-native';
-import { useUI } from './bulsa-form';
-import { MonthPicker } from './month-picker';
-import { BulsaButton } from './bulsa-button';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useCategoryIcons } from '../hooks/use-category-icons';
+import { monthName, shiftMonth } from '../lib/display-date';
+import { localDate } from '../lib/validation';
+import { Chip, ChipGrid, Icons, walletIcon, type SymbolName } from './bulsa-ui';
 import type { ActivityFilters } from '../lib/activity';
 
-export function FilterChoices({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
-  const ui = useUI();
-  return <View style={{ gap: 8 }}><Text style={ui.caption}>{label}</Text><View style={ui.row}>
-    {['', ...options].map(option => <BulsaButton key={option} selected={value === option} secondary={value !== option} title={option ? (label === 'Record Type' ? ({ expense: 'Expense', income: 'Income', transfer: 'Transfer', opening: 'Starting Balance', adjustment: 'Balance Adjustment' } as Record<string, string>)[option] : option) : 'All'} onPress={() => onChange(option)} />)}
-  </View></View>;
+export const ADJUSTMENT_ICON: SymbolName = { ios: 'plusminus', android: 'exposure', web: 'exposure' };
+export const RECORD_TYPES: { value: NonNullable<ActivityFilters['type']>; label: string; icon: SymbolName }[] = [
+  { value: 'expense', label: 'Expense', icon: Icons.expense },
+  { value: 'income', label: 'Income', icon: Icons.income },
+  { value: 'transfer', label: 'Transfer', icon: Icons.transfer },
+  { value: 'opening', label: 'Starting Balance', icon: Icons.wallet },
+  { value: 'adjustment', label: 'Adjustment', icon: ADJUSTMENT_ICON },
+];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function SectionTitle({ label }: { label: string }) {
+  const { colors: C } = useBulsaTheme();
+  return <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{label}</Text>;
 }
+
+// "‹ December 2026 ›" stepper with an "All months" chip. Tapping the month opens a month grid for long jumps.
+function MonthStepper({ value, onChange }: { value: string; onChange: (month: string) => void }) {
+  const { colors: C } = useBulsaTheme();
+  const base = value || localDate().slice(0, 7);
+  const [choosing, setChoosing] = useState(false);
+  const [year, setYear] = useState(Number(base.slice(0, 4)));
+  const arrow = (label: string, glyph: string, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
+    <Text style={{ fontSize: 22, fontWeight: '600', color: C.accent }}>{glyph}</Text>
+  </Pressable>;
+  const shown = value ? monthName(value) : 'All months';
+  return <View style={{ gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 8 }}>
+      <View style={{ flexGrow: 1, flexBasis: 200, minHeight: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.track, borderRadius: 14, backgroundColor: C.surface }}>
+        {arrow('Previous month', '‹', base === '0001-01', () => onChange(shiftMonth(base, -1)))}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${shown}`} accessibilityState={{ expanded: choosing }} onPress={() => { setYear(Number(base.slice(0, 4))); setChoosing(open => !open); }}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.text }}>{shown}</Text>
+        </Pressable>
+        {arrow('Next month', '›', base === '9999-12', () => onChange(shiftMonth(base, 1)))}
+      </View>
+      <Chip label="All months" selected={!value} onPress={() => { onChange(''); setChoosing(false); }} />
+    </View>
+    {choosing && <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {arrow('Previous year', '‹', year <= 1, () => setYear(y => y - 1))}
+        <Text style={{ fontSize: 16, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'] }}>{year}</Text>
+        {arrow('Next year', '›', year >= 9999, () => setYear(y => y + 1))}
+      </View>
+      <ChipGrid max={4} minItemWidth={64}>
+        {SHORT_MONTHS.map((label, index) => {
+          const month = `${String(year).padStart(4, '0')}-${String(index + 1).padStart(2, '0')}`;
+          return <Chip key={month} label={label} accessibilityLabel={monthName(month)} selected={month === value} onPress={() => { onChange(month); setChoosing(false); }} />;
+        })}
+      </ChipGrid>
+    </View>}
+  </View>;
+}
+
 export function ActivityFilterPanel({ filters, month, monthError, expenseCategories, incomeSources, payments, onChange, onMonth, onClear }: {
   filters: ActivityFilters; month: string; monthError: string; expenseCategories: string[]; incomeSources: string[]; payments: string[];
   onChange: (filters: ActivityFilters) => void; onMonth: (month: string) => void; onClear: () => void;
 }) {
-  const ui = useUI();
+  const { colors: C } = useBulsaTheme();
+  const { symbolFor } = useCategoryIcons();
   const allCategoryNames = [...new Set([...expenseCategories, ...incomeSources])].sort((a, b) => a.localeCompare(b));
   const categoryOptions = filters.type === 'expense' ? expenseCategories : filters.type === 'income' ? incomeSources : filters.type ? [] : allCategoryNames;
   const categoryLabel = filters.type === 'expense' ? 'Expense Category' : filters.type === 'income' ? 'Income Source' : 'Category or Source';
@@ -24,12 +76,39 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
     const category = filters.category && nextOptions.includes(filters.category) ? filters.category : undefined;
     onChange({ ...filters, type, category });
   }
-  return <View style={{ gap: 16 }}>
-    <MonthPicker value={month} onChange={onMonth} allowAll />
-    {!!monthError && <Text style={ui.error}>{monthError}</Text>}
-    <FilterChoices label="Record Type" value={filters.type ?? ''} options={['expense','income','transfer','opening','adjustment']} onChange={changeRecordType} />
-    {categoryOptions.length > 0 && <FilterChoices label={categoryLabel} value={filters.category ?? ''} options={categoryOptions} onChange={value => onChange({ ...filters, category: value || undefined })} />}
-    {payments.some(payment => payment.trim().toLowerCase() !== 'not specified') && <FilterChoices label="Payment Method" value={filters.payment ?? ''} options={payments} onChange={value => onChange({ ...filters, payment: value || undefined })} />}
-    <BulsaButton secondary title="Clear All Filters" onPress={onClear} />
+  const showPayments = payments.some(payment => payment.trim().toLowerCase() !== 'not specified');
+  return <View style={{ gap: 20 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: C.text }}>Filters</Text>
+      <Pressable accessibilityRole="button" onPress={onClear} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: C.accent }}>Clear all</Text>
+      </Pressable>
+    </View>
+    <View style={{ gap: 8 }}>
+      <SectionTitle label="Month" />
+      <MonthStepper value={month} onChange={onMonth} />
+      {!!monthError && <Text style={{ fontSize: 16, lineHeight: 24, color: C.warning }}>{monthError}</Text>}
+    </View>
+    <View style={{ gap: 8 }}>
+      <SectionTitle label="Type" />
+      <ChipGrid>
+        {[{ value: '', label: 'All', icon: Icons.category }, ...RECORD_TYPES].map(option =>
+          <Chip key={option.value || 'all'} stacked label={option.label} icon={option.icon} selected={(filters.type ?? '') === option.value} onPress={() => changeRecordType(option.value)} />)}
+      </ChipGrid>
+    </View>
+    {categoryOptions.length > 0 && <View style={{ gap: 8 }}>
+      <SectionTitle label={categoryLabel} />
+      <ChipGrid>
+        {['', ...categoryOptions].map(option =>
+          <Chip key={option || 'all'} stacked label={option || 'All'} icon={option ? symbolFor(option) : Icons.category} selected={(filters.category ?? '') === option} onPress={() => onChange({ ...filters, category: option || undefined })} />)}
+      </ChipGrid>
+    </View>}
+    {showPayments && <View style={{ gap: 8 }}>
+      <SectionTitle label="Payment method" />
+      <ChipGrid>
+        {['', ...payments].map(option =>
+          <Chip key={option || 'all'} stacked label={option || 'All'} icon={option ? walletIcon(option) : Icons.category} selected={(filters.payment ?? '') === option} onPress={() => onChange({ ...filters, payment: option || undefined })} />)}
+      </ChipGrid>
+    </View>}
   </View>;
 }

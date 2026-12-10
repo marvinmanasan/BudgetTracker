@@ -43,6 +43,11 @@ export const Icons = {
   pie: sym('chart.pie', 'pie_chart'),
 };
 
+/** Wallet icon: banknotes for Cash, a wallet for everything else. */
+export function walletIcon(name: string | undefined): SymbolName {
+  return name?.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet;
+}
+
 /** Small square tile holding an accent icon (rows, wallet cards). */
 export function IconTile({ icon, size = 40, tone }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning' }) {
   const { colors: C } = useBulsaTheme();
@@ -88,7 +93,8 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     }, border, style]}>
     {stacked ? <>
       {leading && <BulsaSymbol name={leading} size={20} tintColor={C.accent} accessible={false} />}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>{check}{labelNode}</View>
+      {/* The check sits before the label, and wraps above it when a narrow chip has no room, so the label never splits. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4, maxWidth: '100%' }}>{check}{labelNode}</View>
     </> : <>
       {check ?? (leading && <BulsaSymbol name={leading} size={18} tintColor={C.accent} accessible={false} />)}
       {labelNode}
@@ -153,16 +159,16 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
 export function AmountCard({ label, value, onChangeText, inputRef, editable = true, emphasis = false, tone, footer, issue, autoFocus, ...props }: {
   label: string; value: string; onChangeText: (value: string) => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>; editable?: boolean;
   emphasis?: boolean; tone?: 'income' | 'warning'; footer?: ReactNode; issue?: string;
-} & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder'>) {
+} & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder' | 'keyboardType'>) {
   const { colors: C } = useBulsaTheme();
   const accent = tone ? C[tone] : C.text;
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 0, borderColor: tone ? C[tone] : C.accent }}>
+  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 1, borderColor: emphasis ? (tone ? C[tone] : C.accent) : C.track }}>
     <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text accessible={false} style={{ fontSize: 32, fontWeight: '700', color: tone ? C[tone] : C.muted }}>₱</Text>
+      <Text accessible={false} style={{ fontSize: 36, fontWeight: '700', color: tone ? C[tone] : C.accent }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={onChangeText} editable={editable} autoFocus={autoFocus}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
-        style={{ flex: 1, minWidth: 0, fontSize: 32, fontWeight: '700', color: accent, paddingVertical: 4, fontVariant: ['tabular-nums'] }} />
+        style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: '700', color: accent, paddingVertical: 4, fontVariant: ['tabular-nums'] }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
     {footer}

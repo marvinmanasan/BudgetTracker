@@ -1,10 +1,14 @@
-import { CenteredPopup } from '../components/centered-popup';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Text, View } from 'react-native';
+import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
+import { CenteredPopup } from '../components/centered-popup';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
+import { BulsaSymbol } from '../components/bulsa-symbol';
+import { AmountCard, Chip, ChipGrid, IconTile, Icons, InfoHint, SegmentedControl, type Segment, type SymbolName } from '../components/bulsa-ui';
 import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
 import { MoneyReview } from '../components/money-review';
 import { totalBudgetPreview, adjustmentTarget, staleTotalBudgetReview, type AdjustmentMode } from '../lib/total-budget';
@@ -15,36 +19,72 @@ import { setTotalBudget } from '../storage/total-budget';
 
 type WalletDraft = { walletId: string; amount: string };
 type Validation = { field: 'amount' | 'wallets' | 'reason' | 'split'; message: string };
+const REASONS = ['Recount', 'Forgot to record', 'Fee or interest', 'Other'] as const;
+type ReasonChoice = typeof REASONS[number];
+const MODES: Segment<AdjustmentMode>[] = [
+  { value: 'add', label: 'Add', icon: Icons.plus },
+  { value: 'subtract', label: 'Subtract', icon: Icons.minus },
+  { value: 'exact', label: 'Set exact', icon: Icons.equals },
+];
+const AMOUNT_LABELS: Record<AdjustmentMode, string> = { add: 'Amount to add', subtract: 'Amount to subtract', exact: 'New total' };
+const SPARKLE: SymbolName = { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' };
+const money = (centavos: number) => formatCentavos(centavos);
+/** Signed amount with a true minus sign, as in the drafts: "+₱200.00", "−₱52.00". */
+const signed = (centavos: number) => centavos === 0 ? money(0) : `${centavos > 0 ? '+' : '−'}${money(Math.abs(centavos))}`;
+/** Centavos as text the amount fields accept ("124.87"), without ₱ or commas. */
+const inputText = (centavos: number) => `${Math.trunc(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
+const walletIcon = (name: string) => name.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet;
 
-function splitHint(mode: AdjustmentMode, input: string, totalCentavos: number) {
+/** Change to Total Budget the typed amount asks for, or null while the amount is not usable. */
+function deltaFor(mode: AdjustmentMode, input: string, totalCentavos: number) {
   const amount = parseBalance(input);
-  if (amount === null) return '';
+  if (amount === null) return null;
   try {
-    const target = adjustmentTarget(totalCentavos, amount, mode);
-    const delta = target - totalCentavos;
-    if (!Number.isSafeInteger(delta) || delta === 0) return '';
-    return `Split ${formatCentavos(Math.abs(delta))} to ${delta > 0 ? 'add' : 'subtract'} across the selected wallets.`;
+    const delta = adjustmentTarget(totalCentavos, amount, mode) - totalCentavos;
+    return Number.isSafeInteger(delta) ? delta : null;
   } catch {
-    return '';
+    return null;
   }
+}
+
+/** Even split in centavos; the remainder goes to the last wallet. */
+function evenSplit(magnitude: number, count: number) {
+  const base = Math.floor(magnitude / count);
+  return Array.from({ length: count }, (_, index) => index === count - 1 ? magnitude - base * (count - 1) : base);
 }
 
 export default function EditTotalBudget() {
   const router = useRouter();
   const ui = useUI();
+  const { colors: C } = useBulsaTheme();
+  const { fontScale } = useResponsive();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();
   const [target, setTarget] = useState('');
   const [mode, setMode] = useState<AdjustmentMode>('add');
   const [walletDrafts, setWalletDrafts] = useState<WalletDraft[]>([]);
-  const [reason, setReason] = useState('');
+  // Until the person changes the wallet choice, the only eligible wallet is picked for them.
+  const [pickTouched, setPickTouched] = useState(false);
+  // Portions follow an even split until the person types one.
+  const [splitEdited, setSplitEdited] = useState(false);
+  const [reasonChoice, setReasonChoice] = useState<ReasonChoice>('Recount');
+  const [otherReason, setOtherReason] = useState('');
   const [validation, setValidation] = useState<Validation | null>(null);
   const [review, setReview] = useState<ReturnType<typeof totalBudgetPreview> | null>(null);
   const [id] = useState(() => newRecordId('total-correction'));
   const eligible = balances?.wallets.filter(w => w.included && w.configured) ?? [];
   const stale = error === staleTotalBudgetReview;
-  const amountLabel = mode === 'exact' ? 'New Total Budget (PHP)' : mode === 'add' ? 'Amount to Add (PHP)' : 'Amount to Subtract (PHP)';
-  const splitInstruction = walletDrafts.length > 1 && balances ? splitHint(mode, target, balances.totalCentavos) : '';
+  const reason = reasonChoice === 'Other' ? otherReason.trim() : reasonChoice;
+  const picked = !pickTouched && !walletDrafts.length && eligible.length === 1;
+  const baseDrafts = picked ? [{ walletId: eligible[0].id, amount: '' }] : walletDrafts;
+  const delta = balances ? deltaFor(mode, target, balances.totalCentavos) : null;
+  const magnitude = delta === null ? 0 : Math.abs(delta);
+  const even = baseDrafts.length > 1 && magnitude > 0 ? evenSplit(magnitude, baseDrafts.length) : null;
+  const drafts = baseDrafts.length > 1 && !splitEdited
+    ? baseDrafts.map((draft, index) => ({ ...draft, amount: even ? inputText(even[index]) : '' }))
+    : baseDrafts;
+  const portions = drafts.map(draft => parseBalance(draft.amount));
+  const splitMatches = portions.every(value => value !== null && value > 0) && portions.reduce<number>((sum, value) => sum + (value ?? 0), 0) === magnitude;
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
@@ -58,18 +98,38 @@ export default function EditTotalBudget() {
     if (option === mode) return;
     setMode(option);
     setTarget('');
-    setWalletDrafts(drafts => drafts.map(draft => ({ ...draft, amount: '' })));
+    // Keep the chosen wallets (or the automatic pick) and the reason; clear the amounts.
+    setWalletDrafts(walletDrafts.map(draft => ({ ...draft, amount: '' })));
+    setSplitEdited(false);
     setValidation(null);
   }
   function toggleWallet(walletId: string) {
-    setWalletDrafts(drafts => drafts.some(draft => draft.walletId === walletId)
+    setWalletDrafts(drafts.some(draft => draft.walletId === walletId)
       ? drafts.filter(draft => draft.walletId !== walletId)
       : [...drafts, { walletId, amount: '' }]);
+    setPickTouched(true);
+    setSplitEdited(false);
     clearIssue('wallets', 'split');
+  }
+  function editPortion(walletId: string, amount: string) {
+    setWalletDrafts(drafts.map(item => item.walletId === walletId ? { ...item, amount } : item));
+    setPickTouched(true);
+    setSplitEdited(true);
+    clearIssue('split');
+  }
+  function splitEvenly() {
+    setSplitEdited(false);
+    clearIssue('split');
+  }
+  function chooseReason(choice: ReasonChoice) {
+    setReasonChoice(choice);
+    clearIssue('reason');
   }
   function refreshReview() {
     setReview(null);
     setWalletDrafts([]);
+    setPickTouched(false);
+    setSplitEdited(false);
     setValidation(null);
     clearError();
     void reload();
@@ -90,7 +150,7 @@ export default function EditTotalBudget() {
       setValidation({ field: 'amount', message: cause instanceof Error ? cause.message : 'Check the amount.' });
       return;
     }
-    if (!walletDrafts.length || walletDrafts.some(draft => !eligible.some(wallet => wallet.id === draft.walletId))) {
+    if (!drafts.length || drafts.some(draft => !eligible.some(wallet => wallet.id === draft.walletId))) {
       setValidation({ field: 'wallets', message: 'Choose at least one included wallet with a starting balance.' });
       return;
     }
@@ -99,7 +159,7 @@ export default function EditTotalBudget() {
       return;
     }
     try {
-      const selection = walletDrafts.length === 1 ? walletDrafts[0].walletId : walletDrafts.map(draft => ({
+      const selection = drafts.length === 1 ? drafts[0].walletId : drafts.map(draft => ({
         walletId: draft.walletId,
         amountCentavos: nextTotal === balances.totalCentavos ? 0 : parseBalance(draft.amount) ?? NaN,
       }));
@@ -107,7 +167,7 @@ export default function EditTotalBudget() {
       setValidation(null);
       clearError();
     } catch (cause) {
-      setValidation({ field: walletDrafts.length > 1 ? 'split' : 'amount', message: cause instanceof Error ? cause.message : 'Check your fields.' });
+      setValidation({ field: drafts.length > 1 ? 'split' : 'amount', message: cause instanceof Error ? cause.message : 'Check your fields.' });
     }
   }
   async function save() {
@@ -122,52 +182,115 @@ export default function EditTotalBudget() {
       else router.replace('/wallets');
     }
   }
-  return <BulsaScreen header={<BackButton disabled={busy} />}>
-    <Text style={ui.title}>{'Edit Total Budget'}</Text>
+  const ready = !!balances && eligible.length > 0;
+  const footer = !ready ? undefined : stale
+    ? <BulsaButton secondary title="Refresh and Review Again" disabled={busy || loading} onPress={refreshReview} />
+    : <BulsaButton title="Review Change" disabled={busy || loading} onPress={prepare} />;
+  const portionWidth = Math.ceil(104 * Math.min(2, fontScale));
+  return <BulsaScreen header={<BackButton disabled={busy} />} footer={footer}>
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !balances ? null : <>
-    {review && <CenteredPopup onClose={() => setReview(null)} busy={busy}><Text style={ui.title}>Review Total Budget</Text>
+    {review && <CenteredPopup plain onClose={() => setReview(null)} busy={busy} footer={<>
+      {review.deltaCentavos === 0 ? null : stale
+        ? <BulsaButton title="Refresh and Review Again" disabled={busy} onPress={refreshReview} />
+        : <BulsaButton title={busy ? 'Saving…' : 'Confirm'} disabled={busy} onPress={() => void save()} />}
+      <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
+    </>}>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
+          style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }}>
+          {signed(review.deltaCentavos)}
+        </Text>
+        <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · Today`}</Text>
+      </View>
       <MoneyReview before={review.before} after={review.after} walletIds={review.adjustments.map(adjustment => adjustment.walletId)}
         negativeExplanation={(wallet, previousBalance) => `${wallet.name} would ${previousBalance < 0 ? 'remain' : 'fall'} below zero after this adjustment.`} />
-      <Text style={ui.body}>Adjustment Amount: {formatCentavos(review.deltaCentavos)}</Text><Text style={ui.body}>Reason: {reason}</Text>
-      <Text style={ui.caption}>Only the selected wallets change. This is not income or spending.</Text>
-      {review.deltaCentavos === 0 ? <Text style={ui.body}>Total Budget already matches. No adjustment will be recorded.</Text> : stale
-        ? <BulsaButton title="Refresh and Review Again" disabled={busy} onPress={refreshReview} />
-        : <BulsaButton title={busy ? 'Saving…' : 'Confirm Adjustment'} disabled={busy} onPress={() => void save()} />}
+      {review.deltaCentavos === 0 && <Text style={ui.body}>Total Budget already matches. No adjustment will be recorded.</Text>}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-      <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
     </CenteredPopup>}
-    <>
-      <Text style={ui.body}>Current Total Budget: {formatCentavos(balances.totalCentavos)}</Text>
-      {!eligible.length ? <><Text style={ui.body}>Set a starting balance and include a wallet before correcting Total Budget.</Text><BulsaButton title="Manage Wallets" onPress={() => router.push('/wallets')} /></> : <>
-        <View style={ui.row}>{(['add', 'subtract', 'exact'] as const).map(option => <BulsaButton key={option} secondary selected={mode === option} title={option === 'add' ? 'Add Amount' : option === 'subtract' ? 'Subtract Amount' : 'Set Exact Total Budget'} disabled={busy} onPress={() => chooseMode(option)} />)}</View>
-        <Field label={amountLabel} value={target} onChangeText={value => { setTarget(value); clearIssue('amount', 'split'); }}
-          issue={validation?.field === 'amount' ? validation.message : undefined} placeholder="0.00" keyboardType="numbers-and-punctuation" editable={!busy} />
-        <Text style={ui.caption}>Correct your recorded balance here. To record money received or spent, use Add Income or Add Expense.</Text>
-        <Text style={ui.heading}>Wallets to Adjust</Text>
-        <Text style={ui.caption}>Choose one wallet for the full adjustment, or choose several and enter a portion for each.</Text>
-        {!!splitInstruction && <Text style={ui.caption}>{splitInstruction}</Text>}
+    <View accessible accessibilityLabel={`Total Budget, ${money(balances.totalCentavos)}`}
+      style={{ backgroundColor: C.summary, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.onSummary, fontVariant: ['tabular-nums'] }}>{money(balances.totalCentavos)}</Text>
+      </View>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(248,237,228,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+        <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.summaryMuted} accessible={false} />
+      </View>
+    </View>
+    {!eligible.length ? <><Text style={ui.body}>Set a starting balance and include a wallet before correcting Total Budget.</Text><BulsaButton title="Manage Wallets" onPress={() => router.push('/wallets')} /></> : <>
+      <SegmentedControl label="Adjustment type" options={MODES} value={mode} onChange={chooseMode} disabled={busy} />
+      {/* Set exact keeps a keyboard with a minus key: zero and negative totals are allowed there. */}
+      <AmountCard keyboardType={mode === 'exact' ? 'numbers-and-punctuation' : 'decimal-pad'} label={AMOUNT_LABELS[mode]} value={target} editable={!busy}
+        onChangeText={value => { setTarget(value); clearIssue('amount', 'split'); }}
+        issue={validation?.field === 'amount' ? validation.message : undefined}
+        footer={mode === 'exact' && delta !== null ? <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.soft }}>
+          <Text style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', fontVariant: ['tabular-nums'], color: delta < 0 ? C.warning : delta > 0 ? C.income : C.muted }}>{`${signed(delta)} from current`}</Text>
+        </View> : undefined} />
+      <View style={{ gap: 10 }}>
+        <Text accessibilityRole="header" style={ui.heading}>Which wallet?</Text>
         {validation?.field === 'wallets' && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation.message}</Text>}
         {eligible.map(wallet => {
-          const draft = walletDrafts.find(item => item.walletId === wallet.id);
-          return <View key={wallet.id} style={draft ? ui.soft : ui.card}>
-            <BulsaButton secondary={!draft} selected={!!draft} title={wallet.name + (wallet.hidden ? ' · Hidden' : '') + (draft ? ' · Selected' : '')}
-              disabled={busy} onPress={() => toggleWallet(wallet.id)} />
-            <Text style={ui.caption}>{formatCentavos(wallet.balanceCentavos)} · Included in Total Budget</Text>
-            {draft && walletDrafts.length > 1 && <Field grouped label={`Amount for ${wallet.name} (PHP)`} value={draft.amount}
-              placeholder="0.00" keyboardType="decimal-pad" editable={!busy} onChangeText={amount => {
-                setWalletDrafts(drafts => drafts.map(item => item.walletId === wallet.id ? { ...item, amount } : item));
-                clearIssue('split');
-              }} />}
+          const index = drafts.findIndex(item => item.walletId === wallet.id);
+          const draft = index < 0 ? undefined : drafts[index];
+          const multi = drafts.length > 1;
+          const portion = !draft || delta === null || delta === 0 ? null : multi ? portions[index] : magnitude;
+          const after = portion === null || portion <= 0 || delta === null ? null : wallet.balanceCentavos + (delta < 0 ? -portion : portion);
+          return <View key={wallet.id} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: draft ? C.selected : C.surface,
+              borderWidth: draft ? 2 : 1, borderColor: draft ? C.accent : C.track, paddingVertical: draft ? 12 : 13, paddingHorizontal: draft ? 14 : 15 }}>
+              <Pressable accessibilityRole="checkbox" accessibilityLabel={wallet.name} accessibilityHint={wallet.hidden ? 'Hidden wallet' : undefined}
+                accessibilityState={{ checked: !!draft, disabled: busy }} disabled={busy} onPress={() => toggleWallet(wallet.id)}
+                style={({ pressed }) => ({ flexGrow: 1, flexBasis: 160, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+                <View>
+                  <IconTile icon={walletIcon(wallet.name)} />
+                  {!!draft && <View style={{ position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+                    <BulsaSymbol name={Icons.check} size={12} tintColor={C.onAccent} accessible={false} />
+                  </View>}
+                </View>
+                <View style={{ flex: 1, minWidth: 0, flexDirection: multi ? 'column' : 'row', flexWrap: 'wrap', alignItems: multi ? 'flex-start' : 'center', columnGap: 8 }}>
+                  <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}{wallet.hidden ? <Text style={{ fontWeight: '400', color: C.muted }}> · Hidden</Text> : null}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
+                    style={{ marginLeft: multi ? 0 : 'auto', flexShrink: 1, fontSize: multi ? 13 : 14, lineHeight: multi ? 20 : 21, fontVariant: ['tabular-nums'], color: after === null ? C.muted : C.text }}>
+                    {after === null ? money(wallet.balanceCentavos) : <>{money(wallet.balanceCentavos)} → <Text style={{ fontWeight: '700', color: after < 0 ? C.warning : C.text }}>{money(after)}</Text></>}
+                  </Text>
+                </View>
+              </Pressable>
+              {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
+                <Text accessible={false} style={{ fontSize: 16, fontWeight: '600', color: C.text }}>₱</Text>
+                <TextInput accessibilityLabel={`${wallet.name} portion`} value={draft.amount} placeholder="0.00" placeholderTextColor={C.muted}
+                  keyboardType="decimal-pad" editable={!busy} onChangeText={amount => editPortion(wallet.id, amount)}
+                  style={{ flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 16, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'] }} />
+              </View>}
+            </View>
+            {!!draft && picked && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 4 }}>
+              <BulsaSymbol name={SPARKLE} size={16} tintColor={C.accent} accessible={false} />
+              <Text style={[ui.caption, { flexShrink: 1 }]}>Picked for you</Text>
+            </View>}
           </View>;
         })}
+        {drafts.length > 1 && magnitude > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
+          <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+            <BulsaSymbol name={Icons.select} size={18} tintColor={splitMatches ? C.income : C.warning} accessible={false} />
+            <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 21, fontWeight: '500', color: splitMatches ? C.income : C.warning }}>{`Split must equal ${money(magnitude)}`}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Split evenly" disabled={busy} onPress={splitEvenly}
+            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, opacity: pressed || busy ? 0.6 : 1 })}>
+            <Text style={{ fontSize: 14, fontWeight: '500', color: C.accent, textDecorationLine: 'underline' }}>Split evenly</Text>
+          </Pressable>
+        </View>}
         {validation?.field === 'split' && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation.message}</Text>}
-        <Field label="Reason" value={reason} onChangeText={value => { setReason(value); clearIssue('reason'); }}
-          issue={validation?.field === 'reason' ? validation.message : undefined} editable={!busy} multiline />
-        <Text style={ui.caption}>Your spending limits and savings stay unchanged.</Text>
-        {stale ? <BulsaButton secondary title="Refresh and Review Again" disabled={busy || loading} onPress={refreshReview} />
-          : <BulsaButton title="Review Change" disabled={busy || loading} onPress={prepare} />}
-      </>}
-    </>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Text accessibilityRole="header" style={ui.heading}>Reason</Text>
+        <ChipGrid max={2} minItemWidth={120}>
+          {REASONS.map(choice => <Chip key={choice} label={choice} selected={reasonChoice === choice} disabled={busy} onPress={() => chooseReason(choice)} style={{ width: '100%' }} />)}
+        </ChipGrid>
+        {reasonChoice === 'Other' && <Field label="Other reason" value={otherReason} onChangeText={value => { setOtherReason(value); clearIssue('reason'); }}
+          issue={validation?.field === 'reason' ? validation.message : undefined} editable={!busy} autoFocus />}
+      </View>
+      <InfoHint text="Not income or spending" />
+    </>}
     </>}
     {!review && !!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
   </BulsaScreen>;

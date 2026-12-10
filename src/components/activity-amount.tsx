@@ -3,13 +3,19 @@ import { Text } from 'react-native';
 
 import type { ActivityRow } from '../lib/activity';
 import { formatCentavos } from '../lib/money';
-import { useUI } from './bulsa-form';
 
-export function ActivityAmount({ item }: { item: ActivityRow }) {
-  const ui = useUI();
+/** Signed record amount: expense −₱ in warning, income +₱ in income colour, transfers in text colour. */
+export function activityAmountText(item: Pick<ActivityRow, 'amount' | 'type'>) {
+  const sign = item.type === 'transfer' ? '' : item.amount > 0 ? '+' : item.amount < 0 ? '−' : '';
+  return `${sign}${formatCentavos(Math.abs(item.amount))}`;
+}
+
+// hero = the big figure on Record details; plain = text colour (used on selected rows).
+export function ActivityAmount({ item, hero = false, plain = false }: { item: ActivityRow; hero?: boolean; plain?: boolean }) {
   const { colors: C } = useBulsaTheme();
-  const positive = item.amount > 0 && item.type !== 'transfer';
-  return <Text style={[ui.heading, { color: item.type === 'income' ? C.income : item.type === 'expense' ? C.warning : C.text }]}>
-    {positive ? '+' : ''}{formatCentavos(item.amount)}
+  const color = plain ? C.text : item.type === 'income' ? C.income : item.type === 'expense' ? C.warning : C.text;
+  return <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
+    style={{ color, fontSize: hero ? 36 : 16, lineHeight: hero ? 44 : 24, fontWeight: hero ? '700' : '600', fontVariant: ['tabular-nums'], textAlign: hero ? 'center' : 'right', ...(hero ? { alignSelf: 'stretch' as const } : { flexShrink: 1, maxWidth: '55%' as const }) }}>
+    {activityAmountText(item)}
   </Text>;
 }

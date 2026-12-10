@@ -1,7 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'Fragment'};
 const ui={title:'title',heading:'heading',body:'body',caption:'caption',error:'error',row:'row',card:'card',soft:'soft'};
+// Colors are their own token names so checks can assert which token a state uses.
+const colors=new Proxy({},{get:(_,key)=>String(key)});
+const bulsaUI={AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',
+  Icons:new Proxy({},{get:(_,key)=>({ios:String(key),android:String(key),web:String(key)})})};
 const ledger={
   wallets:[
     {id:'cash',name:'Cash',included:true,hidden:false},
@@ -26,13 +30,16 @@ const read=(file,mocks)=>{const module={exports:{}};const js=ts.transpileModule(
 const moneyReview=read('src/components/money-review.tsx',{
   'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},
   '../lib/money':load('src/lib/money.ts'),'../lib/wallet-order':load('src/lib/wallet-order.ts'),
-  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:{walletOrder:[]}})},'./bulsa-form':{useUI:()=>ui},
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
 const mocks={
-  react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',BackHandler:{addEventListener:()=>({remove(){}})}},
+  react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
   'expo-router':{useRouter:()=>({canGoBack:()=>false,back(){},replace(){}}),useFocusEffect:fn=>{fn();}},
   '../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},
   '../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
+  '../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':bulsaUI,
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors})},
+  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},
   '../components/money-review':{MoneyReview:moneyReview},
   '../hooks/use-ledger':{useLedger:()=>({data:ledger,balances,loading:false,error:'',reload(){reloads++;}}),useSaveAction:()=>({busy:false,error:saveError,clearError(){saveError='';},run:async work=>{await work();return true;}})},
   '../lib/total-budget':load('src/lib/total-budget.ts'),'../lib/form-money':load('src/lib/form-money.ts'),
@@ -40,18 +47,23 @@ const mocks={
   '../storage/total-budget':{setTotalBudget:async(...args)=>writes.push(args)},
 };
 const screen=read('src/app/edit-total-budget.tsx',mocks).default;
-const nodes=value=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...nodes(value.props?.children)]:[];
-const text=value=>Array.isArray(value)?value.map(text).join(''):value&&typeof value==='object'?text(value.props?.children):typeof value==='string'?value:'';
-const button=(tree,title)=>nodes(tree).find(node=>node.type==='Button'&&node.props.title===title);
+const kids=value=>value&&typeof value==='object'&&!Array.isArray(value)?[value.props?.children,value.props?.footer]:[];
+const nodes=value=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...kids(value).flatMap(nodes)]:[];
+const text=value=>Array.isArray(value)?value.map(text).join(''):value&&typeof value==='object'?kids(value).map(text).join(''):typeof value==='string'||typeof value==='number'?String(value):'';
+// Buttons, wallet cards (Pressable) and reason chips, found by their visible or accessible label.
+const button=(tree,title)=>nodes(tree).find(node=>(node.type==='Button'&&node.props.title===title)||(node.type==='Pressable'&&node.props.accessibilityLabel===title)||(node.type==='Chip'&&node.props.label===title));
 const field=(tree,label)=>nodes(tree).find(node=>node.type==='Field'&&node.props.label===label);
+const amountCard=tree=>nodes(tree).find(node=>node.type==='AmountCard');
+const portion=(tree,name)=>nodes(tree).find(node=>node.type==='TextInput'&&node.props.accessibilityLabel===`${name} portion`);
+const segments=tree=>nodes(tree).find(node=>node.type==='SegmentedControl');
+const splitStatus=tree=>nodes(tree).find(node=>node.type==='Text'&&String(text(node)).startsWith('Split must equal'));
 let tree;
 const render=()=>{cursor=0;tree=screen();return tree;};
 function prepare(target){
   slots=[];tree=render();
-  button(tree,'Set Exact Total Budget').props.onPress();tree=render();
+  segments(tree).props.onChange('exact');tree=render();
   button(tree,'Cash').props.onPress();tree=render();
-  field(tree,'New Total Budget (PHP)').props.onChangeText(target);tree=render();
-  field(tree,'Reason').props.onChangeText('Correcting the recorded balance.');tree=render();
+  amountCard(tree).props.onChangeText(target);tree=render();
   button(tree,'Review Change').props.onPress();return render();
 }
 function reviewDetails(tree){
@@ -59,6 +71,26 @@ function reviewDetails(tree){
   assert(element,'The review renders the real money review component');
   return {props:element.props,tree:moneyReview(element.props)};
 }
+
+slots=[];render();
+assert.deepEqual(segments(tree).props.options.map(option=>[option.value,option.label]),[['add','Add'],['subtract','Subtract'],['exact','Set exact']]);
+assert.equal(segments(tree).props.value,'add');
+assert.equal(amountCard(tree).props.label,'Amount to add');
+assert(text(tree).includes('Total Budget')&&text(tree).includes('₱1,500.00'),'The dark hero shows the current Total Budget');
+assert.equal(button(tree,'Recount').props.selected,true,'Recount is the default reason');
+assert(['Forgot to record','Fee or interest','Other'].every(label=>button(tree,label).props.selected===false));
+assert(!field(tree,'Other reason'),'The Other text field is hidden until Other is chosen');
+assert.equal(nodes(tree).filter(node=>node.type==='InfoHint').length,1);
+assert.equal(nodes(tree).find(node=>node.type==='InfoHint').props.text,'Not income or spending');
+assert(!text(tree).includes('Picked for you'),'Two eligible wallets are not picked automatically');
+segments(tree).props.onChange('subtract');render();
+assert.equal(amountCard(tree).props.label,'Amount to subtract');
+segments(tree).props.onChange('exact');render();
+assert.equal(amountCard(tree).props.label,'New total');
+amountCard(tree).props.onChangeText('1000');render();
+assert(text(amountCard(tree).props.footer).includes('−₱500.00 from current'),'Set exact shows the change from the current total');
+amountCard(tree).props.onChangeText('1600.50');render();
+assert(text(amountCard(tree).props.footer).includes('+₱100.50 from current'));
 
 tree=prepare('1250.00');
 let review=reviewDetails(tree);
@@ -69,9 +101,11 @@ assert.equal(review.props.after.wallets.find(wallet=>wallet.id==='bank').balance
 assert.equal(review.props.after.wallets.find(wallet=>wallet.id==='excluded').balanceCentavos,20000);
 assert(text(review.tree).includes('₱1,500.00 → ₱1,250.00'),'The review keeps the Total Budget before → after arrow');
 assert(text(review.tree).includes('₱500.00 → ₱250.00'),'The review keeps the selected wallet before → after arrow');
-assert(text(tree).includes('Adjustment Amount: -₱250.00'),'The signed change is labelled Adjustment Amount');
-assert(text(review.tree).includes('₱1,250.00'));
-assert(text(review.tree).includes('₱250.00'));
+const popup1=nodes(tree).find(node=>node.type==='Popup');
+assert(text(popup1).includes('−₱250.00'),'The review shows the big signed change');
+assert(text(popup1).includes('Recount · Today'),'The review shows the reason and date');
+assert(button(popup1,'Confirm')&&button(popup1,'Keep Editing'),'Confirm and Keep Editing sit in the popup');
+assert(nodes(popup1.props.footer).some(node=>node.type==='Button'&&node.props.title==='Confirm'),'Confirm is in the popup footer');
 
 tree=prepare('900.00');
 review=reviewDetails(tree);
@@ -80,9 +114,9 @@ assert(text(review.tree).includes('Cash would fall below zero after this adjustm
 
 tree=prepare('1500.00');
 assert(text(tree).includes('Total Budget already matches. No adjustment will be recorded.'));
-assert(!button(tree,'Confirm Adjustment'),'A no-op review has no save action');
+assert(!button(tree,'Confirm'),'A no-op review has no save action');
 assert.equal(writes.length,0,'A no-op review does not write a balance change');
-console.log('Adjustment review passed: arrow layout kept, Adjustment Amount label, wallet-specific negative warning, excluded-wallet preservation and no-op behavior.');
+console.log('Adjustment review passed: hero, modes, arrow layout, signed amount with reason, wallet-specific negative warning, excluded-wallet preservation and no-op behavior.');
 
 function press(title) {
   const target=button(tree,title);
@@ -94,31 +128,58 @@ function enter(label,value) {
   field(tree,label).props.onChangeText(value);
   return render();
 }
+function amount(value){amountCard(tree).props.onChangeText(value);return render();}
+function share(name,value){portion(tree,name).props.onChangeText(value);return render();}
 
 (async()=>{
   slots=[];render();
   assert(!button(tree,'Excluded'));
   press('Review Change');
-  assert.match(field(tree,'Amount to Add (PHP)').props.issue,/above zero/);
-  enter('Amount to Add (PHP)','50.10');
-  assert.equal(field(tree,'Amount to Add (PHP)').props.issue,undefined);
-  press('Cash');enter('Reason','QA recount');
-  assert(!field(tree,'Amount for Cash (PHP)'),'One selected wallet takes the full change');
+  assert.match(amountCard(tree).props.issue,/above zero/);
+  amount('50.10');
+  assert.equal(amountCard(tree).props.issue,undefined);
+  press('Cash');press('Other');
+  assert(field(tree,'Other reason'),'Other reveals a text field');
+  press('Review Change');
+  assert.equal(field(tree,'Other reason').props.issue,'Enter a reason for this correction.','Other needs typed text');
+  assert(!nodes(tree).some(node=>node.type==='Popup'),'An empty Other reason does not open the review');
+  enter('Other reason','QA recount');
+  assert.equal(field(tree,'Other reason').props.issue,undefined);
+  assert(!portion(tree,'Cash'),'One selected wallet takes the full change');
+  assert.equal(button(tree,'Cash').props.accessibilityState.checked,true);
+  assert(text(tree).includes('₱500.00 → ₱550.10'),'The selected wallet previews before → after');
   press('Bank');
-  enter('Amount for Cash (PHP)','20');
-  enter('Amount for Bank (PHP)','30.10');
-  press('Set Exact Total Budget');
-  assert.equal(field(tree,'New Total Budget (PHP)').props.value,'');
-  assert.equal(field(tree,'Amount for Cash (PHP)').props.value,'');
-  assert.equal(field(tree,'Reason').props.value,'QA recount');
-  assert.equal(button(tree,'Cash · Selected').props.selected,true);
-  enter('New Total Budget (PHP)','1250.25');
-  assert(text(tree).includes('Split ₱249.75 to subtract'));
-  enter('Amount for Cash (PHP)','100');
-  enter('Amount for Bank (PHP)','149.74');
+  assert.equal(portion(tree,'Cash').props.value,'25.05','Portions start evenly split');
+  assert.equal(portion(tree,'Bank').props.value,'25.05');
+  amount('50.11');
+  assert.deepEqual([portion(tree,'Cash').props.value,portion(tree,'Bank').props.value],['25.05','25.06'],'The remainder centavo goes to the last wallet');
+  assert.equal(splitStatus(tree).props.style.color,'income','A matching split uses the income color');
+  assert(text(tree).includes('Split must equal ₱50.11'));
+  amount('50.10');
+  share('Cash','20');
+  assert.equal(portion(tree,'Bank').props.value,'25.05','Editing one portion keeps the others');
+  assert.equal(splitStatus(tree).props.style.color,'warning','A mismatched split uses the warning color');
+  share('Bank','30.10');
+  assert.equal(splitStatus(tree).props.style.color,'income');
+  press('Split evenly');
+  assert.deepEqual([portion(tree,'Cash').props.value,portion(tree,'Bank').props.value],['25.05','25.05'],'Split evenly resets the portions');
+  share('Cash','20');share('Bank','30.10');
+  segments(tree).props.onChange('exact');render();
+  assert.equal(amountCard(tree).props.value,'');
+  assert.equal(portion(tree,'Cash').props.value,'','Changing mode clears the split');
+  assert.equal(field(tree,'Other reason').props.value,'QA recount','Changing mode keeps the reason');
+  assert.equal(button(tree,'Other').props.selected,true);
+  assert.equal(button(tree,'Cash').props.accessibilityState.checked,true,'Changing mode keeps the wallets');
+  assert.equal(button(tree,'Bank').props.accessibilityState.checked,true);
+  amount('1250.25');
+  assert(text(tree).includes('Split must equal ₱249.75'));
+  assert(text(amountCard(tree).props.footer).includes('−₱249.75 from current'));
+  assert.deepEqual([portion(tree,'Cash').props.value,portion(tree,'Bank').props.value],['124.87','124.88']);
+  share('Cash','100');
+  share('Bank','149.74');
   press('Review Change');
   assert(text(tree).includes('must add up to the full adjustment'));
-  enter('Amount for Bank (PHP)','149.75');
+  share('Bank','149.75');
   assert(!text(tree).includes('must add up to the full adjustment'));
   press('Review Change');
   const both=reviewDetails(tree);
@@ -126,26 +187,35 @@ function enter(label,value) {
   assert.deepEqual(both.props.walletIds,['cash','bank']);
   assert(text(both.tree).includes('₱500.00 → ₱400.00'));
   assert(text(both.tree).includes('₱1,000.00 → ₱850.25'));
-  await button(tree,'Confirm Adjustment').props.onPress();
+  assert(text(nodes(tree).find(node=>node.type==='Popup')).includes('QA recount · Today'));
+  await button(tree,'Confirm').props.onPress();
   assert.deepEqual(writes[0][0].splits,[{walletId:'cash',amountCentavos:10000},{walletId:'bank',amountCentavos:14975}]);
   assert.equal(writes[0][0].targetCentavos,125025);
+  assert.equal(writes[0][0].reason,'QA recount','Other saves the typed text');
+  assert.equal(writes[0][1],JSON.stringify(ledger),'The review signature is passed to setTotalBudget');
+
+  slots=[];render();press('Cash');amount('10');press('Fee or interest');press('Review Change');
+  await button(tree,'Confirm').props.onPress();
+  assert.equal(writes.at(-1)[0].reason,'Fee or interest','A reason chip saves its label');
+  assert.equal(writes.at(-1)[0].walletId,'cash');
+  assert.equal(writes.at(-1)[0].targetCentavos,151000);
 
   prepare('1250');
   saveError=mocks['../lib/total-budget'].staleTotalBudgetReview;
   render();
   const popup=nodes(tree).find(node=>node.type==='Popup');
   assert(button(popup,'Refresh and Review Again'));
-  assert(!button(popup,'Confirm Adjustment'));
+  assert(!button(popup,'Confirm'));
   press('Refresh and Review Again');
   assert.equal(reloads,1);
   assert(!nodes(tree).some(node=>node.type==='Popup'));
-  assert.equal(field(tree,'New Total Budget (PHP)').props.value,'1250');
-  assert(!button(tree,'Cash · Selected'),'Refresh requires choosing eligible wallets again');
+  assert.equal(amountCard(tree).props.value,'1250');
+  assert.equal(button(tree,'Cash').props.accessibilityState.checked,false,'Refresh requires choosing eligible wallets again');
 
   ledger.changes.push({id:'prior',walletId:'cash',kind:'adjustment',deltaCentavos:-51000,date:'2026-12-01',reason:'QA',targetCentavos:-1000});
   balances=deriveBalances(ledger);
-  slots=[];render();press('Cash');enter('Amount to Add (PHP)','5');enter('Reason','QA');
+  slots=[];render();press('Cash');amount('5');
   press('Review Change');
   assert(text(reviewDetails(tree).tree).includes('Cash would remain below zero'));
-  console.log('Adjust flow passed: split fields, mode reset, field feedback, multi-wallet confirmation, stale recovery and negative wording.');
+  console.log('Adjust flow passed: reason chips and Other validation, even split with remainder, split status colors, mode reset, multi-wallet confirmation, stale recovery and negative wording.');
 })().catch(cause=>{ console.error(cause); process.exitCode=1; });
