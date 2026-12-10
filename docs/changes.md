@@ -10,6 +10,7 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - The close command stops waiting when ADB hangs or returns an error. It reports a normal close only after ADB successfully reports that the emulator is no longer listed.
 - Expo stops only when the listener belongs to this checkout's Expo start command. The script leaves other listeners alone.
 - PowerShell checks covered the actual launcher command shape, unrelated commands, an ADB timeout, failed responses, and valid and invalid device lists. A live shutdown was not part of this check.
+- The public [emulator guide](emulator-scripts.md) covers setup, both close choices, and the Expo Go limits. The architecture and data model describe how a wallet split is saved.
 
 ---
 

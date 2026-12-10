@@ -71,6 +71,8 @@ sequenceDiagram
 
 For edits, deletions, adjustments, resets and restores, the save carries a signature of what the review showed. If records changed after the review, storage refuses the save and the user reviews again.
 
+Total Budget adjustments recheck that signature and the exact split before writing. Every selected wallet's adjustment is written in the same database transaction. If any write fails, the whole split is rolled back.
+
 ## Undo
 
 Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-undo.ts`). It lasts until dismissed or the app closes. `activity_order` keeps the deleted record's position, so Undo puts it back in place. Bulk deletes and resets have no Undo.
@@ -78,7 +80,7 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 ## Backup and restore
 
 1. Export: read all financial tables, write version 5 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, version 1 to 3 accepted.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 5 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -88,4 +90,4 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 - Android is the only shipped target. Builds use EAS (`eas.json`, `preview` profile makes an APK).
 - Files ending in `.android.tsx` or `.web.tsx` swap in per platform.
 - The web build is a development preview. Backup and restore are disabled there.
-- Expo Go cannot run Bulsa because of the custom native module. Use a development build.
+- Expo Go can preview Bulsa and uses a folder picker for saving Android backups. A development build is needed to test Bulsa's custom backup file picker. See the [emulator guide](emulator-scripts.md).

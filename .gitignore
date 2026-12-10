@@ -68,6 +68,7 @@ Thumbs.db
 !/docs/features.md
 !/docs/architecture.md
 !/docs/data-model.md
+!/docs/emulator-scripts.md
 !/docs/decisions.md
 !/docs/changes.md
 /bulsa-preview.html
