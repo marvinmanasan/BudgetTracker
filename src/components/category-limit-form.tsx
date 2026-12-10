@@ -40,7 +40,15 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     catch (cause) { if (mounted.current) setChoicesError(cause instanceof Error ? cause.message : 'Could not read choices.'); }
   }, []);
   useEffect(() => { mounted.current = true; let active = true; void getChoices('expense').then(next => { if (active) setCustom(next.map(c => c.name)); }).catch(cause => { if (active) setChoicesError(cause instanceof Error ? cause.message : 'Could not read choices.'); }); return () => { active = false; mounted.current = false; }; }, []);
-  useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => busy); return () => sub.remove(); }, [busy]));
+  // Hardware Back closes the inline add/edit editor first (same as closeEditor), then leaves the screen.
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (busy) return true;
+      if (editing) { setCategory(''); setAmount(''); setDraftError(''); setEditing(false); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [busy, editing]));
   // Built once per source change, not on every keystroke in the amount field.
   // It scans every expense for previously used category names.
   const sections = useMemo(() => {

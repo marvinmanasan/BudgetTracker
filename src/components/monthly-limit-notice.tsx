@@ -8,6 +8,7 @@ import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons, type SymbolName } from './bulsa-ui';
 import { useUI } from './bulsa-form';
+import { useResponsive } from '../hooks/use-responsive';
 
 export function SpendingProgress({ spent, limit }: { spent: number; limit: number }) {
   const { colors } = useBulsaTheme();
@@ -45,6 +46,8 @@ export function SoftButton({ title, icon, onPress, disabled = false, small = fal
 // hideSetup drops the first-time "Set" chip when another setup action is already on screen.
 export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = false, picker }: { month: string; spent: number; compact?: boolean; hideSetup?: boolean; picker?: ReactNode }) {
   const [summaryHeight, setSummaryHeight] = useState(0);
+  const { fontScale, compact: narrow } = useResponsive();
+  const stackAction = fontScale > 1.3 || (narrow && fontScale > 1.15);
   const router = useRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
@@ -69,8 +72,9 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
     : <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel="Edit monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />;
   return <View onLayout={event => { if (!reading) setSummaryHeight(event.nativeEvent.layout.height); }} accessibilityState={{ busy: loading }}
     style={{ backgroundColor: C.surface, borderRadius: 20, paddingVertical: 8, paddingLeft: 6, paddingRight: 14, paddingBottom: 12, gap: 8, minHeight: reading ? summaryHeight || undefined : undefined }}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }}>
+    {/* With large text the Set / Edit chip goes below, so the month name keeps the full width. */}
+    <View style={{ flexDirection: stackAction ? 'column' : 'row', alignItems: stackAction ? 'flex-start' : 'center', gap: 8 }}>
+      <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch' }}>
         {picker}
         <View style={{ paddingLeft: 12 }}>
           {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
@@ -78,7 +82,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
             : <Text accessibilityLiveRegion="polite" style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{line}</Text>}
         </View>
       </View>
-      {action}
+      {action && <View style={{ paddingLeft: stackAction ? 12 : 0 }}>{action}</View>}
     </View>
     {!!error && !reading && <View style={{ paddingLeft: 12 }}><BulsaButton secondary title="Try Again" onPress={() => void reload()} /></View>}
     {!reading && !error && value !== null && <View style={{ paddingLeft: 12 }}><SpendingProgress spent={spent} limit={value} /></View>}

@@ -39,7 +39,7 @@ const componentMocks={
  './bulsa-button':{BulsaButton:'Button'},
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
  './bulsa-symbol':{BulsaSymbol:'Icon'},
- './bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
+ '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
  './centered-popup':{CenteredPopup:'Popup'},
  './manage-row':{ManageRow:'ManageRow'},
 };

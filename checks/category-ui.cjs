@@ -22,12 +22,12 @@ state={...state,loading:false,error:'Read failed'};assert.equal(screen().type,'E
 assert.equal(screen().props.sourceError,'Read failed');
 console.log('Category route checks passed: no-limit setup return and draft-preserving refresh/error. Native rendering not covered.');
 async function categorySaveChecks(){
- let slots=[],cursor=0,writes=[],back=0;
+ let slots=[],cursor=0,writes=[],back=0,backPress=null;
  const nativeMocks={
   'react/jsx-runtime':jsx,
   react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
-  'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
-  'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(){}},
+  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(_,handler)=>{backPress=handler;return{remove(){}};}}},
+  'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(fn){fn();}},
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
   '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
@@ -60,6 +60,13 @@ async function categorySaveChecks(){
  assert(!chip(t,'Everything Else'),'Computed Everything Else is not selectable');
  assert(nodes(t).find(n=>n.type==='SoftButton')?.props.expanded,'While the sheet is open, Add category limit is the secondary toggle');
  assert.equal(button(t,'Save Category Limit').props.title,'Save','The sheet Save is the one primary action');
+ chip(t,'Food').props.onPress();t=render();
+ assert.equal(backPress(),true,'Hardware Back is handled while the editor is open');t=render();
+ assert(!nodes(t).some(n=>n.type==='ChipGrid')&&button(t,'Add Category Limit'),'Hardware Back closes the inline editor first');
+ assert.equal(writes.length,0,'Closing the editor with Back does not save');
+ assert.equal(backPress(),false,'With the editor closed, hardware Back leaves the screen');
+ button(t,'Add Category Limit').props.onPress();t=render();
+ assert.equal(chip(t,'Food').props.selected,false,'Back cleared the draft category');
  chip(t,'Food').props.onPress();t=render();
  assert.equal(chip(t,'Food').props.selected,true,'Selected category is shown on its chip');
  assert.equal(chip(t,'Transport').props.selected,false);

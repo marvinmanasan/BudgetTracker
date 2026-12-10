@@ -44,4 +44,8 @@ prefs.validatePreferences(ok);
 assert.throws(() => prefs.validatePreferences({ ...prefs.DEFAULT_PREFERENCES, lastIncomeWalletId: '' }), /remembered wallet/);
 assert.throws(() => prefs.validatePreferences({ ...prefs.DEFAULT_PREFERENCES, lastTransferToId: 7 }), /remembered wallet/);
 
-console.log('Category icon checks passed: 20 valid icons, preset/custom/tag lookup, backup v6 with v5 upgrade and bad-icon rejection, remembered wallet validation.');
+
+
+// Object.prototype names never resolve as presets.
+for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.equal(icons.categorySymbol(name).android, 'sell', `${name} uses the tag icon`);
+console.log('Category icon checks passed: 20 valid icons, preset/custom/tag lookup, prototype-safe names, backup v6 with v5 upgrade and bad-icon rejection, remembered wallet validation.');

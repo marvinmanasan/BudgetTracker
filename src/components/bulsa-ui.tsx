@@ -135,8 +135,15 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const { contentWidth, fontScale } = useResponsive();
   const [measured, setMeasured] = useState(0);
   const row = (measured || contentWidth) - 8;
-  const longest = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, 16, fontScale, true) + (option.icon ? 24 : 0)), 0);
-  const fit = fitColumns({ available: row, gap: 4, minItemWidth: longest + 16, max: options.length });
+  // Layouts tried in order, so the switch stays one tidy row whenever possible:
+  // 1. one row, icon beside label; 2. one row, icon above label (narrower); 3. a grid (2×2 for four).
+  const longestLabel = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, 16, fontScale, true)), 0);
+  const hasIcons = options.some(option => option.icon);
+  const iconWidth = hasIcons ? Math.ceil(18 * Math.max(1, fontScale)) + 6 : 0;
+  const oneRow = columnWidth(row, 4, options.length);
+  const inline = oneRow >= longestLabel + iconWidth + 16;
+  const stacked = !inline && hasIcons && oneRow >= longestLabel + 12;
+  const fit = inline || stacked ? options.length : fitColumns({ available: row, gap: 4, minItemWidth: longestLabel + iconWidth + 16, max: options.length });
   const columns = fit >= options.length ? options.length : Math.max(1, Math.min(fit, Math.ceil(options.length / 2)));
   const width = columnWidth(row, 4, columns);
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={({ nativeEvent }) => {
@@ -147,7 +154,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
         disabled={disabled} onPress={() => onChange(option.value)}
-        style={({ pressed }) => ({ width, minHeight: 48, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={18} tintColor={active ? C.onAccent : C.accent} accessible={false} />}
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: active ? C.onAccent : C.text, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;
@@ -224,7 +231,7 @@ export function DateChip({ label, value, onChange, disabled = false, issue, pref
   return <View style={{ gap: 6 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
       <BudgetCalendar label={`${label}, ${shown}`} value={value} onChange={onChange} disabled={disabled}
-        renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={`${label}, ${shown}. Change date`} onPress={open} disabled={disabled} />} />
+        renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={typing ? `${label}, ${shown}` : `${label}, ${shown}. Change date`} onPress={typing ? undefined : open} disabled={disabled} />} />
     </View>
     {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={onChange} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
       keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.track, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}

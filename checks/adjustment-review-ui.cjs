@@ -200,6 +200,23 @@ function share(name,value){portion(tree,name).props.onChangeText(value);return r
   assert.equal(writes.at(-1)[0].walletId,'cash');
   assert.equal(writes.at(-1)[0].targetCentavos,151000);
 
+  // A change smaller than one centavo per wallet is never prefilled as ₱0.00 portions.
+  slots=[];render();press('Cash');press('Bank');amount('0.01');
+  assert.deepEqual([portion(tree,'Cash').props.value,portion(tree,'Bank').props.value],['',''],'Too-small splits leave the portions empty');
+  assert(text(tree).includes('Split must equal ₱0.01'),'The split message tells the person what to enter');
+  assert.equal(splitStatus(tree).props.style.color,'warning','Empty portions are not a matching split');
+  amount('0.02');
+  assert.deepEqual([portion(tree,'Cash').props.value,portion(tree,'Bank').props.value],['0.01','0.01'],'One centavo each is still prefilled');
+
+  // A chosen wallet that stops being eligible is dropped instead of blocking Review unseen.
+  slots=[];render();press('Cash');press('Bank');amount('10');
+  ledger.wallets[1].included=false;balances=deriveBalances(ledger);render();
+  assert(!button(tree,'Bank'),'The ineligible wallet is no longer listed');
+  assert(!portion(tree,'Cash'),'The remaining eligible wallet takes the full change');
+  press('Review Change');
+  assert.deepEqual(reviewDetails(tree).props.walletIds,['cash'],'Review only uses wallets that are still eligible');
+  ledger.wallets[1].included=true;balances=deriveBalances(ledger);
+
   prepare('1250');
   saveError=mocks['../lib/total-budget'].staleTotalBudgetReview;
   render();

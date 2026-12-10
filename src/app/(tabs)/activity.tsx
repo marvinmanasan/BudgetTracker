@@ -26,9 +26,11 @@ import { displayDate, monthName } from '@/lib/display-date';
 import { localDate } from '@/lib/validation';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// "Today · Dec 10" for today's group; other days show the date.
+// "Today · Dec 10" for today, "Dec 4" for other days this year, "Dec 4, 2025" for older years.
 function sectionLabel(date: string) {
-  return date === localDate() ? `Today · ${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}` : displayDate(date);
+  const short = `${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
+  if (date === localDate()) return `Today · ${short}`;
+  return date.slice(0, 4) === localDate().slice(0, 4) ? short : `${short}, ${date.slice(0, 4)}`;
 }
 // Expense and income rows show the wallet (the icon and colour already say the type); others keep their detail.
 function rowDetail(item: ActivityRow) {
@@ -77,6 +79,7 @@ export default function Activity() {
   const undo = useTransactionUndo();
   const list = useRef<SectionList<ActivityRow>>(null);
   const [notice, setNotice] = useState('');
+  const [undoHeight, setUndoHeight] = useState<number | null>(null);
   useFocusEffect(useCallback(() => {
     if (!message) return;
     list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
@@ -196,6 +199,8 @@ export default function Activity() {
   </View>;
   const rowIcon = (item: ActivityRow): SymbolName => item.type === 'expense' || item.type === 'income' ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
   const showUndo = !!(undo.record || undo.error);
+  // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
+  const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 24;
   return <BulsaScreen scrollable={false} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
     {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <SectionList
@@ -208,7 +213,7 @@ export default function Activity() {
       keyExtractor={item => item.key}
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: showUndo ? 96 : 24 }}
+      contentContainerStyle={{ paddingBottom: listBottom }}
       ItemSeparatorComponent={selecting ? RowGap : undefined}
       renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.muted, paddingTop: 16, paddingBottom: 8 }}>{sectionLabel(section.date)}</Text>}
       ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
@@ -275,7 +280,8 @@ export default function Activity() {
       <Text style={ui.error}>This can’t be undone. Other records stay saved.</Text>
       {!!saveAction.error && <Text accessibilityLiveRegion="polite" style={ui.error}>{saveAction.error}</Text>}
     </CenteredPopup>}
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: 12 }}>
+    <View pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; if (height > 0) setUndoHeight(height); }}
+      style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: 12 }}>
       <UndoNotice onRestored={() => void reload(true)} />
     </View>
   </BulsaScreen>;

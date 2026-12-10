@@ -75,11 +75,14 @@ export default function EditTotalBudget() {
   const eligible = balances?.wallets.filter(w => w.included && w.configured) ?? [];
   const stale = error === staleTotalBudgetReview;
   const reason = reasonChoice === 'Other' ? otherReason.trim() : reasonChoice;
-  const picked = !pickTouched && !walletDrafts.length && eligible.length === 1;
-  const baseDrafts = picked ? [{ walletId: eligible[0].id, amount: '' }] : walletDrafts;
+  // A chosen wallet that stopped being eligible (excluded or reset elsewhere) is dropped, so it can't block Review unseen.
+  const keptDrafts = walletDrafts.filter(draft => eligible.some(wallet => wallet.id === draft.walletId));
+  const picked = !pickTouched && !keptDrafts.length && eligible.length === 1;
+  const baseDrafts = picked ? [{ walletId: eligible[0].id, amount: '' }] : keptDrafts;
   const delta = balances ? deltaFor(mode, target, balances.totalCentavos) : null;
   const magnitude = delta === null ? 0 : Math.abs(delta);
-  const even = baseDrafts.length > 1 && magnitude > 0 ? evenSplit(magnitude, baseDrafts.length) : null;
+  // Prefill only when every wallet gets at least ₱0.01; otherwise leave the portions empty and let the split message guide.
+  const even = baseDrafts.length > 1 && magnitude >= baseDrafts.length ? evenSplit(magnitude, baseDrafts.length) : null;
   const drafts = baseDrafts.length > 1 && !splitEdited
     ? baseDrafts.map((draft, index) => ({ ...draft, amount: even ? inputText(even[index]) : '' }))
     : baseDrafts;
@@ -99,7 +102,7 @@ export default function EditTotalBudget() {
     setMode(option);
     setTarget('');
     // Keep the chosen wallets (or the automatic pick) and the reason; clear the amounts.
-    setWalletDrafts(walletDrafts.map(draft => ({ ...draft, amount: '' })));
+    setWalletDrafts(keptDrafts.map(draft => ({ ...draft, amount: '' })));
     setSplitEdited(false);
     setValidation(null);
   }

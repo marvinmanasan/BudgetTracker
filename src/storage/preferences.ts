@@ -34,6 +34,8 @@ async function read(db: SQLite.SQLiteDatabase): Promise<Preferences> {
   const value = JSON.parse(row.value) as Partial<Preferences>;
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Could not read saved settings.');
   const merged = { ...DEFAULT_PREFERENCES, ...value };
+  // A bad remembered wallet is only a convenience: drop it rather than block loading every setting.
+  for (const key of REMEMBERED_WALLET_KEYS) if (merged[key] !== undefined && (typeof merged[key] !== 'string' || !merged[key])) delete merged[key];
   validatePreferences(merged);
   return merged;
 }

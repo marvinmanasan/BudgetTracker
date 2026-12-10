@@ -86,7 +86,12 @@ export default function TransferScreen() {
   const [validation, setValidation] = useState('');
   const visibleWallets = balances?.wallets.filter(w => !w.hidden) ?? [];
   const defaults = defaultPair(visibleWallets, preferences.lastTransferFromId, preferences.lastTransferToId);
-  const from = pair?.from ?? defaults.from, to = pair?.to ?? defaults.to;
+  // A picked wallet passes the same check as the defaults (visible and set up); one that was hidden or reset falls back,
+  // and a fallback never lands on the wallet already on the other side.
+  const usable = (walletId: string) => !!walletId && visibleWallets.some(wallet => wallet.id === walletId && wallet.configured);
+  const keptFrom = pair && usable(pair.from) ? pair.from : '', keptTo = pair && usable(pair.to) ? pair.to : '';
+  const from = keptFrom || (defaults.from === keptTo ? '' : defaults.from);
+  const to = keptTo || (defaults.to === from ? '' : defaults.to);
   const lastUsedPair = !pair && defaults.remembered;
   const requiredAmount = BigInt(parseAmountToCentavos(amount) ?? 1) + BigInt(parseFeeToCentavos(fee) ?? 0);
   const choices = visibleWallets.filter(w => w.id !== (picker === 'from' ? to : from));

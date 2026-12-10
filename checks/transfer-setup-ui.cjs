@@ -108,6 +108,8 @@ async function checkIncomeSetup() {
   assert(review.includes('₱0.00 → ₱200.50'),'Wallet before → after');
   assert(review.includes('Total Budget'));
   assert.equal(review.filter(t => t === '₱0.00 → ₱200.50').length,2,'Included wallet: Total Budget before → after matches');
+  const changeTexts = nodes(popup).filter(n => n.type === 'Text' && textOf(n) === '₱0.00 → ₱200.50');
+  assert(changeTexts.every(n => n.props.numberOfLines === undefined && !n.props.adjustsFontSizeToFit),'Before → after money wraps instead of being cut off or shrunk');
   assert(review.includes('Note') && review.includes('My Note'),'A note shows in review');
   assert(button(tree,'Confirm Income'));
   assert(button(tree,'Keep Editing'));
@@ -261,6 +263,19 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  assert(button(t,'From: MariBank')&&button(t,'To: Cash'),'Hidden remembered wallet falls back to the two-wallet auto-pick');assert(!texts(t).includes('Last used pair'));
  prefs={showMonthlyLimitOnExpense:false};ledger={...ledger,wallets:ledger.wallets.filter(w=>w.id!=='cash'),changes:ledger.changes.filter(c=>c.walletId!=='cash')};
  ledger={...ledger,wallets:ledger.wallets.map(w=>({...w,hidden:false}))};
+
+ // A picked wallet that is later hidden or reset is re-checked like the defaults and falls back.
+ const beforeStale=ledger;
+ ledger={...ledger,wallets:[...ledger.wallets,{id:'cash',name:'Cash',included:true,hidden:false}],changes:[...ledger.changes,opening('cash',5000)]};
+ slots=[];t=render();assert(button(t,'From: Choose wallet')&&button(t,'To: Choose wallet'),'Three usable wallets start unpicked');
+ button(t,'From: Choose wallet').props.onPress();t=render();button(t,'Cash').props.onPress();t=render();
+ button(t,'To: Choose wallet').props.onPress();t=render();button(t,'GoTyme').props.onPress();t=render();
+ assert(button(t,'From: Cash')&&button(t,'To: GoTyme'),'The picked pair is shown');
+ ledger={...ledger,wallets:ledger.wallets.map(w=>w.id==='cash'?{...w,hidden:true}:w)};t=render();
+ assert(button(t,'From: MariBank')&&button(t,'To: GoTyme'),'A picked wallet that became hidden falls back to the default');
+ ledger={...ledger,wallets:ledger.wallets.map(w=>({...w,hidden:false})),changes:ledger.changes.filter(c=>c.walletId!=='cash')};t=render();
+ assert(button(t,'From: MariBank')&&button(t,'To: GoTyme'),'A picked wallet that is no longer set up falls back to the default');
+ ledger=beforeStale;
 
  // No fee: plain success message.
  slots=[];written=[];fees=[];savedPrefs=[];t=render();amountCard(t).props.onChangeText('1');t=render();button(t,'Review Transfer').props.onPress();t=render();

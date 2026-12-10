@@ -21,7 +21,7 @@ const common={
  '../lib/selective-reset':load('src/lib/selective-reset.ts'),
  '../storage/selective-reset':{applyReset:async()=>{commits++;}},
  '../lib/money':load('src/lib/money.ts'),'../lib/display-date':load('src/lib/display-date.ts'),
- '../constants/bulsa':{LightColors:{}},'./bulsa-symbol':{BulsaSymbol:'Icon'},'./bulsa-ui':{Chip:'Chip',Icons:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+ '../constants/bulsa':{LightColors:{}},'./bulsa-symbol':{BulsaSymbol:'Icon'},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',Icons:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
 };
 function component(path){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>common[name]??require(name),module,module.exports);return module.exports;}
 function nodes(tree){if(!tree)return[];if(Array.isArray(tree))return tree.flatMap(nodes);if(typeof tree!=='object')return[];return[tree,...nodes(tree.props?.children)];}

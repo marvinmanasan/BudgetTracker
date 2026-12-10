@@ -52,7 +52,8 @@ export function isCategoryIconId(value: unknown): value is CategoryIconId {
 /** Icon for a category name: preset icon, else the custom category's chosen icon, else the tag. */
 export function categorySymbol(name: string, customIcons?: ReadonlyMap<string, string | null | undefined>): SymbolName {
   const key = name.trim().toLowerCase();
-  if (PRESET_SYMBOLS[key]) return PRESET_SYMBOLS[key];
+  // Own keys only: a custom category named "constructor" or "toString" must not hit Object.prototype.
+  if (Object.hasOwn(PRESET_SYMBOLS, key)) return PRESET_SYMBOLS[key];
   const chosen = customIcons?.get(key);
   const icon = CUSTOM_CATEGORY_ICONS.find(item => item.id === chosen);
   return icon ? icon.symbol : TAG_SYMBOL;

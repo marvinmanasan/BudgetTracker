@@ -17,8 +17,8 @@ export const LightColors = {
   soft: "#F2E4D4",
   excluded: "#F0E9E1",
   switchThumb: "#FFFFFF",
-  // Dashed border of "add" chips (+ Add note, Transfer/Cash-out fee).
-  outline: "#C9B6A6",
+  // Dashed border of "add" chips (+ Add note, Transfer/Cash-out fee); about 3.5:1 on white (WCAG 1.4.11).
+  outline: "#9C8573",
 };
 
 export type BulsaColors = typeof LightColors;

@@ -191,7 +191,8 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const totalAfter = selected?.included ? totalBefore + delta : totalBefore;
   const changeRow = (label: string, before: string, after: string) => <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
     <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '500', color: colors.text }}>{label}</Text>
-    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ marginLeft: 'auto', flexShrink: 1, fontSize: 15, lineHeight: 22, color: colors.text, fontVariant: ['tabular-nums'] }}>
+    {/* Money never truncates: no line limit, so at large text or narrow widths it wraps at the spaces around the arrow (after goes under before). */}
+    <Text style={{ marginLeft: 'auto', flexShrink: 1, textAlign: 'right', fontSize: 15, lineHeight: 22, color: colors.text, fontVariant: ['tabular-nums'] }}>
       <Text style={{ color: colors.muted }}>{before}</Text> → <Text style={{ fontWeight: '700' }}>{after}</Text>
     </Text>
   </View>;
