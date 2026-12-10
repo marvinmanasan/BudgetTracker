@@ -5,7 +5,7 @@ const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof
 const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
  'react-native':{Text:'Text',View:'View',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}}}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>({}),useRouter:()=>({back:()=>backs++,replace:()=>backs++}),useFocusEffect:f=>f()},
- '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-form':{useUI:()=>({}),BackButton:'Back',Field:'Field',ReadState:'ReadState'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/centered-popup':{CenteredPopup:'Popup'},
+ '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-form':{useUI:()=>({}),BackButton:'Back',Field:'Field',ReadState:'ReadState'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-ui':{InfoHint:'InfoHint'},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-27'},'../hooks/use-budget-periods':{useBudgetPeriods:()=>({loaded:true,periods:[],loading:false,error:''})},
  '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[]},loading:false,error:''}),useSaveAction:()=>({busy,error:'',run:async work=>{await saveWork();await work();return true;}})},
  '../storage/budget-periods':{saveBudgetPeriod:async()=>writes++,deleteBudgetPeriod:async()=>writes++},
@@ -14,7 +14,7 @@ for(const file of ['budget-periods','validation','display-date','money','form-mo
 const moduleResult={exports:{}};
 const js=ts.transpileModule(fs.readFileSync('src/app/budget-period.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+js+'})')(name=>{assert(name in mocks,name);return mocks[name]},moduleResult,moduleResult.exports);
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
 const button=(t,title)=>nodes(t).find(n=>n.props?.title===title);
 const field=(t,label)=>nodes(t).find(n=>n.props?.label===label);
 let form;const render=()=>{cursor=0;return form.type(form.props)};

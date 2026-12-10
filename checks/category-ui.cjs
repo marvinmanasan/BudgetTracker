@@ -30,36 +30,60 @@ async function categorySaveChecks(){
   'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(){}},
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
-  '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
+  '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+  '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
-  './choice-chip-groups':{ChoiceChipGroups:'ChoiceChipGroups'},'./centered-popup':{CenteredPopup:'Popup'},
+  './bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},
+  './monthly-limit-notice':{SoftButton:'SoftButton',SpendingProgress:'Progress'},
  };
  const load=require('./load-typescript.cjs').createLoader();
  for(const lib of ['choices','editing','form-money','money','display-date'])nativeMocks['../lib/'+lib]=load('src/lib/'+lib+'.ts');
  const m={exports:{}};
  const compiled=ts.transpileModule(fs.readFileSync('src/components/category-limit-form.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInThisContext('(function(require,module,exports){'+compiled+'})')(n=>{assert(n in nativeMocks,n);return nativeMocks[n]},m,m.exports);
- const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
- const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
+ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
+ const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&(n.props.title===title||n.props.accessibilityLabel===title));
+ const chip=(t,label)=>nodes(t).find(n=>n.type==='Chip'&&(n.props.label===label||n.props.accessibilityLabel===label));
+ const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'||typeof t==='number'?String(t):'';
  slots[4]=['Travel'];
  function render(allocations=[]){cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry(){}});}
  let t=render();
- // The category picker lives in a popup opened by one button.
- assert(!nodes(t).some(n=>n.type==='ChoiceChipGroups'),'Picker stays closed until asked for');
+ // The add sheet (category chips + Limit + Save) stays closed until asked for.
+ assert(!nodes(t).some(n=>n.type==='ChipGrid'),'Sheet stays closed until asked for');
+ assert(text(t).includes('₱0.00 of ₱100.00 limit used by categories'));
  button(t,'Add Category Limit').props.onPress();t=render();
- const group=tree=>nodes(tree).find(n=>n.type==='ChoiceChipGroups');
- assert.deepEqual(group(t).props.sections.map(section=>section.title),[undefined,'Your Custom Categories','Previously Used Categories']);
- assert(group(t).props.sections.flatMap(s=>s.options).some(option=>option.name==='Old Place'),'Historical expense labels remain available');
- assert(group(t).props.sections.flatMap(s=>s.options).some(option=>option.name==='Everything Else')===false,'Computed Everything Else is not selectable');
- group(t).props.onChange('Food');t=render();
- assert.equal(group(t).props.value,'Food','Selected category is passed to the shared radio chip group');
- nodes(t).find(n=>n.type==='Field').props.onChangeText('60');button(render(),'Save Category Limit').props.onPress();
+ const groups=tree=>nodes(tree).filter(n=>n.props?.accessibilityRole==='radiogroup').map(n=>n.props.accessibilityLabel);
+ assert.deepEqual(groups(t),['Category Limit Categories','Your Custom Categories','Previously Used Categories']);
+ assert(nodes(nodes(t).find(n=>n.type==='ChipGrid')).filter(n=>n.type==='Chip').every(n=>n.props.stacked&&n.props.icon),'Category chips show their icons in the equal-width grid');
+ assert(chip(t,'Old Place'),'Historical expense labels remain available');
+ assert(!chip(t,'Everything Else'),'Computed Everything Else is not selectable');
+ assert(nodes(t).find(n=>n.type==='SoftButton')?.props.expanded,'While the sheet is open, Add category limit is the secondary toggle');
+ assert.equal(button(t,'Save Category Limit').props.title,'Save','The sheet Save is the one primary action');
+ chip(t,'Food').props.onPress();t=render();
+ assert.equal(chip(t,'Food').props.selected,true,'Selected category is shown on its chip');
+ assert.equal(chip(t,'Transport').props.selected,false);
+ nodes(t).find(n=>n.type==='AmountCard'&&n.props.label==='Limit').props.onChangeText('60');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[0],['2026-11',[{category:'Food',limitCentavos:6000}],'bulsa.db','original']);
  assert.equal(back,1,'One save persists and exits');
- slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);button(t,'Add Category Limit').props.onPress();t=render([{category:'Food',limitCentavos:7000}]);group(t).props.onChange('Transport');t=render();nodes(t).find(n=>n.type==='Field').props.onChangeText('31');button(render(),'Save Category Limit').props.onPress();
+ slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
+ assert(text(t).includes('₱70.00 of ₱100.00 limit used by categories'));
+ const bar=nodes(t).find(n=>n.type==='Progress');
+ assert.deepEqual([bar.props.spent,bar.props.limit],[2500,7000],'Each row bar counts only this month');
+ assert(chip(t,'Add limit for Old Place'),'A category spent on without a limit offers Add limit');
+ assert(!chip(t,'Add limit for Food'),'Limited categories do not');
+ chip(t,'Add limit for Old Place').props.onPress();t=render([{category:'Food',limitCentavos:7000}]);
+ assert.equal(chip(t,'Old Place').props.selected,true,'Add limit opens the sheet with that category picked');
+ chip(t,'Transport').props.onPress();t=render([{category:'Food',limitCentavos:7000}]);nodes(t).find(n=>n.type==='AmountCard').props.onChangeText('31');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));assert.equal(writes.length,1,'Over-allocation creates no write');
  assert(nodes(render()).some(n=>n.type==='Text'&&n.props.children==='Category limits cannot exceed the monthly limit.'));
- console.log('Category editor passed: one-action save, signature retained and over-allocation rejected before writing.');
+ nodes(render()).find(n=>n.type==='AmountCard').props.onChangeText('30');button(render(),'Save Category Limit').props.onPress();
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(writes[1][1],[{category:'Food',limitCentavos:7000},{category:'Transport',limitCentavos:3000}],'A total equal to the monthly limit saves');
+ slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
+ chip(t,'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(writes[2],['2026-11',[],'bulsa.db','original'],'Remove saves without that category');
+ console.log('Category editor passed: one-action save, signature retained, over-allocation rejected before writing, row bars and Add limit.');
 }
 categorySaveChecks().catch(e=>{console.error(e);process.exitCode=1;});

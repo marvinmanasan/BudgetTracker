@@ -16,13 +16,14 @@ const mocks={
  '../lib/ledger':{monthlyTotals:()=>({expenseCentavos:0,incomeCentavos:0})},'../lib/display-date':{monthName:()=> 'December 2026',displayDate:()=> '12-01-2026',parseDisplayDate:()=> '2026-12-01'},'../lib/money':{formatCentavos:value=>`₱${(value/100).toFixed(2)}`,parseAmountToCentavos:()=>null},
  '../lib/validation':{localDate:()=> '2026-12-01'},'../lib/expense-wallets':{expenseWalletChoices:()=>[],expenseAvailable:()=>0},'../storage/transactions':{saveTransaction:async()=>{},updateTransaction:async()=>{}},
  '../lib/editing':{centavosInput:value=>String(value),transactionDraft:()=>({}),editedTransaction:()=>({}),editPreview:()=>({}),balanceEffectsSignature:()=>''},
- './budget-calendar':{BudgetCalendar:'Calendar'},'./centered-popup':{CenteredPopup:'Popup'},'./category-picker':{CategoryPicker:'Categories'},'./money-review':{MoneyReview:'Money'},'./expense-limit-preview':{ExpenseLimitPreview:'LimitNotice'},
+ './budget-calendar':{BudgetCalendar:'Calendar'},'./centered-popup':{CenteredPopup:'Popup'},'./category-picker':{CategoryPicker:'Categories'},'./money-review':{MoneyReview:'Money'},'./expense-limit-preview':{ExpenseLimitPreview:'LimitNotice',ExpenseLimitReviewRow:'LimitRow'},'./monthly-limit-notice':{SoftButton:'SoftButton'},
+ './bulsa-ui':{Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'Hint',SegmentedControl:'Segments',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'../lib/category-icons':{categorySymbol:()=>({ios:'tag',android:'sell',web:'sell'})},
  '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},
  '../components/category-picker':{CategoryPicker:'Categories'},'../components/monthly-limit-notice':{MonthlyLimitNotice:'LimitNotice'},'../components/money-review':{MoneyReview:'Money'},
  '../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},
 };
 function component(path,name){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(id=>{assert(id in mocks,`Missing module mock: ${id}`);return mocks[id];},module,module.exports);return (...args)=>{cursor=0;return module.exports[name](...args);};}
-const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(tree.props?.children)]:[];
+const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(tree.props?.children),...nodes(tree.props?.footer)]:[];
 const monthlyForm=component('src/components/monthly-limit-form.tsx','MonthlyLimitForm');
 let tree=monthlyForm({month:'2026-12',initial:null,sourceError:'',sourceLoading:false,retry(){}});
 const setting=nodes(tree).find(node=>node.type==='Switch');
@@ -84,6 +85,15 @@ function checkExpensePreview() {
   assert.match(previewText(trip.endDate, 4000), /60\.00 Left to Spend after this expense/);
   assert.match(previewText(trip.startDate, null), /70\.00 Left to Spend/);
   assert.match(previewText('2026-12-07', 4000), /460\.00 Left to Spend after this expense/);
+  slots = [];
+  const bar = nodes(renderPreview({ date: trip.endDate, amount: 4000, data: expenseData, original })).filter(node => node.type === 'View').map(node => node.props.style?.width).find(Boolean);
+  assert.equal(bar, '40%', 'The mini bar shows the share of the limit used after this expense');
+  const renderReviewRow = component('src/components/expense-limit-preview.tsx', 'ExpenseLimitReviewRow');
+  slots = [];
+  const row = renderReviewRow({ date: trip.endDate, amount: 4000, data: expenseData, original, renderRow: (label, before, after) => ({ label, before, after }) });
+  assert.deepEqual(row.props.children, { label: 'Trip', before: '₱100.00', after: '₱60.00 left' }, 'Review shows the limit room before → after, without the edited expense counted twice');
+  slots = [];
+  assert.deepEqual(renderReviewRow({ date: trip.endDate, amount: 12000, data: expenseData, renderRow: (label, before, after) => ({ label, before, after }) }).props.children, { label: 'Trip', before: '₱70.00', after: '₱50.00 over' }, 'An expense past the limit reads as over');
   customReadError = 'Could not load custom plans';
   assert.equal(previewText(trip.endDate, 4000), undefined);
   console.log('Expense limit preview checks passed: inclusive custom dates, edit replacement, monthly fallback and silent read failure.');

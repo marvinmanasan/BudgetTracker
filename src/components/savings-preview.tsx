@@ -6,10 +6,10 @@ import { savingsSummary } from '../lib/savings-summary';
 import { formatCentavos } from '../lib/money';
 import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
-import { ManageRow } from './manage-row';
+import { Icons, ListRow } from './bulsa-ui';
 import { SavingsProgress } from './savings-progress';
 
-// row: the Savings Goals row in Budgets › Manage. Default: the full card on Overview.
+// row: the Savings goals row in the Budgets Manage card. Default: the full card on Overview.
 export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   const router = useRouter();
   const ui = useUI();
@@ -22,8 +22,8 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
   catch (cause) { calculationError = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   const amounts = goal && summary ? `${formatCentavos(summary.savedCentavos)} of ${formatCentavos(goal.targetCentavos)}` : '';
-  if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ManageRow title="Savings Goals" onPress={open}
-    summary={amounts || (calculationError ? 'Open Savings' : 'Set a Goal')} />;
+  if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ListRow icon={Icons.target} title="Savings goals" onPress={open}
+    value={amounts || (calculationError ? 'Open savings' : 'Set a goal')} />;
   return <View style={ui.card}>
     <Text style={ui.heading}>Savings Goals</Text>
     {readState ?? <>

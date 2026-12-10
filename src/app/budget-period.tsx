@@ -16,6 +16,7 @@ import { useCurrentDate } from '../hooks/use-current-date';
 import { parseBalance, newRecordId } from '../lib/form-money';
 import { centavosInput } from '../lib/editing';
 import { BudgetCalendar } from '../components/budget-calendar';
+import { InfoHint } from '../components/bulsa-ui';
 
 export default function BudgetPeriodScreen() {
   const { period } = useLocalSearchParams<{ period?: string }>();
@@ -109,36 +110,42 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   }
   function changeStart(value: string) { setStart(value); setDateIssues({}); }
   function changeEnd(value: string) { setEnd(value); setDateIssues({}); }
-  if (confirmDelete && original) return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}>
-    <Text style={ui.title}>Delete this plan?</Text>
-    <Text style={ui.heading}>{original.title}</Text>
-    <Text style={ui.caption}>{displayDate(original.startDate)} – {displayDate(original.endDate)}</Text>
-    <Text style={ui.body}>This removes the spending limit for these dates. Your expenses and wallet balances stay the same.</Text>
+  if (confirmDelete && original) return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}
+    footer={<>
+      <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete Plan'} disabled={busy} onPress={async () => {
+        await commit(() => deleteBudgetPeriod(original), () => router.replace({ pathname: '/budgets', params: { period: 'auto' } }));
+      }} />
+      <BulsaButton secondary title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
+    </>}>
+    <Text accessibilityRole="header" style={ui.title}>Delete this plan?</Text>
+    <View style={[ui.card, { gap: 4 }]}>
+      <Text style={ui.heading}>{original.title}</Text>
+      <Text style={ui.caption}>{displayDate(original.startDate)} – {displayDate(original.endDate)}</Text>
+    </View>
+    <InfoHint text="Expenses and wallets stay the same" />
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-    <BulsaButton title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
-    <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete Plan'} disabled={busy} onPress={async () => {
-      await commit(() => deleteBudgetPeriod(original), () => router.replace({ pathname: '/budgets', params: { period: 'auto' } }));
-    }} />
   </BulsaScreen>;
-  return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}>
-    <Text style={ui.title}>{review ? 'Review Spending Plan' : original ? 'Edit Spending Plan' : 'Set a Spending Limit'}</Text>
+  return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}
+    footer={review
+      ? <BulsaButton title={busy ? 'Saving…' : 'Save Spending Plan'} disabled={blocked || !!calculationError} onPress={() => void save()} />
+      : <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />}>
+    <Text accessibilityRole="header" style={ui.title}>{review ? 'Review Spending Plan' : original ? 'Edit Spending Plan' : 'Set a Spending Limit'}</Text>
     {(sourceLoading || sourceError) && <ReadState loading={sourceLoading} error={sourceError} retry={retry} />}
     {ledger.loading || ledger.error ? <ReadState loading={ledger.loading} error={ledger.error} retry={() => void ledger.reload()} /> : null}
     {review ? <>
       <View style={ui.card}>
         <Text style={ui.heading}>{review.title}</Text>
         <Text style={ui.body}>{displayDate(review.startDate)} – {displayDate(review.endDate)}</Text>
-        <Text style={ui.body}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
+        <Text style={[ui.body, { fontVariant: ['tabular-nums'] }]}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
         {spent !== null && !blocked && !calculationError && <><Text style={ui.body}>{formatCentavos(spent)} already spent during these dates</Text><Text style={ui.heading}>{spendingPlanResult(review.limitCentavos - spent, today > review.endDate)}</Text></>}
         {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       </View>
-      <Text style={ui.caption}>Expenses on both dates count, including expenses already recorded. Income, transfers and savings do not count toward spending.</Text>
-      <BulsaButton title={busy ? 'Saving…' : 'Save Spending Plan'} disabled={blocked || !!calculationError} onPress={() => void save()} />
+      <InfoHint text="Only expenses on these dates count" />
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
       <View style={[ui.card, { gap: 12 }]}>
         <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original?.title.length ?? 0)} />
-        {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>This older name is long. Shorten it to {PLAN_NAME_MAX_LENGTH} characters or fewer when renaming.</Text>}
+        {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}
         <Field grouped label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!busy} placeholder="0.00" />
       </View>
       <View style={[ui.card, { gap: 12 }]}>
@@ -147,20 +154,21 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
         <Field grouped label="End Date (MM-DD-YYYY)" value={end} issue={dateIssues.end} onChangeText={changeEnd} editable={!busy} maxLength={10}
           action={<BudgetCalendar label="Choose End Date" value={end} disabled={busy} onChange={changeEnd} />} />
       </View>
-      {!!(dateIssues.start || dateIssues.end) && <Text accessibilityLiveRegion="polite" style={ui.error}>Check the dates above, then review your plan again.</Text>}
-      <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />
+      {!!(dateIssues.start || dateIssues.end) && <Text accessibilityLiveRegion="polite" style={ui.error}>Check the dates above.</Text>}
     </>}
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    {/* Cancel stays: it is the unsaved-changes exit (asks before discarding a changed draft). */}
     <View style={ui.row}>
       <BulsaButton secondary title="Cancel" disabled={busy} onPress={leave} />
       {original && !review && <BulsaButton destructive title="Delete Plan" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
     </View>
-    {confirmDiscard && <CenteredPopup onClose={() => setConfirmDiscard(false)}>
-      <Text style={ui.heading}>Discard Changes?</Text>
-      <Text style={ui.body}>Your plan changes haven’t been saved.</Text>
-      <BulsaButton title="Keep Editing" onPress={() => setConfirmDiscard(false)} />
+    {confirmDiscard && <CenteredPopup plain onClose={() => setConfirmDiscard(false)} footer={<>
       <BulsaButton destructive title="Discard Changes" onPress={exit} />
+      <BulsaButton secondary title="Keep Editing" onPress={() => setConfirmDiscard(false)} />
+    </>}>
+      <Text accessibilityRole="header" style={ui.heading}>Discard Changes?</Text>
+      <Text style={ui.body}>Your plan changes haven’t been saved.</Text>
     </CenteredPopup>}
   </BulsaScreen>;
 }

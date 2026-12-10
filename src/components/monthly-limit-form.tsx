@@ -2,9 +2,11 @@ import { useCanGoBack, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Switch, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
-import { BackButton, Field, useUI } from './bulsa-form';
+import { BackButton, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { HeaderDeleteButton } from './header-delete-button';
+import { AmountCard, Icons, InfoHint } from './bulsa-ui';
+import { SoftButton } from './monthly-limit-notice';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { deleteMonthlyLimit, setMonthlyLimit } from '../storage/budgets';
 import { centavosInput } from '../lib/editing';
@@ -45,36 +47,40 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     else router.replace('/budgets');
   }
   const blocked = busy || sourceLoading || !!sourceError;
-  if (deleteReview !== null) return <BulsaScreen header={<BackButton disabled={busy} onPress={() => setDeleteReview(null)} />}>
-    <Text style={ui.title}>Delete spending limit?</Text>
-    <Text style={ui.heading}>{monthName(month)}</Text>
-    <Text style={ui.body}>{formatCentavos(deleteReview)}</Text>
-    <Text style={ui.body}>This also removes any category limits for this month. Your expenses and wallet balances stay the same.</Text>
+  if (deleteReview !== null) return <BulsaScreen header={<BackButton disabled={busy} onPress={() => setDeleteReview(null)} />}
+    footer={<>
+      <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete limit'} disabled={blocked} onPress={async () => {
+        if (await run(() => deleteMonthlyLimit(month, deleteReview))) close();
+      }} />
+      <BulsaButton secondary title="Keep limit" disabled={busy} onPress={() => setDeleteReview(null)} />
+    </>}>
+    <Text accessibilityRole="header" style={ui.title}>Delete spending limit?</Text>
+    <View style={[ui.card, { gap: 4 }]}>
+      <Text style={ui.caption}>{monthName(month)}</Text>
+      <Text style={[ui.heading, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(deleteReview)}</Text>
+    </View>
+    <Text style={ui.body}>This also removes any category limits for this month.</Text>
     {(error || sourceError) && <Text accessibilityLiveRegion="polite" style={ui.error}>{error || sourceError}</Text>}
-    <BulsaButton title="Keep limit" disabled={busy} onPress={() => setDeleteReview(null)} />
-    <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete limit'} disabled={blocked} onPress={async () => {
-      if (await run(() => deleteMonthlyLimit(month, deleteReview))) close();
-    }} />
   </BulsaScreen>;
-  // Order: which month, the amount, what it leaves, then the optional display switch and other actions.
+  // Order: which month, the amount, what it leaves, then the display switch and the other timeline.
   return <BulsaScreen header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
     <BackButton disabled={busy} />
     {initial !== null && <HeaderDeleteButton accessibilityLabel="Delete spending limit" accessibilityHint="Opens a confirmation"
       disabled={blocked} onPress={() => setDeleteReview(initial)} />}
-  </View>}>
+  </View>}
+    footer={<BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy || sourceLoading || !!sourceError} onPress={() => void save()} />}>
     <View style={{ gap: 4 }}>
       <Text style={ui.caption}>{monthName(month)}</Text>
-      <Text style={ui.title}>Monthly Limit</Text>
+      <Text accessibilityRole="header" style={ui.title}>Monthly limit</Text>
     </View>
     {!!sourceError && <><Text style={ui.error}>{sourceError}</Text><BulsaButton secondary disabled={busy} title="Try Again" onPress={retry} /></>}
     {sourceLoading && <Text style={ui.caption}>Refreshing monthly limit…</Text>}
-    <Field label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} placeholder="0.00" keyboardType="decimal-pad" editable={!busy} />
-    {readError ? <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>
-      : spent !== null && <Text style={ui.body}>Spent so far: {formatCentavos(spent)}{draftLimit !== null && draftLimit >= 0 ? ` · Remaining: ${formatCentavos(draftLimit - spent)}` : ''}</Text>}
-    <Text style={ui.caption}>Zero is a valid spending limit. This does not change any wallet balance or Total Budget. Choose a different month from Budgets.</Text>
-    <View style={ui.card}>
+    <AmountCard label="Limit" value={amount} onChangeText={setAmount} editable={!busy}
+      footer={readError ? null : spent !== null ? <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent{draftLimit !== null && draftLimit >= 0 ? ` · ${formatCentavos(draftLimit - spent)} left` : ''}</Text> : null} />
+    {!!readError && <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>}
+    <View style={[ui.card, { gap: 4, paddingVertical: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Text style={[ui.body, { flex: 1 }]}>Show on expense form</Text>
+        <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
         <Switch
           value={preferences.showMonthlyLimitOnExpense}
           accessibilityRole="switch"
@@ -90,12 +96,13 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
           }}
         />
       </View>
-      <Text style={ui.caption}>See how an expense affects the limit for its date.</Text>
+      <Text style={ui.caption}>Shows the limit for its date.</Text>
     </View>
     {!!settingError && <Text accessibilityLiveRegion="polite" style={ui.error}>{settingError}</Text>}
+    <InfoHint text="Doesn't move wallet money" />
     {!!error && <Text style={ui.error}>{error}</Text>}
-    <BulsaButton title={busy ? 'Saving…' : 'Save Monthly Limit'} disabled={busy || sourceLoading || !!sourceError} onPress={() => void save()} />
-    <BulsaButton secondary title="Use a Different Timeline" disabled={blocked} onPress={() => router.push({ pathname: '/spending-limit', params: { amount } })} />
-    <BulsaButton secondary title="Cancel" disabled={busy} onPress={close} />
+    <View style={{ alignItems: 'flex-start' }}>
+      <SoftButton icon={Icons.repeat} title="Use a Different Timeline" disabled={blocked} onPress={() => router.push({ pathname: '/spending-limit', params: { amount } })} />
+    </View>
   </BulsaScreen>;
 }

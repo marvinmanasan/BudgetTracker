@@ -29,13 +29,18 @@ for(const prefix of ['./','../components/']){
  mocks[prefix+'bulsa-button']={BulsaButton:'Button'};
  mocks[prefix+'bulsa-screen']={BulsaScreen:'Screen'};
  mocks[prefix+'budget-period-card']={BudgetPeriodCard:'Period'};
- mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress'};
+ mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress',SoftButton:'SoftButton'};
+ mocks[prefix+'bulsa-symbol']={BulsaSymbol:'Icon'};
+ mocks[prefix+'bulsa-ui']={Chip:'Chip',ListRow:'ListRow',InfoHint:'InfoHint',Icons:{}};
+ mocks[prefix+'centered-popup']={CenteredPopup:'Popup'};
  mocks[prefix+'manage-row']={ManageRow:'ManageRow'};
 }
 function read(file){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+js+'})')(k=>{if(!(k in mocks))throw Error(k);return mocks[k]},m,m.exports);return m.exports;}
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
-const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'?t:'';
-const button=(tree,title)=>nodes(tree).find(n=>n.props?.title===title);
+// Same-file helper components (StatusAmount, CadencePill) are expanded so their text is checked too.
+const expand=t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.type==='function'&&['StatusAmount','CadencePill'].includes(t.type.name)?expand(t.type(t.props)):t;
+const nodes=t=>{const e=expand(t);return Array.isArray(t)?t.flatMap(nodes):e!==t?[t,...nodes(e)]:t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];};
+const text=t=>{t=expand(t);return Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'?t:'';};
+const button=(tree,title)=>nodes(tree).find(n=>n.props?.title===title||n.props?.label===title);
 const card=read('src/components/budget-period-card.tsx').BudgetPeriodCard;
 assert(text(card({period,data:ledger})).includes('₱2,150.00'));
 button(card({period,data:ledger,compact:true}),'View Spending Plan').props.onPress();
@@ -49,7 +54,10 @@ const overviewCard=preview({data:ledger,month:'2026-11',spent:85000});
 assert(text(card(overviewCard.props)).includes('₱2,150.00'),'Overview and Budgets show the same range total');
 const movedExpense={...ledger,transactions:[{...ledger.transactions[0],date:'2026-12-01'}]};
 assert(text(card({period,data:movedExpense})).includes('₱3,000.00'),'Moving an expense outside the range updates remaining money');
-assert(text(card({period,data:ledger})).includes('Left in This Plan₱2,150.00'));
+assert(text(card({period,data:ledger})).includes('₱2,150.00left in this plan'));
+assert(nodes(card({period,data:ledger})).some(n=>n.props?.label==='Payday · Nov 16–30'),'Plan pill shows its name and short dates');
+button(card({period,data:ledger}),'Edit').props.onPress();
+assert.deepEqual(pushes.pop(),{pathname:'/budget-period',params:{period:'p'}},'Edit opens the plan editor');
 assert(text(card({period:{...period,limitCentavos:85000},data:ledger})).includes('You have reached your spending limit'));
 assert(text(card({period:{...period,limitCentavos:80000},data:ledger})).includes('₱50.00 over your limit'));
 today='2026-11-15';
@@ -74,31 +82,29 @@ periodState={...periodState,error:'Read failed'};assert.equal(preview({data:ledg
 periodState={loaded:true,periods:[period],loading:false,error:'',reload:async()=>{}};
 const plans=read('src/components/budget-plans.tsx').BudgetPlans;
 // BudgetPlans hands the status card and its Manage rows to the panel as slot props.
-const view=t=>[t.props.status(false),t.props.manage];
-const renderPlans=()=>{cursor=0;return view(plans({data:ledger,monthly:()=>'monthly content'}));};
+const view=t=>[t.props.status,t.props.manage(false)];
+const renderPlans=()=>{cursor=0;return view(plans({data:ledger,monthly:'monthly content'}));};
 let tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
-button(tree,'Spending Plans').props.onPress();
+button(tree,'Spending plans').props.onPress();
 tree=renderPlans();
-button(tree,'Monthly Plan').props.onPress();
+button(tree,'Monthly plan').props.onPress();
 tree=renderPlans();assert(text(tree).includes('monthly content'));
 
-button(tree,'Spending Plans').props.onPress();
+button(tree,'Spending plans').props.onPress();
 tree=renderPlans();
-const savedPlan=nodes(tree).find(n=>n.props?.title?.startsWith('Payday ·'));
+const savedPlan=nodes(tree).find(n=>n.props?.label?.startsWith('Payday ·'));
 savedPlan.props.onPress();
 tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
-assert(!button(tree,'Monthly Plan'),'Selecting a plan closes the list');
+assert(!button(tree,'Monthly plan'),'Selecting a plan closes the list');
 periodState={...periodState,periods:[]};
-assert(!button(renderPlans(),'Spending Plans'));
+assert(!button(renderPlans(),'Spending plans'));
 periodState={...periodState,periods:[period]};
-button(tree,'Spending Plans').props.onPress();
+button(tree,'Spending plans').props.onPress();
 tree=renderPlans();
-const customSetup=button(tree,'New Plan for Custom Dates');
-assert(customSetup?.props.secondary,'Custom setup should be quieter than the monthly setup');
-customSetup.props.onPress();
-assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{cadence:'Custom'}},'New Plan starts the limit steps with Custom Dates picked');
+// The Custom dates shortcut now sits under the Manage card for every state (checked in budgets-ui).
+assert(!button(tree,'New Plan for Custom Dates'),'The plans popup only chooses a plan');
 params={};const route=read('src/app/budget-period.tsx').default;
 let form=route();slots=[];cursor=0;
 let newTree=form.type(form.props);
@@ -174,9 +180,10 @@ button(tree,'Save Spending Plan').props.onPress();
 setImmediate(()=>{
  assert.deepEqual(writes[0],[period,period]);assert.equal(backs,1);
  const deadline=read('src/components/savings-deadline.tsx').SavingsDeadline;
- assert(text(deadline({deadline:'2026-11-19',remaining:100})).includes('Target Date Passed'));
- assert(text(deadline({deadline:'2026-11-20',remaining:100})).includes('Target Date Today'));
- assert(text(deadline({deadline:'2026-11-19',remaining:0})).includes('Goal Reached'));
+ assert(text(deadline({deadline:'2026-11-19',remaining:100})).includes('Target date passed · Nov 19, 2026'));
+ assert(text(deadline({deadline:'2026-11-20',remaining:100})).includes('Target date today'));
+ assert(text(deadline({deadline:'2026-11-19',remaining:0})).includes('Goal reached'));
+ assert.equal(text(deadline({deadline:'2027-03-01',remaining:100})),'Target Mar 1, 2027');
  assert.equal(deadline({remaining:100}),null);
  console.log('Timeline UI checks passed: shared totals, active/fallback/error, plan selection, review/save and deadline status.');
 });

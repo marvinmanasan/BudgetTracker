@@ -1,13 +1,15 @@
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { getMonthlyLimits, type MonthlyLimit } from '../storage/budgets';
 import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
-import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
-import { ManageRow } from './manage-row';
+import { CenteredPopup } from './centered-popup';
+import { Icons, ListRow } from './bulsa-ui';
+import { ManageCard } from './spending-limits-panel';
 
+// History row in the Budgets Manage card: saved monthly limits, listed in a popup.
 export function MonthlyLimitHistory() {
   const router = useRouter();
   const ui = useUI();
@@ -23,16 +25,18 @@ export function MonthlyLimitHistory() {
     finally { if (version === request.current) setLoading(false); }
   }, []);
   useFocusEffect(useCallback(() => { void reload(); return () => { request.current++; }; }, [reload]));
-  // A refresh keeps the row (and whether it is open); only the first read or an error shows ReadState.
+  // A refresh keeps the row (and whether its list is open); only the first read or an error shows ReadState.
   if (error || (loading && !loaded)) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
   if (!rows.length) return null;
-  return <ManageRow title="Monthly Limit History" summary={rows.length === 1 ? '1 Month' : `${rows.length} Months`} expanded={expanded} onPress={() => setExpanded(value => !value)}>
-    {expanded && <>
-      <Text style={ui.caption}>Saved monthly spending plans</Text>
-      {rows.map(row => <View key={row.month} style={{ gap: 8 }}>
-        <Text style={ui.body}>{monthName(row.month)} · {formatCentavos(row.limitCentavos)}</Text>
-        <BulsaButton secondary title={`Edit ${monthName(row.month)}`} onPress={() => router.push({ pathname: '/monthly-limit', params: { month: row.month } })} />
-      </View>)}
-    </>}
-  </ManageRow>;
+  return <>
+    <ListRow icon={Icons.history} title="History" value={rows.length === 1 ? '1 month' : `${rows.length} months`} onPress={() => setExpanded(true)} />
+    {expanded && <CenteredPopup onClose={() => setExpanded(false)}>
+      <Text accessibilityRole="header" style={ui.heading}>History</Text>
+      <ManageCard>
+        {rows.map(row => <ListRow key={row.month} title={monthName(row.month)} value={formatCentavos(row.limitCentavos)}
+          accessibilityLabel={`Edit ${monthName(row.month)}`}
+          onPress={() => { setExpanded(false); router.push({ pathname: '/monthly-limit', params: { month: row.month } }); }} />)}
+      </ManageCard>
+    </CenteredPopup>}
+  </>;
 }
