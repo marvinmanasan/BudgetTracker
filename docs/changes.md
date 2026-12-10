@@ -4,6 +4,28 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-10: Resolve Expo dependency advisories and the SafeAreaView warning
+
+### Changes
+
+- Expo's fingerprint tool now uses the patched minimatch 11.0.10 already installed for linting. The npm override applies only to that tool and can be removed when Expo updates its dependency.
+- The settings loading and retry screen uses the same safe area component as other Bulsa screens. It reuses Expo Router's existing provider and keeps the same content and styles.
+- The user guide, feature list, decisions, release notes, and contributor setup now describe the category cap fix and Expo Go preview.
+
+### Verification
+
+All 62 test scripts, Expo lint, TypeScript, and all 20 Expo Doctor checks passed. npm audit reported zero vulnerabilities. Expo's fingerprint tool generated a fingerprint from 40 sources. A fresh Expo Go launch displayed Overview, and the Android log for the new Expo Go process did not show the SafeAreaView warning.
+
+---
+
+## 2026-12-10: Clear the Expo Go package warning
+
+Expo SDK 58 expected React Native 0.88.2, but the local checkout had 0.88.1. Expo CLI updated React Native to 0.88.2. The dependency update is recorded in a separate commit from the category cap fix.
+
+Expo's dependency check reported that packages are up to date. Expo Doctor passed all 20 checks. The category cap regression, lint, and TypeScript also passed after the update. Expo Go initially showed a missing react-native/setup-env error. The installed package contained the file. After reconnecting Android, restarting Metro with a clean cache, and relaunching Expo Go, Bulsa loaded its Overview screen.
+
+---
+
 ## 2026-12-10: Save only the category caps shown in Review
 
 ### Bug and reproduction

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Spending limits save the category caps shown in Review.** An unfinished cap left in the editor after tapping Back stays out of the saved limit.
+
 Fixes from the 1.2.5 Android QA audit. Not yet in an APK.
 
 - **Backups with transfer fees.** Saving, sharing or restoring a backup no longer fails with "This file is not a valid supported Bulsa financial backup." after you record a transfer with a fee.

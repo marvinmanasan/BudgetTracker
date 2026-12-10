@@ -204,7 +204,7 @@ When a spending limit is active, the top card shows it. Your monthly view (month
 4. **Step 3, Category Limits (optional):** choose a category, enter its limit and tap **Add Category Limit**. Repeat as needed, then tap **Review**. To skip, tap **Skip for Now**.
 5. **Review:** check the amount, timeline and category limits. Tap **Edit** beside any of them to change it, then **Done** to come back. Tap **Save Limit**.
 
-**Back** goes to the previous step without losing what you typed. Category limits save with the limit and must fit within its total.
+**Back** goes to the previous step. To apply a category edit before saving, tap **Add Category Limit**, **Review**, or **Done**. **Save Limit** saves the category limits you see on Review. Their sum must fit within the spending limit.
 
 Recurring limits restart at the next day, Monday, or first of the month. A newly started recurring timeline begins today. A custom limit takes priority on its dates. The recurring limit resumes afterward and includes expenses recorded during the custom dates that fall within its period.
 

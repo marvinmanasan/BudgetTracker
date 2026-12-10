@@ -11,7 +11,7 @@ npm ci
 npx expo start
 ```
 
-- Run on an Android development build. Expo Go does not work, because of the native module in `modules/bulsa-backup`.
+- On Windows, run `npm run emulator` for the Expo Go preview. This works for Budgets checks. Android features that depend on the native `modules/bulsa-backup` module need a development build.
 - `npx tsc --noEmit` fails in a fresh clone until `npx expo start` has run once. It creates `expo-env.d.ts`, which is gitignored.
 
 ## Checks
