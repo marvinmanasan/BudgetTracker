@@ -85,6 +85,24 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
 
+## Screen sizes and text scale
+
+Every screen adapts to the phone width and the phone font setting (`fontScale`). The rules live in one place:
+
+| Piece | Role |
+|---|---|
+| `src/lib/responsive.ts` | Pure functions, tested in `checks/responsive.cjs`: `screenPadding`, `contentWidth`, `estimateTextWidth`, `longestWord`, `fitColumns`, `columnWidth`, `chipColumns`, `chipIconSize` and `shouldStack`. |
+| `src/hooks/use-responsive.ts` | `useResponsive()` returns `width`, `fontScale`, `compact` (below 380 dp), `screenPadding` and `contentWidth`. |
+| `src/components/bulsa-symbol.tsx` | `BulsaSymbol`, an icon whose frame grows with the font setting on Android so it is never clipped. |
+
+Rules for new UI:
+
+- Keep text at its design size. Never shrink text because a screen is small. Only large money figures may use `adjustsFontSizeToFit` with `numberOfLines={1}` and `minimumFontScale={0.5}`.
+- Decide columns and stacking from the available width and `fontScale` with the helpers above, not with fixed thresholds such as `width >= 360`.
+- Words must never split. Size columns so the longest word fits. When exact width matters, measure with `onLayout`, as the category chips and the tab bar do.
+- Use `BulsaSymbol` instead of `SymbolView` for icons.
+- Test at 360 dp (Oppo A16: `adb shell wm size 720x1600` and `adb shell wm density 320`), at 320 dp and at the default size. Use font scales 1.0, 1.3 and 2.0 (`adb shell settings put system font_scale 1.3`), then reset with `wm size reset`, `wm density reset` and `font_scale 1.0`.
+
 ## Platforms
 
 - Android is the only shipped target. Builds use EAS (`eas.json`, `preview` profile makes an APK).

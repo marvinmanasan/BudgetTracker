@@ -16,7 +16,9 @@ export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCard
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.amount, tone && { color: tone === 'income' ? colors.income : colors.warning }]}>{display}</Text>
+      {/* Amounts stay on one line: long totals shrink instead of wrapping mid-number. The floor (50%) is low
+          enough that even nine-digit totals fit whole, so an amount is never cut off with "…". */}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.amount, tone && { color: tone === 'income' ? colors.income : colors.warning }]}>{display}</Text>
     </View>
   );
 }

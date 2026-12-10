@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fits every phone size and text size.** On smaller phones, category buttons no longer split words such as "Transport" or "Shopping". Layouts follow your phone's font size setting, and icons are no longer cut off at larger text sizes. Day/Week/Month/Year, the Income and Expenses cards and the Transfer review rearrange to fit, and large peso totals stay on one line. Phones of about 380 dp and wider look the same as before.
+
 - **Split a Total Budget adjustment across wallets.** Choose one wallet for the full change or enter a portion for each selected wallet. **Set Exact Total Budget** names the total you are setting, and an outdated review offers a refresh before you can confirm again.
 
 - **Spending limits save the category caps shown in Review.** An unfinished cap left in the editor after tapping Back stays out of the saved limit.

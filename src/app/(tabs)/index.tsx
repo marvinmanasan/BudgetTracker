@@ -4,7 +4,9 @@ import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { FirstUse } from '@/components/first-use';
 import { needsIntroduction } from '@/lib/preferences';
 import { useRouter } from 'expo-router';
-import { Pressable, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { useResponsive } from '@/hooks/use-responsive';
+import { estimateTextWidth, shouldStack } from '@/lib/responsive';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
@@ -19,8 +21,10 @@ import { useCurrentDate } from '@/hooks/use-current-date';
 export default function Index() {
   const router = useRouter();
   const today = useCurrentDate();
-  const { width, fontScale } = useWindowDimensions();
-  const stackActions = Math.min(width, 600) - 48 < 8 + 2 * (20 + 100 * fontScale);
+  const { fontScale, contentWidth } = useResponsive();
+  // Stack Add Expense / Add Income when both labels (plus padding and border) cannot sit side by side.
+  const actionWidth = estimateTextWidth('Add Expense', 16, fontScale, true) + 20;
+  const stackActions = shouldStack({ available: contentWidth, gap: 8, itemWidths: [actionWidth, actionWidth] });
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
   const { preferences } = useBulsaTheme();
@@ -41,7 +45,8 @@ export default function Index() {
       </View>
       <View style={styles.hero}>
         <Text style={styles.label}>Total Budget</Text>
-        <Text style={styles.total}>{formatCentavos(balances.totalCentavos)}</Text>
+        {/* One line; large totals shrink (never below 50%) rather than wrap or get cut off. */}
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.total}>{formatCentavos(balances.totalCentavos)}</Text>
         <Text style={styles.label}>Across your included wallets</Text>
       </View>
       <View style={[styles.actions, stackActions && styles.stacked]}>

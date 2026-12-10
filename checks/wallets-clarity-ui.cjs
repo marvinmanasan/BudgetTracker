@@ -13,7 +13,7 @@ const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
   'react/jsx-runtime': jsx,
   'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', Switch: 'Switch', StyleSheet: { create: styles => styles } },
-  'expo-symbols': { SymbolView: 'Icon' },
+  'expo-symbols': { SymbolView: 'Icon' }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   'expo-router': { useRouter: () => ({ push: route => routes.push(route) }), useLocalSearchParams: () => ({}), useFocusEffect: fn => { focus = fn; } },
   '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors }), useBulsaStyles: factory => factory(colors) },
   '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, reload() {} }), useSaveAction: () => ({ busy: false, error: '', run: fn => fn() }) },
