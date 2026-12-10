@@ -4,6 +4,12 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-10: Prepare Bulsa 1.3.0 Android build 11
+
+The app and npm package version are now 1.3.0. Android build 11 keeps the existing application ID and is one build number above the published 1.2.5 APK. The release notes remain under Unreleased until the new APK is ready to publish.
+
+---
+
 ## 2026-12-10: Safely close the emulator from the terminal
 
 - Use npm run emulator:close to request a normal emulator shutdown. Choose whether Expo should stop too.
