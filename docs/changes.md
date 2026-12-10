@@ -31,11 +31,33 @@ On a 360 dp phone (Oppo A16), category buttons split words in the middle ("Trans
 - On a 320 dp screen, categories used two columns with whole words.
 - At the default 411 dp, Overview and the three-column category grid looked the same as before.
 - The transfer review was opened but not confirmed, and the emulator screen and font were reset afterwards.
+- On a real Oppo A16 in Expo Go, the developer reported that everything looked good.
 - Android JS bundle (`expo export`, Hermes): 4,558,102 bytes before and 4,562,387 after (+4.3 KB, +0.09%). This is the JS bundle only; APK size was not measured.
+
+### Coverage
+
+The shared parts adapt on every screen. Each screen was not checked on every size.
+
+| Part | Applies to |
+|---|---|
+| Side padding (16 dp below 380 dp, else 24 dp) | Every screen that uses `BulsaScreen` |
+| Icon frames that grow with the font setting | Every icon that uses `BulsaSymbol` |
+| Category chip columns | Expense and income categories, and category limits |
+| Bottom tabs (already adaptive before this change) | All tabs |
+| Content width capped at 600 dp and centered | Every screen that uses `BulsaScreen` |
+
+| Tested | Not tested |
+|---|---|
+| Emulator widths 320, 360 and 411 dp | Tablets, foldables and widths under 320 dp |
+| Font scales 1.0, 1.3 and 2.0 | Other font scales |
+| Overview, Add Expense, Wallets, Budgets, Activity, Transfer (form and review) | Settings, Savings, Spending limit steps, Category limits, Edit entry, Backup and restore, Reset data, Add wallet, wallet details, Monthly limit |
+| Real Oppo A16 in Expo Go (developer, overall check) | Other real phones; iOS (not a shipped target) |
+
+Landscape does not apply because the app is locked to portrait.
 
 ### Still open
 
-- Check on a real Oppo A16 in Expo Go.
+- Check the untested screens above at 320 and 360 dp with font scales 1.0 and 2.0.
 - Before the first measurement (one frame), the chip grid uses a deliberately generous estimate and can briefly show fewer columns. At the default 411 dp size, the measured layout keeps three category columns as before.
 - Unused Expo template files (`app-tabs`, `themed-text`, `themed-view`, `hint-row`, `ui/collapsible`, `web-badge`, `animated-icon`, `external-link`, `storage-check.web`, `constants/theme.ts`, `use-theme`, `use-color-scheme`, `global.css`) and unreferenced images are not loaded by the app, so they are not in the bundle. Removing them would only tidy the repository; it would not make the app smaller or faster. They were left in place pending a decision.
 
