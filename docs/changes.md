@@ -4,6 +4,65 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-10: Adapt layouts to every phone size and font setting
+
+### Why
+
+On a 360 dp phone (Oppo A16), category buttons split words in the middle ("Transp/ort", "Shoppi/ng", "Badmin/ton"). The chip grid chose three columns from the window width alone. It ignored screen and card padding and the phone font setting, so each label had about 57 dp for words that need about 70 dp.
+
+### Changes
+
+- **Shared screen-size rules** (`src/lib/responsive.ts`, `src/hooks/use-responsive.ts`). Text keeps its design size and follows the phone font setting with no cap. The layout adapts to the room that is really available.
+- **Side padding.** Screens narrower than 380 dp use 16 dp side padding instead of 24 dp (`BulsaScreen`). Phones 380 dp and wider look the same as before.
+- **Category buttons.** They measure their grid and the longest word at the real text size, then use the most columns (3, 2 or 1) where that word fits on one line. Words are never split. On the Oppo A16 they show two columns. Category icons grow with the font setting instead of being clipped.
+- **Icons.** `BulsaSymbol` replaces direct `SymbolView` use on Wallets, Savings and the delete button. On Android, expo-symbols draws icons as text, which grows with the font setting inside a fixed frame and was cut off at large text sizes. The frame now grows too.
+- **Day/Week/Month/Year.** These sit four across when they fit, otherwise in a 2×2 grid. They no longer scroll sideways with options hidden.
+- **Income/Expenses cards and Add Expense/Add Income.** They stack based on the measured content width and the font setting, replacing fixed thresholds.
+- **Money amounts.** The Overview Total Budget and the Income/Expenses amounts stay on one line and shrink, never below 50%, instead of wrapping in the middle of a number. Amounts are never cut off with "…".
+- **Transfer review.** On narrow phones or with larger text, each wallet balance label sits above its before → after amounts.
+- Money, storage, routes, features, colors and wording did not change.
+
+### Checks and evidence
+
+- `npm test` passed (all checks, including the new `checks/responsive.cjs` and an updated `checks/choice-chip-groups-ui.cjs`), along with `npx expo lint` and `npx tsc --noEmit`.
+- Expo Go on the Android emulator, with the screen set to the Oppo A16 size (720×1600 at 320 dpi, which is 360×800 dp):
+  - At font scales 1.0, 1.3 and 2.0, category words stayed whole (2, 2 and 1 columns). Icons were fully visible, and Day/Week/Month/Year and the Income/Expenses cards adapted.
+  - Transfer review stacked its balances. Wallets, Budgets and Activity fit.
+- On a 320 dp screen, categories used two columns with whole words.
+- At the default 411 dp, Overview and the three-column category grid looked the same as before.
+- The transfer review was opened but not confirmed, and the emulator screen and font were reset afterwards.
+- On a real Oppo A16 in Expo Go, the developer reported that everything looked good.
+- Android JS bundle (`expo export`, Hermes): 4,558,102 bytes before and 4,562,387 after (+4.3 KB, +0.09%). This is the JS bundle only; APK size was not measured.
+
+### Coverage
+
+The shared parts adapt on every screen. Each screen was not checked on every size.
+
+| Part | Applies to |
+|---|---|
+| Side padding (16 dp below 380 dp, else 24 dp) | Every screen that uses `BulsaScreen` |
+| Icon frames that grow with the font setting | Every icon that uses `BulsaSymbol` |
+| Category chip columns | Expense and income categories, and category limits |
+| Bottom tabs (already adaptive before this change) | All tabs |
+| Content width capped at 600 dp and centered | Every screen that uses `BulsaScreen` |
+
+| Tested | Not tested |
+|---|---|
+| Emulator widths 320, 360 and 411 dp | Tablets, foldables and widths under 320 dp |
+| Font scales 1.0, 1.3 and 2.0 | Other font scales |
+| Overview, Add Expense, Wallets, Budgets, Activity, Transfer (form and review) | Settings, Savings, Spending limit steps, Category limits, Edit entry, Backup and restore, Reset data, Add wallet, wallet details, Monthly limit |
+| Real Oppo A16 in Expo Go (developer, overall check) | Other real phones; iOS (not a shipped target) |
+
+Landscape does not apply because the app is locked to portrait.
+
+### Still open
+
+- Check the untested screens above at 320 and 360 dp with font scales 1.0 and 2.0.
+- Before the first measurement (one frame), the chip grid uses a deliberately generous estimate and can briefly show fewer columns. At the default 411 dp size, the measured layout keeps three category columns as before.
+- Unused Expo template files (`app-tabs`, `themed-text`, `themed-view`, `hint-row`, `ui/collapsible`, `web-badge`, `animated-icon`, `external-link`, `storage-check.web`, `constants/theme.ts`, `use-theme`, `use-color-scheme`, `global.css`) and unreferenced images are not loaded by the app, so they are not in the bundle. Removing them would only tidy the repository; it would not make the app smaller or faster. They were left in place pending a decision.
+
+---
+
 ## 2026-12-10: Prepare Bulsa 1.3.0 Android build 11
 
 The app and npm package version are now 1.3.0. Android build 11 keeps the existing application ID and is one build number above the published 1.2.5 APK. The release notes remain under Unreleased until the new APK is ready to publish.

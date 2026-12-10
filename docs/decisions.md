@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Layout adapts; text follows the phone font setting
+
+Bulsa keeps its design text sizes on every phone and respects the phone font setting without a cap, as Android and iOS accessibility guidance and WCAG 1.4.4 recommend. Small screens or large text change the layout instead: 16 dp side padding below 380 dp, fewer chip columns, stacked rows, and a 2×2 period selector. Only large money figures may shrink to stay on one line, never below 50% and never cut off. Words in labels are never split. Shrinking all text with the screen size was rejected because it makes text hard to read on small phones. (December 10, 2026)
+
 ## Adjust sets the whole Total Budget
 
 The Adjust button on the Total Budget card takes a target for the combined total. A single wallet can take the difference, or the user can split it manually across several included wallets. This lets the user decide which balances carry the correction. Adjust Balance inside an individual wallet remains available for correcting that wallet directly. (December 10, 2026)

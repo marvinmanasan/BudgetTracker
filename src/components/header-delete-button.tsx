@@ -1,5 +1,5 @@
 import { Pressable } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { BulsaSymbol } from './bulsa-symbol';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
 // Round trash button for screen headers (spending limit, monthly limit).
@@ -13,6 +13,6 @@ export function HeaderDeleteButton({ accessibilityLabel, accessibilityHint, disa
       minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.soft, opacity: disabled ? 0.4 : pressed ? 0.65 : 1,
     })}>
-    <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={colors.warning} accessible={false} />
+    <BulsaSymbol name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={colors.warning} accessible={false} />
   </Pressable>;
 }

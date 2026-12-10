@@ -3,7 +3,7 @@ import { useBulsaTheme, useBulsaStyles } from '../../hooks/use-bulsa-theme';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { BackButton, ReadState, useUI } from '../../components/bulsa-form';
 import { BulsaButton } from '../../components/bulsa-button';
 import { BulsaScreen } from '../../components/bulsa-screen';
@@ -50,7 +50,7 @@ export default function Wallets() {
       <View style={styles.titleRow}>
         <Text style={styles.summaryLabel}>Total Budget</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={() => setAbout(value => !value)} style={styles.infoAction}>
-          <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={22} tintColor={C.onSummary} accessible={false} />
+          <BulsaSymbol name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={22} tintColor={C.onSummary} accessible={false} />
         </Pressable>
       </View>
       <View style={styles.titleRow}>
@@ -62,7 +62,7 @@ export default function Wallets() {
     {ready && about && <View style={ui.soft}><Text style={ui.body}>Total Budget adds up the balances of your included wallets. Spending limits are separate.</Text><Text style={ui.caption}>Bulsa records your money without a bank connection. Transfers move recorded money between wallets; they are not income or spending. Open a wallet to change whether it is included.</Text></View>}
     {!showHidden && <>
       <Pressable accessibilityRole="button" accessibilityLabel="Transfer Money Between Wallets" accessibilityHint="Choose where the money comes from and where it goes, then review the transfer." accessibilityState={{ disabled: transferDisabled }} disabled={transferDisabled} onPress={openTransfer} style={({ pressed }) => [styles.transferAction, (pressed || transferDisabled) && { opacity: 0.7 }]}>
-        <View style={styles.transferIcon}><SymbolView name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }} size={24} tintColor={C.onAccent} accessible={false} /></View>
+        <View style={styles.transferIcon}><BulsaSymbol name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }} size={24} tintColor={C.onAccent} accessible={false} /></View>
         <View style={styles.transferText}><Text style={styles.transferTitle}>Transfer Money</Text><Text style={ui.caption}>From one wallet to another</Text></View>
         <Text accessible={false} style={styles.chevron}>›</Text>
       </Pressable>
@@ -78,9 +78,9 @@ export default function Wallets() {
       {visibleWallets.map(wallet => <View key={wallet.id} style={[styles.wallet, !wallet.included && styles.excluded]}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })} style={({ pressed }) => [styles.walletDetails, pressed && { opacity: 0.75 }]}>
         <View style={styles.walletHeading}>
-          <View style={styles.walletIcon}><SymbolView name={wallet.id === 'wallet-cash' ? { ios: 'banknote', android: 'payments', web: 'payments' } : { ios: 'wallet.pass', android: 'account_balance_wallet', web: 'account_balance_wallet' }} size={20} tintColor={C.accent} accessible={false} /></View>
+          <View style={styles.walletIcon}><BulsaSymbol name={wallet.id === 'wallet-cash' ? { ios: 'banknote', android: 'payments', web: 'payments' } : { ios: 'wallet.pass', android: 'account_balance_wallet', web: 'account_balance_wallet' }} size={20} tintColor={C.accent} accessible={false} /></View>
           <Text style={styles.walletName}>{wallet.name}</Text>
-          <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={20} tintColor={C.muted} accessible={false} />
+          <BulsaSymbol name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={20} tintColor={C.muted} accessible={false} />
         </View>
         {wallet.configured && <View style={styles.balanceRow}>
           <Text style={[styles.walletMoney, wallet.balanceCentavos < 0 && styles.negative]}>{formatCentavos(wallet.balanceCentavos)}</Text>
@@ -112,7 +112,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   summaryCaption: { color: C.summaryMuted, fontSize: 14, lineHeight: 21, flexShrink: 1 },
   infoAction: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12, marginTop: -12 },
   transferAction: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.soft, borderWidth: 1, borderColor: C.track },
-  transferIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
+  transferIcon: { minWidth: 40, minHeight: 40, padding: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
   transferText: { flex: 1, minWidth: 0, gap: 4 },
   transferTitle: { color: C.text, fontSize: 18, fontWeight: '600' },
   chevron: { color: C.accent, fontSize: 28 },
@@ -120,7 +120,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   walletDetails: { padding: 16, gap: 10, minHeight: 64 },
   excluded: { backgroundColor: C.excluded, borderColor: C.track },
   walletHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  walletIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
+  walletIcon: { minWidth: 32, minHeight: 32, padding: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
   walletName: { color: C.text, fontSize: 18, fontWeight: '600', flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   balanceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: C.soft },

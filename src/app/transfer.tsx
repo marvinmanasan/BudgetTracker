@@ -4,6 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
 import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
@@ -27,7 +28,8 @@ function parseFeeToCentavos(value: string): number | null {
 
 function AmountTransition({ before, after }: { before: number; after: number }) {
   const ui = useUI();
-  return <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+  // flexGrow (not flex: 1) so it fills the row beside its label, and keeps its height when stacked below it.
+  return <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
     <Text style={[ui.body, tabularNumbers, { flex: 1, minWidth: 0, textAlign: 'right' }]}>{formatCentavos(before)}</Text>
     <Text style={[ui.body, tabularNumbers, { width: 18, textAlign: 'center' }]}>→</Text>
     <Text style={[ui.body, tabularNumbers, { flex: 1, minWidth: 0, textAlign: 'right' }]}>{formatCentavos(after)}</Text>
@@ -38,6 +40,7 @@ export default function TransferScreen() {
   const router = useRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
+  const { compact, fontScale } = useResponsive();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run } = useSaveAction();
   const [id] = useState(() => newRecordId('transfer'));
@@ -58,6 +61,10 @@ export default function TransferScreen() {
       if (review) { setReview(null); return true; } return false;
     }); return () => sub.remove();
   }, [busy, picker, review]));
+  // Narrow phones or large text: put each balance label above its before → after amounts so numbers keep full width.
+  const stackBalances = compact || fontScale > 1.15;
+  const balanceRow = stackBalances ? { gap: 2 } : { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 8 };
+  const balanceLabel = stackBalances ? null : { width: '34%' as const };
   function prepare() {
     try {
       if (!from) throw new Error('Choose the wallet the money came from.');
@@ -132,13 +139,13 @@ export default function TransferScreen() {
       </View>
       <View style={{ gap: 8 }}>
         <Text style={ui.heading}>Wallet balances</Text>
-        {([['From', from], ['To', to]] as const).map(([label, id]) => <View key={id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <Text style={[ui.body, { width: '34%', flexShrink: 1 }]}>{label}: {names.get(id)}</Text>
+        {([['From', from], ['To', to]] as const).map(([label, id]) => <View key={id} style={balanceRow}>
+          <Text style={[ui.body, balanceLabel, { flexShrink: 1 }]}>{label}: {names.get(id)}</Text>
           <AmountTransition before={review.effects.before.wallets.find(w => w.id === id)!.balanceCentavos} after={review.effects.after.wallets.find(w => w.id === id)!.balanceCentavos} />
         </View>)}
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Text style={[ui.body, { width: '34%', fontWeight: '600' }]}>Total Budget</Text>
+      <View style={balanceRow}>
+        <Text style={[ui.body, balanceLabel, { fontWeight: '600' }]}>Total Budget</Text>
         <AmountTransition before={review.effects.before.totalCentavos} after={review.effects.after.totalCentavos} />
       </View>
       <Text style={ui.caption}>{displayDate(review.record.date)}</Text>

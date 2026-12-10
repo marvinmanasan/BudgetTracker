@@ -10,7 +10,7 @@ const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({
 const mocks = {
   react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = next; }]; } },
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable', Alert: { alert: (...args) => alerts.push(args) } },
-  'expo-symbols': { SymbolView: 'Icon' },
+  'expo-symbols': { SymbolView: 'Icon' }, '../components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   'expo-router': { useLocalSearchParams: () => ({}), useRouter: () => ({ push: route => routes.push(route), setParams() {} }) },
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) },
   '../hooks/use-savings': { useSavings: () => ({ ...state, reload: () => reloads++ }) },

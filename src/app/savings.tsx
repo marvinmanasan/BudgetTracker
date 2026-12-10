@@ -2,7 +2,7 @@ import { SavingsDeadline } from '../components/savings-deadline';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { BulsaSymbol } from '../components/bulsa-symbol';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
@@ -70,7 +70,7 @@ export default function SavingsScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Edit Savings Goal" disabled={busy}
             onPress={() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } })}
             style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.soft, opacity: pressed || busy ? 0.65 : 1 })}>
-            <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={18} tintColor={C.accent} accessible={false} />
+            <BulsaSymbol name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={18} tintColor={C.accent} accessible={false} />
             <Text style={{ color: C.accent, fontSize: 16, fontWeight: '600' }}>Edit</Text>
           </Pressable>
         </View>
