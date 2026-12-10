@@ -4,6 +4,54 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-10: Resolve Expo dependency advisories and the SafeAreaView warning
+
+### Changes
+
+- Expo's fingerprint tool now uses the patched minimatch 11.0.10 already installed for linting. The npm override applies only to that tool and can be removed when Expo updates its dependency.
+- The settings loading and retry screen uses the same safe area component as other Bulsa screens. It reuses Expo Router's existing provider and keeps the same content and styles.
+- The user guide, feature list, decisions, release notes, and contributor setup now describe the category cap fix and Expo Go preview.
+
+### Verification
+
+All 62 test scripts, Expo lint, TypeScript, and all 20 Expo Doctor checks passed. npm audit reported zero vulnerabilities. Expo's fingerprint tool generated a fingerprint from 40 sources. A fresh Expo Go launch displayed Overview, and the Android log for the new Expo Go process did not show the SafeAreaView warning.
+
+---
+
+## 2026-12-10: Clear the Expo Go package warning
+
+Expo SDK 58 expected React Native 0.88.2, but the local checkout had 0.88.1. Expo CLI updated React Native to 0.88.2. The dependency update is recorded in a separate commit from the category cap fix.
+
+Expo's dependency check reported that packages are up to date. Expo Doctor passed all 20 checks. The category cap regression, lint, and TypeScript also passed after the update. Expo Go initially showed a missing react-native/setup-env error. The installed package contained the file. After reconnecting Android, restarting Metro with a clean cache, and relaunching Expo Go, Bulsa loaded its Overview screen.
+
+---
+
+## 2026-12-10: Save only the category caps shown in Review
+
+### Bug and reproduction
+
+Open a test spending limit of ₱500 with a Food cap of ₱400. From Review, edit Category Limits, select Travel, and type 50. Press Back without adding the cap or pressing Done. Review shows only Food, but Save included Travel in the data sent to storage.
+
+### Fix plan
+
+1. Add a check that follows the same edit, Back, and Save actions and compares the Review with the data passed to storage.
+2. Save the category caps already accepted in the form. Keep the existing validation of their combined amount.
+3. Rerun the regression, nearby Budgets checks, lint, and TypeScript.
+
+### Changes and evidence
+
+- Save now validates and writes the same category caps that Review displays. Add Category Limit and Done still apply valid edits.
+- The new regression failed before the fix because Save included Travel. It passed after the fix and confirmed that the save contained only Food.
+- The full npm test suite, Expo lint, and TypeScript passed.
+
+### Expo Go verification
+
+Expo Go passed on Bulsa_API_36 on December 10, 2026. I created a temporary ₱500 Custom Dates limit for December 20, 2027 with a ₱400 Food cap. I entered ₱50 for Transport and used the Back arrow without adding it or tapping Done. Review listed only Food. After Save and reopening from Budgets, only Food was saved. I repeated Back and Save on the existing limit and confirmed the same result. I deleted the temporary limit and confirmed its row disappeared while the active weekly limit remained visible.
+
+This run covered Expo Go. The standalone APK was not tested for this fix.
+
+---
+
 ## 2026-12-09: Fixes from the 1.2.5 QA audit, keeping the design
 
 ### Why

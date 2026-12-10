@@ -133,7 +133,7 @@ function LimitForm({ initial, startingAmount, startCustom = false }: { initial?:
     if (limitCentavos === null || limitCentavos < 0) { setIssue(AMOUNT_ISSUE); setStep(0); setReturnToReview(false); return; }
     // Validate once here; the same rows are saved below.
     let rows: ReturnType<typeof validateLimitAllocations>;
-    try { rows = validateLimitAllocations(limitCentavos, categoryDraft()); }
+    try { rows = validateLimitAllocations(limitCentavos, allocations); }
     catch (cause) { showIssue(cause, 'Check the category limits.'); setStep(2); setReturnToReview(false); return; }
     const success = await run(async () => {
       const custom = cadence === 'Custom';

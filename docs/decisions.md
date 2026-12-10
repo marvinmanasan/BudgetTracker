@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Review defines which category limits are saved
+
+Save uses the category limits shown on Review so a draft left in the editor after Back cannot be saved by surprise. (December 10, 2026)
+
 ## 1.2.5 QA fixes keep the design
 
 The 1.2.5 audit suggested always showing the Spending Plans row and a stacked before/after layout in the Total Budget review. Both would change the design, so the user chose smaller fixes. The Custom Dates shortcut sits inside the existing Spending Limits row when no custom plan exists. The review keeps its before → after arrows and only changes wording. *(Dec 2026)*

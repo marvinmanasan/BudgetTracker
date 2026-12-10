@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { Appearance, Pressable, SafeAreaView, Text, useColorScheme, View } from 'react-native';
+import { Appearance, Pressable, Text, useColorScheme, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { getPreferences, updatePreferences } from '../storage/preferences';
 import { DEFAULT_PREFERENCES, resolveAppearance, type Preferences } from '../lib/preferences';
 import { DarkColors, LightColors, type BulsaColors } from '../constants/bulsa';

@@ -106,5 +106,14 @@ const back=tree=>nodes(tree.props.header).find(n=>n.type==='Back').props.onPress
  assert.equal(writes.length,2,'A corrected existing draft saves');
  assert.equal(writes[1][0].limitCentavos,39999);
  assert.equal(writes[1][0].allocations,'[{"category":"Food","limitCentavos":39999}]');
+ tree=start();
+ review(tree,'Category Limits').props.onEdit();tree=render();
+ categoryPicker().props.onChange('Travel');tree=render();
+ field(tree,'Category Limit (PHP)').props.onChangeText('50');tree=render();
+ back(tree);tree=render();
+ assert.equal(review(tree,'Category Limits').props.value,'Food · ₱400.00','Back returns to the reviewed caps');
+ await button(tree,'Save Limit').props.onPress();await new Promise(r=>setImmediate(r));
+ assert.equal(writes.length,3,'The reviewed plan saves');
+ assert.equal(writes[2][0].allocations,rules[0].allocations,'Save writes only the caps shown in Review');
  console.log('Spending limit steps passed: one step at a time, amount check, Back between steps, review edits and unchanged save.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
