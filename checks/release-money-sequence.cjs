@@ -41,7 +41,7 @@ async function main(){
   await w.adjustWallet({id:'adjust',walletId:'wallet-gcash',targetCentavos:70000,date,reason:'QA'},name);await expect('Adjustment',70000,35075,35075);
   assert.deepEqual(monthlyTotals(await w.getLedger(name),'2026-11'),{incomeCentavos:20050,expenseCentavos:15025});
   await w.createWallet({id:'travel',name:'Travel',openingCentavos:2500,included:true},name);await expect('Travel',70000,35075,37575);
-  await budgets.setMonthlyLimit('2026-11',10000,name);
+  await budgets.setMonthlyLimit('2026-11',10000,null,name);
   assert.equal(spendingLimitStatus(10000-monthlyTotals(await w.getLedger(name),'2026-11').expenseCentavos),'₱50.25 Over Limit');
   await savings.saveSavingsGoal({id:'goal',title:'Trip',targetCentavos:50000},name);
   await savings.recordSavingsContribution({id:'saving',goalId:'goal',amountCentavos:2000,date,note:''},name);

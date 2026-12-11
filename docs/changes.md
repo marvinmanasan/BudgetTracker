@@ -44,10 +44,10 @@ The user wanted these screens to be easier for people who aren't comfortable wit
   - Savings uses a bar, not a ring.
   - The Spending limits, History and Plans rows open popups instead of expanding.
 - Possible clean-up: `manage-row.tsx` is unused, and there are local icon buttons (Activity `ActionButton` and `DeleteButton`, Budgets `SoftButton`) that a `BulsaButton` icon prop would replace. Unused files are not bundled, so this would not shrink the app.
-- Open questions from review:
-  - Should a transfer fee be deletable apart from its transfer? This is earlier behavior.
-  - Should the monthly limit save get an optimistic lock? Also earlier behavior.
-  - Should Back from an edit that began on Review discard silently? That is how it works now.
+- The open questions from review are decided in [decisions](decisions.md), under "Review follow-ups for the redesign":
+  - A transfer fee stays deletable on its own.
+  - Saving a monthly limit now checks the limit hasn't changed.
+  - Back after changing an edit started on Review asks before discarding.
 
 ---
 

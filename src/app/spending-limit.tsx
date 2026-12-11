@@ -7,6 +7,7 @@ import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, type Segment } from '../components/bulsa-ui';
 import { CategoryPicker } from '../components/category-picker';
+import { CenteredPopup } from '../components/centered-popup';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -47,11 +48,18 @@ function monthDay(iso: string, today: string) {
 }
 
 type Draft = { amount: string; cadence: LimitCadence; start: string; end: string; allocations: LimitAllocation[] };
+/** True when the amount, cadence, dates and category rows all match (rows compared in order). */
+function sameDraft(a: Draft, b: Draft) {
+  return a.amount === b.amount && a.cadence === b.cadence && a.start === b.start && a.end === b.end
+    && a.allocations.length === b.allocations.length
+    && a.allocations.every((row, i) => row.category === b.allocations[i].category && row.limitCentavos === b.allocations[i].limitCentavos);
+}
 
 // Two screens (2026-12 redesign, Budgets-NewLimit / CustomDates / Review drafts):
 // edit = amount, how it repeats (or custom dates) and optional category limits; then Review.
 // Existing limits open on Review; each Edit link opens the edit screen and Review returns.
-// Back from an edit that started on Review drops those edits and shows Review as it was.
+// Back from an edit that started on Review: unchanged returns to Review silently; changed asks
+// "Discard Changes?" first (Keep Editing stays; Discard Changes restores Review as it was).
 function LimitForm({ initial, startingAmount, startCustom = false, editCategories = false }: { initial?: SpendingLimit; startingAmount?: string; startCustom?: boolean; editCategories?: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -80,6 +88,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     amount: centavosInput(initial.limitCentavos), cadence: initial.cadence, start: displayDate(initial.startDate),
     end: displayDate(initial.endDate ?? limitWindow('Monthly', today).endDate), allocations: limitAllocations(initial),
   } : null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const pastRecurring = !!initial && initial.cadence !== 'Custom' && !!initial.endDate && initial.endDate < today;
   const cadences = initial && (initial.cadence === 'Custom' || pastRecurring) ? CADENCES.filter(item => item.value === initial.cadence) : CADENCES;
   const window = cadence === 'Custom' ? null : limitWindow(cadence, today);
@@ -138,19 +147,30 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     if (section === 'categories') { setShowCategories(true); setAdding(allocations.length === 0); }
   }
 
-  // Returns true when Back moved within the form instead of leaving it.
+  // Drops an edit started on Review: restores the snapshot and shows Review as it was.
   // The category picker only reports "not busy" while mounted, so stay on the edit screen until it finishes.
+  const discardEdits = useCallback(() => {
+    if (busy || categoryBusy) return;
+    setIssue(''); setConfirmDiscard(false);
+    if (snapshot) { setAmount(snapshot.amount); setCadence(snapshot.cadence); setStart(snapshot.start); setEnd(snapshot.end); setAllocations(snapshot.allocations); }
+    setCategory(''); setCategoryAmount(''); setAdding(false); setSnapshot(null);
+    setReturnToReview(false); setStep('review');
+  }, [busy, categoryBusy, snapshot]);
+
+  // Returns true when Back moved within the form instead of leaving it. An open popup closes first.
+  // A changed edit started on Review asks before discarding; an unchanged one returns silently.
   const stepBack = useCallback(() => {
     if (busy || (step === 'edit' && categoryBusy)) return true;
-    setIssue('');
+    if (confirmDiscard) { setConfirmDiscard(false); return true; }
     if (step === 'edit' && returnToReview) {
-      if (snapshot) { setAmount(snapshot.amount); setCadence(snapshot.cadence); setStart(snapshot.start); setEnd(snapshot.end); setAllocations(snapshot.allocations); }
-      setCategory(''); setCategoryAmount(''); setAdding(false); setSnapshot(null);
-      setReturnToReview(false); setStep('review'); return true;
+      if (snapshot && !sameDraft(snapshot, { amount, cadence, start, end, allocations })) setConfirmDiscard(true);
+      else discardEdits();
+      return true;
     }
+    setIssue('');
     if (step === 'review' && !initial) { setStep('edit'); return true; }
     return false;
-  }, [busy, categoryBusy, returnToReview, step, initial, snapshot]);
+  }, [busy, categoryBusy, confirmDiscard, returnToReview, step, initial, snapshot, amount, cadence, start, end, allocations, discardEdits]);
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
@@ -268,6 +288,13 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
       </View>}
     </View>}
     {messages}
+    {confirmDiscard && <CenteredPopup plain onClose={() => setConfirmDiscard(false)} footer={<>
+      <BulsaButton title="Keep Editing" onPress={() => setConfirmDiscard(false)} />
+      <BulsaButton destructive title="Discard Changes" disabled={busy || categoryBusy} onPress={discardEdits} />
+    </>}>
+      <Text accessibilityRole="header" style={ui.heading}>Discard Changes?</Text>
+      <Text style={ui.body}>Your limit changes haven’t been saved.</Text>
+    </CenteredPopup>}
   </BulsaScreen>;
 }
 

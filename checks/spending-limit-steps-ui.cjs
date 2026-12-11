@@ -1,6 +1,7 @@
 // Spending limit form (2026-12 redesign, docs/changes.md): one edit screen (amount, how it repeats
 // or custom dates, optional category limits) and a Review screen. Existing limits open on Review,
-// Edit links open the edit screen and Review returns; Back from such an edit drops it.
+// Edit links open the edit screen and Review returns; Back from such an edit returns silently when
+// nothing changed, and asks "Discard Changes?" (Keep Editing / Discard Changes) when it did.
 // Save still writes the same draft and validates everything.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
@@ -14,7 +15,7 @@ const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(t
  '../components/bulsa-button':{BulsaButton:'Button'},'../components/category-picker':{CategoryPicker:'Categories'},
  '../components/bulsa-symbol':{BulsaSymbol:'Icon'},
  '../components/bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
- '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},
+ '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},'../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{showMonthlyLimitOnExpense:false},saving:false,save:async()=>true})},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
@@ -35,6 +36,7 @@ const field=(t,label)=>{const n=nodes(t).find(n=>(n.type==='AmountCard'||n.type=
 const repeats=t=>nodes(t).find(n=>n.type==='SegmentedControl');
 const review=(t,label)=>nodes(t).find(n=>n.props?.label===label&&n.props.onEdit);
 const byLabel=(t,label)=>nodes(t).find(n=>n.props?.accessibilityLabel===label);
+const popup=t=>nodes(t).find(n=>n.type==='Popup');
 let form;const render=()=>{cursor=0;return form.type(form.props);};
 const start=()=>{slots=[];form=m.exports.default();return render();};
 const back=tree=>nodes(tree.props.header).find(n=>n.type==='Back').props.onPress();
@@ -75,10 +77,34 @@ const tick=()=>new Promise(r=>setImmediate(r));
  field(tree,'Limit').props.onChangeText('3000');tree=render();
  button(tree,'Review').props.onPress();tree=render();
  assert(review(tree,'Amount').props.value.includes('₱3,000.00'),'Editing from Review returns with Review');
+ // Unchanged edit from Review: Back returns to Review silently.
+ review(tree,'Amount').props.onEdit();tree=render();
+ assert.equal(hardware(),true);tree=render();
+ assert(!popup(tree)&&review(tree,'Amount').props.value.includes('₱3,000.00'),'Back from an unchanged edit returns to Review without asking');
+ review(tree,'Amount').props.onEdit();tree=render();
+ field(tree,'Limit').props.onChangeText('9999');tree=render();field(tree,'Limit').props.onChangeText('3000');tree=render();
+ back(tree);tree=render();
+ assert(!popup(tree)&&review(tree,'Amount'),'An edit changed back to the snapshot counts as unchanged');
+ // Changed edit from Review: Back asks first.
  review(tree,'Amount').props.onEdit();tree=render();
  field(tree,'Limit').props.onChangeText('9999');tree=render();
  assert.equal(hardware(),true);tree=render();
- assert(review(tree,'Amount').props.value.includes('₱3,000.00'),'Back from an edit started on Review drops that edit');
+ assert(popup(tree)&&popup(tree).props.plain,'Back from a changed edit started on Review shows the plain Discard Changes popup');
+ assert(text(popup(tree)).includes('Discard Changes?'));
+ assert.equal(field(tree,'Limit').props.value,'9999','The popup keeps the edit screen behind it');
+ assert(!button(tree,'Keep Editing').props.secondary&&!button(tree,'Keep Editing').props.destructive,'Keep Editing is the primary choice');
+ assert(button(tree,'Discard Changes').props.destructive,'Discard Changes is destructive');
+ assert.equal(hardware(),true);tree=render();
+ assert(!popup(tree)&&field(tree,'Limit').props.value==='9999','Hardware Back closes the popup first and keeps the edit');
+ back(tree);tree=render();assert(popup(tree),'Header Back also asks');
+ button(tree,'Keep Editing').props.onPress();tree=render();
+ assert(!popup(tree)&&field(tree,'Limit').props.value==='9999'&&!review(tree,'Amount'),'Keep Editing closes the popup and keeps the edits');
+ assert.equal(hardware(),true);tree=render();
+ button(tree,'Discard Changes').props.onPress();tree=render();
+ assert(!popup(tree),'Discard closes the popup');
+ assert(review(tree,'Amount').props.value.includes('₱3,000.00'),'Discard restores the snapshot and returns to Review');
+ assert.equal(review(tree,'Repeats').props.value.startsWith('Weekly'),true);
+ assert.equal(backs,0,'Discarding stays inside the form');
  assert.equal(hardware(),true,'Hardware Back from a new-limit review goes to the edit screen');tree=render();
  assert(text(tree).includes('New limit'));
  button(tree,'Review').props.onPress();tree=render();
@@ -158,6 +184,15 @@ const tick=()=>new Promise(r=>setImmediate(r));
  field(tree,'Category limit').props.onChangeText('50');tree=render();
  back(tree);tree=render();
  assert.equal(review(tree,'Categories').props.value,'Food · ₱400.00','Back returns to the reviewed caps');
+ // Changing a category row or the cadence counts as a change; Discard restores both.
+ review(tree,'Categories').props.onEdit();tree=render();
+ byLabel(tree,'Remove limit for Food').props.onPress();tree=render();
+ repeats(tree).props.onChange('Daily');tree=render();
+ back(tree);tree=render();
+ assert(popup(tree),'Removing a category row asks before discarding');
+ button(tree,'Discard Changes').props.onPress();tree=render();
+ assert.equal(review(tree,'Categories').props.value,'Food · ₱400.00','Discard restores the category rows');
+ assert(review(tree,'Repeats').props.value.startsWith('Monthly'),'Discard restores the cadence');
  await button(tree,'Save Limit').props.onPress();await tick();
  assert.equal(writes.length,3,'The reviewed plan saves');
  assert.equal(writes[2][0].allocations,rules[0].allocations,'Save writes only the caps shown in Review');

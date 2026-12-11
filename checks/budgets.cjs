@@ -96,14 +96,14 @@ async function main() {
     assert.ok(fs.existsSync('src/storage/budgets.ts'), 'month-limit persistence API must exist');
     let budgets = load('src/storage/budgets.ts');
     assert.equal(await budgets.getMonthlyLimit('2026-11'), null);
-    await budgets.setMonthlyLimit('2026-11', 123);
+    await budgets.setMonthlyLimit('2026-11', 123, null);
     assert.equal(JSON.stringify(await budgets.getMonthlyLimits()), JSON.stringify([{ month: '2026-11', limitCentavos: 123 }]));
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'legacy.db'), null, 'absence is distinct from explicit zero');
-    await budgets.setMonthlyLimit('2026-11', 50000, 'legacy.db');
-    await budgets.setMonthlyLimit('2026-10', 70000, 'legacy.db');
-    await budgets.setMonthlyLimit('2026-11', 0, 'legacy.db');
-    await budgets.setMonthlyLimit('0001-01', 1, 'legacy.db');
-    await budgets.setMonthlyLimit('9999-12', Number.MAX_SAFE_INTEGER, 'legacy.db');
+    await budgets.setMonthlyLimit('2026-11', 50000, null, 'legacy.db');
+    await budgets.setMonthlyLimit('2026-10', 70000, null, 'legacy.db');
+    await budgets.setMonthlyLimit('2026-11', 0, 50000, 'legacy.db');
+    await budgets.setMonthlyLimit('0001-01', 1, null, 'legacy.db');
+    await budgets.setMonthlyLimit('9999-12', Number.MAX_SAFE_INTEGER, null, 'legacy.db');
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'legacy.db'), 0);
     assert.equal(await budgets.getMonthlyLimit('2026-12', 'legacy.db'), null, 'new months are not silently copied');
     const expected = [
@@ -115,13 +115,13 @@ async function main() {
     assert.equal(JSON.stringify(await budgets.getMonthlyLimits('legacy.db')), JSON.stringify(expected), 'upsert updates only one month and results descend');
     for (const month of ['', '2026-1', '2026-00', '2026-13', '0000-01', '10000-01', ' 2026-11', '2026-11 ', '2026-11-01', "2026-11'); DROP TABLE wallets;--", null, 202611]) {
       await assert.rejects(budgets.getMonthlyLimit(month, 'legacy.db'), /month/i);
-      await assert.rejects(budgets.setMonthlyLimit(month, 1, 'legacy.db'), /month/i);
+      await assert.rejects(budgets.setMonthlyLimit(month, 1, null, 'legacy.db'), /month/i);
     }
     for (const amount of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '100', null, undefined]) {
-      await assert.rejects(budgets.setMonthlyLimit('2026-11', amount, 'legacy.db'), /limit|centavos|integer/i);
+      await assert.rejects(budgets.setMonthlyLimit('2026-11', amount, 0, 'legacy.db'), /limit|centavos|integer/i);
     }
     failSave = true;
-    await assert.rejects(budgets.setMonthlyLimit('2026-11', 999, 'legacy.db'), /save interrupted/);
+    await assert.rejects(budgets.setMonthlyLimit('2026-11', 999, 0, 'legacy.db'), /save interrupted/);
     failSave = false;
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'legacy.db'), 0, 'interrupted write rolls back');
     failRead = true;
@@ -130,7 +130,7 @@ async function main() {
     failRead = false;
     assert.equal(JSON.stringify(await budgets.getMonthlyLimits('legacy.db')), JSON.stringify(expected));
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'isolated.db'), null);
-    await budgets.setMonthlyLimit('2026-11', 9, 'isolated.db');
+    await budgets.setMonthlyLimit('2026-11', 9, null, 'isolated.db');
     assert.equal(await budgets.getMonthlyLimit('2026-11', 'legacy.db'), 0);
     inspect = new DatabaseSync(filename);
     assert.equal(legacySnapshot(inspect), afterCashMigration, 'month updates never alter ledger rows or choices');
@@ -140,9 +140,9 @@ async function main() {
     load = fresh(); budgets = load('src/storage/budgets.ts');
     assert.equal(JSON.stringify(await budgets.getMonthlyLimits('legacy.db')), JSON.stringify(expected), 'settings persist after real disk reopen');
     console.log('Monthly limit SQLite checks passed: v2 preservation, migration rollback/retry, zero vs absent, month validation, safe-centavo limits, upsert/order, save rollback, read errors, isolation and reopen.');
-    await budgets.setMonthlyLimit('2026-12',0,'copy.db');
+    await budgets.setMonthlyLimit('2026-12',0,null,'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),0);
-    await budgets.setMonthlyLimit('2027-01',5000,'copy.db');
+    await budgets.setMonthlyLimit('2027-01',5000,0,'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),5000);
     assert.equal(await budgets.ensureMonthlyLimit('2027-03','copy.db'),null);
     await assert.rejects(budgets.deleteMonthlyLimit('2027-01', 0, 'copy.db'), /changed/i);
@@ -154,9 +154,33 @@ async function main() {
     const empty = await backup.createFinancialBackup('restored-copy.db');
     await backup.restoreFinancialBackup(snapshot, backup.financialSignature(empty), () => true, 'restored-copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'restored-copy.db'), null);
-    await budgets.setMonthlyLimit('2027-01', 9000, 'copy.db');
+    await budgets.setMonthlyLimit('2027-01', 9000, null, 'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'copy.db'), 9000);
     assert.equal((await backup.createFinancialBackup('copy.db')).tables.removed_monthly_limits.length, 0);
+
+    // Optimistic lock: a save only lands when the stored limit still matches what the form loaded.
+    const stale = /This limit changed\. Reopen it before saving\./;
+    await budgets.setMonthlyLimit('2026-05', 1000, null, 'lock.db');
+    assert.equal(await budgets.getMonthlyLimit('2026-05', 'lock.db'), 1000, 'A new limit saves when none existed (expected null)');
+    await budgets.setMonthlyLimit('2026-05', 2000, 1000, 'lock.db');
+    assert.equal(await budgets.getMonthlyLimit('2026-05', 'lock.db'), 2000, 'An unchanged limit saves the new value');
+    await budgets.setMonthlyLimit('2026-05', 2000, 2000, 'lock.db');
+    assert.equal(await budgets.getMonthlyLimit('2026-05', 'lock.db'), 2000, 'Saving the same value is allowed');
+    await budgets.setMonthlyLimit('2026-05', 3000, 2000, 'lock.db'); // another screen saves while a form opened at 2000 is still open
+    await assert.rejects(budgets.setMonthlyLimit('2026-05', 4000, 2000, 'lock.db'), stale, 'A stale form cannot overwrite a limit that changed after it opened');
+    assert.equal(await budgets.getMonthlyLimit('2026-05', 'lock.db'), 3000, 'The newer limit survives the rejected save');
+    await assert.rejects(budgets.setMonthlyLimit('2026-05', 4000, null, 'lock.db'), stale, 'A form that saw no limit cannot overwrite an existing one');
+    await budgets.setMonthlyLimit('2026-06', 500, null, 'lock.db'); // another screen creates a limit while a form opened with none
+    await assert.rejects(budgets.setMonthlyLimit('2026-06', 700, null, 'lock.db'), stale, 'A form opened with no limit fails when another limit was created meanwhile');
+    assert.equal(await budgets.getMonthlyLimit('2026-06', 'lock.db'), 500, 'The limit created meanwhile is kept');
+    await budgets.deleteMonthlyLimit('2026-06', 500, 'lock.db');
+    await assert.rejects(budgets.setMonthlyLimit('2026-06', 700, 500, 'lock.db'), stale, 'A form opened before a delete cannot recreate the deleted limit');
+    assert.equal(await budgets.ensureMonthlyLimit('2026-06', 'lock.db'), null, 'A rejected save keeps the deletion marker, so the previous month is not copied in');
+    await budgets.setMonthlyLimit('2026-06', 700, null, 'lock.db');
+    assert.equal(await budgets.getMonthlyLimit('2026-06', 'lock.db'), 700, 'A reopened form (expected null) can set the limit again');
+    await assert.rejects(budgets.setMonthlyLimit('2026-06', 800, undefined, 'lock.db'), stale, 'A missing expected value fails closed');
+    assert.equal(await budgets.getMonthlyLimit('2026-06', 'lock.db'), 700);
+    console.log('Monthly limit save lock checks passed: unchanged save, changed-after-open rejection, save from no limit, limit created or deleted meanwhile.');
   } finally {
     for (const db of connections) db.close();
     await new Promise(resolve => setTimeout(resolve, 100));

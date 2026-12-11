@@ -33,12 +33,18 @@ export async function getMonthlyLimit(month: string, name = 'bulsa.db'): Promise
   });
 }
 
-export async function setMonthlyLimit(month: string, limitCentavos: number, name = 'bulsa.db'): Promise<void> {
+// expectedLimit is the limit the form loaded (null when none existed). The save is
+// refused if the stored row no longer matches, so a stale form cannot overwrite it.
+export async function setMonthlyLimit(month: string, limitCentavos: number, expectedLimit: number | null, name = 'bulsa.db'): Promise<void> {
   validateMonth(month);
   if (!Number.isSafeInteger(limitCentavos) || limitCentavos < 0) {
     throw new Error('The monthly limit must be nonnegative safe integer centavos.');
   }
   await withDatabase(name, async db => {
+    const current = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
+    if ((current?.limitCentavos ?? null) !== expectedLimit) {
+      throw new Error('This limit changed. Reopen it before saving.');
+    }
     const allocations = await db.getAllAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM category_allocations WHERE month=?', month);
     let allocated = 0;
     for (const allocation of allocations) {

@@ -6,6 +6,14 @@ Short records of choices that shape Bulsa. Add new entries at the top. Format: d
 
 Bulsa keeps its design text sizes on every phone and respects the phone font setting without a cap, as Android and iOS accessibility guidance and WCAG 1.4.4 recommend. Small screens or large text change the layout instead: 16 dp side padding below 380 dp, fewer chip columns, stacked rows, and a 2×2 period selector. Only large money figures may shrink to stay on one line, never below 50% and never cut off. Words in labels are never split. Shrinking all text with the screen size was rejected because it makes text hard to read on small phones. (December 10, 2026)
 
+## Review follow-ups for the redesign
+
+- **A transfer fee can be deleted on its own.** It is an ordinary expense, so it can be removed without deleting the transfer. This is unchanged from before.
+- **Saving a monthly limit checks it hasn't changed.** If the limit was changed elsewhere after the form opened, saving stops with "This limit changed. Reopen it before saving." Deleting already worked this way.
+- **Back asks only when something changed.** In a spending limit, Back from an edit started on Review returns silently when nothing changed. When something did change, it asks "Discard changes?" first.
+
+The user asked for the recommended practice on the last two. (December 11, 2026)
+
 ## One kit, three chip kinds, fewer inputs
 
 Redesigned screens share `src/components/bulsa-ui.tsx`, so they look and behave the same:

@@ -73,7 +73,7 @@ async function main() {
     for (const invalid of [[{category:'Everything Else',limitCentavos:1}], [{category:'everything else',limitCentavos:1}], [{category:'',limitCentavos:1}], [{category:'Food',limitCentavos:-1}], [{category:'Food',limitCentavos:0.1}], [{category:'Food',limitCentavos:Number.MAX_SAFE_INTEGER+1}], [{category:'Food',limitCentavos:1},{category:'Food',limitCentavos:1}], [{category:'Food',limitCentavos:1001}], [{category:'Food',limitCentavos:Number.MAX_SAFE_INTEGER},{category:'food',limitCentavos:1}]]) {
       await assert.rejects(categories.saveCategoryAllocations('2026-11', invalid, filename));
     }
-    await assert.rejects(budgets.setMonthlyLimit('2026-11', 499, filename), /allocation/i);
+    await assert.rejects(budgets.setMonthlyLimit('2026-11', 499, 1000, filename), /allocation/i);
     assert.equal(await budgets.getMonthlyLimit('2026-11', filename), 1000);
     failAllocation = true;
     await assert.rejects(categories.saveCategoryAllocations('2026-11', [{category:'New',limitCentavos:1}], filename), /allocation interrupted/);
@@ -81,10 +81,10 @@ async function main() {
     assert.equal((await categories.getCategoryPlan('2026-11', filename)).allocations.length, 2);
     await categories.saveCategoryAllocations('2026-10', [{category:'Past',limitCentavos:500}], filename);
     await categories.saveCategoryAllocations('2026-11', [], filename);
-    await budgets.setMonthlyLimit('2026-11', 0, filename);
+    await budgets.setMonthlyLimit('2026-11', 0, 1000, filename);
     assert.equal((await categories.getCategoryPlan('2026-10', filename)).allocations[0].category, 'Past');
     const stale = await categories.getCategoryPlan('2026-11', filename);
-    await budgets.setMonthlyLimit('2026-11',1,filename);
+    await budgets.setMonthlyLimit('2026-11',1,0,filename);
     await assert.rejects(categories.saveCategoryAllocations('2026-11',[],filename,stale.signature),/changed/i);
     await savings.saveSavingsGoal({id:'main',title:'My Goal',targetCentavos:100}, filename);
     const contribution = {id:'one',goalId:'main',amountCentavos:150,date:'2024-02-29',note:'My casing'};

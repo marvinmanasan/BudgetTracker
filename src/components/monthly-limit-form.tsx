@@ -24,6 +24,9 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
   const [deleteReview, setDeleteReview] = useState<number | null>(null);
   const [settingError, setSettingError] = useState('');
   const [amount, setAmount] = useState(initial === null ? '' : centavosInput(initial));
+  // The limit this draft started from. Focus refreshes may update `initial`, but the
+  // save must compare against what the user saw, so a changed limit is not overwritten.
+  const [loadedLimit] = useState(initial);
   const { data, error: readError, reload } = useLedger();
   const { busy, error, run } = useSaveAction();
   const spent = data ? monthlyTotals(data, month).expenseCentavos : null;
@@ -38,7 +41,7 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     const saved = await run(async () => {
       const value = parseBalance(amount);
       if (value === null || value < 0) throw new Error('Enter a limit of zero or more, with up to two decimal places.');
-      await setMonthlyLimit(month, value);
+      await setMonthlyLimit(month, value, loadedLimit);
     });
     if (saved) close();
   }
