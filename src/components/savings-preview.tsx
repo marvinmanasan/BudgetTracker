@@ -2,17 +2,19 @@ import { SavingsDeadline } from './savings-deadline';
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSavings } from '../hooks/use-savings';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { savingsSummary } from '../lib/savings-summary';
 import { formatCentavos } from '../lib/money';
-import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
-import { Icons, ListRow } from './bulsa-ui';
+import { IconTile, Icons, InfoHint, ListRow } from './bulsa-ui';
+import { TextLink } from './monthly-limit-notice';
 import { SavingsProgress } from './savings-progress';
 
 // row: the Savings goals row in the Budgets Manage card. Default: the full card on Overview.
 export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   const router = useRouter();
   const ui = useUI();
+  const { colors: C } = useBulsaTheme();
   const { data, loading, error, reload } = useSavings();
   const goal = data?.goals[0];
   const open = () => router.push(goal ? '/savings' : '/savings-goal');
@@ -24,15 +26,27 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   const amounts = goal && summary ? `${formatCentavos(summary.savedCentavos)} of ${formatCentavos(goal.targetCentavos)}` : '';
   if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ListRow icon={Icons.target} title="Savings goals" onPress={open}
     value={amounts || (calculationError ? 'Open savings' : 'Set a goal')} />;
-  return <View style={ui.card}>
-    <Text style={ui.heading}>Savings Goals</Text>
+  // Overview card (redesign): goal name + target date + "Savings ›", "₱X of ₱Y", the bar, one hint.
+  const shown = !readState && goal && summary ? { goal, summary } : null;
+  return <View style={[ui.card, { gap: 14 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <IconTile icon={Icons.target} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{shown ? shown.goal.title : 'Savings Goals'}</Text>
+        {shown && <SavingsDeadline deadline={shown.goal.deadline} remaining={shown.summary.remainingCentavos} />}
+      </View>
+      <TextLink title="Savings" accessibilityLabel={goal ? 'View Savings' : 'Set Savings Goal'} onPress={open} />
+    </View>
     {readState ?? <>
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
-      <Text style={ui.body}>{goal && summary ? `${goal.title}: ${amounts}` : 'Set a goal and record what you have saved.'}</Text>
-      {goal && summary && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
-      {goal && summary && <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />}
-      <BulsaButton secondary title={goal ? 'View Savings' : 'Set Savings Goal'} onPress={open} />
+      {goal && summary ? <View style={{ gap: 8 }}>
+        <View accessible accessibilityLabel={`${goal.title}: ${amounts}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{formatCentavos(summary.savedCentavos)}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted, fontVariant: ['tabular-nums'] }}>of {formatCentavos(goal.targetCentavos)}</Text>
+        </View>
+        <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
+      </View> : !calculationError && <Text style={ui.caption}>Set a goal and record what you have saved.</Text>}
     </>}
-    <Text style={ui.caption}>Savings records are separate. They do not move money or reduce Total Budget.</Text>
+    <InfoHint text="Savings don't move wallet money" />
   </View>;
 }

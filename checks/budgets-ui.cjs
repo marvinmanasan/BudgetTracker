@@ -77,7 +77,7 @@ assert(texts(notice()).includes('Read failed'));
 assert(!texts(notice()).includes('spent of'));
 assert(nodes(notice()).some(n=>n.type==='Button'&&n.props.title==='Try Again'));
 limitState={value:500000,loading:false,error:'',reload:async()=>{}};
-assert(texts(notice({compact:true})).includes('Left to Spend'));
+{const home=notice({compact:true});assert(nodes(home).some(n=>n.props?.accessibilityLabel==='₱3,200.00 Left to Spend'),'Overview monthly card announces what is left');assert(texts(home).includes('₱3,200.00left to spend'));assert(texts(home).includes('₱1,800.00 spent of ₱5,000.00'));}
 assert(chip(notice({hideSetup:true}),'Edit'),'hideSetup only hides first-time setup');
 limitState={...limitState,value:null};assert(!nodes(notice({hideSetup:true})).some(n=>n.type==='Button'||n.type==='Chip'),'No second setup action when hidden');
 limitState={...limitState,value:500000};
@@ -122,6 +122,7 @@ let savings={data:{goals:[],contributions:[]},loading:false,error:'',reload:asyn
 componentMocks['../hooks/use-savings']={useSavings:()=>savings};
 componentMocks['../lib/savings-summary']=load('src/lib/savings-summary.ts');
 componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
+componentMocks['./monthly-limit-notice']={TextLink:'TextLink'};
 // Budgets shows Savings as one Manage row that opens setup or the Savings screen.
 const savingsLink=()=>component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
 let link=savingsLink();assert.equal(link.type,'ListRow');assert.equal(link.props.value,'Set a goal');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');

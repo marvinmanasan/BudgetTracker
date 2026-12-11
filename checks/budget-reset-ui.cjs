@@ -27,8 +27,8 @@ function component(path){const module={exports:{}};const code=ts.transpileModule
 function nodes(tree){if(!tree)return[];if(Array.isArray(tree))return tree.flatMap(nodes);if(typeof tree!=='object')return[];return[tree,...nodes(tree.props?.children)];}
 const notice=component('src/components/monthly-limit-notice.tsx').MonthlyLimitNotice;
 limitState={...limitState,value:1000,error:''};let tree=notice({month:'2026-11',spent:100,compact:true});
-const compactLink=nodes(tree).find(n=>n.type==='Pressable');assert(compactLink,'Home limit is one compact, accessible link');assert(compactLink.props.accessibilityLabel.includes('₱9.00'));
-limitState={...limitState,value:null};tree=notice({month:'2026-11',spent:100,compact:true});assert(!nodes(tree).find(n=>n.type==='Pressable').props.accessibilityLabel.toLowerCase().includes('remaining'),'Unset limit never calculates remaining');
+const homeLink=t=>nodes(t).find(n=>n.props?.title==='Budgets'&&n.props.accessibilityLabel?.endsWith('Open Budgets.'));const compactLink=homeLink(tree);assert(compactLink,'Home limit has one compact, accessible Budgets link');assert(compactLink.props.accessibilityLabel.includes('₱9.00'));
+limitState={...limitState,value:null};tree=notice({month:'2026-11',spent:100,compact:true});assert(!homeLink(tree).props.accessibilityLabel.toLowerCase().includes('remaining'),'Unset limit never calculates remaining');
 const screen=component('src/app/reset-data.tsx').default;
 const render=()=>{cursor=0;return screen();};
 const button=(tree,title)=>nodes(tree).find(n=>n.type==='Button'&&n.props.title===title);

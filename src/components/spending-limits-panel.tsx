@@ -15,7 +15,7 @@ import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
 import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
-import { SoftButton, SpendingProgress } from './monthly-limit-notice';
+import { SoftButton, SpendingProgress, TextLink } from './monthly-limit-notice';
 
 export const ManageIcons = {
   limits: { ios: 'gauge', android: 'speed', web: 'speed' } as SymbolName,
@@ -139,24 +139,25 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
 }) {
   const router = useRouter();
   const ui = useUI();
-  const { colors } = useBulsaTheme();
   const today = useCurrentDate();
   let spent: number;
   try { spent = periodSpending(data, period); }
   catch { return <Text style={ui.error}>Could not calculate spending.</Text>; }
   const remaining = period.limitCentavos - spent;
   const status = spendingLimitStatus(remaining);
-  // Overview keeps its existing compact card.
-  if (compact) {
-    const range = displayDate(period.startDate) + (period.startDate === period.endDate ? '' : ' – ' + displayDate(period.endDate));
-    return <View style={[ui.card, { gap: 12 }]}>
-      <Text style={ui.caption}>{rule.cadence} Limit · {range}</Text>
-      <Text accessibilityLiveRegion="polite" style={[ui.money, { color: remaining < 0 ? colors.warning : colors.accent }]}>{status}</Text>
+  // Overview: the same status card, with a "Budgets ›" link in place of Edit.
+  if (compact) return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <CadencePill icon={rule.cadence === 'Custom' ? Icons.calendar : Icons.repeat} label={`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`} />
+      <TextLink title="Budgets" accessibilityLabel="View Spending Limits" onPress={() => router.push('/budgets')} />
+    </View>
+    <StatusAmount remaining={remaining} accessibilityLabel={status}
+      caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
+    <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
-      <BulsaButton secondary title="View Spending Limits" onPress={() => router.push('/budgets')} />
-    </View>;
-  }
+      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+    </View>
+  </View>;
   return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <CadencePill icon={rule.cadence === 'Custom' ? Icons.calendar : Icons.repeat} label={`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`} />

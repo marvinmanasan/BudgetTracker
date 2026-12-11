@@ -8,7 +8,7 @@ const mocks={
  '@/constants/bulsa':palettes,
  '../lib/money':createLoader()('src/lib/money.ts'),
  'expo-router':{useRouter:()=>({push(){}})},
- './bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./manage-row':{ManageRow:'ManageRow'},'./bulsa-ui':{ListRow:'ListRow',Icons:{}},
+ './bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./manage-row':{ManageRow:'ManageRow'},'./bulsa-ui':{ListRow:'ListRow',IconTile:'IconTile',InfoHint:'InfoHint',Icons:{}},'./monthly-limit-notice':{TextLink:'TextLink'},
  '../lib/savings-summary':createLoader()('src/lib/savings-summary.ts'),
  '../hooks/use-savings':{useSavings:()=>({data:{goals:[{id:'main',title:'My Goal',targetCentavos:10000}],contributions:[{id:'saved',goalId:'main',amountCentavos:12000,date:'2026-11-12',note:''}]},loading:false,error:'',reload(){}})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
@@ -36,14 +36,16 @@ for(const palette of [palettes.LightColors,palettes.DarkColors]){
  const selectedPrimary=button({title:'Selected',selected:true,onPress(){}});
  assert.equal(selectedPrimary.props.children.props.style[2].color,palette.text,'Selected buttons need readable text on their selected surface');
  const income=summary({label:'Income',tone:'income',amountCentavos:125});
- assert.equal(income.props.children[1].props.children,'+₱1.25');
+ const amountText=card=>card.props.children[1].props.children[1].props.children;
+ assert.equal(amountText(income),'+₱1.25');assert.equal(income.props.children[0].props.tone,'income','Income card shows its income-toned icon');
  const expense=summary({label:'Expenses',tone:'expense',amountCentavos:125});
- assert.equal(expense.props.children[1].props.children,'-₱1.25');
+ assert.equal(amountText(expense),'-₱1.25');assert.equal(expense.props.children[0].props.tone,'warning');
  const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
  // The card passes its numbers to the shared bar; render that bar to read what it announces.
  const barNode=nodes(preview()).find(n=>n.type===savingsBar);
  const progress=nodes(savingsBar(barNode.props)).find(n=>n.props?.accessibilityRole==='progressbar');
  assert.equal(progress.props.style.backgroundColor,palette.track);
+ assert.equal(nodes(preview()).find(n=>n.type==='InfoHint').props.text,"Savings don't move wallet money");assert.equal(nodes(preview()).find(n=>n.type==='TextLink').props.title,'Savings');
  assert(progress,'Savings preview exposes progress in both themes');assert.equal(progress.props.accessibilityValue.now,100);assert(progress.props.accessibilityValue.text.includes('₱120.00'),'Actual savings must not be clipped to target');
 }
 console.log('Theme button checks passed: light/dark surfaces, foregrounds and disabled semantics. Native rendering not covered.');

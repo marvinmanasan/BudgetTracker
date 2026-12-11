@@ -1,7 +1,6 @@
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useUI } from './bulsa-form';
-import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, type SymbolName } from './bulsa-ui';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
@@ -10,7 +9,7 @@ import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { displayDate, readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { SoftButton, SpendingProgress } from './monthly-limit-notice';
+import { SoftButton, SpendingProgress, TextLink } from './monthly-limit-notice';
 
 /** "Dec 9–13" for a range in this year; the year stays when the range leaves it. */
 export function briefRange(start: string, end: string, today: string) {
@@ -56,17 +55,22 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
   if (upcoming) result = `Spending Limit · ${formatCentavos(period.limitCentavos)}`;
   const dateRange = period.startDate === period.endDate ? displayDate(period.startDate)
     : `${displayDate(period.startDate)} – ${displayDate(period.endDate)}`;
-  // Overview keeps its existing compact card.
-  if (compact) return <View style={[ui.card, { gap: 12 }]}>
-    <Text style={ui.heading}>{period.title}</Text>
-    <Text style={ui.caption}>Spending Plan · {upcoming ? 'Upcoming' : ended ? 'Ended' : 'Active'} · {dateRange}</Text>
-    {!upcoming && !ended && remaining > 0 ? <View>
-      <Text style={ui.caption}>Left in This Plan</Text>
-      <Text style={[ui.money, { color: colors.accent }]}>{formatCentavos(remaining)}</Text>
-    </View> : <Text style={ui.title}>{result}</Text>}
-    <SpendingProgress spent={spent} limit={period.limitCentavos} />
-    <Text style={ui.body}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
-    <BulsaButton title="View Spending Plan" onPress={() => router.push({ pathname: '/budgets', params: { period: period.id } })} />
+  // Overview: the same status card as Budgets, with a "Budgets ›" link in place of Edit.
+  if (compact) return <View style={[ui.card, { gap: 14 }]}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <CadencePill icon={Icons.calendar} label={`${period.title} · ${briefRange(period.startDate, period.endDate, today)}`} />
+      <TextLink title="Budgets" accessibilityLabel="View Spending Plan" onPress={() => router.push({ pathname: '/budgets', params: { period: period.id } })} />
+    </View>
+    {!upcoming && !ended && remaining > 0
+      ? <StatusAmount remaining={remaining} caption="left in this plan" accessibilityLabel={result} />
+      : <View style={{ gap: 2 }}>
+        {(upcoming || ended) && <Text style={ui.caption}>{upcoming ? 'Upcoming' : 'Ended'} · {dateRange}</Text>}
+        <Text accessibilityLiveRegion="polite" style={[ui.heading, { color: remaining < 0 && !upcoming ? colors.warning : colors.text }]}>{result}</Text>
+      </View>}
+    <View style={{ gap: 8 }}>
+      <SpendingProgress spent={spent} limit={period.limitCentavos} />
+      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+    </View>
   </View>;
   // Budgets status card (redesign): pill + Edit, big figure, bar, "spent of".
   const state = upcoming ? 'Upcoming' : ended ? 'Ended' : '';

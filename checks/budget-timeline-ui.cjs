@@ -29,7 +29,7 @@ for(const prefix of ['./','../components/']){
  mocks[prefix+'bulsa-button']={BulsaButton:'Button'};
  mocks[prefix+'bulsa-screen']={BulsaScreen:'Screen'};
  mocks[prefix+'budget-period-card']={BudgetPeriodCard:'Period'};
- mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress',SoftButton:'SoftButton'};
+ mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress',SoftButton:'SoftButton',TextLink:'TextLink'};
  mocks[prefix+'bulsa-symbol']={BulsaSymbol:'Icon'};
  mocks[prefix+'bulsa-ui']={Chip:'Chip',ListRow:'ListRow',InfoHint:'InfoHint',Icons:{}};
  mocks[prefix+'centered-popup']={CenteredPopup:'Popup'};
@@ -43,7 +43,8 @@ const text=t=>{t=expand(t);return Array.isArray(t)?t.map(text).join(''):t&&typeo
 const button=(tree,title)=>nodes(tree).find(n=>n.props?.title===title||n.props?.label===title);
 const card=read('src/components/budget-period-card.tsx').BudgetPeriodCard;
 assert(text(card({period,data:ledger})).includes('₱2,150.00'));
-button(card({period,data:ledger,compact:true}),'View Spending Plan').props.onPress();
+{const link=nodes(card({period,data:ledger,compact:true})).find(n=>n.type==='TextLink');assert.equal(link.props.title,'Budgets');assert.equal(link.props.accessibilityLabel,'View Spending Plan');link.props.onPress();}
+assert(text(card({period,data:ledger,compact:true})).includes('₱2,150.00left in this plan'),'Overview plan card matches the Budgets status card');
 assert.deepEqual(pushes.pop(),{pathname:'/budgets',params:{period:'p'}});
 mocks['../hooks/use-spending-limits']={useSpendingLimits:()=>({rules:[],loading:false,error:''})};
 mocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
