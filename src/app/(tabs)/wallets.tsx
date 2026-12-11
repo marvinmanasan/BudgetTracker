@@ -1,15 +1,26 @@
 import type { BulsaColors } from '../../constants/bulsa';
 import { useBulsaTheme, useBulsaStyles } from '../../hooks/use-bulsa-theme';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { BackButton, ReadState, useUI } from '../../components/bulsa-form';
-import { BulsaButton } from '../../components/bulsa-button';
 import { BulsaScreen } from '../../components/bulsa-screen';
+import { Chip, IconTile, Icons, TotalBudgetCard, type SymbolName } from '../../components/bulsa-ui';
 
 import { useLedger } from '../../hooks/use-ledger';
 import { formatCentavos } from '../../lib/money';
+
+const phoneSymbol: SymbolName = { ios: 'iphone', android: 'smartphone', web: 'smartphone' };
+const bankSymbol: SymbolName = { ios: 'building.columns', android: 'account_balance', web: 'account_balance' };
+
+/** Same mapping as Transfer: Cash a bill, the preset e-wallets a phone, the preset banks a bank. */
+function walletSymbol(id: string): SymbolName {
+  if (id === 'wallet-cash') return Icons.cash;
+  if (id === 'wallet-gcash' || id === 'wallet-maya') return phoneSymbol;
+  if (id === 'wallet-gotyme' || id === 'wallet-maribank') return bankSymbol;
+  return Icons.wallet;
+}
 
 export default function Wallets() {
   const router = useRouter();
@@ -41,62 +52,67 @@ export default function Wallets() {
   const includedCount = balances?.wallets.filter(w => w.included).length ?? 0;
   const visibleWallets = balances?.wallets.filter(w => w.hidden === showHidden) ?? [];
   const ready = !loading && !error && !!balances;
+  const chevron = <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />;
   return <BulsaScreen header={showHidden ? <BackButton title="‹ Back to Wallets" onPress={() => setShowHidden(false)} /> : undefined}>
     <View style={styles.titleRow}>
-      <Text style={ui.title}>{showHidden ? 'Hidden Wallets' : 'Wallets'}</Text>
-      {!showHidden && <BulsaButton title="Add Wallet" onPress={() => router.push('/wallets/add')} />}
+      <Text accessibilityRole="header" style={[ui.title, styles.shrink]}>{showHidden ? 'Hidden Wallets' : 'Wallets'}</Text>
+      {!showHidden && <Chip kind="add" label="Add wallet" onPress={() => router.push('/wallets/add')} />}
     </View>
-    {ready && <View style={styles.summary}>
-      <View style={styles.titleRow}>
-        <Text style={styles.summaryLabel}>Total Budget</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={() => setAbout(value => !value)} style={styles.infoAction}>
-          <BulsaSymbol name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={22} tintColor={C.onSummary} accessible={false} />
-        </Pressable>
-      </View>
-      <View style={styles.titleRow}>
-        <Text style={styles.summaryMoney}>{formatCentavos(balances.totalCentavos)}</Text>
-        {!showHidden && <BulsaButton secondary title="Adjust" accessibilityLabel="Adjust Total Budget" onPress={() => router.push('/edit-total-budget')} />}
-      </View>
-      <Text style={styles.summaryCaption}>{includedCount} wallet{includedCount === 1 ? '' : 's'} included{hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}</Text>
+    {ready && <TotalBudgetCard
+      amountCentavos={balances.totalCentavos}
+      caption={`${includedCount} wallet${includedCount === 1 ? '' : 's'} included${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`}
+      action={!showHidden ? <Chip kind="value" icon={Icons.edit} label="Adjust" accessibilityLabel="Adjust Total Budget" onPress={() => router.push('/edit-total-budget')} /> : undefined}
+      accessory={<Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={() => setAbout(value => !value)} style={({ pressed }) => [styles.infoAction, pressed && styles.pressed]}>
+        <BulsaSymbol name={Icons.info} size={20} tintColor={C.onSummary} accessible={false} />
+      </Pressable>} />}
+    {ready && about && <View style={styles.aboutCard}>
+      <Text style={styles.aboutBody}>Total Budget adds up the balances of your included wallets. Spending limits are separate.</Text>
+      <Text style={styles.caption}>Bulsa records your money without a bank connection. Transfers move recorded money between wallets; they are not income or spending. Open a wallet to change whether it is included.</Text>
     </View>}
-    {ready && about && <View style={ui.soft}><Text style={ui.body}>Total Budget adds up the balances of your included wallets. Spending limits are separate.</Text><Text style={ui.caption}>Bulsa records your money without a bank connection. Transfers move recorded money between wallets; they are not income or spending. Open a wallet to change whether it is included.</Text></View>}
-    {!showHidden && <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Transfer Money Between Wallets" accessibilityHint="Choose where the money comes from and where it goes, then review the transfer." accessibilityState={{ disabled: transferDisabled }} disabled={transferDisabled} onPress={openTransfer} style={({ pressed }) => [styles.transferAction, (pressed || transferDisabled) && { opacity: 0.7 }]}>
-        <View style={styles.transferIcon}><BulsaSymbol name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }} size={24} tintColor={C.onAccent} accessible={false} /></View>
-        <View style={styles.transferText}><Text style={styles.transferTitle}>Transfer Money</Text><Text style={ui.caption}>From one wallet to another</Text></View>
-        <Text accessible={false} style={styles.chevron}>›</Text>
+    {!showHidden && <View style={styles.card}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Transfer Money Between Wallets" accessibilityHint="Choose where the money comes from and where it goes, then review the transfer." accessibilityState={{ disabled: transferDisabled }} disabled={transferDisabled} onPress={openTransfer} style={({ pressed }) => [styles.row, (pressed || transferDisabled) && styles.pressed]}>
+        <IconTile icon={Icons.transfer} />
+        <Text style={styles.rowTitle}>Transfer Money</Text>
+        <Text style={styles.rowValue}>From one wallet to another</Text>
+        {chevron}
       </Pressable>
-    </>}
+    </View>}
     {loading || error || !balances ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
-      {!showHidden && <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={ui.heading}>Your Wallets</Text>
+      {!showHidden && <View style={[styles.titleRow, styles.sectionGap]}>
+        <Text accessibilityRole="header" style={[ui.heading, styles.shrink]}>Your Wallets</Text>
         {balances.wallets.filter(w => !w.hidden && w.id !== 'wallet-cash').length > 1 &&
-          <Pressable accessibilityRole="button" accessibilityLabel="Arrange Wallets" onPress={() => router.push('/arrange-wallets')} style={styles.addWallet}>
-            <Text style={styles.addWalletLabel}>Arrange</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Arrange Wallets" onPress={() => router.push('/arrange-wallets')} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <Text style={styles.linkLabel}>Arrange</Text>
           </Pressable>}
       </View>}
-      {visibleWallets.map(wallet => <View key={wallet.id} style={[styles.wallet, !wallet.included && styles.excluded]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })} style={({ pressed }) => [styles.walletDetails, pressed && { opacity: 0.75 }]}>
-        <View style={styles.walletHeading}>
-          <View style={styles.walletIcon}><BulsaSymbol name={wallet.id === 'wallet-cash' ? { ios: 'banknote', android: 'payments', web: 'payments' } : { ios: 'wallet.pass', android: 'account_balance_wallet', web: 'account_balance_wallet' }} size={20} tintColor={C.accent} accessible={false} /></View>
-          <Text style={styles.walletName}>{wallet.name}</Text>
-          <BulsaSymbol name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={20} tintColor={C.muted} accessible={false} />
-        </View>
-        {wallet.configured && <View style={styles.balanceRow}>
-          <Text style={[styles.walletMoney, wallet.balanceCentavos < 0 && styles.negative]}>{formatCentavos(wallet.balanceCentavos)}</Text>
-          <View style={[styles.badge, !wallet.included && styles.excludedBadge]}><Text style={[styles.badgeLabel, !wallet.included && styles.excludedBadgeLabel]}>{wallet.included ? 'Included' : 'Excluded'}</Text></View>
-        </View>}
-        {wallet.hidden && <Text style={ui.caption}>Hidden from new entries</Text>}
-        </Pressable>
-        {!wallet.configured && <View style={styles.setupRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Set Starting Balance For ${wallet.name}`} onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id, setup: 'entry' } })} style={({ pressed }) => [styles.setupAction, pressed && { opacity: 0.65 }]}><Text style={styles.setupLabel}>Set Balance</Text></Pressable>
-          <View style={[styles.badge, !wallet.included && styles.excludedBadge]}><Text style={[styles.badgeLabel, !wallet.included && styles.excludedBadgeLabel]}>{wallet.included ? 'Included' : 'Excluded'}</Text></View>
-        </View>}
-      </View>)}
+      {visibleWallets.length > 0 && <View style={styles.card}>
+        {visibleWallets.map((wallet, index) => <Fragment key={wallet.id}>
+          {index > 0 && <View style={styles.divider} />}
+          <View style={styles.walletRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })} style={({ pressed }) => [styles.walletOpen, pressed && styles.pressed]}>
+              <IconTile icon={walletSymbol(wallet.id)} />
+              <View style={styles.walletText}>
+                <Text style={styles.walletName}>{wallet.name}</Text>
+                {!wallet.included && <Text style={styles.walletNote}>Not included</Text>}
+                {wallet.hidden && <Text style={styles.walletNote}>Hidden from new entries</Text>}
+              </View>
+              {wallet.configured && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.walletMoney, wallet.balanceCentavos < 0 && styles.negative]}>{formatCentavos(wallet.balanceCentavos)}</Text>}
+              {wallet.configured && chevron}
+            </Pressable>
+            {!wallet.configured && <View style={styles.setup}>
+              <Chip kind="add" label="Set balance" accessibilityLabel={`Set Starting Balance For ${wallet.name}`} onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id, setup: 'entry' } })} />
+              {chevron}
+            </View>}
+          </View>
+        </Fragment>)}
+      </View>}
       {!visibleWallets.length && <Text style={ui.body}>{showHidden ? 'No hidden wallets.' : 'No visible wallets. Add one or restore a hidden wallet.'}</Text>}
       <View style={styles.hiddenControls}>
-        {hiddenCount > 0 && <Text style={ui.caption}>{hiddenCount} hidden wallet{hiddenCount === 1 ? '' : 's'} still count{hiddenCount === 1 ? 's' : ''} in Total Budget.</Text>}
-        <BulsaButton secondary title={showHidden ? 'Show Visible Wallets' : 'Manage Hidden Wallets'} onPress={() => setShowHidden(value => !value)} />
+        {hiddenCount > 0 && <Text style={styles.caption}>{hiddenCount} hidden wallet{hiddenCount === 1 ? '' : 's'} still count{hiddenCount === 1 ? 's' : ''} in Total Budget.</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={showHidden ? 'Show Visible Wallets' : 'Hidden wallets'} onPress={() => setShowHidden(value => !value)} style={({ pressed }) => [styles.link, styles.hiddenLink, pressed && styles.pressed]}>
+          <Text style={styles.linkLabel}>{showHidden ? 'Show Visible Wallets' : 'Hidden wallets'}</Text>
+          <BulsaSymbol name={Icons.chevron} size={18} tintColor={C.accent} accessible={false} />
+        </Pressable>
       </View>
     </>}
   </BulsaScreen>;
@@ -104,33 +120,28 @@ export default function Wallets() {
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  addWallet: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8, marginRight: -8, borderRadius: 12 },
-  addWalletLabel: { color: C.accent, fontSize: 16, fontWeight: '600' },
-  summary: { backgroundColor: C.summary, borderRadius: 24, padding: 20, gap: 4 },
-  summaryLabel: { color: C.onSummary, fontSize: 16 },
-  summaryMoney: { color: C.onSummary, fontSize: 32, fontWeight: '700', flexShrink: 1 },
-  summaryCaption: { color: C.summaryMuted, fontSize: 14, lineHeight: 21, flexShrink: 1 },
-  infoAction: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12, marginTop: -12 },
-  transferAction: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.soft, borderWidth: 1, borderColor: C.track },
-  transferIcon: { minWidth: 40, minHeight: 40, padding: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
-  transferText: { flex: 1, minWidth: 0, gap: 4 },
-  transferTitle: { color: C.text, fontSize: 18, fontWeight: '600' },
-  chevron: { color: C.accent, fontSize: 28 },
-  wallet: { backgroundColor: C.surface, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: C.track },
-  walletDetails: { padding: 16, gap: 10, minHeight: 64 },
-  excluded: { backgroundColor: C.excluded, borderColor: C.track },
-  walletHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  walletIcon: { minWidth: 32, minHeight: 32, padding: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
-  walletName: { color: C.text, fontSize: 18, fontWeight: '600', flexGrow: 1, flexShrink: 1, flexBasis: 120 },
-  balanceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: C.soft },
-  badgeLabel: { color: C.accent, fontSize: 12, fontWeight: '500' },
-  excludedBadge: { backgroundColor: C.track },
-  excludedBadgeLabel: { color: C.text },
-  walletMoney: { color: C.text, fontSize: 24, fontWeight: '600', flexShrink: 1 },
+  shrink: { flexShrink: 1 },
+  sectionGap: { marginTop: 8 },
+  pressed: { opacity: 0.7 },
+  infoAction: { minWidth: 44, minHeight: 44, margin: -4, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  aboutCard: { backgroundColor: C.surface, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: C.track },
+  aboutBody: { color: C.text, fontSize: 16, lineHeight: 24 },
+  caption: { color: C.muted, fontSize: 14, lineHeight: 21 },
+  card: { backgroundColor: C.surface, borderRadius: 20, paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
+  rowTitle: { flex: 1, minWidth: 0, color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  rowValue: { flexShrink: 1, textAlign: 'right', color: C.muted, fontSize: 14, lineHeight: 21 },
+  divider: { height: 1, backgroundColor: C.track, marginLeft: 68 },
+  walletRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, paddingLeft: 16, paddingRight: 14 },
+  walletOpen: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  walletText: { flex: 1, minWidth: 0 },
+  walletName: { color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  walletNote: { color: C.muted, fontSize: 13, lineHeight: 18 },
+  walletMoney: { flexShrink: 1, maxWidth: '50%', textAlign: 'right', color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '500', fontVariant: ['tabular-nums'] },
   negative: { color: C.warning },
-  setupRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
-  setupAction: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', borderRadius: 16, backgroundColor: C.soft, borderWidth: 1, borderColor: C.accent },
-  setupLabel: { color: C.accent, fontSize: 16, fontWeight: '600' },
-  hiddenControls: { gap: 8 },
+  setup: { marginLeft: 'auto', paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, borderRadius: 12 },
+  hiddenLink: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 2 },
+  linkLabel: { color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  hiddenControls: { gap: 4 },
 });

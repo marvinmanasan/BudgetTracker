@@ -10,6 +10,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
 import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
+import { formatCentavos } from '../lib/money';
 import type { SymbolName } from '../lib/category-icons';
 
 export type { SymbolName };
@@ -46,6 +47,28 @@ export const Icons = {
 /** Wallet icon: banknotes for Cash, a wallet for everything else. */
 export function walletIcon(name: string | undefined): SymbolName {
   return name?.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet;
+}
+
+/**
+ * Dark Total Budget card used on Overview and Wallets: the original card's size and padding (20),
+ * 36/700 amount on one line, a caption, plus the redesign's wallet icon top-right. `action` sits
+ * beside the amount (e.g. Wallets' Adjust chip); `accessory` replaces the icon (e.g. an info button).
+ */
+export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: { amountCentavos: number; caption: string; action?: ReactNode; accessory?: ReactNode }) {
+  const { colors: C } = useBulsaTheme();
+  return <View style={{ backgroundColor: C.summary, borderRadius: 20, padding: 20, gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Text style={{ flex: 1, color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>Total Budget</Text>
+      {accessory ?? <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+        <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.onSummary} accessible={false} />
+      </View>}
+    </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: 1, color: C.onSummary, fontSize: 36, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatCentavos(amountCentavos)}</Text>
+      {action}
+    </View>
+    <Text style={{ color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>{caption}</Text>
+  </View>;
 }
 
 /** Small square tile holding an accent icon (rows, wallet cards). */
@@ -192,7 +215,7 @@ export function ListRow({ icon, title, value, onPress, accessibilityLabel, disab
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? (value ? `${title}, ${value}` : title)}
     disabled={disabled || !onPress} onPress={onPress}
     style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
-    {icon && <IconTile icon={icon} />}
+    {icon && <IconTile icon={icon} tone={tone} />}
     <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
       <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
       {!!value && <Text style={{ marginLeft: stack ? 0 : 'auto', flexShrink: 1, textAlign: stack ? 'left' : 'right', fontSize: 14, lineHeight: 21, color: tone ? C[tone] : C.muted }}>{value}</Text>}
