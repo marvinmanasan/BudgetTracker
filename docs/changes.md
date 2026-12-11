@@ -4,6 +4,21 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-12: Commit, test build 14 and next-round drafts
+
+### Status
+
+- Commit `cec6460` on `feat/ui-ux-redesign` (not pushed, not merged): compact amounts, the review-row fix, Wallet details, Adjust Balance, header delete, the Overview gap, and the Wallets card stacking.
+- Test APK 2.0.0, Android build 14, started on EAS from that commit (preview profile).
+- Drafts for every remaining old-design screen are on the design canvas, rows 8–10: Edit Expense/Income and review, savings record fix, Add Wallet, starting-balance setup, Arrange, Hidden wallets, Backup and restore review, Reset and confirm, the legacy plan editor, and 4 list popups. The user's choices are in `docs/decisions.md` (“Next redesign round”). Not coded yet.
+
+### Open
+
+- Build rows 8–10 after the user's final review, with dark mode and checks at 411, 360 and 320 dp.
+- `src/components/manage-row.tsx` is unused, and Activity and Budgets have near-copy icon buttons. Clean up both, then measure the bundle size again.
+
+---
+
 ## 2026-12-12: Redesign Wallet details and Adjust Balance
 
 ### Why

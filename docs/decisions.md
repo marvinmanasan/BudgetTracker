@@ -2,6 +2,26 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Money uses normal digit spacing; before → after is split into parts
+
+Money and dates no longer use tabular (fixed-width) digits. On the user's Oppo A16 font they made "." and "," as wide as a digit, so "₱862.08" read as "₱862 . 08". The shared `ChangeAmounts` draws before, an arrow icon and after as separate pieces in a wrapping row. One nested Text was measured narrower than the phone font drew it, which hid the new amount. (December 11–12, 2026)
+
+## Delete sits in the header, behind a confirm popup
+
+Edit screens that can delete (spending limit, monthly limit, savings goal, legacy plan, wallet details) show a round trash button beside Back, only when delete is allowed. It opens a white popup with a destructive "Delete …" and a "Keep …" button. A greyed-out delete link at the bottom was rejected after review, because the user wanted it consistent with the other forms. (December 12, 2026)
+
+## Next redesign round: decisions from the draft review
+
+Drafts for the remaining old screens (canvas rows 8–10) keep the original wording.
+- Reset Selected Data drops the typed RESET step and uses one Delete / Keep confirm popup. Its main button stays "Preview Selection".
+- Restore keeps typing RESTORE, because it replaces every record.
+- Hidden wallets get a one-tap Restore chip.
+- Arrange keeps drag handles.
+- Edit Expense/Income gets no delete button; delete stays on the record page.
+- List popups become white popups without a Back row.
+- The legacy plan editor gets only a light restyle.
+(December 12, 2026)
+
 ## Layout adapts; text follows the phone font setting
 
 Bulsa keeps its design text sizes on every phone and respects the phone font setting without a cap, as Android and iOS accessibility guidance and WCAG 1.4.4 recommend. Small screens or large text change the layout instead: 16 dp side padding below 380 dp, fewer chip columns, stacked rows, and a 2×2 period selector. Only large money figures may shrink to stay on one line, never below 50% and never cut off. Words in labels are never split. Shrinking all text with the screen size was rejected because it makes text hard to read on small phones. (December 10, 2026)
