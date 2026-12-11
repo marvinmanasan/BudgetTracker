@@ -51,7 +51,7 @@ export function ActivityCategoryBreakdown({ data, month, walletId }: { data: Led
               <View style={{ height: 6, borderRadius: 3, backgroundColor: C.accent, width: `${largest > 0 ? Math.max(2, Math.round(row.amountCentavos / largest * 100)) : 0}%` }} />
             </View>
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 16, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'], flexShrink: 1, maxWidth: '45%' }}>{formatCentavos(row.amountCentavos)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 16, fontWeight: '600', color: C.text, flexShrink: 1, maxWidth: '45%' }}>{formatCentavos(row.amountCentavos)}</Text>
         </View>,
       ) : <Text style={ui.caption}>No expenses in {label}.</Text>}
     </> : <Text accessibilityLiveRegion="polite" style={ui.error}>{result.error}</Text>)}

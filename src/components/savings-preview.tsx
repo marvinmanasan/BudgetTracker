@@ -41,8 +41,8 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       {goal && summary ? <View style={{ gap: 8 }}>
         <View accessible accessibilityLabel={`${goal.title}: ${amounts}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{formatCentavos(summary.savedCentavos)}</Text>
-          <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted, fontVariant: ['tabular-nums'] }}>of {formatCentavos(goal.targetCentavos)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>of {formatCentavos(goal.targetCentavos)}</Text>
         </View>
         <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
       </View> : !calculationError && <Text style={ui.caption}>Set a goal and record what you have saved.</Text>}

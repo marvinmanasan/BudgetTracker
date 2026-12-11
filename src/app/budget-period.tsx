@@ -136,7 +136,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <View style={ui.card}>
         <Text style={ui.heading}>{review.title}</Text>
         <Text style={ui.body}>{displayDate(review.startDate)} – {displayDate(review.endDate)}</Text>
-        <Text style={[ui.body, { fontVariant: ['tabular-nums'] }]}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
+        <Text style={ui.body}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
         {spent !== null && !blocked && !calculationError && <><Text style={ui.body}>{formatCentavos(spent)} already spent during these dates</Text><Text style={ui.heading}>{spendingPlanResult(review.limitCentavos - spent, today > review.endDate)}</Text></>}
         {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       </View>

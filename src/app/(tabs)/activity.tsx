@@ -269,7 +269,7 @@ export default function Activity() {
           return <View key={record.id} style={{ paddingVertical: 10, gap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{record.category}</Text>
-              <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{formatCentavos(record.amountCentavos)}</Text>
+              <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(record.amountCentavos)}</Text>
             </View>
             <Text style={ui.caption}>{record.type === 'expense' ? 'Expense' : 'Income'} · {displayDate(record.date)} · {walletLabel}{payment}</Text>
             {!!record.note && <Text style={ui.caption}>{record.note}</Text>}

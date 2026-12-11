@@ -34,5 +34,5 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   cardColumn: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
   text: { flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: 'center' },
   label: { color: LightColors.muted, fontSize: 14, lineHeight: 21 },
-  amount: { color: LightColors.text, fontSize: 20, lineHeight: 28, fontWeight: "700", flexShrink: 1, fontVariant: ['tabular-nums'] },
+  amount: { color: LightColors.text, fontSize: 20, lineHeight: 28, fontWeight: "700", flexShrink: 1 },
 });

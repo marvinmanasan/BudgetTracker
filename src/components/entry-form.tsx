@@ -8,7 +8,7 @@ import { BulsaButton } from './bulsa-button';
 import { ExpenseLimitPreview, ExpenseLimitReviewRow } from './expense-limit-preview';
 import { MoneyReview } from './money-review';
 import { BulsaScreen } from './bulsa-screen';
-import { AmountCard, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, type Segment } from './bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { categorySymbol } from '../lib/category-icons';
@@ -191,10 +191,8 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const totalAfter = selected?.included ? totalBefore + delta : totalBefore;
   const changeRow = (label: string, before: string, after: string) => <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
     <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '500', color: colors.text }}>{label}</Text>
-    {/* Money never truncates: no line limit, so at large text or narrow widths it wraps at the spaces around the arrow (after goes under before). */}
-    <Text style={{ marginLeft: 'auto', flexShrink: 1, textAlign: 'right', fontSize: 15, lineHeight: 22, color: colors.text, fontVariant: ['tabular-nums'] }}>
-      <Text style={{ color: colors.muted }}>{before}</Text> → <Text style={{ fontWeight: '700' }}>{after}</Text>
-    </Text>
+    {/* Money never truncates: at large text or narrow widths the amounts wrap under the label, and the new value under the old one. */}
+    <ChangeAmounts before={before} after={after} />
   </View>;
   const safe = [walletBefore, walletBefore + delta, totalBefore, totalAfter].every(Number.isSafeInteger);
 
@@ -234,7 +232,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       <View style={{ alignItems: 'center', gap: 8 }}>
         <IconTile icon={categorySymbol(category, customIcons)} size={48} />
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>{type === 'expense' ? 'Review Expense' : 'Review Income'}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: type === 'expense' ? colors.warning : colors.income, fontVariant: ['tabular-nums'] }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: type === 'expense' ? colors.warning : colors.income }}>
           {`${type === 'expense' ? '−' : '+'}${formatCentavos(draftAmount ?? 0)}`}
         </Text>
         <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>

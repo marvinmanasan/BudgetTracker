@@ -42,7 +42,22 @@ export const Icons = {
   select: sym('checkmark.circle', 'check_circle'),
   target: sym('target', 'flag'),
   pie: sym('chart.pie', 'pie_chart'),
+  scale: sym('scalemass', 'balance'),
+  list: sym('list.bullet', 'format_list_bulleted'),
+  hide: sym('eye.slash', 'visibility_off'),
+  show: sym('eye', 'visibility'),
+  down: sym('arrow.down', 'arrow_downward'),
+  up: sym('arrow.up', 'arrow_upward'),
+  arrow: sym('arrow.right', 'arrow_forward'),
 };
+
+/** Wallet icon by id, as on the Wallets tab: Cash a bill, the preset e-wallets a phone, the preset banks a bank. */
+export function walletIdIcon(id: string | undefined): SymbolName {
+  if (id === 'wallet-cash') return Icons.cash;
+  if (id === 'wallet-gcash' || id === 'wallet-maya') return { ios: 'iphone', android: 'smartphone', web: 'smartphone' };
+  if (id === 'wallet-gotyme' || id === 'wallet-maribank') return { ios: 'building.columns', android: 'account_balance', web: 'account_balance' };
+  return Icons.wallet;
+}
 
 /** Wallet icon: banknotes for Cash, a wallet for everything else. */
 export function walletIcon(name: string | undefined): SymbolName {
@@ -56,12 +71,16 @@ export function walletIcon(name: string | undefined): SymbolName {
  */
 export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: { amountCentavos: number; caption: string; action?: ReactNode; accessory?: ReactNode }) {
   const { colors: C } = useBulsaTheme();
+  const { width, fontScale } = useResponsive();
+  // Large text or a very narrow phone: the action (Wallets' Adjust) goes under the amount so the
+  // amount keeps its size instead of shrinking beside it.
+  const stackAction = !!action && (fontScale > 1.3 || width < 340);
   // The icon / accessory is pinned top-right so it never makes the "Total Budget" row taller than its
   // text: the label sits close to the amount, as on the original card.
   return <View style={{ backgroundColor: C.summary, borderRadius: 20, padding: 20, gap: 8 }}>
     <Text style={{ paddingRight: 52, color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>Total Budget</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: 1, color: C.onSummary, fontSize: 36, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatCentavos(amountCentavos)}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: stackAction ? 0 : 1, width: stackAction ? '100%' : undefined, color: C.onSummary, fontSize: 36, fontWeight: '700' }}>{formatCentavos(amountCentavos)}</Text>
       {action}
     </View>
     <Text style={{ color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>{caption}</Text>
@@ -71,6 +90,23 @@ export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: 
         <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.onSummary} accessible={false} />
       </View>}
     </View>
+  </View>;
+}
+
+/**
+ * "before → after" money change. Each part is its own Text inside a wrapping row, so layout
+ * (not the font) decides line breaks: on a narrow phone or large font the new value moves under
+ * the old one instead of being clipped. Nested Text was clipped on phones with their own system
+ * font (Oppo A16), because Android measured it narrower than it drew.
+ */
+export function ChangeAmounts({ before, after, afterColor, fontSize = 15, align = 'end' }: { before: string; after: string; afterColor?: string; fontSize?: number; align?: 'start' | 'end' }) {
+  const { colors: C } = useBulsaTheme();
+  const text = { fontSize, lineHeight: Math.round(fontSize * 1.47), color: C.text };
+  return <View accessible accessibilityLabel={`${before} to ${after}`}
+    style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: align === 'end' ? 'flex-end' : 'flex-start', columnGap: 6, flexShrink: 1, maxWidth: '100%', marginLeft: align === 'end' ? 'auto' : 0 }}>
+    <Text style={[text, { color: C.muted }]}>{before}</Text>
+    <BulsaSymbol name={Icons.arrow} size={Math.round(fontSize * 1.05)} tintColor={C.muted} accessible={false} />
+    <Text style={[text, { fontWeight: '700', color: afterColor ?? C.text }]}>{after}</Text>
   </View>;
 }
 
@@ -201,7 +237,7 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
       <Text accessible={false} style={{ fontSize: 36, fontWeight: '700', color: tone ? C[tone] : C.accent }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={onChangeText} editable={editable} autoFocus={autoFocus}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
-        style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: '700', color: accent, paddingVertical: 4, fontVariant: ['tabular-nums'] }} />
+        style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: '700', color: accent, paddingVertical: 4 }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
     {footer}
@@ -209,18 +245,21 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
 }
 
 /** One-line row: icon tile, title, value on the right, chevron. Wraps value under title when tight. */
-export function ListRow({ icon, title, value, onPress, accessibilityLabel, disabled = false, last = false, tone }: {
-  icon?: SymbolName; title: string; value?: string; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean; last?: boolean; tone?: 'income' | 'warning';
+export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLabel, disabled = false, last = false, tone }: {
+  icon?: SymbolName; title: string; subtitle?: string; value?: string; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean; last?: boolean; tone?: 'income' | 'warning';
 }) {
   const { colors: C } = useBulsaTheme();
   const { compact, fontScale } = useResponsive();
   const stack = compact && fontScale > 1.15;
-  return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? (value ? `${title}, ${value}` : title)}
+  return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
     disabled={disabled || !onPress} onPress={onPress}
     style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     {icon && <IconTile icon={icon} tone={tone} />}
     <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
-      <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+      {subtitle ? <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{subtitle}</Text>
+      </View> : <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>}
       {!!value && <Text style={{ marginLeft: stack ? 0 : 'auto', flexShrink: 1, textAlign: stack ? 'left' : 'right', fontSize: 14, lineHeight: 21, color: tone ? C[tone] : C.muted }}>{value}</Text>}
     </View>
     {onPress && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />}

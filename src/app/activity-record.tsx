@@ -96,7 +96,7 @@ export default function ActivityRecord() {
           {details(item).map((field, index) => <View key={field.label} accessible accessibilityLabel={`${field.label}, ${field.value}`}
             style={{ minHeight: 56, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 16, rowGap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <Text style={{ fontSize: 16, lineHeight: 24, color: C.muted }}>{field.label}</Text>
-            <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{field.value}</Text>
+            <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text, textAlign: 'right' }}>{field.value}</Text>
           </View>)}
         </View>
       </>

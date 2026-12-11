@@ -4,7 +4,7 @@ import type { deriveBalances } from '../lib/ledger';
 import { formatCentavos } from '../lib/money';
 import { orderWallets } from '../lib/wallet-order';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { IconTile, Icons } from './bulsa-ui';
+import { ChangeAmounts, IconTile, Icons } from './bulsa-ui';
 
 type Balances = ReturnType<typeof deriveBalances>;
 type NegativeExplanation = string | ((wallet: Balances['wallets'][number], previousBalance: number) => string);
@@ -17,9 +17,7 @@ export function MoneyReview({ before, after, walletIds, negativeExplanation = 'C
   const row = (key: string, name: ReactNode, from: number, to: number, notes?: ReactNode) => <View key={key} style={{ minHeight: 56, paddingVertical: 8, justifyContent: 'center', gap: 4, borderBottomWidth: 1, borderColor: C.track }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2 }}>
       {name}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 14, lineHeight: 21, color: C.text, fontVariant: ['tabular-nums'] }}>
-        {formatCentavos(from)} → <Text style={{ fontWeight: '700', color: to < 0 ? C.warning : C.text }}>{formatCentavos(to)}</Text>
-      </Text>
+      <ChangeAmounts fontSize={14} before={formatCentavos(from)} after={formatCentavos(to)} afterColor={to < 0 ? C.warning : undefined} />
     </View>
     {notes}
   </View>;

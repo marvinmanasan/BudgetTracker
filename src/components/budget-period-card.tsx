@@ -35,7 +35,7 @@ export function StatusAmount({ remaining, caption, accessibilityLabel }: { remai
   const { colors: C } = useBulsaTheme();
   return <View accessible accessibilityLabel={accessibilityLabel} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-      style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text, fontVariant: ['tabular-nums'] }}>{formatCentavos(Math.abs(remaining))}</Text>
+      style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(remaining))}</Text>
     <Text style={{ fontSize: 14, lineHeight: 21, color: remaining < 0 ? C.warning : C.muted }}>{caption}</Text>
   </View>;
 }
@@ -69,7 +69,7 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
       </View>}
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
     </View>
   </View>;
   // Budgets status card (redesign): pill + Edit, big figure, bar, "spent of".
@@ -88,7 +88,7 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
       </View>}
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
     </View>
   </View>;
 }

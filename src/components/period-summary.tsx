@@ -58,7 +58,7 @@ export function PeriodSummary({ data }: { data: Ledger }) {
     <SegmentedControl label="Period" options={PERIODS} value={period} onChange={value => { setPeriod(value); setChosen(null); }} />
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       {arrow('Previous', previous)}
-      <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] }}>{dateLabel}</Text>
+      <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.text }}>{dateLabel}</Text>
       {arrow('Next', next)}
     </View>
     {result.value ? <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>

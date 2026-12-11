@@ -44,7 +44,7 @@ export default function Index() {
       </Pressable>
     </View>
     {loading || error || !balances || !totals ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: 4, marginTop: -12 }}>
         <Text style={ui.title}>{preferences.displayName ? `Hello, ${preferences.displayName}.` : 'Welcome to Bulsa'}</Text>
         <Text style={ui.caption}>A little room for what matters.</Text>
       </View>

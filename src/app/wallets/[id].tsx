@@ -1,11 +1,16 @@
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 import { BackButton, Field, ReadState, useUI } from "../../components/bulsa-form";
 import { BulsaButton } from "../../components/bulsa-button";
 import { BulsaScreen } from "../../components/bulsa-screen";
+import { BulsaSymbol } from "../../components/bulsa-symbol";
+import { AmountCard, IconTile, Icons, InfoHint, ListRow, walletIdIcon } from "../../components/bulsa-ui";
+import { CenteredPopup } from "../../components/centered-popup";
+import { HeaderDeleteButton } from "../../components/header-delete-button";
 import { useLedger, useSaveAction } from "../../hooks/use-ledger";
+import { useResponsive } from "../../hooks/use-responsive";
 import { parseBalance } from "../../lib/form-money";
 import { formatCentavos } from "../../lib/money";
 import {
@@ -16,6 +21,8 @@ import {
   setWalletFlags,
 } from "../../storage/wallets";
 
+// Wallet details (2026-12 redesign, "Wallet details" draft): icon + name with a rename button,
+// one balance card holding the Include switch, an icon list of actions, and Delete at the bottom.
 export default function WalletDetails() {
   const router = useRouter();
   const ui = useUI();
@@ -23,11 +30,14 @@ export default function WalletDetails() {
   const { id, setup } = useLocalSearchParams<{ id: string; setup?: string }>();
   const { balances, data, loading, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();
+  const { width, fontScale } = useResponsive();
+  // Small phone or large text: the name gets its own full-width line so it never breaks mid-word.
+  const stackHeader = width < 340 || fontScale > 1.3;
   const [amount, setAmount] = useState("");
   const [pendingIncluded, setPendingIncluded] = useState<boolean | null>(null);
-  const [secondary, setSecondary] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const wallet = balances?.wallets.find((w) => w.id === id);
   const used =
     data &&
@@ -39,6 +49,10 @@ export default function WalletDetails() {
     if (!wallet || busy) return;
     setDraftName(wallet.name);
     setEditingName(true);
+  }
+  function closeRename() {
+    setEditingName(false);
+    if (error === duplicateWalletName) clearError();
   }
 
   async function saveName() {
@@ -72,23 +86,8 @@ export default function WalletDetails() {
     });
     setPendingIncluded(null);
   }
-  function confirmDelete() {
-    Alert.alert(
-      "Delete unused wallet?",
-      "Only a wallet with no history can be deleted. This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            void (async () => {
-              if (await run(() => removeWallet(id))) router.back();
-            })();
-          },
-        },
-      ],
-    );
+  async function deleteWallet() {
+    if (await run(() => removeWallet(id))) router.back();
   }
   if ((setup === 'intro' || setup === 'entry') && wallet && !wallet.configured && !loading && !readError) {
     return <BulsaScreen header={<BackButton disabled={busy} />}>
@@ -99,151 +98,88 @@ export default function WalletDetails() {
       <BulsaButton title={busy ? 'Saving…' : 'Save Starting Balance'} disabled={busy} onPress={() => void opening()} />
     </BulsaScreen>;
   }
+  // Same as the other edit screens: a round trash button beside Back, shown only when delete is allowed
+  // (a wallet with no history at all, not even a starting balance).
+  const canDelete = !!wallet && !!data && !used && !loading && !readError;
   return (
-    <BulsaScreen header={<BackButton disabled={busy} />}>
+    <BulsaScreen header={<View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <BackButton disabled={busy} />
+      {canDelete && <HeaderDeleteButton accessibilityLabel="Delete Wallet" accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => setConfirmingDelete(true)} />}
+    </View>}>
       {loading || readError ? (
-        <ReadState
-          loading={loading}
-          error={readError}
-          retry={() => void reload()}
-        />
+        <ReadState loading={loading} error={readError} retry={() => void reload()} />
       ) : !wallet ? (
         <Text style={ui.body}>Wallet not found.</Text>
       ) : (
         <>
-          <Text style={ui.title}>{wallet.name}</Text>
-          <BulsaButton
-            secondary
-            title="Rename Wallet"
-            disabled={busy}
-            onPress={startRename}
-          />
-          {editingName && (
-            <View style={ui.card}>
-              <Field
-                label="Wallet Name"
-                value={draftName}
-                onChangeText={value => { setDraftName(value); if (error === duplicateWalletName) clearError(); }}
-                editable={!busy}
-              />
-              {error === duplicateWalletName && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
-              <BulsaButton
-                title={busy ? "Saving…" : "Save Name"}
-                disabled={busy}
-                onPress={() => void saveName()}
-              />
-              <BulsaButton
-                secondary
-                title="Cancel"
-                disabled={busy}
-                onPress={() => { setEditingName(false); if (error === duplicateWalletName) clearError(); }}
-              />
-            </View>
-          )}
+          {/* Header: wallet icon, name, rename button. On a small phone or large text the name moves under the row. */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <IconTile icon={walletIdIcon(wallet.id)} size={48} />
+            {stackHeader ? <View style={{ flex: 1 }} /> : <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
+            <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={startRename}
+              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
+              <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
+            </Pressable>
+          </View>
+          {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}
 
           <View style={ui.card}>
             <Text style={ui.caption}>Recorded Balance</Text>
-            <Text
-              style={
-                wallet.balanceCentavos < 0 ? [ui.money, ui.error] : ui.money
-              }
-            >
-              {wallet.configured
-                ? formatCentavos(wallet.balanceCentavos)
-                : "Not Set"}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
+              style={{ fontSize: 36, lineHeight: 44, fontWeight: "700", color: wallet.balanceCentavos < 0 ? C.warning : C.text }}>
+              {wallet.configured ? formatCentavos(wallet.balanceCentavos) : "Not Set"}
             </Text>
-            {wallet.balanceCentavos < 0 && (
-              <Text style={ui.error}>
-                This recorded balance is negative. Check past entries or record
-                missing funding.
-              </Text>
-            )}
-          </View>
-          {!wallet.configured && (
-            <>
-              <Field
-                label="Starting Balance (PHP)"
-                keyboardType="numbers-and-punctuation"
-                value={amount}
-                onChangeText={setAmount}
-                editable={!busy}
-                placeholder="0.00"
-              />
-              <Text style={ui.caption}>
-                Use the balance before the entries you will record. Start at
-                ₱1,000, record a ₱100 expense, and ₱900 remains. Starting
-                balance is not income.
-              </Text>
-              <BulsaButton
-                title={busy ? "Saving…" : "Save Starting Balance"}
-                disabled={busy}
-                onPress={() => void opening()}
-              />
-            </>
-          )}
-          <View style={[ui.card, ui.row]}>
-            <Text style={[ui.body, { flex: 1 }]}>Include in Total Budget</Text>
-            <Switch
-              hitSlop={12}
-              trackColor={{ false: C.track, true: C.accent }}
-              thumbColor={C.switchThumb}
-              accessibilityLabel="Include in Total Budget"
-              disabled={busy}
-              value={pendingIncluded ?? wallet.included}
-              onValueChange={(included) => void flags({ included })}
-            />
-          </View>
-          <Text style={ui.caption}>
-            Inclusion changes the total shown. Your records stay unchanged.
-          </Text>
-          {wallet.configured && <BulsaButton secondary disabled={busy} title="Adjust Balance" onPress={() => router.push({ pathname: "/adjust-balance", params: { wallet: id } })} />}
-          <BulsaButton
-            secondary
-            title="View Wallet Activity"
-            onPress={() =>
-              router.push({ pathname: "/activity", params: { wallet: id } })
-            }
-            disabled={busy}
-          />
-          <BulsaButton
-            secondary
-            title={wallet.hidden ? "Restore Wallet" : "Hide Wallet"}
-            disabled={busy}
-            onPress={() => void flags({ hidden: !wallet.hidden })}
-          />
-          <Text style={ui.caption}>
-            {wallet.hidden
-              ? "Hidden from new transaction choices."
-              : "Hide wallets you do not use."}{" "}
-            {wallet.included
-              ? "Its balance still counts in Total Budget when hidden."
-              : "Its balance is not included in Total Budget."}
-          </Text>
-          <BulsaButton
-            secondary
-            title={secondary ? "Fewer Options" : "More Wallet Options"}
-            disabled={busy}
-            onPress={() => setSecondary((value) => !value)}
-          />
-          {secondary && (
-            <View style={ui.card}>
-              <Text style={ui.caption}>
-                Only a zero-balance wallet with no history, including a starting
-                balance, can be deleted. Otherwise, use Hide.
-              </Text>
-              <BulsaButton
-                title="Delete Unused Wallet"
-                disabled={busy || !!used}
-                onPress={confirmDelete}
-              />
+            {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}
+            <View style={{ height: 1, backgroundColor: C.track, marginTop: 4 }} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
+              <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, fontWeight: "500", color: C.text }}>Include in Total Budget</Text>
+              <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget"
+                disabled={busy} value={pendingIncluded ?? wallet.included} onValueChange={(included) => void flags({ included })} />
             </View>
-          )}
+            <Text style={ui.caption}>Changes the total shown. Records stay the same.</Text>
+          </View>
+
+          {!wallet.configured && <>
+            <AmountCard label="Starting Balance" value={amount} onChangeText={setAmount} editable={!busy} />
+            <InfoHint text="Your money before any records. Not income." />
+            <BulsaButton title={busy ? "Saving…" : "Save Starting Balance"} disabled={busy} onPress={() => void opening()} />
+          </>}
+
+          <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
+            {wallet.configured && <ListRow icon={Icons.scale} title="Adjust Balance" subtitle="Match your real money" disabled={busy}
+              onPress={() => router.push({ pathname: "/adjust-balance", params: { wallet: id } })} />}
+            <ListRow icon={Icons.list} title="View Wallet Activity" subtitle="Every record for this wallet" disabled={busy}
+              onPress={() => router.push({ pathname: "/activity", params: { wallet: id } })} />
+            <ListRow last icon={wallet.hidden ? Icons.show : Icons.hide} title={wallet.hidden ? "Restore Wallet" : "Hide Wallet"} disabled={busy}
+              subtitle={wallet.hidden ? "Show it in wallet choices again" : wallet.included ? "Still counts in Total Budget" : "Not in Total Budget"}
+              onPress={() => void flags({ hidden: !wallet.hidden })} />
+          </View>
+
+          {confirmingDelete && <CenteredPopup plain onClose={() => setConfirmingDelete(false)} busy={busy} footer={<>
+            <BulsaButton destructive title={busy ? "Deleting…" : "Delete Wallet"} disabled={busy} onPress={() => void deleteWallet()} />
+            <BulsaButton secondary title="Keep Wallet" disabled={busy} onPress={() => setConfirmingDelete(false)} />
+          </>}>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <IconTile icon={Icons.trash} size={48} tone="warning" />
+              <Text accessibilityRole="header" style={[ui.heading, { textAlign: "center" }]}>{`Delete ${wallet.name}?`}</Text>
+              <Text style={[ui.caption, { textAlign: "center" }]}>It has no records. This cannot be undone.</Text>
+            </View>
+            {!!error && <Text accessibilityLiveRegion="polite" style={[ui.error, { textAlign: "center" }]}>{error}</Text>}
+          </CenteredPopup>}
+
+          {editingName && <CenteredPopup plain onClose={closeRename} busy={busy} footer={<>
+            <BulsaButton title={busy ? "Saving…" : "Save Name"} disabled={busy} onPress={() => void saveName()} />
+            <BulsaButton secondary title="Cancel" disabled={busy} onPress={closeRename} />
+          </>}>
+            <Text accessibilityRole="header" style={[ui.heading, { textAlign: "center" }]}>Rename Wallet</Text>
+            <Field grouped label="Wallet Name" value={draftName} autoFocus editable={!busy} style={{ borderWidth: 2, borderColor: C.accent }}
+              onChangeText={value => { setDraftName(value); if (error === duplicateWalletName) clearError(); }}
+              issue={error === duplicateWalletName ? error : undefined} />
+          </CenteredPopup>}
         </>
       )}
       {!!error && error !== duplicateWalletName && (
-        <Text style={ui.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>
       )}
     </BulsaScreen>
   );

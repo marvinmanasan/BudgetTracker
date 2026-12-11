@@ -8,7 +8,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { AmountCard, Chip, ChipGrid, IconTile, Icons, InfoHint, SegmentedControl, type Segment, type SymbolName } from '../components/bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, ChipGrid, IconTile, Icons, InfoHint, SegmentedControl, type Segment, type SymbolName } from '../components/bulsa-ui';
 import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
 import { MoneyReview } from '../components/money-review';
 import { totalBudgetPreview, adjustmentTarget, staleTotalBudgetReview, type AdjustmentMode } from '../lib/total-budget';
@@ -201,7 +201,7 @@ export default function EditTotalBudget() {
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-          style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }}>
+          style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }}>
           {signed(review.deltaCentavos)}
         </Text>
         <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · Today`}</Text>
@@ -215,7 +215,7 @@ export default function EditTotalBudget() {
       style={{ backgroundColor: C.summary, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.onSummary, fontVariant: ['tabular-nums'] }}>{money(balances.totalCentavos)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.onSummary }}>{money(balances.totalCentavos)}</Text>
       </View>
       <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(248,237,228,0.14)', alignItems: 'center', justifyContent: 'center' }}>
         <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.summaryMuted} accessible={false} />
@@ -228,7 +228,7 @@ export default function EditTotalBudget() {
         onChangeText={value => { setTarget(value); clearIssue('amount', 'split'); }}
         issue={validation?.field === 'amount' ? validation.message : undefined}
         footer={mode === 'exact' && delta !== null ? <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.soft }}>
-          <Text style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', fontVariant: ['tabular-nums'], color: delta < 0 ? C.warning : delta > 0 ? C.income : C.muted }}>{`${signed(delta)} from current`}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: delta < 0 ? C.warning : delta > 0 ? C.income : C.muted }}>{`${signed(delta)} from current`}</Text>
         </View> : undefined} />
       <View style={{ gap: 10 }}>
         <Text accessibilityRole="header" style={ui.heading}>Which wallet?</Text>
@@ -253,17 +253,16 @@ export default function EditTotalBudget() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0, flexDirection: multi ? 'column' : 'row', flexWrap: 'wrap', alignItems: multi ? 'flex-start' : 'center', columnGap: 8 }}>
                   <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}{wallet.hidden ? <Text style={{ fontWeight: '400', color: C.muted }}> · Hidden</Text> : null}</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-                    style={{ marginLeft: multi ? 0 : 'auto', flexShrink: 1, fontSize: multi ? 13 : 14, lineHeight: multi ? 20 : 21, fontVariant: ['tabular-nums'], color: after === null ? C.muted : C.text }}>
-                    {after === null ? money(wallet.balanceCentavos) : <>{money(wallet.balanceCentavos)} → <Text style={{ fontWeight: '700', color: after < 0 ? C.warning : C.text }}>{money(after)}</Text></>}
-                  </Text>
+                  {after === null
+                    ? <Text style={{ marginLeft: multi ? 0 : 'auto', flexShrink: 1, fontSize: multi ? 13 : 14, lineHeight: multi ? 20 : 21, color: C.muted }}>{money(wallet.balanceCentavos)}</Text>
+                    : <ChangeAmounts fontSize={multi ? 13 : 14} align={multi ? 'start' : 'end'} before={money(wallet.balanceCentavos)} after={money(after)} afterColor={after < 0 ? C.warning : undefined} />}
                 </View>
               </Pressable>
               {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
                 <Text accessible={false} style={{ fontSize: 16, fontWeight: '600', color: C.text }}>₱</Text>
                 <TextInput accessibilityLabel={`${wallet.name} portion`} value={draft.amount} placeholder="0.00" placeholderTextColor={C.muted}
                   keyboardType="decimal-pad" editable={!busy} onChangeText={amount => editPortion(wallet.id, amount)}
-                  style={{ flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 16, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'] }} />
+                  style={{ flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 16, fontWeight: '600', color: C.text }} />
               </View>}
             </View>
             {!!draft && picked && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 4 }}>

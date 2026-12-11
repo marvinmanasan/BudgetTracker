@@ -4,6 +4,80 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-12: Redesign Wallet details and Adjust Balance
+
+### Why
+
+The user asked for these two screens to match the redesign. Drafts were approved on the design canvas (row 7) with answers 1b (shorter sentences), 2b (Counted my cash picked by default), 3a (reason chips as drafted) and 4 (my call). The user then asked for a delete button consistent with other forms, so it became the header trash button used by spending limit, monthly limit and savings.
+
+### Changes
+
+- **Wallet details** (`src/app/wallets/[id].tsx`): wallet icon, name and a pencil Rename button. Rename opens a popup. One balance card holds the recorded balance, the Include switch and a short hint. Adjust, Activity and Hide/Restore are one icon list with subtitles. Delete matches the other edit screens: a round trash button beside Back, shown only for a wallet with no history; it opens a confirm popup (Delete Wallet / Keep Wallet) instead of the system alert. On widths under 340 dp or with text above 1.3×, the name moves under the icon row so it never breaks mid-word. The intro/entry starting-balance setup screen is unchanged.
+- **Adjust Balance** (`src/app/adjust-balance.tsx`): wallet row with the recorded balance (drops under the name when tight), a big Actual balance field with a live “₱X less/more than recorded” line, reason chips (Forgot to record, Counted my cash, Bank fee, Interest, Other with typed text), one hint, and Review pinned at the bottom. The review popup matches Review Expense: icon, big signed change, “reason · wallet · Today”, before → after rows, Confirm and Keep Editing. Stale-balance refresh and the zero-change rule are kept.
+- **Kit** (`bulsa-ui`): `ListRow` takes a `subtitle`; new `walletIdIcon` (same mapping as the Wallets tab) and icons `scale`, `list`, `hide`, `show`, `up`, `down`.
+- Check `adjustment-refresh-ui` covers the default reason, the live difference, Other needing text, and the new review rows.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not yet seen on the emulator or phone.
+
+### Follow-up polish (same day, from the emulator pass)
+
+- `ChangeAmounts` draws the arrow as an icon: the Roboto “→” sat small and low.
+- Wallets tab: on text above 1.3× or widths under 340 dp, Adjust moves under the Total Budget amount instead of shrinking it (`TotalBudgetCard`).
+- Overview: the greeting sits 12 dp closer to the bulsa top bar.
+- Adjust Balance: Other is a dashed add chip until picked, as drafted. Rename field has the drafted 2 dp accent border.
+- `wallets.tsx` and `transfer.tsx` now use the shared `walletIdIcon` (duplicate mapping removed, same icons).
+
+### Emulator checks (Expo Go, Bulsa_API_36)
+
+- 411 dp light: Wallet details, Rename popup, Adjust Balance (live difference, default reason), review and save (₱1,017.00 → ₱1,005.00).
+- 360 dp (Oppo A16 size): Review Expense rows show both amounts; Overview gap; GCash delete button and confirm popup (kept, not deleted).
+- 320 dp at 2× text: Overview, Wallets card, Wallet details (stacked name), Adjust Balance, review rows wrapping under labels.
+- 360 dp dark: Wallet details, Adjust Balance, review.
+- Display and font reset afterward; app set back to Light.
+
+---
+
+## 2026-12-12: Review rows no longer hide the new amount
+
+### Why
+
+On the user's Oppo A16 (build 13), the Review Expense popup showed "Cash ₱59.00 →" with the new amount missing. The before → after line was one nested Text. Android measured it narrower than the phone's own font drew it, so the bold new value wrapped onto a hidden line.
+
+### Changes
+
+- New shared `ChangeAmounts` in `bulsa-ui`: before, arrow and after are separate Texts in a wrapping row. On narrow phones or large fonts the new value moves under the old one, and the whole group moves under the label.
+- Used in the Add/Edit Expense and Income review, the shared money review (Edit Total Budget, Activity edits), the Transfer review and the Edit Total Budget wallet list.
+- Checks `transfer-setup-ui` and `adjustment-review-ui` now assert on `ChangeAmounts` and that no nested arrow Text is left.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not seen on the phone yet. Needs a new APK.
+
+---
+
+## 2026-12-11: Compact money amounts
+
+### Why
+
+On the user's phone (Oppo A16, test build 2.0.0), amounts looked spread out: "₱862 . 08", "Dec 11 , 2026". Money text used tabular (fixed-width) digits. On that phone's font, the dot and comma took a full digit width.
+
+### Changes
+
+- Removed `fontVariant: ['tabular-nums']` from every money and date text (23 files). Digits now use the font's normal spacing.
+- Kept it only for the small position numbers in Arrange wallets.
+- `transfer.tsx`: removed the unused `tabularNumbers` style. One-item style arrays became plain styles.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not seen on a device yet. The emulator uses a different font, so the phone is the real check.
+
+---
+
 ## 2026-12-11: Redesign Overview, Wallets and Settings; dark mode pass
 
 ### Why

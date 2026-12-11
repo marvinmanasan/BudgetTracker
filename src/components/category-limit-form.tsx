@@ -100,7 +100,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     {!!sourceError && <><Text style={ui.error}>{sourceError}</Text><BulsaButton secondary title="Try Again" disabled={busy} onPress={retry} /></>}
     {cap === null ? <><Text style={ui.body}>Set a monthly limit first.</Text><BulsaButton title="Set Monthly Limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} /></> : <>
       <View style={{ gap: 8 }}>
-        <Text style={[ui.body, { color: C.muted, fontVariant: ['tabular-nums'] }]}>
+        <Text style={[ui.body, { color: C.muted }]}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{formatCentavos(Number(allocated))}</Text> of {formatCentavos(cap)} limit used by categories
         </Text>
         <View accessible accessibilityRole="progressbar" accessibilityLabel="Monthly limit given to categories"
@@ -119,11 +119,11 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
-                <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{formatCentavos(limit)}</Text>
+                <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(limit)}</Text>
               </View>
               <SpendingProgress spent={spent} limit={limit} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-                <Text style={[ui.caption, { flexGrow: 1, fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent</Text>
+                <Text style={[ui.caption, { flexGrow: 1 }]}>{formatCentavos(spent)} spent</Text>
                 <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={blocked} onPress={() => openEditor(row.category, row.amount)} />
                 <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void save(rows.filter(r => r.category !== row.category))} />
               </View>

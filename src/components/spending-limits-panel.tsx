@@ -124,10 +124,10 @@ function RuleCategories({ data, period, allocations }: { data: Ledger; period: B
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
             <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
-            <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{formatCentavos(row.limitCentavos)}</Text>
+            <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
           </View>
           <SpendingProgress spent={spent} limit={row.limitCentavos} />
-          <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent</Text>
+          <Text style={ui.caption}>{formatCentavos(spent)} spent</Text>
         </View>
       </View>;
     })}
@@ -155,7 +155,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
       caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
     </View>
   </View>;
   return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
@@ -167,7 +167,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
       caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
     </View>
   </View>;
 }

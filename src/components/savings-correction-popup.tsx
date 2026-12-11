@@ -42,7 +42,7 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
   }
   function details(value: SavingsContribution) {
     return <View style={{ gap: 2 }}>
-      <Text style={[ui.heading, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(value.amountCentavos)}</Text>
+      <Text style={ui.heading}>{formatCentavos(value.amountCentavos)}</Text>
       <Text style={ui.body}>{displayDate(value.date)}</Text>
       <Text style={ui.caption}>{value.note || 'No note'}</Text>
     </View>;

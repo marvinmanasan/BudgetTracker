@@ -6,21 +6,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { BackButton, ReadState, useUI } from '../../components/bulsa-form';
 import { BulsaScreen } from '../../components/bulsa-screen';
-import { Chip, IconTile, Icons, TotalBudgetCard, type SymbolName } from '../../components/bulsa-ui';
+import { Chip, IconTile, Icons, TotalBudgetCard, walletIdIcon } from '../../components/bulsa-ui';
 
 import { useLedger } from '../../hooks/use-ledger';
 import { formatCentavos } from '../../lib/money';
-
-const phoneSymbol: SymbolName = { ios: 'iphone', android: 'smartphone', web: 'smartphone' };
-const bankSymbol: SymbolName = { ios: 'building.columns', android: 'account_balance', web: 'account_balance' };
-
-/** Same mapping as Transfer: Cash a bill, the preset e-wallets a phone, the preset banks a bank. */
-function walletSymbol(id: string): SymbolName {
-  if (id === 'wallet-cash') return Icons.cash;
-  if (id === 'wallet-gcash' || id === 'wallet-maya') return phoneSymbol;
-  if (id === 'wallet-gotyme' || id === 'wallet-maribank') return bankSymbol;
-  return Icons.wallet;
-}
 
 export default function Wallets() {
   const router = useRouter();
@@ -93,7 +82,7 @@ export default function Wallets() {
           {index > 0 && <View style={styles.divider} />}
           <View style={styles.walletRow}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })} style={({ pressed }) => [styles.walletOpen, pressed && styles.pressed]}>
-              <IconTile icon={walletSymbol(wallet.id)} />
+              <IconTile icon={walletIdIcon(wallet.id)} />
               <View style={styles.walletText}>
                 <Text style={styles.walletName}>{wallet.name}</Text>
                 {!wallet.included && <Text style={styles.walletNote}>Not included</Text>}
@@ -140,7 +129,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   walletText: { flex: 1, minWidth: 0 },
   walletName: { color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
   walletNote: { color: C.muted, fontSize: 13, lineHeight: 18 },
-  walletMoney: { flexShrink: 1, maxWidth: '50%', textAlign: 'right', color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  walletMoney: { flexShrink: 1, maxWidth: '50%', textAlign: 'right', color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '500' },
   negative: { color: C.warning },
   setup: { marginLeft: 'auto', paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, borderRadius: 12 },

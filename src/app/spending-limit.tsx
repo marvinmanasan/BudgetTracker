@@ -271,7 +271,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
           <IconTile icon={symbolFor(row.category)} />
           <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{row.category}</Text>
-          <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{formatCentavos(row.limitCentavos)}</Text>
+          <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Remove limit for ' + row.category} disabled={busy}
           onPress={() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } clearMessages(); }}
@@ -304,7 +304,7 @@ function ReviewRow({ label, value, disabled, onEdit, strong = false, last = fals
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderColor: colors.track }}>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text style={ui.caption}>{label}</Text>
-      <Text style={strong ? [ui.heading, { fontWeight: '700', fontVariant: ['tabular-nums'] }] : [ui.body, { fontWeight: '500' }]}>{value}</Text>
+      <Text style={strong ? [ui.heading, { fontWeight: '700' }] : [ui.body, { fontWeight: '500' }]}>{value}</Text>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} disabled={disabled} onPress={onEdit}
       style={({ pressed }) => [{ minHeight: 48, minWidth: 48, paddingHorizontal: 8, justifyContent: 'center' }, (pressed || disabled) && { opacity: 0.65 }]}>

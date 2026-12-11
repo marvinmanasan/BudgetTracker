@@ -48,7 +48,7 @@ function MonthStepper({ value, onChange }: { value: string; onChange: (month: st
     {choosing && <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {arrow('Previous year', '‹', year <= 1, () => setYear(y => y - 1))}
-        <Text style={{ fontSize: 16, fontWeight: '600', color: C.text, fontVariant: ['tabular-nums'] }}>{year}</Text>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }}>{year}</Text>
         {arrow('Next year', '›', year >= 9999, () => setYear(y => y + 1))}
       </View>
       <ChipGrid max={4} minItemWidth={64}>

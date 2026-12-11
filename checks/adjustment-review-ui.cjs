@@ -4,7 +4,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fr
 const ui={title:'title',heading:'heading',body:'body',caption:'caption',error:'error',row:'row',card:'card',soft:'soft'};
 // Colors are their own token names so checks can assert which token a state uses.
 const colors=new Proxy({},{get:(_,key)=>String(key)});
-const bulsaUI={AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',
+const bulsaUI={AmountCard:'AmountCard',ChangeAmounts:'ChangeAmounts',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',
   Icons:new Proxy({},{get:(_,key)=>({ios:String(key),android:String(key),web:String(key)})})};
 const ledger={
   wallets:[
@@ -50,6 +50,7 @@ const screen=read('src/app/edit-total-budget.tsx',mocks).default;
 const kids=value=>value&&typeof value==='object'&&!Array.isArray(value)?[value.props?.children,value.props?.footer]:[];
 const nodes=value=>Array.isArray(value)?value.flatMap(nodes):value&&typeof value==='object'?[value,...kids(value).flatMap(nodes)]:[];
 const text=value=>Array.isArray(value)?value.map(text).join(''):value&&typeof value==='object'?kids(value).map(text).join(''):typeof value==='string'||typeof value==='number'?String(value):'';
+const changes=tree=>nodes(tree).filter(node=>node.type==='ChangeAmounts').map(node=>node.props.before+' → '+node.props.after);
 // Buttons, wallet cards (Pressable) and reason chips, found by their visible or accessible label.
 const button=(tree,title)=>nodes(tree).find(node=>(node.type==='Button'&&node.props.title===title)||(node.type==='Pressable'&&node.props.accessibilityLabel===title)||(node.type==='Chip'&&node.props.label===title));
 const field=(tree,label)=>nodes(tree).find(node=>node.type==='Field'&&node.props.label===label);
@@ -99,8 +100,8 @@ assert.deepEqual(review.props.walletIds,['cash'],'Review changes only the select
 assert.equal(review.props.after.wallets.find(wallet=>wallet.id==='cash').balanceCentavos,25000);
 assert.equal(review.props.after.wallets.find(wallet=>wallet.id==='bank').balanceCentavos,100000);
 assert.equal(review.props.after.wallets.find(wallet=>wallet.id==='excluded').balanceCentavos,20000);
-assert(text(review.tree).includes('₱1,500.00 → ₱1,250.00'),'The review keeps the Total Budget before → after arrow');
-assert(text(review.tree).includes('₱500.00 → ₱250.00'),'The review keeps the selected wallet before → after arrow');
+assert(changes(review.tree).includes('₱1,500.00 → ₱1,250.00'),'The review keeps the Total Budget before → after arrow');
+assert(changes(review.tree).includes('₱500.00 → ₱250.00'),'The review keeps the selected wallet before → after arrow');
 const popup1=nodes(tree).find(node=>node.type==='Popup');
 assert(text(popup1).includes('−₱250.00'),'The review shows the big signed change');
 assert(text(popup1).includes('Recount · Today'),'The review shows the reason and date');
@@ -147,7 +148,7 @@ function share(name,value){portion(tree,name).props.onChangeText(value);return r
   assert.equal(field(tree,'Other reason').props.issue,undefined);
   assert(!portion(tree,'Cash'),'One selected wallet takes the full change');
   assert.equal(button(tree,'Cash').props.accessibilityState.checked,true);
-  assert(text(tree).includes('₱500.00 → ₱550.10'),'The selected wallet previews before → after');
+  assert(changes(tree).includes('₱500.00 → ₱550.10'),'The selected wallet previews before → after');
   press('Bank');
   assert.equal(portion(tree,'Cash').props.value,'25.05','Portions start evenly split');
   assert.equal(portion(tree,'Bank').props.value,'25.05');
@@ -185,8 +186,8 @@ function share(name,value){portion(tree,name).props.onChangeText(value);return r
   const both=reviewDetails(tree);
   assert.equal(both.props.after.totalCentavos,125025);
   assert.deepEqual(both.props.walletIds,['cash','bank']);
-  assert(text(both.tree).includes('₱500.00 → ₱400.00'));
-  assert(text(both.tree).includes('₱1,000.00 → ₱850.25'));
+  assert(changes(both.tree).includes('₱500.00 → ₱400.00'));
+  assert(changes(both.tree).includes('₱1,000.00 → ₱850.25'));
   assert(text(nodes(tree).find(node=>node.type==='Popup')).includes('QA recount · Today'));
   await button(tree,'Confirm').props.onPress();
   assert.deepEqual(writes[0][0].splits,[{walletId:'cash',amountCentavos:10000},{walletId:'bank',amountCentavos:14975}]);

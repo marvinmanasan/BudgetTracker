@@ -88,12 +88,12 @@ export default function SavingsScreen() {
             onPress={() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } })} />
         </View>
         <View style={{ gap: 2 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{formatCentavos(summary.savedCentavos)}</Text>
-          <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>saved of {formatCentavos(goal.targetCentavos)} · {Math.round(summary.progress * 100)}%</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
+          <Text style={ui.caption}>saved of {formatCentavos(goal.targetCentavos)} · {Math.round(summary.progress * 100)}%</Text>
         </View>
         <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: C.track }}>
-          <Text style={[ui.body, { fontWeight: '600', fontVariant: ['tabular-nums'] }]}>{summary.remainingCentavos > 0 ? `${formatCentavos(summary.remainingCentavos)} to go` : summary.remainingCentavos === 0 ? 'Goal reached.' : `Goal reached. ${formatCentavos(-summary.remainingCentavos)} above target.`}</Text>
+          <Text style={[ui.body, { fontWeight: '600' }]}>{summary.remainingCentavos > 0 ? `${formatCentavos(summary.remainingCentavos)} to go` : summary.remainingCentavos === 0 ? 'Goal reached.' : `Goal reached. ${formatCentavos(-summary.remainingCentavos)} above target.`}</Text>
           {!!goal.deadline && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <BulsaSymbol name={Icons.calendar} size={16} tintColor={C.muted} accessible={false} />
             <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />
@@ -107,7 +107,7 @@ export default function SavingsScreen() {
           const day = recordDate(record.date, year);
           return <View key={record.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingRight: 6 }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[ui.body, { fontVariant: ['tabular-nums'] }]}><Text style={{ color: C.muted }}>{day} · </Text><Text style={{ fontWeight: '600' }}>{formatCentavos(record.amountCentavos)}</Text></Text>
+              <Text style={ui.body}><Text style={{ color: C.muted }}>{day} · </Text><Text style={{ fontWeight: '600' }}>{formatCentavos(record.amountCentavos)}</Text></Text>
               {!!record.note && <Text style={ui.caption}>{record.note}</Text>}
             </View>
             {iconButton(`Edit ${day} savings`, Icons.edit, C.accent, () => setCorrection({ record, mode: 'edit' }))}

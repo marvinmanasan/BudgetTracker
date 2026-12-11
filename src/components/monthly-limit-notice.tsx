@@ -85,17 +85,17 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
         : error ? <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Try Again" onPress={() => void reload()} /></>
         : value === null ? <View style={{ gap: 2 }}>
           <Text style={[ui.heading, { color: C.text }]}>No monthly limit</Text>
-          <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent</Text>
+          <Text style={ui.caption}>{formatCentavos(spent)} spent</Text>
         </View>
         : <>
           <View accessible accessibilityLabel={status} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-              style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text, fontVariant: ['tabular-nums'] }}>{formatCentavos(Math.abs(remaining))}</Text>
+              style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(remaining))}</Text>
             <Text style={{ fontSize: 14, lineHeight: 21, color: remaining < 0 ? C.warning : C.muted }}>{remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'}</Text>
           </View>
           <View style={{ gap: 8 }}>
             <SpendingProgress spent={spent} limit={value} />
-            <Text style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
+            <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
           </View>
         </>}
     </View>;
@@ -117,7 +117,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
         <View style={{ paddingLeft: 12 }}>
           {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
             : error ? <Text style={ui.error}>{error}</Text>
-            : <Text accessibilityLiveRegion="polite" style={[ui.caption, { fontVariant: ['tabular-nums'] }]}>{line}</Text>}
+            : <Text accessibilityLiveRegion="polite" style={ui.caption}>{line}</Text>}
         </View>
       </View>
       {action && <View style={{ paddingLeft: stackAction ? 12 : 0 }}>{action}</View>}

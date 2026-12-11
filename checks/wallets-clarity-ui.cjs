@@ -18,7 +18,7 @@ const mocks = {
   '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors }), useBulsaStyles: factory => factory(colors) },
   '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, reload() {} }), useSaveAction: () => ({ busy: false, error: '', run: fn => fn() }) },
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({}) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
-  '../../components/bulsa-ui': { Chip: 'Chip', IconTile: 'IconTile', TotalBudgetCard: 'TotalBudgetCard', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
+  '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', TotalBudgetCard: 'TotalBudgetCard', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
   '../../storage/wallets': { setWalletFlags: () => { throw Error('The list must not change balances'); } },
   '../../lib/money': load('src/lib/money.ts'),
 };

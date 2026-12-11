@@ -99,9 +99,9 @@ Open the wallet and turn **Include in Total Budget** on or off. Only Total Budge
 
 **Rename, hide or delete**
 
-- **Rename Wallet:** change **Wallet Name** and tap **Save Name**. Balance and history stay.
+- **Rename Wallet:** tap the pencil button next to the wallet name, change **Wallet Name** and tap **Save Name**. Balance and history stay.
 - **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap the **Hidden wallets** link at the bottom of Wallets, open the wallet and tap **Restore Wallet**. **Show Visible Wallets** or **‹ Back to Wallets** returns to the list.
-- **Delete Unused Wallet:** under **More Wallet Options**. Only a wallet with no history, not even a starting balance, can be deleted. Hide a used wallet instead.
+- **Delete wallet:** the round trash button at the top right. It only appears for a wallet with no history, not even a starting balance. Tap **Delete Wallet** to confirm, or **Keep Wallet**. Hide a used wallet instead.
 
 **View one wallet's records**
 
@@ -189,8 +189,9 @@ Both wallets must be visible and have starting balances. The destination can be 
 **Adjust one wallet's balance**
 
 1. Open the wallet and tap **Adjust Balance**.
-2. Enter **Actual Balance (PHP)** and a **Reason**.
-3. Tap **Review Adjustment**, then **Confirm Adjustment**.
+2. Enter the **Actual balance**. The line under it shows how much more or less that is than recorded.
+3. Pick a **Reason** (Counted my cash is picked for you). For **Other**, type your own.
+4. Tap **Review Adjustment**, then **Confirm Adjustment**.
 
 Activity shows a Balance Adjustment. If the balance already matches, nothing is recorded.
 

@@ -15,7 +15,7 @@ export function ActivityAmount({ item, hero = false, plain = false }: { item: Ac
   const { colors: C } = useBulsaTheme();
   const color = plain ? C.text : item.type === 'income' ? C.income : item.type === 'expense' ? C.warning : C.text;
   return <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-    style={{ color, fontSize: hero ? 36 : 16, lineHeight: hero ? 44 : 24, fontWeight: hero ? '700' : '600', fontVariant: ['tabular-nums'], textAlign: hero ? 'center' : 'right', ...(hero ? { alignSelf: 'stretch' as const } : { flexShrink: 1, maxWidth: '55%' as const }) }}>
+    style={{ color, fontSize: hero ? 36 : 16, lineHeight: hero ? 44 : 24, fontWeight: hero ? '700' : '600', textAlign: hero ? 'center' : 'right', ...(hero ? { alignSelf: 'stretch' as const } : { flexShrink: 1, maxWidth: '55%' as const }) }}>
     {activityAmountText(item)}
   </Text>;
 }
