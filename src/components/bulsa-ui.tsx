@@ -56,18 +56,21 @@ export function walletIcon(name: string | undefined): SymbolName {
  */
 export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: { amountCentavos: number; caption: string; action?: ReactNode; accessory?: ReactNode }) {
   const { colors: C } = useBulsaTheme();
+  // The icon / accessory is pinned top-right so it never makes the "Total Budget" row taller than its
+  // text: the label sits close to the amount, as on the original card.
   return <View style={{ backgroundColor: C.summary, borderRadius: 20, padding: 20, gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <Text style={{ flex: 1, color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>Total Budget</Text>
-      {accessory ?? <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-        <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.onSummary} accessible={false} />
-      </View>}
-    </View>
+    <Text style={{ paddingRight: 52, color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>Total Budget</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: 1, color: C.onSummary, fontSize: 36, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatCentavos(amountCentavos)}</Text>
       {action}
     </View>
     <Text style={{ color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>{caption}</Text>
+    {/* Drawn last so the info button stays tappable above the amount row. */}
+    <View style={{ position: 'absolute', top: 12, right: 12 }}>
+      {accessory ?? <View style={{ width: 36, height: 36, margin: 4, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+        <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.onSummary} accessible={false} />
+      </View>}
+    </View>
   </View>;
 }
 
