@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **A simpler, cleaner look.** Edit Total Budget, Transfer, Budgets, Activity and Add Expense/Income use one consistent design with fewer words and simple icons. Each screen has one main button at the bottom. Optional fields such as the fee, the note and the date stay hidden until you tap them.
+- **A simpler, cleaner look.** Overview, Wallets, Settings, Edit Total Budget, Transfer, Budgets, Activity and Add Expense/Income use one consistent design with fewer words and simple icons. Each screen has one main button at the bottom. Optional fields such as the fee, the note and the date stay hidden until you tap them.
 - **Less typing.** Bulsa remembers the wallet you last used for expenses, income and transfers. With only one or two wallets it picks them for you. A Total Budget correction's reason is one tap. Custom-date limits end at month's end.
 - **Icons for your own categories.** Choose one of 20 icons when you add or edit a category. Backups keep the icon, and older backups still restore.
 

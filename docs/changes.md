@@ -4,7 +4,34 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
-## 2026-12-11: Redesign Edit Total Budget, Transfer, Budgets, Activity and Add Expense/Income
+## 2026-12-11: Redesign Overview, Wallets and Settings; dark mode pass
+
+### Why
+
+The user liked the structure of these three screens but wanted them to match the redesign. They asked to keep the original sentences, and to keep the old Total Budget card's size and padding while adding the new icon. They also asked that dark mode work everywhere.
+
+### Changes
+
+- **`TotalBudgetCard`** (shared, in `bulsa-ui`). The original card's size and padding (20), the 36/700 amount, a caption, and a wallet icon. Used on Overview and Wallets.
+- **Overview.** A settings icon button. The original greeting and captions are kept. Add Expense / Add Income have icons. The period summary uses SegmentedControl with a compact date line and icon income/expense cards. The limit and savings cards match the Budgets status card, with "Budgets ›" and "Savings ›" links. The savings sentence becomes a short hint.
+- **Wallets.** An "Add wallet" chip. Adjust is a chip on the card, and the ⓘ about button keeps its original text. The Transfer Money row keeps "From one wallet to another" under its title. Wallets are one list with "Set balance" chips and a "Not included" note. "Hidden wallets" is now a link.
+- **Settings.** Appearance is a switch with icons, still applied on Save Settings. Your Records is an icon list. The original sentences and the full Privacy and Storage text are kept.
+- **Dark mode.** The dark `summary` color now differs from `soft`, so hero cards stand apart. All redesigned screens use theme tokens only.
+
+### Checks and evidence
+
+- `npm test` (82 checks), `npx expo lint` and `npx tsc --noEmit` pass.
+- Expo Go at 360 dp, in light and dark: Overview, Wallets and Settings render correctly. The earlier five areas were also checked in dark.
+- One issue was found and fixed: the Transfer Money title split mid-word beside its long subtitle, so the subtitle now sits under the title.
+- The emulator was reset to light and the default size afterwards.
+
+### Still open
+
+- Check on a real phone.
+
+---
+
+, Transfer, Budgets, Activity and Add Expense/Income
 
 ### Why
 

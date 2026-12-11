@@ -6,7 +6,7 @@ Bulsa helps you record money by hand, plan spending and track savings. Everythin
 - Dates show on a chip, such as **Today** or **Dec 10**. On Android, tap the chip to open a calendar. Where there is no calendar, type the date as MM-DD-YYYY.
 - Most money changes show a review screen first. Nothing is saved until you confirm.
 
-The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. Settings opens from the profile button on Overview.
+The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. Settings opens from the settings icon button at the top right of Overview.
 
 ## Contents
 
@@ -50,12 +50,14 @@ Example: Cash 500 and GCash 1,000, both included, make Total Budget 1,500. Spend
 
 ## Overview
 
-Overview shows:
+From top to bottom, Overview shows:
 
-- **Total Budget** across your included wallets.
-- **Add Expense** and **Add Income**.
-- An income and expense summary. Choose **Day**, **Week**, **Month** or **Year**, and use the arrows to change dates. **Back to Today** returns to the current period. Weeks run Monday to Sunday.
-- Your active spending plan and savings goal.
+1. **Settings icon button** at the top right. It opens Settings.
+2. **Total Budget** card: the total across your included wallets.
+3. **Add Expense** and **Add Income**, each with its own icon.
+4. **Income and expense summary.** Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
+5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, and how much you spent of the limit. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
+6. **Savings card.** Shows your goal, what you saved of the target, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
 
 The summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
 
@@ -63,15 +65,23 @@ The summary counts every expense and income in the dates shown, from all wallets
 
 Bulsa starts with GCash, GoTyme, MariBank, Maya and Cash.
 
+From top to bottom, Wallets shows:
+
+- The **Add wallet** chip next to the title.
+- The **Total Budget** card, with how many wallets are included. Tap **Adjust** on it to correct Total Budget. Tap the **ⓘ** button to show or hide a short note about your balances.
+- The **Transfer Money** row: "From one wallet to another".
+- **Your Wallets**: each wallet with its balance. A wallet without a starting balance shows a **Set balance** chip. An excluded wallet shows **Not included** under its name.
+- The **Hidden wallets** link at the bottom.
+
 **Add a wallet**
 
-1. Open **Wallets** and tap **Add Wallet**.
+1. Open **Wallets** and tap the **Add wallet** chip.
 2. Enter **Wallet Name** and **Starting Balance (PHP)**. Zero is allowed.
 3. Choose whether **Include in Total Budget** is on, then tap **Add Wallet**.
 
 **Set a starting balance**
 
-1. In **Wallets**, tap a wallet showing **Set Balance**.
+1. In **Wallets**, tap the **Set balance** chip on the wallet.
 2. Enter the balance it had before the entries you will record.
 3. Tap **Save Starting Balance**.
 
@@ -79,18 +89,18 @@ After setup, use **Adjust Balance** to correct it.
 
 **Include or exclude a wallet**
 
-Open the wallet and turn **Include in Total Budget** on or off. Only Total Budget changes. Records stay, and no transaction is created.
+Open the wallet and turn **Include in Total Budget** on or off. Only Total Budget changes. Records stay, and no transaction is created. An excluded wallet shows **Not included** in the list.
 
 **Arrange wallets**
 
-1. In **Wallets**, tap **Arrange**.
+1. In **Wallets**, tap **Arrange** next to **Your Wallets**. It shows when you have more than one wallet besides Cash.
 2. Drag a wallet's handle up or down, then lift your finger to save. Cash stays first.
 3. Tap **Done**.
 
 **Rename, hide or delete**
 
 - **Rename Wallet:** change **Wallet Name** and tap **Save Name**. Balance and history stay.
-- **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap **Manage Hidden Wallets**, open it and tap **Restore Wallet**.
+- **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap the **Hidden wallets** link at the bottom of Wallets, open the wallet and tap **Restore Wallet**. **Show Visible Wallets** or **‹ Back to Wallets** returns to the list.
 - **Delete Unused Wallet:** under **More Wallet Options**. Only a wallet with no history, not even a starting balance, can be deleted. Hide a used wallet instead.
 
 **View one wallet's records**
@@ -300,7 +310,7 @@ When you come back to Budgets, it refreshes quietly: what you see stays on scree
 
 ### Set or edit a savings goal
 
-1. In **Budgets**, open the **Savings goals** row. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Savings goals**. On Overview, **Set Savings Goal** or **View Savings** opens the same screens.
+1. In **Budgets**, open the **Savings goals** row. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Savings goals**. On Overview, **Savings ›** on the savings card opens the same screens.
 2. Enter the **Goal name** and **Target amount**. For a deadline, tap **Target date (optional)** and set the date. **No target date** removes it.
 3. Tap **Save**.
 4. To switch goals, tap a goal chip at the top of **Savings goals**.
@@ -331,12 +341,15 @@ Progress updates from the corrected history. The savings goal, other contributio
 
 ## Settings
 
-Open Settings with the profile button on Overview.
+Open Settings with the settings icon button at the top right of Overview.
 
 - **Display Name (Optional):** shown in the greeting.
-- **Appearance:** **Light**, **Dark** or **System**. Tap **Save Settings**.
+- **Appearance:** use the **Light**, **Dark** or **System** switch. **System** follows your phone. Your choice applies when you tap **Save Settings**.
 - Text size follows your phone's setting.
-- **Your Records:** links to **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**.
+- **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
+- **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.
+
+Tap **Save Settings** at the bottom to save your name and appearance. "Settings saved." confirms it.
 
 ## Backup and restore
 

@@ -108,6 +108,7 @@ Rules for new UI:
 | Piece | Role |
 |---|---|
 | `src/components/bulsa-ui.tsx` | `Chip` (choice / value / add), `ChipGrid` (equal-width, measured, adaptive columns), `SegmentedControl` (one row; icons above labels when tight; grid last), `AmountCard`, `ListRow`, `IconTile`, `InfoHint`, `DateChip`, `walletIcon`, `Icons` |
+| `TotalBudgetCard` (in `bulsa-ui.tsx`) | Dark Total Budget card for Overview and Wallets: original size and padding plus wallet icon; `action` and `accessory` slots |
 | `src/components/bulsa-screen.tsx` | `footer` prop: the one pinned primary action |
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
 | `src/lib/category-icons.ts` | 20 custom category icons, preset icons, `categorySymbol` (own-key lookup) |

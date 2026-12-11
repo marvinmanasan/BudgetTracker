@@ -72,8 +72,11 @@ export default function Wallets() {
     {!showHidden && <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityLabel="Transfer Money Between Wallets" accessibilityHint="Choose where the money comes from and where it goes, then review the transfer." accessibilityState={{ disabled: transferDisabled }} disabled={transferDisabled} onPress={openTransfer} style={({ pressed }) => [styles.row, (pressed || transferDisabled) && styles.pressed]}>
         <IconTile icon={Icons.transfer} />
-        <Text style={styles.rowTitle}>Transfer Money</Text>
-        <Text style={styles.rowValue}>From one wallet to another</Text>
+        {/* Subtitle sits under the title so the longer original wording never squeezes the title. */}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowTitle}>Transfer Money</Text>
+          <Text style={[styles.rowValue, { textAlign: 'left' }]}>From one wallet to another</Text>
+        </View>
         {chevron}
       </Pressable>
     </View>}
