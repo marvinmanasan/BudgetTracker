@@ -22,7 +22,7 @@ Drafts for the remaining old screens (canvas rows 8–10) keep the original word
 - The legacy plan editor gets only a light restyle.
 (December 12, 2026)
 
-Test build 14 (2.0.0) was tested on the phone and approved by the user before rows 8–10 were built. That build ships as 2.1.0, Android build 15. Reset's review and confirm are one popup, as drawn. Its record-type chips announce as checkboxes, because several can be picked.
+Test build 14 (2.0.0) was tested on the phone and approved by the user before rows 8–10 were built. The first public release of the redesign is 2.0.0, Android build 16 (build 15 was a 2.1.0-labelled test build; the user chose 2.0.0 for the release). Reset's review and confirm are one popup, as drawn. Its record-type chips announce as checkboxes, because several can be picked.
 
 ## Layout adapts; text follows the phone font setting
 

@@ -1,29 +1,30 @@
 # Bulsa Release Notes
 
-## Unreleased
+## 2.0.0 — Android Build 16
 
-- **Every screen in the new look.** Edit Expense/Income, Add Wallet, Arrange and Hidden wallets, Backup and Restore, Reset, the plan editor and the list popups now match the redesign, in light and dark mode.
-- **Restore a hidden wallet in one tap** from the Hidden wallets list.
-- **Simpler Reset.** After Preview Selection, one popup asks Delete Selected Records or Keep Records. No more typing RESET. Restoring a backup still asks you to type RESTORE.
+### A new look for Bulsa
 
-- **A simpler, cleaner look.** Overview, Wallets, Settings, Edit Total Budget, Transfer, Budgets, Activity and Add Expense/Income use one consistent design with fewer words and simple icons. Each screen has one main button at the bottom. Optional fields such as the fee, the note and the date stay hidden until you tap them.
-- **Less typing.** Bulsa remembers the wallet you last used for expenses, income and transfers. With only one or two wallets it picks them for you. A Total Budget correction's reason is one tap. Custom-date limits end at month's end.
-- **Wallet details and Adjust Balance, redesigned.** A wallet shows its balance, the Include switch and its actions in one place. Rename opens a popup, and a trash button appears only for a wallet with no history. Adjust Balance shows how far your real balance is from the recorded one as you type, and the reason is one tap.
-- **Easier-to-read amounts.** Peso amounts no longer have extra space around "." and "," on some phones. Review popups always show the new amount; on small screens it moves to the next line instead of being cut off.
+- **One clean, consistent design.** Every screen uses the same warm look, fewer words and simple icons, with one main button at the bottom. Optional fields such as the fee, the note and the date stay hidden until you tap them.
+- **Light and dark mode** on every screen.
+- **Fits your phone.** Layouts adjust to small and large phones and follow your phone's text size. Category buttons no longer split words, and large peso totals stay on one line.
+- **Easier-to-read amounts.** Peso amounts are compact, and review popups always show the full new amount; on small screens it moves to the next line instead of being cut off.
+
+### What else is new
+
+- **Less typing.** Bulsa remembers the wallet you last used for expenses, income and transfers. With only one or two wallets it picks them for you. Most reasons are one tap. Custom-date limits end at month's end.
+- **Wallet details and Adjust Balance, redesigned.** A wallet shows its balance, the Include switch and its actions in one place. Adjust Balance shows how far your real balance is from the recorded one as you type.
 - **Icons for your own categories.** Choose one of 20 icons when you add or edit a category. Backups keep the icon, and older backups still restore.
+- **Restore a hidden wallet in one tap** from the Hidden wallets list.
+- **Simpler Reset.** After Preview Selection, one popup asks Delete Selected Records or Keep Records. Restoring a backup still asks you to type RESTORE.
 
-- **Fits every phone size and text size.** On smaller phones, category buttons no longer split words such as "Transport" or "Shopping". Layouts follow your phone's font size setting, and icons are no longer cut off at larger text sizes. Day/Week/Month/Year, the Income and Expenses cards and the Transfer review rearrange to fit, and large peso totals stay on one line. Phones of about 380 dp and wider look the same as before.
+## 1.3.0 — Android Build 11
 
 - **Split a Total Budget adjustment across wallets.** Choose one wallet for the full change or enter a portion for each selected wallet. **Set Exact Total Budget** names the total you are setting, and an outdated review offers a refresh before you can confirm again.
-
 - **Spending limits save the category caps shown in Review.** An unfinished cap left in the editor after tapping Back stays out of the saved limit.
-
-Fixes from the 1.2.5 Android QA audit. Not yet in an APK.
-
-- **Backups with transfer fees.** Saving, sharing or restoring a backup no longer fails with "This file is not a valid supported Bulsa financial backup." after you record a transfer with a fee.
-- **Clearer adjustment details.** In Activity, an adjustment now shows **Adjustment Amount** and **Wallet Balance After Adjustment** instead of "Recorded Target". The Total Budget review says **Adjustment Amount**, and its below-zero warning names the wallet.
-- **Category limits checked earlier.** A category limit larger than the spending limit is caught on the Category Limits step, not at Save. The message clears when you fix the amount.
-- **New Plan for Custom Dates** is now in the Spending Limits row when you have no custom plan yet.
+- **Backups with transfer fees.** Saving, sharing or restoring a backup no longer fails after you record a transfer with a fee.
+- **Clearer adjustment details.** Activity shows **Adjustment Amount** and **Wallet Balance After Adjustment**.
+- **Category limits checked earlier**, on the Category Limits step.
+- **New Plan for Custom Dates** is in the Spending Limits row when you have no custom plan yet.
 
 ## 1.2.5 — Android Build 10
 

@@ -4,12 +4,12 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
-## 2026-12-12: Redesign the remaining screens (rows 8–10) and test build 2.1.0
+## 2026-12-12: Redesign the remaining screens (rows 8–10); release 2.0.0
 
 ### Status
 
 - The user tested test build 14 (2.0.0) on their phone and approved it, then asked for rows 8–10 to be built.
-- Version is now **2.1.0, Android build 15**.
+- Test build 15 (labelled 2.1.0) was tested on the phone and approved. The user then chose to release this work as **2.0.0**, so the version went back to 2.0.0 with **Android build 16** (versionCode must always increase).
 
 ### Changes
 
