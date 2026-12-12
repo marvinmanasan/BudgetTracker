@@ -57,6 +57,9 @@ async function main() {
     const popup = fs.readFileSync('src/components/savings-correction-popup.tsx', 'utf8');
     assert.match(popup, /CenteredPopup/);
     assert.match(popup, /Review Savings Correction/);
+    // Savings-Fix draft: plain white popup on every step, Back row and icon header on the edit step.
+    assert.match(popup, /'edit'\} plain footer=\{footer\}/);
+    assert.match(popup, /<BackButton disabled=\{busy\} onPress=\{onClose\} \/>[\s\S]*Edit Savings Record/);
     assert.match(popup, /Delete This Savings Record\?/);
     assert.match(popup, /updateSavingsContribution\(review, original\)/);
     assert.match(popup, /deleteSavingsContribution\(original\)/);

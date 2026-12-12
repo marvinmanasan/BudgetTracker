@@ -88,18 +88,24 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
       <SoftButton style={{ flexGrow: 1, flexBasis: 140 }} icon={Icons.calendar} title="Custom dates" accessibilityLabel="New Plan for Custom Dates"
         onPress={() => router.push({ pathname: '/spending-limit', params: { cadence: 'Custom' } })} />
     </View>
-    {list && <CenteredPopup onClose={() => setList(false)}>
+    {/* List popups (2026-12 redesign): white, rows flush with the popup, Close in the footer. */}
+    {list && <CenteredPopup plain onClose={() => setList(false)}
+      footer={<BulsaButton secondary title="Close" onPress={() => setList(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>Spending limits</Text>
-      <ManageCard>
-        {rules.map(item => <ListRow key={item.id} icon={item.cadence === 'Custom' ? Icons.calendar : Icons.repeat}
+      <View>
+        {rules.map((item, index) => <ListRow key={item.id} icon={item.cadence === 'Custom' ? Icons.calendar : Icons.repeat}
           title={item.cadence + (item.id === rule?.id ? ' · active' : '')}
-          value={displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}
+          subtitle={displayDate(item.startDate) + (item.endDate ? ' – ' + displayDate(item.endDate) : '')}
           accessibilityLabel={`Edit ${item.cadence} limit from ${displayDate(item.startDate)}`}
+          last={index === rules.length - 1}
           onPress={() => editRule(item)} />)}
-      </ManageCard>
+      </View>
     </CenteredPopup>}
-    {categories && active && rule && <CenteredPopup onClose={() => setCategories(false)}
-      footer={<BulsaButton title="Edit Category Limits" onPress={() => editRule(rule, 'categories')} />}>
+    {categories && active && rule && <CenteredPopup plain onClose={() => setCategories(false)}
+      footer={<>
+        <BulsaButton title="Edit Category Limits" onPress={() => editRule(rule, 'categories')} />
+        <BulsaButton secondary title="Close" onPress={() => setCategories(false)} />
+      </>}>
       <Text accessibilityRole="header" style={ui.heading}>Category limits</Text>
       <RuleCategories data={data} period={active} allocations={allocations} />
     </CenteredPopup>}

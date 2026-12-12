@@ -110,6 +110,8 @@ assert.equal(historyRow.props.value,'1 month');
 assert(!nodes(h).some(n=>n.props?.accessibilityLabel==='Edit October 2026'),'Saved months stay hidden until the row is opened');
 historyRow.props.onPress();
 h=history();
+assert.equal(nodes(h).find(n=>n.type==='Popup').props.plain,true,'History is a white list popup');
+assert.equal(nodes(h).find(n=>n.type==='Popup').props.footer.props.title,'Close');
 nodes(h).find(n=>n.props?.accessibilityLabel==='Edit October 2026').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-10'}});
 assert.equal(historySlots[0],false,'Opening a month closes the popup first');
@@ -197,7 +199,9 @@ ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,sta
 assert.equal(limitsRow().props.value,'1 saved');
 assert(!panel().some(n=>n.type==='Popup'),'Saved limits stay in their popup until asked for');
 limitsRow().props.onPress();
+const limitsPopup=panel().find(n=>n.type==='Popup');assert.equal(limitsPopup.props.plain,true,'Spending limits is a white list popup');assert.equal(limitsPopup.props.footer.props.title,'Close');
 const saved=panel().find(n=>n.props?.accessibilityLabel==='Edit Custom limit from 11-01-2026');
+assert.equal(saved.props.subtitle,'11-01-2026 – 11-02-2026','Each limit shows its dates under its name');
 assert(saved,'Saved limits are listed in the popup');
 saved.props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'old'}});

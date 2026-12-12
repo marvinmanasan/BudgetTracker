@@ -100,7 +100,7 @@ Open the wallet and turn **Include in Total Budget** on or off. Only Total Budge
 **Rename, hide or delete**
 
 - **Rename Wallet:** tap the pencil button next to the wallet name, change **Wallet Name** and tap **Save Name**. Balance and history stay.
-- **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap the **Hidden wallets** link at the bottom of Wallets, open the wallet and tap **Restore Wallet**. **Show Visible Wallets** or **‹ Back to Wallets** returns to the list.
+- **Hide Wallet:** removes it from new entry choices. An included hidden wallet still counts in Total Budget. To bring it back, tap the **Hidden wallets** link at the bottom of Wallets, then tap **Restore Wallet** under the wallet (or open the wallet and tap **Restore Wallet** there). **Show Visible Wallets** or **‹ Back to Wallets** returns to the list.
 - **Delete wallet:** the round trash button at the top right. It only appears for a wallet with no history, not even a starting balance. Tap **Delete Wallet** to confirm, or **Keep Wallet**. Hide a used wallet instead.
 
 **View one wallet's records**
@@ -384,8 +384,8 @@ The file is readable JSON and is not encrypted. Keep it private. Files up to 10 
 1. Open **Settings**, then **Reset Selected Data**.
 2. Choose **One Wallet** or **All Wallets**.
 3. Turn on what to remove: **Expenses**, **Income**, **Transfers**, **Balance Adjustments**. With all four on, **Reset Starting Balances** is also available.
-4. Tap **Preview Selection** and check the counts and balance changes.
-5. Tap **Continue to Confirmation**, type `RESET`, then tap **Delete Selected Records**.
+4. Tap **Preview Selection**. A popup shows the counts and balance changes.
+5. Tap **Delete Selected Records** to remove them, or **Keep Records** to close the popup without deleting anything.
 
 This is permanent and has no Undo. Removing a transfer reverses both wallets. Wallet names, settings, limits, savings and custom choices stay. To fix one wrong balance, use **Adjust Balance** instead.
 

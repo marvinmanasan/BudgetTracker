@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { CenteredPopup } from './centered-popup';
-import { Field, useUI } from './bulsa-form';
+import { BackButton, Field, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
-import { AmountCard, DateChip } from './bulsa-ui';
+import { AmountCard, DateChip, IconTile, Icons } from './bulsa-ui';
 import { useSaveAction } from '../hooks/use-ledger';
 import { centavosInput } from '../lib/editing';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
@@ -11,7 +11,8 @@ import { formatCentavos, parseAmountToCentavos } from '../lib/money';
 import { deleteSavingsContribution, updateSavingsContribution, type SavingsContribution } from '../storage/savings';
 
 // Edit: amount, date and note, then a before/after review. Delete: one confirmation.
-// Review and delete use the plain popup; its footer carries Confirm and the way back.
+// Every step uses the plain white popup (Savings-Fix draft). The edit step adds its own Back row
+// and an icon + title header; review and delete keep Confirm and the way back in the footer.
 export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { record: SavingsContribution; mode: 'edit' | 'delete'; onClose: () => void; onSaved: () => void }) {
   const ui = useUI();
   const [original] = useState(() => ({ ...record }));
@@ -52,13 +53,20 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
     {review ? <BulsaButton secondary title="Back To Editing" disabled={busy} onPress={() => setReview(null)} />
       : <BulsaButton secondary title="Keep Record" disabled={busy} onPress={onClose} />}
   </> : <BulsaButton title="Review Correction" onPress={prepareReview} disabled={busy} />;
-  return <CenteredPopup busy={busy} onClose={onClose} stepKey={deleting ? 'delete' : review ? 'review' : 'edit'} plain={deleting || !!review} footer={footer}>
-    <Text accessibilityRole="header" style={ui.title}>{deleting ? 'Delete This Savings Record?' : review ? 'Review Savings Correction' : 'Edit Savings Record'}</Text>
+  const editing = !deleting && !review;
+  return <CenteredPopup busy={busy} onClose={onClose} stepKey={deleting ? 'delete' : review ? 'review' : 'edit'} plain footer={footer}>
+    {editing ? <View style={{ gap: 4, marginTop: -12 }}>
+      <BackButton disabled={busy} onPress={onClose} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <IconTile icon={Icons.savings} size={48} />
+        <Text accessibilityRole="header" style={[ui.heading, { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 30 }]}>Edit Savings Record</Text>
+      </View>
+    </View> : <Text accessibilityRole="header" style={ui.title}>{deleting ? 'Delete This Savings Record?' : 'Review Savings Correction'}</Text>}
     {deleting ? <>{details(original)}<Text style={ui.body}>Only this record is removed. This cannot be undone.</Text></> : review ? <>
       <Text style={ui.caption}>Before</Text>{details(original)}
       <Text style={ui.caption}>After</Text>{details(review)}
     </> : <>
-      <AmountCard label="Amount saved" value={amount} onChangeText={setAmount} editable={!busy} />
+      <AmountCard label="Amount saved" emphasis value={amount} onChangeText={setAmount} editable={!busy} />
       <DateChip label="Date" value={date} disabled={busy} onChange={setDate} />
       <Field label="Note (Optional)" value={note} onChangeText={setNote} multiline editable={!busy} />
     </>}

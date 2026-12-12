@@ -8,8 +8,10 @@ import { BackButton, ReadState, useUI } from '../../components/bulsa-form';
 import { BulsaScreen } from '../../components/bulsa-screen';
 import { Chip, IconTile, Icons, TotalBudgetCard, walletIdIcon } from '../../components/bulsa-ui';
 
-import { useLedger } from '../../hooks/use-ledger';
+import { useLedger, useSaveAction } from '../../hooks/use-ledger';
+import { useResponsive } from '../../hooks/use-responsive';
 import { formatCentavos } from '../../lib/money';
+import { setWalletFlags } from '../../storage/wallets';
 
 export default function Wallets() {
   const router = useRouter();
@@ -20,6 +22,10 @@ export default function Wallets() {
   const [about, setAbout] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');
   const { balances, error, loading, reload } = useLedger();
+  const { busy, error: restoreError, run } = useSaveAction();
+  const { fontScale } = useResponsive();
+  // The Restore chip lines up under the wallet name: icon tile width (grows with the font setting) + gap.
+  const restoreIndent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
   const canOpenTransfer = useRef(false);
   const [transferReady, setTransferReady] = useState(false);
   useFocusEffect(useCallback(() => {
@@ -31,6 +37,14 @@ export default function Wallets() {
     };
   }, []));
   const transferDisabled = !transferReady;
+  // Hidden view: one tap brings a wallet back, with the same storage call as wallet details' Restore Wallet.
+  async function restore(id: string) {
+    if (busy) return;
+    await run(async () => {
+      await setWalletFlags(id, { hidden: false });
+      await reload();
+    });
+  }
   function openTransfer() {
     if (!canOpenTransfer.current) return;
     canOpenTransfer.current = false;
@@ -95,9 +109,13 @@ export default function Wallets() {
               <Chip kind="add" label="Set balance" accessibilityLabel={`Set Starting Balance For ${wallet.name}`} onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id, setup: 'entry' } })} />
               {chevron}
             </View>}
+            {showHidden && <View style={[styles.restore, { paddingLeft: restoreIndent }]}>
+              <Chip kind="value" icon={Icons.show} label="Restore Wallet" accessibilityLabel={`Restore ${wallet.name}`} disabled={busy} onPress={() => void restore(wallet.id)} />
+            </View>}
           </View>
         </Fragment>)}
       </View>}
+      {showHidden && !!restoreError && <Text style={ui.error} accessibilityLiveRegion="polite">{restoreError}</Text>}
       {!visibleWallets.length && <Text style={ui.body}>{showHidden ? 'No hidden wallets.' : 'No visible wallets. Add one or restore a hidden wallet.'}</Text>}
       <View style={styles.hiddenControls}>
         {hiddenCount > 0 && <Text style={styles.caption}>{hiddenCount} hidden wallet{hiddenCount === 1 ? '' : 's'} still count{hiddenCount === 1 ? 's' : ''} in Total Budget.</Text>}
@@ -131,6 +149,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   walletNote: { color: C.muted, fontSize: 13, lineHeight: 18 },
   walletMoney: { flexShrink: 1, maxWidth: '50%', textAlign: 'right', color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '500' },
   negative: { color: C.warning },
+  restore: { width: '100%', paddingBottom: 12, flexDirection: 'row' },
   setup: { marginLeft: 'auto', paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, borderRadius: 12 },
   hiddenLink: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 2 },

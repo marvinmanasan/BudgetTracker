@@ -250,11 +250,19 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!readError && <Text style={ui.error}>{readError}</Text>}
     </CenteredPopup>}
-    {reviewing && original && <CenteredPopup onClose={() => setReviewing(false)} busy={blocked} footer={<>
+    {/* Edit-Review draft: same plain summary card as the add review; MoneyReview keeps the old and new wallet rows. */}
+    {reviewing && original && <CenteredPopup plain onClose={() => setReviewing(false)} busy={blocked} footer={<>
       {!!preview && <BulsaButton title={busy ? 'Saving…' : 'Save Changes'} disabled={blocked} onPress={() => void save()} />}
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
-      <Text accessibilityRole="header" style={ui.heading}>Review Changes</Text>
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <IconTile icon={categorySymbol(category, customIcons)} size={48} />
+        <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Changes</Text>
+        {draftAmount !== null && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: type === 'expense' ? colors.warning : colors.income }}>
+          {`${type === 'expense' ? '−' : '+'}${formatCentavos(draftAmount)}`}
+        </Text>}
+        <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>
+      </View>
       {!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, selectedWalletId]} />}
       {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balances" disabled={blocked} onPress={() => { setReviewing(false); void reload(); }} /></>}
     </CenteredPopup>}

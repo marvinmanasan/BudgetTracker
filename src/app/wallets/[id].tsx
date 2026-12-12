@@ -90,12 +90,18 @@ export default function WalletDetails() {
     if (await run(() => removeWallet(id))) router.back();
   }
   if ((setup === 'intro' || setup === 'entry') && wallet && !wallet.configured && !loading && !readError) {
-    return <BulsaScreen header={<BackButton disabled={busy} />}>
-      <Text style={ui.title}>{wallet.name}</Text>
-      <Field label="Starting Balance (PHP)" value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numbers-and-punctuation" placeholder="0.00" />
-      <Text style={ui.caption}>If you have ₱500 today, enter 500. You can also start at zero.</Text>
+    // "Set starting balance" draft: wallet icon + name, one big amount card, one hint, Save pinned at the bottom.
+    return <BulsaScreen header={<BackButton disabled={busy} />} footer={<>
       {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
       <BulsaButton title={busy ? 'Saving…' : 'Save Starting Balance'} disabled={busy} onPress={() => void opening()} />
+    </>}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <IconTile icon={walletIdIcon(wallet.id)} size={48} />
+        {!stackHeader && <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
+      </View>
+      {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}
+      <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numbers-and-punctuation" />
+      <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />
     </BulsaScreen>;
   }
   // Same as the other edit screens: a round trash button beside Back, shown only when delete is allowed

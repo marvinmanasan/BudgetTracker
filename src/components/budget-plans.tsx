@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { activeBudgetPeriod } from '../lib/budget-periods';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -10,7 +10,27 @@ import { ManageSection, SpendingLimitsPanel } from './spending-limits-panel';
 import { BudgetPeriodCard } from './budget-period-card';
 import { ReadState, useUI } from './bulsa-form';
 import { CenteredPopup } from './centered-popup';
-import { Chip, Icons, ListRow } from './bulsa-ui';
+import { BulsaButton } from './bulsa-button';
+import { BulsaSymbol } from './bulsa-symbol';
+import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+
+/**
+ * One choice in the Spending plans popup (Popup-PlanHistory draft): icon tile, name, dates and status
+ * underneath, and a check on the plan being shown. Rows wrap their text, never their check.
+ */
+function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: { icon: SymbolName; title: string; subtitle?: string; selected: boolean; onPress: () => void; last?: boolean }) {
+  const { colors: C } = useBulsaTheme();
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
+    <IconTile icon={icon} />
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+      {!!subtitle && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{subtitle}</Text>}
+    </View>
+    <View style={{ width: 20, alignItems: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={20} tintColor={C.accent} accessible={false} />}</View>
+  </Pressable>;
+}
 
 // `monthly` is the month line; `categories(title)` is its Category limits row; `rows` are the Manage rows
 // every state keeps (Savings goals, History). A chosen older spending plan replaces the month line
@@ -37,12 +57,16 @@ export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger;
   const manage = (ruleActive: boolean) => <>
     {!selected && categories?.(ruleActive ? 'Monthly category limits' : 'Category limits')}
     {!!periods.length && <ListRow icon={Icons.calendar} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
-    {history && <CenteredPopup onClose={() => setHistory(false)}>
+    {history && <CenteredPopup plain onClose={() => setHistory(false)}
+      footer={<BulsaButton secondary title="Close" onPress={() => setHistory(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>Spending plans</Text>
-      <Chip label="Monthly plan" selected={!selected} onPress={() => choose('monthly')} />
-      {periods.map(row => <Chip key={row.id} selected={selected?.id === row.id}
-        label={row.title + ' · ' + displayDate(row.startDate) + ' – ' + displayDate(row.endDate) + (row.endDate < today ? ' · Ended' : row.startDate > today ? ' · Upcoming' : ' · Current')}
-        onPress={() => choose(row.id)} />)}
+      <View accessibilityRole="radiogroup">
+        <PlanChoice icon={Icons.repeat} title="Monthly plan" selected={!selected} onPress={() => choose('monthly')} />
+        {periods.map((row, index) => <PlanChoice key={row.id} icon={Icons.calendar} selected={selected?.id === row.id} last={index === periods.length - 1}
+          title={row.title}
+          subtitle={displayDate(row.startDate) + ' – ' + displayDate(row.endDate) + (row.endDate < today ? ' · Ended' : row.startDate > today ? ' · Upcoming' : ' · Current')}
+          onPress={() => choose(row.id)} />)}
+      </View>
     </CenteredPopup>}
   </>;
   return <SpendingLimitsPanel data={data} periods={periods} status={status} manage={manage} rows={rows} />;

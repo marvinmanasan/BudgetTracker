@@ -12,7 +12,7 @@ const mocks={
  '../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-current-date':{useCurrentDate:()=>today},
  react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f,useRef:v=>({current:v})},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useLocalSearchParams:()=>params,useRouter:()=>({push:x=>pushes.push(x),replace:x=>pushes.push(x),setParams:x=>params={...params,...x},back:()=>backs++}),useCanGoBack:()=>true,useFocusEffect(){}},
  '../hooks/use-budget-periods':{useBudgetPeriods:()=>periodState},
  '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload(){}}),useSaveAction:()=>({busy:false,error:'',run:async f=>{await f();return true;}})},
@@ -31,7 +31,8 @@ for(const prefix of ['./','../components/']){
  mocks[prefix+'budget-period-card']={BudgetPeriodCard:'Period'};
  mocks[prefix+'monthly-limit-notice']={MonthlyLimitNotice:'Monthly',SpendingProgress:'Progress',SoftButton:'SoftButton',TextLink:'TextLink'};
  mocks[prefix+'bulsa-symbol']={BulsaSymbol:'Icon'};
- mocks[prefix+'bulsa-ui']={Chip:'Chip',ListRow:'ListRow',InfoHint:'InfoHint',Icons:{}};
+ mocks[prefix+'bulsa-ui']={Chip:'Chip',ListRow:'ListRow',InfoHint:'InfoHint',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:{}};
+ mocks[prefix+'header-delete-button']={HeaderDeleteButton:'HeaderDelete'};
  mocks[prefix+'centered-popup']={CenteredPopup:'Popup'};
  mocks[prefix+'manage-row']={ManageRow:'ManageRow'};
 }
@@ -94,7 +95,11 @@ tree=renderPlans();assert(text(tree).includes('monthly content'));
 
 button(tree,'Spending plans').props.onPress();
 tree=renderPlans();
-const savedPlan=nodes(tree).find(n=>n.props?.label?.startsWith('Payday ·'));
+assert.equal(nodes(tree).find(n=>n.type==='Popup').props.plain,true,'Spending plans is a plain list popup');
+assert(nodes(tree).find(n=>n.type==='Popup').props.footer.props.title==='Close','The plans popup closes from its footer');
+assert.equal(button(tree,'Monthly plan').props.selected,true,'The month is marked as the plan in view');
+const savedPlan=nodes(tree).find(n=>n.props?.title==='Payday'&&n.props.subtitle?.startsWith('11-16-2026 – 11-30-2026 ·'));
+assert.equal(savedPlan.props.selected,false);
 savedPlan.props.onPress();
 tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'));
@@ -120,14 +125,14 @@ periodState={...periodState,error:''};
 
 tree=render();
 const field=(tree,label)=>nodes(tree).find(n=>n.props?.label===label);
-field(tree,'Start Date (MM-DD-YYYY)').props.onChangeText('02-30-2026');
+field(tree,'Start Date').props.onChange('02-30-2026');
 tree=render();button(tree,'Review Spending Plan').props.onPress();tree=render();
-assert(field(tree,'Start Date (MM-DD-YYYY)').props.issue.includes('doesn’t exist'));
-field(tree,'Start Date (MM-DD-YYYY)').props.onChangeText('11-16-2026');
-field(tree,'End Date (MM-DD-YYYY)').props.onChangeText('11-15-2026');
+assert(field(tree,'Start Date').props.issue.includes('doesn’t exist'));
+field(tree,'Start Date').props.onChange('11-16-2026');
+field(tree,'End Date').props.onChange('11-15-2026');
 tree=render();button(tree,'Review Spending Plan').props.onPress();tree=render();
-assert.equal(field(tree,'End Date (MM-DD-YYYY)').props.issue,'Choose 11-16-2026 or later.');
-field(tree,'End Date (MM-DD-YYYY)').props.onChangeText('11-30-2026');
+assert.equal(field(tree,'End Date').props.issue,'Choose 11-16-2026 or later.');
+field(tree,'End Date').props.onChange('11-30-2026');
 tree=render();
 const originalProps=form.props;
 form={...form,props:{...form.props,periods:[period,{...period,id:'other',title:'Trip',startDate:'2026-11-25',endDate:'2026-11-26'}]}};
@@ -136,17 +141,17 @@ tree=render();
 // Re-prepare with the refreshed source so overlap checking uses the latest plans.
 button(tree,'Change Details').props.onPress();tree=render();
 button(tree,'Review Spending Plan').props.onPress();tree=render();
-assert(field(tree,'End Date (MM-DD-YYYY)').props.issue.includes('Trip (11-25-2026 – 11-26-2026)'));
+assert(field(tree,'End Date').props.issue.includes('Trip (11-25-2026 – 11-26-2026)'));
 assert.equal(field(tree,'Plan Name').props.value,'Payday');
 assert.equal(field(tree,'Spending Limit (PHP)').props.value,'3000.00');
 form={...form,props:originalProps};
 for(const endDate of ['11-16-2026','12-01-2026']){
- field(tree,'End Date (MM-DD-YYYY)').props.onChangeText(endDate);
+ field(tree,'End Date').props.onChange(endDate);
  tree=render();button(tree,'Review Spending Plan').props.onPress();tree=render();
  assert(button(tree,'Save Spending Plan'),'Valid one-day and cross-month ranges reach review');
  button(tree,'Change Details').props.onPress();tree=render();
 }
-field(tree,'End Date (MM-DD-YYYY)').props.onChangeText('11-30-2026');tree=render();
+field(tree,'End Date').props.onChange('11-30-2026');tree=render();
 field(tree,'Spending Limit (PHP)').props.onChangeText('800');
 tree=render();button(tree,'Review Spending Plan').props.onPress();tree=render();
 assert(text(tree).includes('₱50.00 over your limit'));
@@ -156,8 +161,8 @@ assert.equal(writes.length,0);
 button(tree,'Change Details').props.onPress();tree=render();
 assert.equal(field(tree,'Spending Limit (PHP)').props.value,'800');
 assert.equal(field(tree,'Plan Name').props.value,'Payday');
-assert.equal(field(tree,'Start Date (MM-DD-YYYY)').props.value,'11-16-2026');
-assert.equal(field(tree,'End Date (MM-DD-YYYY)').props.value,'11-30-2026');
+assert.equal(field(tree,'Start Date').props.value,'11-16-2026');
+assert.equal(field(tree,'End Date').props.value,'11-30-2026');
 button(tree,'Cancel').props.onPress();
 assert.equal(writes.length,0,'Cancel must not save the draft');
 assert.equal(period.limitCentavos,300000,'Editing must preserve the original until Save');

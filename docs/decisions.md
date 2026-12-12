@@ -22,6 +22,8 @@ Drafts for the remaining old screens (canvas rows 8–10) keep the original word
 - The legacy plan editor gets only a light restyle.
 (December 12, 2026)
 
+Test build 14 (2.0.0) was tested on the phone and approved by the user before rows 8–10 were built. That build ships as 2.1.0, Android build 15. Reset's review and confirm are one popup, as drawn. Its record-type chips announce as checkboxes, because several can be picked.
+
 ## Layout adapts; text follows the phone font setting
 
 Bulsa keeps its design text sizes on every phone and respects the phone font setting without a cap, as Android and iOS accessibility guidance and WCAG 1.4.4 recommend. Small screens or large text change the layout instead: 16 dp side padding below 380 dp, fewer chip columns, stacked rows, and a 2×2 period selector. Only large money figures may shrink to stay on one line, never below 50% and never cut off. Words in labels are never split. Shrinking all text with the screen size was rejected because it makes text hard to read on small phones. (December 10, 2026)

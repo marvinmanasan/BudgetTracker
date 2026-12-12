@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader(), palettes = load('src/constants/bulsa.ts');
-let colors = palettes.LightColors, slots = [], cursor = 0, routes = [], focus;
+let colors = palettes.LightColors, slots = [], cursor = 0, routes = [], focus, flagCalls = [], reloads = 0, saveBusy = false, saveError = '';
 let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, generalCentavos: 25, wallets: [
   { id: 'wallet-cash', name: 'Cash', included: true, configured: true, hidden: false, balanceCentavos: 100000 },
   { id: 'bank', name: 'A very long bank wallet name & family savings', included: false, configured: true, hidden: false, balanceCentavos: 55000 },
@@ -16,10 +16,11 @@ const mocks = {
   'expo-symbols': { SymbolView: 'Icon' }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   'expo-router': { useRouter: () => ({ push: route => routes.push(route) }), useLocalSearchParams: () => ({}), useFocusEffect: fn => { focus = fn; } },
   '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors }), useBulsaStyles: factory => factory(colors) },
-  '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, reload() {} }), useSaveAction: () => ({ busy: false, error: '', run: fn => fn() }) },
-  '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({}) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
+  '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, async reload() { reloads++; } }), useSaveAction: () => ({ busy: saveBusy, error: saveError, run: async fn => { await fn(); return true; } }) },
+  '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false }) },
+  '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', TotalBudgetCard: 'TotalBudgetCard', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
-  '../../storage/wallets': { setWalletFlags: () => { throw Error('The list must not change balances'); } },
+  '../../storage/wallets': { setWalletFlags: async (...args) => { flagCalls.push(args); } },
   '../../lib/money': load('src/lib/money.ts'),
 };
 const mod = { exports: {} };
@@ -58,6 +59,7 @@ for (const palette of [palettes.LightColors, palettes.DarkColors]) {
     named(tree, `Open ${wallet.name}`).props.onPress(); assert.deepEqual(routes.pop(), { pathname: '/wallets/[id]', params: { id } });
   }
   assert(!named(tree, 'Open Hidden Wallet'));
+  assert(!list.some(node => node.type === 'Chip' && node.props.label === 'Restore Wallet'), 'Restore chips only appear in the hidden-wallets view');
   assert.match(named(tree,'Open Cash').props.accessibilityLabel, /1,000.00.*Included in Total Budget/);
   assert.match(named(tree,'Open A very long bank wallet name & family savings').props.accessibilityLabel, /550.00.*Excluded from Total Budget/);
   named(tree, 'Set Starting Balance For New Wallet').props.onPress(); assert.deepEqual(routes.pop(), { pathname:'/wallets/[id]', params:{id:'new',setup:'entry'} });
@@ -69,6 +71,10 @@ for (const palette of [palettes.LightColors, palettes.DarkColors]) {
   named(tree, 'Open Hidden Wallet').props.onPress(); assert.deepEqual(routes.pop(), {pathname:'/wallets/[id]', params:{id:'hidden'}}, 'An unset hidden wallet still opens full management');
   assert.match(named(tree,'Open Hidden Wallet').props.accessibilityLabel, /Starting balance not set.*Hidden/);
   assert.match(text(tree), /Hidden from new entries/);
+  const restoreChip = named(tree, 'Restore Hidden Wallet');
+  assert(restoreChip && restoreChip.type === 'Chip' && restoreChip.props.label === 'Restore Wallet' && restoreChip.props.kind === 'value', 'Each hidden wallet has a one-tap Restore Wallet chip');
+  assert.equal(restoreChip.props.disabled, false);
+  assert.equal(nodes(tree).filter(node => node.props?.label === 'Restore Wallet').length, 1, 'One Restore chip per hidden wallet');
   named(tree, 'Show Visible Wallets').props.onPress(); tree = render(); assert(named(tree, 'Open Cash')); assert(!tree.props.header);
   named(tree, 'Hidden wallets').props.onPress(); tree = render();
   tree.props.header.props.onPress(); assert(named(render(), 'Open Cash'));
@@ -80,4 +86,25 @@ for (const patch of [{ loading: true }, { error: 'Read failed' }, { balances: nu
   ledger = previous;
 }
 assert.equal(JSON.stringify(ledger), original, 'Rendering and navigation never mutate money');
-console.log('Wallets clarity passed: balance-first hierarchy, named routes, setup cue, no list switches, themes, hidden/excluded/unassigned states and safe read failures.');
+assert.deepEqual(flagCalls, [], 'Rendering, navigation and view switches never change wallet flags');
+(async () => {
+  // Restore chip: same storage call as wallet details' Restore Wallet (unhide only), then the list reloads.
+  colors = palettes.LightColors; slots = []; reloads = 0;
+  let tree = render(); named(tree, 'Hidden wallets').props.onPress(); tree = render();
+  named(tree, 'Restore Hidden Wallet').props.onPress();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(flagCalls, [['hidden', { hidden: false }]], 'Restore unhides only that wallet and never changes inclusion or balances');
+  assert.equal(reloads, 1, 'The list refreshes after a restore');
+  assert.equal(JSON.stringify(ledger), original);
+  saveBusy = true; tree = render();
+  assert.equal(named(tree, 'Restore Hidden Wallet').props.disabled, true, 'Restore is disabled while a save runs');
+  named(tree, 'Restore Hidden Wallet').props.onPress(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(flagCalls.length, 1, 'A busy Restore press does nothing');
+  saveBusy = false; saveError = 'Could not save.'; tree = render();
+  assert(nodes(tree).some(node => node.type === 'Text' && node.props.children === 'Could not save.' && node.props.accessibilityLiveRegion === 'polite'), 'A failed restore shows its error');
+  named(tree, 'Show Visible Wallets').props.onPress(); tree = render();
+  assert(!nodes(tree).some(node => node.props?.children === 'Could not save.'), 'Restore errors belong to the hidden view');
+  saveError = '';
+  console.log('Wallets clarity passed: balance-first hierarchy, named routes, setup cue, no list switches, themes, hidden/excluded/unassigned states, one-tap restore and safe read failures.');
+})().catch(error => { console.error(error); process.exit(1); });
+

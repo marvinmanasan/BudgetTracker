@@ -15,8 +15,9 @@ import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { parseBalance, newRecordId } from '../lib/form-money';
 import { centavosInput } from '../lib/editing';
-import { BudgetCalendar } from '../components/budget-calendar';
-import { InfoHint } from '../components/bulsa-ui';
+import { HeaderDeleteButton } from '../components/header-delete-button';
+import { AmountCard, DateChip, IconTile, Icons, InfoHint } from '../components/bulsa-ui';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
 export default function BudgetPeriodScreen() {
   const { period } = useLocalSearchParams<{ period?: string }>();
@@ -33,6 +34,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   const [original] = useState(source);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const ui = useUI();
+  const { colors: C } = useBulsaTheme();
   const today = useCurrentDate();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -110,32 +112,33 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   }
   function changeStart(value: string) { setStart(value); setDateIssues({}); }
   function changeEnd(value: string) { setEnd(value); setDateIssues({}); }
-  if (confirmDelete && original) return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}
-    footer={<>
-      <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete Plan'} disabled={busy} onPress={async () => {
-        await commit(() => deleteBudgetPeriod(original), () => router.replace({ pathname: '/budgets', params: { period: 'auto' } }));
-      }} />
-      <BulsaButton secondary title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
-    </>}>
-    <Text accessibilityRole="header" style={ui.title}>Delete this plan?</Text>
-    <View style={[ui.card, { gap: 4 }]}>
-      <Text style={ui.heading}>{original.title}</Text>
-      <Text style={ui.caption}>{displayDate(original.startDate)} – {displayDate(original.endDate)}</Text>
-    </View>
-    <InfoHint text="Expenses and wallets stay the same" />
-    {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-  </BulsaScreen>;
-  return <BulsaScreen header={<BackButton disabled={busy} onPress={leave} />}
+  // Edit Spending Plan draft (2026-12 redesign): Back with a round Delete in the header, the name card,
+  // a big limit amount, date chips, then Cancel and Review pinned at the bottom.
+  const header = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+    <BackButton disabled={busy} onPress={leave} />
+    {original && !review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
+  </View>;
+  return <BulsaScreen header={header}
     footer={review
       ? <BulsaButton title={busy ? 'Saving…' : 'Save Spending Plan'} disabled={blocked || !!calculationError} onPress={() => void save()} />
-      : <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />}>
+      : <>
+        {/* Cancel stays: it is the unsaved-changes exit (asks before discarding a changed draft). */}
+        <BulsaButton secondary title="Cancel" disabled={busy} onPress={leave} />
+        <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />
+      </>}>
     <Text accessibilityRole="header" style={ui.title}>{review ? 'Review Spending Plan' : original ? 'Edit Spending Plan' : 'Set a Spending Limit'}</Text>
     {(sourceLoading || sourceError) && <ReadState loading={sourceLoading} error={sourceError} retry={retry} />}
     {ledger.loading || ledger.error ? <ReadState loading={ledger.loading} error={ledger.error} retry={() => void ledger.reload()} /> : null}
     {review ? <>
-      <View style={ui.card}>
-        <Text style={ui.heading}>{review.title}</Text>
-        <Text style={ui.body}>{displayDate(review.startDate)} – {displayDate(review.endDate)}</Text>
+      <View style={[ui.card, { gap: 12 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconTile icon={Icons.calendar} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={ui.heading}>{review.title}</Text>
+            <Text style={ui.caption}>{displayDate(review.startDate)} – {displayDate(review.endDate)}</Text>
+          </View>
+        </View>
+        <View style={{ height: 1, backgroundColor: C.track }} />
         <Text style={ui.body}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
         {spent !== null && !blocked && !calculationError && <><Text style={ui.body}>{formatCentavos(spent)} already spent during these dates</Text><Text style={ui.heading}>{spendingPlanResult(review.limitCentavos - spent, today > review.endDate)}</Text></>}
         {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
@@ -143,26 +146,42 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <InfoHint text="Only expenses on these dates count" />
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
-      <View style={[ui.card, { gap: 12 }]}>
-        <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original?.title.length ?? 0)} />
+      <View style={{ backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.track, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 4 }}>
+        <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original?.title.length ?? 0)}
+          style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 44, fontSize: 18, fontWeight: '600' }} />
         {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}
-        <Field grouped label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!busy} placeholder="0.00" />
       </View>
-      <View style={[ui.card, { gap: 12 }]}>
-        <Field grouped label="Start Date (MM-DD-YYYY)" value={start} issue={dateIssues.start} onChangeText={changeStart} editable={!busy} maxLength={10}
-          action={<BudgetCalendar label="Choose Start Date" value={start} disabled={busy} onChange={changeStart} />} />
-        <Field grouped label="End Date (MM-DD-YYYY)" value={end} issue={dateIssues.end} onChangeText={changeEnd} editable={!busy} maxLength={10}
-          action={<BudgetCalendar label="Choose End Date" value={end} disabled={busy} onChange={changeEnd} />} />
+      <AmountCard label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} editable={!busy} placeholder="0.00" />
+      {/* Start and End sit side by side, and stack on a narrow phone or large text. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 6 }}>
+          <Text style={ui.caption}>Start Date</Text>
+          <DateChip label="Start Date" value={start} issue={dateIssues.start} onChange={changeStart} disabled={busy} />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 6 }}>
+          <Text style={ui.caption}>End Date</Text>
+          <DateChip label="End Date" value={end} issue={dateIssues.end} onChange={changeEnd} disabled={busy} />
+        </View>
       </View>
       {!!(dateIssues.start || dateIssues.end) && <Text accessibilityLiveRegion="polite" style={ui.error}>Check the dates above.</Text>}
     </>}
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
-    {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-    {/* Cancel stays: it is the unsaved-changes exit (asks before discarding a changed draft). */}
-    <View style={ui.row}>
-      <BulsaButton secondary title="Cancel" disabled={busy} onPress={leave} />
-      {original && !review && <BulsaButton destructive title="Delete Plan" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
-    </View>
+    {!!error && !confirmDelete && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    {confirmDelete && original && <CenteredPopup plain onClose={() => setConfirmDelete(false)} busy={busy} footer={<>
+      <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete Plan'} disabled={busy} onPress={async () => {
+        await commit(() => deleteBudgetPeriod(original), () => router.replace({ pathname: '/budgets', params: { period: 'auto' } }));
+      }} />
+      <BulsaButton secondary title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
+    </>}>
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <IconTile icon={Icons.trash} size={48} tone="warning" />
+        <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Delete this plan?</Text>
+        <Text style={[ui.body, { textAlign: 'center', fontWeight: '600' }]}>{original.title}</Text>
+        <Text style={[ui.caption, { textAlign: 'center' }]}>{displayDate(original.startDate)} – {displayDate(original.endDate)}</Text>
+      </View>
+      <InfoHint text="Expenses and wallets stay the same" />
+      {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    </CenteredPopup>}
     {confirmDiscard && <CenteredPopup plain onClose={() => setConfirmDiscard(false)} footer={<>
       <BulsaButton destructive title="Discard Changes" onPress={exit} />
       <BulsaButton secondary title="Keep Editing" onPress={() => setConfirmDiscard(false)} />

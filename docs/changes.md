@@ -4,6 +4,38 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-12: Redesign the remaining screens (rows 8–10) and test build 2.1.0
+
+### Status
+
+- The user tested test build 14 (2.0.0) on their phone and approved it, then asked for rows 8–10 to be built.
+- Version is now **2.1.0, Android build 15**.
+
+### Changes
+
+- **Edit Expense/Income** (`entry-form.tsx`, edit mode): the review popup is white, with the category icon, the signed amount, "category · wallet · date", the before → after rows, Save Changes and a soft Keep Editing. No delete button on the edit screen (decision 2b).
+- **Edit Savings Record** (`savings-correction-popup.tsx`): every step uses the white popup; the edit step has an icon header and the bordered amount card.
+- **Add Wallet** and **starting-balance setup** (`wallets/add.tsx`, the setup branch of `wallets/[id].tsx`): icon header, big bordered amount card, Include switch card, one hint, button pinned at the bottom.
+- **Arrange Wallets**: one card with position number, wallet icon tile and drag handle; the lifted row uses the selected style. Drag behavior unchanged.
+- **Hidden Wallets**: each hidden wallet has a one-tap **Restore Wallet** chip (same storage call as the wallet page).
+- **Backup and Restore**: icon card for what is included, soft Share and Restore buttons, Recovery Copy card, Save pinned at the bottom (Android). The restore review is a white popup with before → after count rows; typing RESTORE is kept. With text above 1.3×, the Downloads hint moves out of the pinned footer so the footer stays small.
+- **Reset Selected Data**: chips for where and what to remove, Preview Selection pinned. The typed RESET step is gone: one confirm popup with **Delete Selected Records** and **Keep Records**. Nothing is deleted before the destructive tap.
+- **Legacy plan editor** (`budget-period.tsx`): name card, amount card, date chips, header trash with a confirm popup.
+- **List popups** (spending limits, category limits, monthly history, spending plans): white popups with a Close button.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass. Checks updated for the Reset popup (no deletion before the destructive tap; Keep Records deletes nothing), the Restore chip, the restore review and the plan editor.
+- Emulator (Expo Go, 411 dp, light): Add Wallet, setup, Arrange, Hidden Wallets (hid Maya; the Restore chip brought it back), Backup, Reset (Keep Records deleted nothing; Total Budget stayed ₱1,040.00), the limits and category popups. 320 dp, 2× font, dark: Add Wallet, Backup (found and fixed the tall footer), Reset confirm.
+- Not seen on screen: the edit review, savings fix and legacy plan editor (covered by checks only).
+
+### Open
+
+- Shared kit ideas from the build: an `icon` prop on `BulsaButton`, a pick-several mode on `Chip` (Reset uses a local CheckChip), and a background option on `IconTile`.
+- `src/components/manage-row.tsx` is unused; Activity and Budgets have near-copy icon buttons.
+
+---
+
 ## 2026-12-12: Commit, test build 14 and next-round drafts
 
 ### Status

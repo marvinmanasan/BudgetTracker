@@ -1,15 +1,16 @@
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { getMonthlyLimits, type MonthlyLimit } from '../storage/budgets';
 import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { ReadState, useUI } from './bulsa-form';
+import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { Icons, ListRow } from './bulsa-ui';
-import { ManageCard } from './spending-limits-panel';
 
-// History row in the Budgets Manage card: saved monthly limits, listed in a popup.
+// History row in the Budgets Manage card: saved monthly limits, listed in a white list popup
+// (Popup-MonthlyHistory draft) with Close in its footer.
 export function MonthlyLimitHistory() {
   const router = useRouter();
   const ui = useUI();
@@ -30,13 +31,14 @@ export function MonthlyLimitHistory() {
   if (!rows.length) return null;
   return <>
     <ListRow icon={Icons.history} title="History" value={rows.length === 1 ? '1 month' : `${rows.length} months`} onPress={() => setExpanded(true)} />
-    {expanded && <CenteredPopup onClose={() => setExpanded(false)}>
+    {expanded && <CenteredPopup plain onClose={() => setExpanded(false)}
+      footer={<BulsaButton secondary title="Close" onPress={() => setExpanded(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>History</Text>
-      <ManageCard>
-        {rows.map(row => <ListRow key={row.month} title={monthName(row.month)} value={formatCentavos(row.limitCentavos)}
-          accessibilityLabel={`Edit ${monthName(row.month)}`}
+      <View>
+        {rows.map((row, index) => <ListRow key={row.month} icon={Icons.calendar} title={monthName(row.month)} value={formatCentavos(row.limitCentavos)}
+          accessibilityLabel={`Edit ${monthName(row.month)}`} last={index === rows.length - 1}
           onPress={() => { setExpanded(false); router.push({ pathname: '/monthly-limit', params: { month: row.month } }); }} />)}
-      </ManageCard>
+      </View>
     </CenteredPopup>}
   </>;
 }
