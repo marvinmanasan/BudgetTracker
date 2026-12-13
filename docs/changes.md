@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Publish Bulsa 2.1.1, Android build 18
+
+### Status
+
+- PR [#19](https://github.com/marvinmanasan/BudgetTracker/pull/19) (`perf/preload-tabs` → `main`, 14 commits) merged with a merge commit, `0b68761`.
+- GitHub release [v2.1.1](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.1.1) published and marked Latest, with `Bulsa-2.1.1.apk` (107,842,855 bytes, SHA-256 `1077A680…FA227`) from EAS build `fb86ef86`, source `15edb1c`.
+- README and release notes name 2.1.1 as the latest release.
+- Not yet recorded: a phone test of build 18 (the tab-speed fix). Build 17 was checked on the phone.
+
+---
+
 ## 2026-12-13: Near-instant tab switches
 
 ### Why
