@@ -51,11 +51,15 @@ async function main() {
     assert.equal(ledger(), beforeLedger);
     const screen = fs.readFileSync('src/app/savings.tsx', 'utf8');
     assert.match(screen, /SavingsCorrectionPopup/);
-    assert.match(screen, /title="Edit Savings Record"/);
-    assert.match(screen, /title="Delete Savings Record"/);
+    // History rows use edit and delete icon buttons (Budgets-Savings draft) that open the popup.
+    assert.match(screen, /iconButton\(`Edit \$\{day\} savings`[^\n]*mode: 'edit'/);
+    assert.match(screen, /iconButton\(`Delete \$\{day\} savings`[^\n]*mode: 'delete'/);
     const popup = fs.readFileSync('src/components/savings-correction-popup.tsx', 'utf8');
     assert.match(popup, /CenteredPopup/);
     assert.match(popup, /Review Savings Correction/);
+    // Savings-Fix draft: plain white popup on every step, Back row and icon header on the edit step.
+    assert.match(popup, /'edit'\} plain footer=\{footer\}/);
+    assert.match(popup, /<BackButton disabled=\{busy\} onPress=\{onClose\} \/>[\s\S]*Edit Savings Record/);
     assert.match(popup, /Delete This Savings Record\?/);
     assert.match(popup, /updateSavingsContribution\(review, original\)/);
     assert.match(popup, /deleteSavingsContribution\(original\)/);

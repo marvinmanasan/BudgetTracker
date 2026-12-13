@@ -1,10 +1,10 @@
-import { BudgetCalendar } from './budget-calendar';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Text } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
 import { BackButton, Field, ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
+import { AmountCard, Chip, DateChip, Icons } from './bulsa-ui';
 import { useSaveAction } from '../hooks/use-ledger';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
@@ -13,6 +13,8 @@ import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { recordSavingsContribution, saveSavingsGoal, type SavingsGoal } from '../storage/savings';
 
+// Record savings (Budgets-RecordSavings draft): amount, date chip, optional note, Save.
+// The goal form uses the same minimal style: name, target amount, optional target date.
 export function SavingsForm({ initial, contribution = false, loading, readError, retry }: { initial?: SavingsGoal; contribution?: boolean; loading: boolean; readError: string; retry: () => void }) {
   const router = useRouter();
   const ui = useUI();
@@ -24,6 +26,8 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
   const [id] = useState(() => newRecordId('savings'));
   const [newGoalId] = useState(() => newRecordId('goal'));
   const [deadline, setDeadline] = useState(original?.deadline ? displayDate(original.deadline) : '');
+  const [showNote, setShowNote] = useState(false);
+  const [showDeadline, setShowDeadline] = useState(!!original?.deadline);
   const { busy, error, run } = useSaveAction();
   const blocked = busy || loading || !!readError;
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => busy); return () => sub.remove(); }, [busy]));
@@ -43,18 +47,28 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
       : saveSavingsGoal({ id: original?.id ?? newGoalId, title: title.trim(), targetCentavos: cents, ...((deadlineDate !== null || original?.deadline) ? { deadline: deadlineDate } : {}) }));
     if (saved) router.back();
   }
-  return <BulsaScreen header={<BackButton disabled={busy} />}>
-    <Text style={ui.title}>{contribution ? 'Record Savings' : original ? 'Edit Savings Goal' : 'Set Savings Goal'}</Text>
+  const missingGoal = contribution && !original;
+  return <BulsaScreen header={<BackButton disabled={busy} />}
+    footer={missingGoal ? null : <BulsaButton title={busy ? 'Saving…' : 'Save'} accessibilityLabel={contribution ? 'Save Savings Record' : 'Save Savings Goal'} disabled={blocked} onPress={() => void save()} />}>
+    <View style={{ gap: 4 }}>
+      {contribution && !!original && <Text style={ui.caption}>{original.title}</Text>}
+      <Text accessibilityRole="header" style={ui.title}>{contribution ? 'Record savings' : original ? 'Edit goal' : 'New goal'}</Text>
+    </View>
     {(loading || !!readError) && <ReadState loading={loading} error={readError} retry={retry} />}
-    {contribution && !original ? <Text style={ui.body}>Set a savings goal first.</Text> : <>
-      {contribution ? <Text style={ui.heading}>{original!.title}</Text> : <Field label="Goal Name" value={title} onChangeText={setTitle} editable={!blocked} />}
-      <Field label={contribution ? 'Amount Saved (PHP)' : 'Savings Target (PHP)'} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" editable={!blocked} />
-      {!contribution && <Field action={<BudgetCalendar label="Choose Date" value={deadline} disabled={blocked} onChange={setDeadline} />} label="Target Date (Optional, MM-DD-YYYY)" value={deadline} onChangeText={setDeadline} placeholder="Leave blank for no deadline" maxLength={10} editable={!blocked} />}
-      {contribution && <><Field action={<BudgetCalendar label="Choose Date" value={date} disabled={blocked} onChange={setDate} />} label="Date (MM-DD-YYYY)" value={date} onChangeText={setDate} placeholder="MM-DD-YYYY" maxLength={10} editable={!blocked} /><Field label="Note (Optional)" value={note} onChangeText={setNote} multiline editable={!blocked} /></>}
-      <Text style={ui.caption}>{contribution ? 'This records money already saved. It does not deduct money from a wallet or Total Budget. Recording more than your target is allowed.' : 'Changing your goal keeps all previous savings records. This target is separate from wallet money and monthly spending limits.'}</Text>
-      {!!validation && <Text style={ui.error}>{validation}</Text>}{!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-      <BulsaButton title={busy ? 'Saving…' : contribution ? 'Save Savings Record' : 'Save Savings Goal'} disabled={blocked} onPress={() => void save()} />
+    {missingGoal ? <Text style={ui.body}>Set a savings goal first.</Text> : <>
+      {!contribution && <Field label="Goal name" value={title} onChangeText={setTitle} editable={!blocked} />}
+      <AmountCard label={contribution ? 'Amount saved' : 'Target amount'} value={amount} onChangeText={setAmount} editable={!blocked} />
+      {contribution ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
+        <DateChip label="Date" value={date} disabled={blocked} onChange={setDate} />
+        {!showNote && <Chip kind="add" label="Add note" disabled={blocked} onPress={() => setShowNote(true)} />}
+      </View> : showDeadline ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
+        <DateChip label="Target date" prefix="Target" value={deadline} disabled={blocked} onChange={setDeadline} />
+        <Chip kind="value" icon={Icons.close} label="No target date" disabled={blocked} onPress={() => { setDeadline(''); setShowDeadline(false); }} />
+      </View> : <View style={{ alignItems: 'flex-start' }}>
+        <Chip kind="add" label="Target date (optional)" disabled={blocked} onPress={() => { setDeadline(displayDate(localDate())); setShowDeadline(true); }} />
+      </View>}
+      {contribution && showNote && <Field label="Note" value={note} onChangeText={setNote} multiline editable={!blocked} autoFocus />}
+      {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}{!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </>}
-    <BulsaButton secondary title="Cancel" disabled={busy} onPress={() => router.back()} />
   </BulsaScreen>;
 }

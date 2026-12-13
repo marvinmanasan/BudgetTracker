@@ -14,40 +14,52 @@ const common={
  'expo-router':{useRouter:()=>({push(){},replace(){},back(){}}),useFocusEffect(){}},
  '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'./bulsa-button':{BulsaButton:'Button'},
  '../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-form':{useUI:()=>({})},
- '../components/money-review':{MoneyReview:'MoneyReview'},'../components/undo-notice':{UndoNotice:'UndoNotice'},
+ '../components/money-review':{MoneyReview:'MoneyReview'},'../components/bulsa-symbol':{BulsaSymbol:'Icon'},
+ '../components/bulsa-ui':{Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{},walletIdIcon:()=>({})},'../components/undo-notice':{UndoNotice:'UndoNotice'},
  '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',run:async work=>{try{return await work()!==false;}catch{return false;}}})},
  '../hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../lib/selective-reset':load('src/lib/selective-reset.ts'),
  '../storage/selective-reset':{applyReset:async()=>{commits++;}},
  '../lib/money':load('src/lib/money.ts'),'../lib/display-date':load('src/lib/display-date.ts'),
- '../constants/bulsa':{LightColors:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+ '../constants/bulsa':{LightColors:{}},'./bulsa-symbol':{BulsaSymbol:'Icon'},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',Icons:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
 };
 function component(path){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>common[name]??require(name),module,module.exports);return module.exports;}
 function nodes(tree){if(!tree)return[];if(Array.isArray(tree))return tree.flatMap(nodes);if(typeof tree!=='object')return[];return[tree,...nodes(tree.props?.children)];}
 const notice=component('src/components/monthly-limit-notice.tsx').MonthlyLimitNotice;
 limitState={...limitState,value:1000,error:''};let tree=notice({month:'2026-11',spent:100,compact:true});
-const compactLink=nodes(tree).find(n=>n.type==='Pressable');assert(compactLink,'Home limit is one compact, accessible link');assert(compactLink.props.accessibilityLabel.includes('₱9.00'));
-limitState={...limitState,value:null};tree=notice({month:'2026-11',spent:100,compact:true});assert(!nodes(tree).find(n=>n.type==='Pressable').props.accessibilityLabel.toLowerCase().includes('remaining'),'Unset limit never calculates remaining');
+const homeLink=t=>nodes(t).find(n=>n.props?.title==='Budgets'&&n.props.accessibilityLabel?.endsWith('Open Budgets.'));const compactLink=homeLink(tree);assert(compactLink,'Home limit has one compact, accessible Budgets link');assert(compactLink.props.accessibilityLabel.includes('₱9.00'));
+limitState={...limitState,value:null};tree=notice({month:'2026-11',spent:100,compact:true});assert(!homeLink(tree).props.accessibilityLabel.toLowerCase().includes('remaining'),'Unset limit never calculates remaining');
 const screen=component('src/app/reset-data.tsx').default;
 const render=()=>{cursor=0;return screen();};
-const button=(tree,title)=>nodes(tree).find(n=>n.type==='Button'&&n.props.title===title);
-tree=render();assert(!button(tree,'Delete Selected Records'));assert(!button(tree,'General'),'General is removed from reset scopes');
-button(tree,'All Wallets').props.onPress();tree=render();
-assert.equal(button(tree,'All Wallets').props.selected,true,'Selected reset scope must be announced');
-assert.equal(button(tree,'One Wallet').props.selected,false);
-button(tree,'All Wallets').props.onPress();tree=render();
-assert.equal(nodes(tree).filter(n=>n.type==='Switch').length,0,'Tapping selected scope clears it');
-button(tree,'All Wallets').props.onPress();tree=render();
-assert.equal(nodes(tree).filter(n=>n.type==='Switch').length,5,'All wallets allow each record type and starting balances to be selected');
-nodes(tree).find(n=>n.type==='Switch'&&n.props.accessibilityLabel==='Remove income').props.onValueChange(true);
-tree=render();button(tree,'Preview Selection').props.onPress();tree=render();
-assert.equal(nodes(tree).find(n=>n.type==='Popup').props.stepKey,'review','Preview starts at the top inside popup');assert(nodes(tree).some(n=>n.type==='Text'&&String(n.props.children).includes('Nothing has been deleted')));assert(button(tree,'Continue to Confirmation'));assert(!button(tree,'Delete Selected Records'));
-button(tree,'Continue to Confirmation').props.onPress();tree=render();assert.equal(button(tree,'Delete Selected Records').props.disabled,true);
-nodes(tree).find(n=>n.type==='Field'&&n.props.label==='Type RESET to Confirm').props.onChangeText('reset');tree=render();assert.equal(button(tree,'Delete Selected Records').props.disabled,true);
-nodes(tree).find(n=>n.type==='Field').props.onChangeText('RESET');tree=render();assert.equal(button(tree,'Delete Selected Records').props.disabled,false);
+const all=t=>[...nodes(t),...nodes(t?.props?.footer),...nodes(nodes(t).find(n=>n.type==='Popup')?.props.footer)];
+const button=(tree,title)=>all(tree).find(n=>n.type==='Button'&&n.props.title===title);
+const chip=(tree,label)=>all(tree).find(n=>n.type==='Chip'&&n.props.label===label);
+const kindChips=tree=>all(tree).filter(n=>typeof n.type==='function'&&n.type.name==='CheckChip');
+tree=render();assert(!button(tree,'Delete Selected Records'));assert(!chip(tree,'General'),'General is removed from reset scopes');
+chip(tree,'All Wallets').props.onPress();tree=render();
+assert.equal(chip(tree,'All Wallets').props.selected,true,'Selected reset scope must be announced');
+assert.equal(chip(tree,'One Wallet').props.selected,false);
+chip(tree,'All Wallets').props.onPress();tree=render();
+assert.equal(kindChips(tree).length+nodes(tree).filter(n=>n.type==='Switch').length,0,'Tapping selected scope clears it');
+chip(tree,'All Wallets').props.onPress();tree=render();
+assert.equal(kindChips(tree).length,4,'All wallets allow each record type to be selected');
+assert.equal(nodes(tree).filter(n=>n.type==='Switch').length,1,'Starting balances keep their own switch');
+const income=kindChips(tree).find(n=>n.props.accessibilityLabel==='Remove income');assert.equal(income.props.selected,false);
+income.props.onPress();tree=render();assert.equal(kindChips(tree).find(n=>n.props.accessibilityLabel==='Remove income').props.selected,true,'Record types toggle on');
+assert(nodes(tree).find(n=>n.type==='Switch').props.disabled,'Starting balances need every record type');
+button(tree,'Preview Selection').props.onPress();tree=render();
+const popup=nodes(tree).find(n=>n.type==='Popup');assert(popup,'Preview opens the confirmation popup');assert.equal(popup.props.plain,true);
+assert(nodes(tree).some(n=>n.type==='Text'&&n.props.children==='Confirm Selected Reset'));
+assert(!nodes(tree).some(n=>n.type==='Field'),'No typed RESET step');
+assert.equal(commits,0,'Opening the confirmation deletes nothing');
+assert.equal(button(tree,'Delete Selected Records').props.destructive,true,'Delete is the destructive action');
+assert(button(tree,'Keep Records').props.secondary);
+button(tree,'Keep Records').props.onPress();tree=render();
+assert(!nodes(tree).some(n=>n.type==='Popup'),'Keep Records closes the confirmation');assert.equal(commits,0,'Keep Records deletes nothing');
+button(tree,'Preview Selection').props.onPress();tree=render();
 (async()=>{
  pending={id:'old-undo'};button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,0,'late pending Undo blocks reset');
- pending=null;tree=render();button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,1);
- console.log('Budget/reset UI checks passed: blocked links, no default deletion, review, exact confirmation and pending Undo. Native rendering not covered.');
+ pending=null;tree=render();button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,1,'Only the destructive tap deletes');
+ console.log('Budget/reset UI checks passed: blocked links, no default deletion, confirmation popup, Keep Records and pending Undo. Native rendering not covered.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

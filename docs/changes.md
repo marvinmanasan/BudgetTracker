@@ -4,6 +4,201 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-12: Redesign the remaining screens (rows 8–10); release 2.0.0
+
+### Status
+
+- The user tested test build 14 (2.0.0) on their phone and approved it, then asked for rows 8–10 to be built.
+- Test build 15 (labelled 2.1.0) was tested on the phone and approved. The user then chose to release this work as **2.0.0**, so the version went back to 2.0.0 with **Android build 16** (versionCode must always increase).
+
+### Changes
+
+- **Edit Expense/Income** (`entry-form.tsx`, edit mode): the review popup is white, with the category icon, the signed amount, "category · wallet · date", the before → after rows, Save Changes and a soft Keep Editing. No delete button on the edit screen (decision 2b).
+- **Edit Savings Record** (`savings-correction-popup.tsx`): every step uses the white popup; the edit step has an icon header and the bordered amount card.
+- **Add Wallet** and **starting-balance setup** (`wallets/add.tsx`, the setup branch of `wallets/[id].tsx`): icon header, big bordered amount card, Include switch card, one hint, button pinned at the bottom.
+- **Arrange Wallets**: one card with position number, wallet icon tile and drag handle; the lifted row uses the selected style. Drag behavior unchanged.
+- **Hidden Wallets**: each hidden wallet has a one-tap **Restore Wallet** chip (same storage call as the wallet page).
+- **Backup and Restore**: icon card for what is included, soft Share and Restore buttons, Recovery Copy card, Save pinned at the bottom (Android). The restore review is a white popup with before → after count rows; typing RESTORE is kept. With text above 1.3×, the Downloads hint moves out of the pinned footer so the footer stays small.
+- **Reset Selected Data**: chips for where and what to remove, Preview Selection pinned. The typed RESET step is gone: one confirm popup with **Delete Selected Records** and **Keep Records**. Nothing is deleted before the destructive tap.
+- **Legacy plan editor** (`budget-period.tsx`): name card, amount card, date chips, header trash with a confirm popup.
+- **List popups** (spending limits, category limits, monthly history, spending plans): white popups with a Close button.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass. Checks updated for the Reset popup (no deletion before the destructive tap; Keep Records deletes nothing), the Restore chip, the restore review and the plan editor.
+- Emulator (Expo Go, 411 dp, light): Add Wallet, setup, Arrange, Hidden Wallets (hid Maya; the Restore chip brought it back), Backup, Reset (Keep Records deleted nothing; Total Budget stayed ₱1,040.00), the limits and category popups. 320 dp, 2× font, dark: Add Wallet, Backup (found and fixed the tall footer), Reset confirm.
+- Not seen on screen: the edit review, savings fix and legacy plan editor (covered by checks only).
+
+### Open
+
+- Shared kit ideas from the build: an `icon` prop on `BulsaButton`, a pick-several mode on `Chip` (Reset uses a local CheckChip), and a background option on `IconTile`.
+- `src/components/manage-row.tsx` is unused; Activity and Budgets have near-copy icon buttons.
+
+---
+
+## 2026-12-12: Commit, test build 14 and next-round drafts
+
+### Status
+
+- Commit `cec6460` on `feat/ui-ux-redesign` (not pushed, not merged): compact amounts, the review-row fix, Wallet details, Adjust Balance, header delete, the Overview gap, and the Wallets card stacking.
+- Test APK 2.0.0, Android build 14, started on EAS from that commit (preview profile).
+- Drafts for every remaining old-design screen are on the design canvas, rows 8–10: Edit Expense/Income and review, savings record fix, Add Wallet, starting-balance setup, Arrange, Hidden wallets, Backup and restore review, Reset and confirm, the legacy plan editor, and 4 list popups. The user's choices are in `docs/decisions.md` (“Next redesign round”). Not coded yet.
+
+### Open
+
+- Build rows 8–10 after the user's final review, with dark mode and checks at 411, 360 and 320 dp.
+- `src/components/manage-row.tsx` is unused, and Activity and Budgets have near-copy icon buttons. Clean up both, then measure the bundle size again.
+
+---
+
+## 2026-12-12: Redesign Wallet details and Adjust Balance
+
+### Why
+
+The user asked for these two screens to match the redesign. Drafts were approved on the design canvas (row 7) with answers 1b (shorter sentences), 2b (Counted my cash picked by default), 3a (reason chips as drafted) and 4 (my call). The user then asked for a delete button consistent with other forms, so it became the header trash button used by spending limit, monthly limit and savings.
+
+### Changes
+
+- **Wallet details** (`src/app/wallets/[id].tsx`): wallet icon, name and a pencil Rename button. Rename opens a popup. One balance card holds the recorded balance, the Include switch and a short hint. Adjust, Activity and Hide/Restore are one icon list with subtitles. Delete matches the other edit screens: a round trash button beside Back, shown only for a wallet with no history; it opens a confirm popup (Delete Wallet / Keep Wallet) instead of the system alert. On widths under 340 dp or with text above 1.3×, the name moves under the icon row so it never breaks mid-word. The intro/entry starting-balance setup screen is unchanged.
+- **Adjust Balance** (`src/app/adjust-balance.tsx`): wallet row with the recorded balance (drops under the name when tight), a big Actual balance field with a live “₱X less/more than recorded” line, reason chips (Forgot to record, Counted my cash, Bank fee, Interest, Other with typed text), one hint, and Review pinned at the bottom. The review popup matches Review Expense: icon, big signed change, “reason · wallet · Today”, before → after rows, Confirm and Keep Editing. Stale-balance refresh and the zero-change rule are kept.
+- **Kit** (`bulsa-ui`): `ListRow` takes a `subtitle`; new `walletIdIcon` (same mapping as the Wallets tab) and icons `scale`, `list`, `hide`, `show`, `up`, `down`.
+- Check `adjustment-refresh-ui` covers the default reason, the live difference, Other needing text, and the new review rows.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not yet seen on the emulator or phone.
+
+### Follow-up polish (same day, from the emulator pass)
+
+- `ChangeAmounts` draws the arrow as an icon: the Roboto “→” sat small and low.
+- Wallets tab: on text above 1.3× or widths under 340 dp, Adjust moves under the Total Budget amount instead of shrinking it (`TotalBudgetCard`).
+- Overview: the greeting sits 12 dp closer to the bulsa top bar.
+- Adjust Balance: Other is a dashed add chip until picked, as drafted. Rename field has the drafted 2 dp accent border.
+- `wallets.tsx` and `transfer.tsx` now use the shared `walletIdIcon` (duplicate mapping removed, same icons).
+
+### Emulator checks (Expo Go, Bulsa_API_36)
+
+- 411 dp light: Wallet details, Rename popup, Adjust Balance (live difference, default reason), review and save (₱1,017.00 → ₱1,005.00).
+- 360 dp (Oppo A16 size): Review Expense rows show both amounts; Overview gap; GCash delete button and confirm popup (kept, not deleted).
+- 320 dp at 2× text: Overview, Wallets card, Wallet details (stacked name), Adjust Balance, review rows wrapping under labels.
+- 360 dp dark: Wallet details, Adjust Balance, review.
+- Display and font reset afterward; app set back to Light.
+
+---
+
+## 2026-12-12: Review rows no longer hide the new amount
+
+### Why
+
+On the user's Oppo A16 (build 13), the Review Expense popup showed "Cash ₱59.00 →" with the new amount missing. The before → after line was one nested Text. Android measured it narrower than the phone's own font drew it, so the bold new value wrapped onto a hidden line.
+
+### Changes
+
+- New shared `ChangeAmounts` in `bulsa-ui`: before, arrow and after are separate Texts in a wrapping row. On narrow phones or large fonts the new value moves under the old one, and the whole group moves under the label.
+- Used in the Add/Edit Expense and Income review, the shared money review (Edit Total Budget, Activity edits), the Transfer review and the Edit Total Budget wallet list.
+- Checks `transfer-setup-ui` and `adjustment-review-ui` now assert on `ChangeAmounts` and that no nested arrow Text is left.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not seen on the phone yet. Needs a new APK.
+
+---
+
+## 2026-12-11: Compact money amounts
+
+### Why
+
+On the user's phone (Oppo A16, test build 2.0.0), amounts looked spread out: "₱862 . 08", "Dec 11 , 2026". Money text used tabular (fixed-width) digits. On that phone's font, the dot and comma took a full digit width.
+
+### Changes
+
+- Removed `fontVariant: ['tabular-nums']` from every money and date text (23 files). Digits now use the font's normal spacing.
+- Kept it only for the small position numbers in Arrange wallets.
+- `transfer.tsx`: removed the unused `tabularNumbers` style. One-item style arrays became plain styles.
+
+### Checks
+
+- `npm test`, `npx expo lint`, `npx tsc --noEmit`: all pass.
+- Not seen on a device yet. The emulator uses a different font, so the phone is the real check.
+
+---
+
+## 2026-12-11: Redesign Overview, Wallets and Settings; dark mode pass
+
+### Why
+
+The user liked the structure of these three screens but wanted them to match the redesign. They asked to keep the original sentences, and to keep the old Total Budget card's size and padding while adding the new icon. They also asked that dark mode work everywhere.
+
+### Changes
+
+- **`TotalBudgetCard`** (shared, in `bulsa-ui`). The original card's size and padding (20), the 36/700 amount, a caption, and a wallet icon. Used on Overview and Wallets.
+- **Overview.** A settings icon button. The original greeting and captions are kept. Add Expense / Add Income have icons. The period summary uses SegmentedControl with a compact date line and icon income/expense cards. The limit and savings cards match the Budgets status card, with "Budgets ›" and "Savings ›" links. The savings sentence becomes a short hint.
+- **Wallets.** An "Add wallet" chip. Adjust is a chip on the card, and the ⓘ about button keeps its original text. The Transfer Money row keeps "From one wallet to another" under its title. Wallets are one list with "Set balance" chips and a "Not included" note. "Hidden wallets" is now a link.
+- **Settings.** Appearance is a switch with icons, still applied on Save Settings. Your Records is an icon list. The original sentences and the full Privacy and Storage text are kept.
+- **Dark mode.** The dark `summary` color now differs from `soft`, so hero cards stand apart. All redesigned screens use theme tokens only.
+
+### Checks and evidence
+
+- `npm test` (82 checks), `npx expo lint` and `npx tsc --noEmit` pass.
+- Expo Go at 360 dp, in light and dark: Overview, Wallets and Settings render correctly. The earlier five areas were also checked in dark.
+- One issue was found and fixed: the Transfer Money title split mid-word beside its long subtitle, so the subtitle now sits under the title.
+- The emulator was reset to light and the default size afterwards.
+
+### Still open
+
+- Check on a real phone.
+
+---
+
+, Transfer, Budgets, Activity and Add Expense/Income
+
+### Why
+
+The user wanted these screens to be easier for people who aren't comfortable with technology. The goals were fewer sentences, fewer things to type, simple icons, one consistent look, and every function kept. Drafts were approved on a design canvas before any code changed.
+
+### Changes
+
+- **Shared kit (`src/components/bulsa-ui.tsx`).** Chip comes in three kinds: choice (white; when selected, tan with a brown border and a check), value (soft, for Today, Cash and dates) and add (dashed, for "Add note" and "Transfer/Cash-out fee"). The kit also adds ChipGrid (equal-width and adaptive), SegmentedControl, AmountCard (big ₱), ListRow, IconTile, InfoHint and DateChip. BulsaScreen has a `footer` for the one pinned primary button. CenteredPopup has a `plain` option, a white card with no Back row, used by the reviews.
+- **Edit Total Budget.** A hero with the current total and an Add / Subtract / Set exact switch. Wallet cards show before → after amounts and are auto-picked when only one wallet qualifies. Splits are pre-filled evenly, with the remainder on the last wallet. The reason is a chip (Recount, Forgot to record, Fee or interest, Other), so nothing needs typing.
+- **Transfer.** From and To cards with a swap button. The last pair is remembered, and when exactly two wallets exist they are picked for you. The fee and note are hidden behind chips, and the date is a Today chip. The picker is a bottom sheet with "Not enough" and "Set up" badges.
+- **Budgets.** The status card keeps the same progress logic. There is one month line and one Manage card of icon rows. A new limit asks for the amount and Repeats on one screen, and custom dates end at month end by default. Review has Edit links. Category limits show bars. Savings has goal chips, a goal card and minimal record forms. The seven repeated "doesn't move wallet money" sentences are now one hint.
+- **Activity.** A search bar, Filters with a count badge, removable filter chips, a collapsible spending card with bars, icon rows and friendly date headers. Select mode has a bottom action bar, and Undo is a snackbar. Record details have destructive Delete styling.
+- **Add Expense / Income.** An Expense/Income switch, a big amount, and category chips with icons in an adaptive grid. Custom categories can pick one of 20 icons (optional; the tag icon otherwise). The wallet chip remembers the last wallet used. Today and Add note are chips.
+- **Data.** Database schema v14 adds a nullable `custom_choices.icon`. Backups are version 6 and carry the icon; v1–v5 backups still restore, with no icon. Preferences gain optional remembered wallet ids, and a bad value is dropped instead of blocking settings.
+- **Colors.** There is a new `outline` token for add chips (3.5:1 on white). The dark `selected` color now differs from `soft`.
+
+### Checks and evidence
+
+- `npm test` (80 checks, including the new `checks/category-icons.cjs`), `npx expo lint` and `npx tsc --noEmit` pass.
+- UI checks were rewritten for the new screens. Behavior asserts (money values, payloads, signatures, validation, stale reviews, guards) were kept or added.
+- Three parallel code reviews found 1 bug (category names like "constructor" resolved through Object.prototype) and several risks. All were fixed with asserts.
+- Expo Go on the Android emulator:
+  - At the Oppo A16 size (360 dp), Budgets, Activity, Add Expense, the new-category icon picker, Adjust Total Budget and Transfer matched the drafts.
+  - At 320 dp with font 2.0, the layouts adapted: chips went to one column, the switches stacked, and the month line and Set chip wrapped.
+  - Two layout issues found there were fixed: the Add/Subtract/Set switch wrapped into uneven rows, and the month line split apart.
+  - The emulator screen and font were reset afterwards.
+- The Android JS bundle (`expo export`, Hermes) went from 4,562,387 to 4,649,780 bytes (+87 KB, +1.9%) for the five areas and the shared kit. APK size was not measured.
+
+### Still open
+
+- Not yet checked: a real phone, dark mode on every screen, and the screens outside these five areas.
+- Deviations from the drafts:
+  - Category grids drop to fewer columns rather than split a word.
+  - The check on a selected chip wraps above its label when tight.
+  - The new-category picker is a centered popup, not a bottom sheet.
+  - Activity's wallet section is labeled "Payment method".
+  - Savings uses a bar, not a ring.
+  - The Spending limits, History and Plans rows open popups instead of expanding.
+- Possible clean-up: `manage-row.tsx` is unused, and there are local icon buttons (Activity `ActionButton` and `DeleteButton`, Budgets `SoftButton`) that a `BulsaButton` icon prop would replace. Unused files are not bundled, so this would not shrink the app.
+- The open questions from review are decided in [decisions](decisions.md), under "Review follow-ups for the redesign":
+  - A transfer fee stays deletable on its own.
+  - Saving a monthly limit now checks the limit hasn't changed.
+  - Back after changing an edit started on Review asks before discarding.
+
+---
+
 ## 2026-12-10: Adapt layouts to every phone size and font setting
 
 ### Why

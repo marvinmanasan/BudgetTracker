@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
-let slots=[],cursor=0,writes=[],deletions=[],saved=true,dark=false;
+let slots=[],cursor=0,writes=[],deletions=[],limitSaves=[],limitSaveFailure='',saveError='',saved=true,dark=false;
 const preferences={displayName:'',appearance:'light',onboardingComplete:true,showMonthlyLimitOnExpense:false};
 let colors={accent:'#8A533A',track:'#EADFD5',selected:'#E9CDB1',switchThumb:'#FFFFFF',muted:'#685A53'};
 const theme={get preferences(){return preferences;},get saving(){return false;},save:async patch=>{writes.push(patch);if(saved)Object.assign(preferences,patch);return saved;}};
@@ -11,18 +11,19 @@ const mocks={
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',Switch:'Switch',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
  'expo-router':{useCanGoBack:()=>true,useRouter:()=>({back(){},replace(){},push(){},canGoBack:()=>true}),useFocusEffect(){}},
  './header-delete-button':{HeaderDeleteButton:'DeleteButton'},'./bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-button':{BulsaButton:'Button'},
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,dark,colors})},'../hooks/use-ledger':{useLedger:()=>({data:ledgerData,loading:false,error:'',reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',run:async work=>{await work();return true;}})},
- '../storage/budgets':{setMonthlyLimit:async()=>{},deleteMonthlyLimit:async (...args)=>deletions.push(args)},'../lib/editing':{centavosInput:value=>String(value)},'../lib/form-money':{parseBalance:value=>value===''?null:Number(value)*100,newRecordId:()=> 'entry-test'},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,dark,colors})},'../hooks/use-ledger':{useLedger:()=>({data:ledgerData,loading:false,error:'',reload:async()=>{}}),useSaveAction:()=>({busy:false,error:saveError,run:async work=>{try{await work();saveError='';return true;}catch(cause){saveError=cause.message;return false;}}})},
+ '../storage/budgets':{setMonthlyLimit:async (...args)=>{limitSaves.push(args);if(limitSaveFailure)throw new Error(limitSaveFailure);},deleteMonthlyLimit:async (...args)=>deletions.push(args)},'../lib/editing':{centavosInput:value=>String(value)},'../lib/form-money':{parseBalance:value=>value===''?null:Number(value)*100,newRecordId:()=> 'entry-test'},
  '../lib/ledger':{monthlyTotals:()=>({expenseCentavos:0,incomeCentavos:0})},'../lib/display-date':{monthName:()=> 'December 2026',displayDate:()=> '12-01-2026',parseDisplayDate:()=> '2026-12-01'},'../lib/money':{formatCentavos:value=>`₱${(value/100).toFixed(2)}`,parseAmountToCentavos:()=>null},
  '../lib/validation':{localDate:()=> '2026-12-01'},'../lib/expense-wallets':{expenseWalletChoices:()=>[],expenseAvailable:()=>0},'../storage/transactions':{saveTransaction:async()=>{},updateTransaction:async()=>{}},
  '../lib/editing':{centavosInput:value=>String(value),transactionDraft:()=>({}),editedTransaction:()=>({}),editPreview:()=>({}),balanceEffectsSignature:()=>''},
- './budget-calendar':{BudgetCalendar:'Calendar'},'./centered-popup':{CenteredPopup:'Popup'},'./category-picker':{CategoryPicker:'Categories'},'./money-review':{MoneyReview:'Money'},'./expense-limit-preview':{ExpenseLimitPreview:'LimitNotice'},
+ './budget-calendar':{BudgetCalendar:'Calendar'},'./centered-popup':{CenteredPopup:'Popup'},'./category-picker':{CategoryPicker:'Categories'},'./money-review':{MoneyReview:'Money'},'./expense-limit-preview':{ExpenseLimitPreview:'LimitNotice',ExpenseLimitReviewRow:'LimitRow'},'./monthly-limit-notice':{SoftButton:'SoftButton'},
+ './bulsa-ui':{Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'Hint',SegmentedControl:'Segments',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'../lib/category-icons':{categorySymbol:()=>({ios:'tag',android:'sell',web:'sell'})},
  '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},
  '../components/category-picker':{CategoryPicker:'Categories'},'../components/monthly-limit-notice':{MonthlyLimitNotice:'LimitNotice'},'../components/money-review':{MoneyReview:'Money'},
  '../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},
 };
 function component(path,name){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(id=>{assert(id in mocks,`Missing module mock: ${id}`);return mocks[id];},module,module.exports);return (...args)=>{cursor=0;return module.exports[name](...args);};}
-const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(tree.props?.children)]:[];
+const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(tree.props?.children),...nodes(tree.props?.footer)]:[];
 const monthlyForm=component('src/components/monthly-limit-form.tsx','MonthlyLimitForm');
 let tree=monthlyForm({month:'2026-12',initial:null,sourceError:'',sourceLoading:false,retry(){}});
 const setting=nodes(tree).find(node=>node.type==='Switch');
@@ -61,9 +62,42 @@ assert.deepEqual(setting.props.trackColor,{false:colors.track,true:colors.accent
  assert(nodes(tree).some(node=>String(node.props?.children).includes('also removes any category limits')));
  await nodes(tree).find(node=>node.props?.title==='Delete limit').props.onPress();
  assert.deepEqual(deletions,[['2026-12',0]],'Confirm can delete a zero limit');
+ await checkSaveLock();
  checkExpensePreview();
  console.log('Monthly limit visibility UI checks passed: default hidden, accessible all-months switch, independent save, expense-only card, both theme tokens and failed-save preservation. Native rendering not covered.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+async function checkSaveLock() {
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const props = initial => ({ month: '2026-12', initial, sourceError: '', sourceLoading: false, retry() {} });
+  const pressSave = async tree => { nodes(tree.props.footer).find(node => node.props?.title === 'Save Limit').props.onPress(); await flush(); };
+  // A new limit (no limit when the form opened) saves with expected null.
+  slots = []; limitSaves = [];
+  let tree = monthlyForm(props(null));
+  nodes(tree).find(node => node.type === 'AmountCard').props.onChangeText('25');
+  tree = monthlyForm(props(null));
+  await pressSave(tree);
+  assert.deepEqual(limitSaves, [['2026-12', 2500, null]], 'A new limit saves with expected null');
+  // An existing limit saves with the value the form loaded.
+  slots = []; limitSaves = [];
+  tree = monthlyForm(props(5000));
+  await pressSave(tree);
+  assert.deepEqual(limitSaves, [['2026-12', 500000, 5000]], 'Saving passes the limit the form loaded');
+  // A focus refresh that changes `initial` must not move the lock to the new value under a stale draft.
+  slots = []; limitSaves = [];
+  monthlyForm(props(5000));
+  tree = monthlyForm(props(7000));
+  await pressSave(tree);
+  assert.deepEqual(limitSaves, [['2026-12', 500000, 5000]], 'The lock keeps the value the draft started from, not a refreshed one');
+  // The storage rejection reaches the user through the existing save error.
+  slots = []; limitSaves = []; limitSaveFailure = 'This limit changed. Reopen it before saving.';
+  tree = monthlyForm(props(5000));
+  await pressSave(tree);
+  tree = monthlyForm(props(5000));
+  assert(nodes(tree).some(node => node.type === 'Text' && node.props.children === limitSaveFailure), 'A stale save shows the changed-limit error on the form');
+  limitSaveFailure = ''; saveError = ''; slots = [];
+  console.log('Monthly limit save lock UI checks passed: expected value from the loaded limit, null for a new limit, stable across refresh, error shown.');
+}
 
 function checkExpensePreview() {
   const load = require('./load-typescript.cjs').createLoader();
@@ -84,6 +118,15 @@ function checkExpensePreview() {
   assert.match(previewText(trip.endDate, 4000), /60\.00 Left to Spend after this expense/);
   assert.match(previewText(trip.startDate, null), /70\.00 Left to Spend/);
   assert.match(previewText('2026-12-07', 4000), /460\.00 Left to Spend after this expense/);
+  slots = [];
+  const bar = nodes(renderPreview({ date: trip.endDate, amount: 4000, data: expenseData, original })).filter(node => node.type === 'View').map(node => node.props.style?.width).find(Boolean);
+  assert.equal(bar, '40%', 'The mini bar shows the share of the limit used after this expense');
+  const renderReviewRow = component('src/components/expense-limit-preview.tsx', 'ExpenseLimitReviewRow');
+  slots = [];
+  const row = renderReviewRow({ date: trip.endDate, amount: 4000, data: expenseData, original, renderRow: (label, before, after) => ({ label, before, after }) });
+  assert.deepEqual(row.props.children, { label: 'Trip', before: '₱100.00', after: '₱60.00 left' }, 'Review shows the limit room before → after, without the edited expense counted twice');
+  slots = [];
+  assert.deepEqual(renderReviewRow({ date: trip.endDate, amount: 12000, data: expenseData, renderRow: (label, before, after) => ({ label, before, after }) }).props.children, { label: 'Trip', before: '₱70.00', after: '₱50.00 over' }, 'An expense past the limit reads as over');
   customReadError = 'Could not load custom plans';
   assert.equal(previewText(trip.endDate, 4000), undefined);
   console.log('Expense limit preview checks passed: inclusive custom dates, edit replacement, monthly fallback and silent read failure.');

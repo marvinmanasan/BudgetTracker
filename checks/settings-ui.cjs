@@ -1,26 +1,53 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let slots=[],cursor=0,writes=[],saved=true,navigation=[],saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const theme={preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
+const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
  'react':{useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
+ './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);return result.exports;}
 const form=read('src/components/settings-form.tsx').SettingsForm;
 const intro=read('src/components/first-use.tsx').FirstUse;
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.header),...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
+const nameField=t=>nodes(t).find(n=>n.type==='TextInput'&&n.props.accessibilityLabel==='Display Name (Optional)');
+const segmented=t=>nodes(t).find(n=>n.type==='Segmented');
+const row=(t,title)=>nodes(t).find(n=>n.type==='ListRow'&&n.props.title===title);
+const texts=t=>nodes(t).filter(n=>n.type==='Text').map(n=>[n.props.children].flat().join(''));
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
- let tree=render();nodes(tree).find(n=>n.type==='Field').props.onChangeText('Mika');button(tree,'Dark').props.onPress();
- tree=render();assert.equal(button(tree,'Dark').props.selected,true,'Selected appearance must be exposed to accessibility');saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark'});
- theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nodes(tree).find(n=>n.type==='Field').props.value,'Mika','Refresh preserves draft after failed write');
+ let tree=render();
+ const field=nameField(tree);assert.equal(field.props.maxLength,60);assert.equal(field.props.autoCapitalize,'words');assert.equal(field.props.editable,true);
+ assert(texts(tree).includes('Display Name (Optional)'),'Name label stays visible');
+ const seg=segmented(tree);assert.equal(seg.props.label,'Appearance');assert.equal(seg.props.value,'light');
+ assert.deepEqual(seg.props.options.map(o=>[o.value,o.label,o.icon.ios,o.icon.android]),[['light','Light','sun.max','light_mode'],['dark','Dark','moon','dark_mode'],['system','System','iphone','smartphone']]);
+ assert(texts(tree).includes('Light keeps Bulsa warm and soft. System follows your device. Your choice applies when you save.'));
+ assert.equal(nodes(tree).find(n=>n.type==='InfoHint').props.text,'Text size follows your device settings.');
+ assert(texts(tree).includes('Your records and preferences are stored on this device. Bulsa does not connect to your bank or sync records between devices.'));
+ assert(texts(tree).includes('Removing the app or clearing its data can delete your records. Bulsa does not provide cloud recovery. Keep a separate copy of important records.'),'Data-loss warning stays visible');
+ assert(button(tree.props.footer,'Save Settings'),'Save Settings is the pinned footer action');
+ // Success message sits in the footer and clears on edit.
+ slots[2]='Settings saved.';tree=render();assert(texts(tree.props.footer).includes('Settings saved.'));
+ assert.equal(nodes(tree.props.footer).find(n=>n.type==='Text').props.accessibilityLiveRegion,'polite');
+ nameField(tree).props.onChangeText('  Mika  ');tree=render();assert(!texts(tree).includes('Settings saved.'),'Editing the name clears the saved message');
+ // Appearance applies only on Save.
+ segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
+ tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark'},'Name is trimmed on save');
+ tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');
+ theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
+ // Records rows navigate.
+ for (const [title,route] of [['Manage Wallets','/wallets'],['Reset Selected Data','/reset-data'],['Backup and Restore','/backup']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
- saving=false;slots=[];cursor=0;
+ assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,3);assert(rows.every(n=>n.props.disabled),'Records rows are disabled while saving');
+ saving=false;slots=[];cursor=0;navigation=[];
  const wallets=[{id:'cash',name:'Cash'},{id:'gcash',name:'GCash'},{id:'gotyme',name:'GoTyme'}];
  tree=intro({wallets});
  for (const wallet of wallets) {

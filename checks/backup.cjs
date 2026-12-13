@@ -206,7 +206,7 @@ async function storageChecks() {
     assert.match(shared[0], /^test-cache\/Bulsa-Backup-\d+\.json$/);
     assert.deepEqual(shared[1], { mimeType: 'application/json', dialogTitle: 'Save Bulsa Backup', UTI: 'public.json' });
     assert.equal(targetBackup.tables.transactions.filter(row => row.category === 'Transfer Fee').length, 1, 'Restore replaces a ledger that already has fee history');
-    assert.equal(sourceBackup.version, 5, 'Timestamp compatibility keeps the existing backup format');
+    assert.equal(sourceBackup.version, 6, 'Timestamp compatibility keeps the existing backup format');
     assert.equal(sourceBackup.tables.transfers.length, 2);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-fee-transfer').createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-free-transfer').createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

@@ -1,5 +1,6 @@
 export type ChoiceKind = 'expense' | 'income';
-export type CustomChoice = { id: string; kind: ChoiceKind; name: string };
+// icon: one of CUSTOM_CATEGORY_ICONS ids, or null/undefined for the tag icon.
+export type CustomChoice = { id: string; kind: ChoiceKind; name: string; icon?: string | null };
 
 export const PRESET_CHOICES: Record<ChoiceKind, readonly string[]> = {
   expense: ['Food', 'Transport', 'Bills', 'Shopping', 'School', 'Other'],

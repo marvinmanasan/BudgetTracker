@@ -5,10 +5,11 @@ import { validateSpendingLimit, type SpendingLimit } from './spending-limits';
 import { validateDate } from './validation';
 import { legacyActivityOrder } from './activity';
 import type { Ledger } from '../types/wallet';
+import { isCategoryIconId } from './category-icons';
 
 export const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
 export const backupColumns = {
-  custom_choices: ['id', 'kind', 'name', 'nameKey'],
+  custom_choices: ['id', 'kind', 'name', 'nameKey', 'icon'],
   activity_order: ['sequence', 'recordType', 'recordId'],
   wallets: ['id', 'name', 'nameKey', 'included', 'hidden', 'createdAt', 'updatedAt'],
   transactions: ['id', 'type', 'amountCentavos', 'category', 'date', 'paymentMethod', 'note', 'walletId', 'createdAt'],
@@ -25,7 +26,7 @@ export const backupColumns = {
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 5; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 6; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -58,7 +59,7 @@ function isIsoUtc(stamp: string) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3 && root.version !== 4 && root.version !== 5)) fail();
+  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3 && root.version !== 4 && root.version !== 5 && root.version !== 6)) fail();
   text(root.createdAt);
   if (!isIsoUtc(root.createdAt)) fail();
   const source = { ...object(root.tables) };
@@ -92,6 +93,15 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (Object.hasOwn(source, 'spending_limits')) fail();
     source.spending_limits = [];
   }
+  if (root.version < 6) {
+    // Version 6 added an optional icon to custom categories; older backups had none.
+    if (!Array.isArray(source.custom_choices)) fail();
+    source.custom_choices = source.custom_choices.map(value => {
+      const choice = object(value);
+      if (Object.hasOwn(choice, 'icon')) fail();
+      return { ...choice, icon: null };
+    });
+  }
   keys(source, Object.keys(backupColumns));
   const tables = {} as BackupTables;
   let count = 0;
@@ -106,6 +116,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       for (const column of backupColumns[table]) {
         const value = raw[column];
         if ((column === 'deadline' || table === 'spending_limits' && column === 'endDate') && value === null) { /* no deadline */ }
+        else if (table === 'custom_choices' && column === 'icon') { if (value !== null && !isCategoryIconId(value)) fail(); }
         else if (table === 'activity_order' && column === 'sequence') money(value, 1);
         else if (column === 'included' || column === 'hidden') {
           if (value !== 0 && value !== 1) fail();
@@ -221,7 +232,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 5, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 6, createdAt: root.createdAt, tables };
 }
 
 // Read older backups that still contain unassigned transactions into the new

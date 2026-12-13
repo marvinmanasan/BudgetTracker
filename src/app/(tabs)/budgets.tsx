@@ -7,27 +7,31 @@ import { CategoryBudgetPanel } from '@/components/category-budget-panel';
 import { SavingsPreview } from '@/components/savings-preview';
 import { MonthlyLimitHistory } from '@/components/monthly-limit-history';
 import { MonthlyLimitNotice } from '@/components/monthly-limit-notice';
+import { ManageSection } from '@/components/spending-limits-panel';
 import { useLedger } from '@/hooks/use-ledger';
 import { monthlyTotals } from '@/lib/ledger';
 import { localDate } from '@/lib/validation';
 import { MonthPicker } from '@/components/month-picker';
 
-// Layout: one status card (what you can still spend), then a short Manage list.
-// See docs/changes.md.
+// Layout (2026-12 redesign, Budgets-Tab draft): the active limit's status card, the month line,
+// one Manage card of rows, then New limit / Custom dates. See docs/changes.md.
 export default function Budgets() {
   const ui = useUI();
   const [month, setMonth] = useState(() => localDate().slice(0, 7));
-  // Refreshes keep the current screen (rows stay open). A failed refresh still hides old figures.
+  // Refreshes keep the current screen (popups stay open). A failed refresh still hides old figures.
   const { data, loading, error, reload } = useLedger();
-  return <BulsaScreen>
-    <Text style={ui.title}>Budgets</Text>
-    {error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <BudgetPlans data={data}
-      monthly={nested => <View style={nested ? { gap: 12 } : [ui.card, { gap: 12 }]}>
-        <MonthPicker compact bare value={month} onChange={setMonth} />
-        <MonthlyLimitNotice hideSetup={nested} month={month} spent={monthlyTotals(data, month).expenseCentavos} />
-      </View>}
-      categories={<CategoryBudgetPanel collapsedInitially data={data} month={month} />} />}
+  const rows = <>
     <SavingsPreview row />
     <MonthlyLimitHistory />
+  </>;
+  return <BulsaScreen>
+    <Text accessibilityRole="header" style={ui.title}>Budgets</Text>
+    {error || !data ? <View style={{ gap: 16 }}>
+      <ReadState loading={loading} error={error} retry={() => void reload()} />
+      <ManageSection>{rows}</ManageSection>
+    </View> : <BudgetPlans data={data} rows={rows}
+      monthly={<MonthlyLimitNotice month={month} spent={monthlyTotals(data, month).expenseCentavos}
+        picker={<MonthPicker compact bare value={month} onChange={setMonth} />} />}
+      categories={title => <CategoryBudgetPanel data={data} month={month} title={title} />} />}
   </BulsaScreen>;
 }

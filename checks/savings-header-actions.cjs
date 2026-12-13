@@ -20,11 +20,12 @@ const mocks = {
   '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' },
   '../components/header-delete-button': { HeaderDeleteButton: 'DeleteButton' }, '../components/savings-progress': { SavingsProgress: 'SavingsProgress' },
   '../components/savings-deadline': { SavingsDeadline: 'Deadline' }, '../components/savings-correction-popup': { SavingsCorrectionPopup: 'Correction' },
-  '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
+  '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../lib/validation': { localDate: () => '2026-12-10' },
+  '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
 };
 const mod = { exports: {} };
 vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/app/savings.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => { assert(name in mocks, `Missing mock ${name}`); return mocks[name]; }, mod, mod.exports);
-const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.children)] : [];
+const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.children), ...nodes(tree.props?.footer)] : [];
 const render = () => { cursor = 0; return mod.exports.default(); };
 const trash = tree => nodes(tree.props.header).find(n => n.type === 'DeleteButton');
 const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit Savings Goal');
@@ -36,6 +37,18 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   assert(!nodes(tree).some(n => n.type === 'Button' && /Savings Goal$/.test(n.props.title)), 'No large edit/delete goal buttons');
   assert.equal(nodes(tree).find(n => n.type === 'SavingsProgress').props.savedCentavos, 25025, 'Goal card uses the shared, accessible savings bar');
 
+  assert(nodes(tree).some(n => n.type === 'Chip' && n.props.label === 'Trip' && n.props.selected), 'The goal has a selected chip');
+  nodes(tree).find(n => n.type === 'Chip' && n.props.kind === 'add').props.onPress();
+  assert.equal(routes.pop(), '/savings-goal', 'New goal chip opens the goal form');
+  nodes(tree).find(n => n.type === 'Button' && n.props.title === 'Record Savings').props.onPress();
+  assert.deepEqual(routes.pop(), { pathname: '/record-savings', params: { goalId: 'main' } }, 'Record Savings is the footer action');
+  nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit Nov 28 savings').props.onPress();
+  assert.deepEqual(slots[0], { record: state.data.contributions[0], mode: 'edit' }, 'History edit opens the correction popup');
+  nodes(tree).find(n => n.props?.accessibilityLabel === 'Delete Nov 28 savings').props.onPress();
+  assert.equal(slots[0].mode, 'delete', 'History delete opens the delete confirmation');
+  assert.equal(render().props.footer.props.title, 'Record Savings');
+  assert(nodes(render()).some(n => n.type === 'Correction' && n.props.mode === 'delete'));
+  slots = [];
   edit(tree).props.onPress();
   assert.deepEqual(routes.pop(), { pathname: '/savings-goal', params: { goalId: 'main' } }, 'Card Edit opens the goal editor');
 

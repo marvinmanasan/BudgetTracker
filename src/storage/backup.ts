@@ -12,7 +12,7 @@ async function readBackup(db: SQLiteDatabase): Promise<FinancialBackup> {
         (recordType='change' AND EXISTS(SELECT 1 FROM balance_changes c WHERE c.id=o.recordId)) ORDER BY sequence`)
       : await db.getAllAsync(`SELECT ${backupColumns[table].join(',')} FROM ${table} ORDER BY rowid`);
   }
-  return validateBackup({ format: 'bulsa-financial-backup', version: 5, createdAt: new Date().toISOString(), tables });
+  return validateBackup({ format: 'bulsa-financial-backup', version: 6, createdAt: new Date().toISOString(), tables });
 }
 
 export function createFinancialBackup(name = 'bulsa.db') {

@@ -1,20 +1,41 @@
 import { useState, type ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { activeBudgetPeriod } from '../lib/budget-periods';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { displayDate } from '../lib/display-date';
 import type { Ledger } from '../types/wallet';
-import { SpendingLimitsPanel } from './spending-limits-panel';
+import { ManageSection, SpendingLimitsPanel } from './spending-limits-panel';
 import { BudgetPeriodCard } from './budget-period-card';
-import { BulsaButton } from './bulsa-button';
 import { ReadState, useUI } from './bulsa-form';
-import { ManageRow } from './manage-row';
+import { CenteredPopup } from './centered-popup';
+import { BulsaButton } from './bulsa-button';
+import { BulsaSymbol } from './bulsa-symbol';
+import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
-// `monthly(nested)` draws the monthly status card; `categories` is its Category Limits row.
-// A selected custom plan replaces both, as before.
-export function BudgetPlans({ data, monthly, categories }: { data: Ledger; monthly: (nested: boolean) => ReactNode; categories?: ReactNode }) {
+/**
+ * One choice in the Spending plans popup (Popup-PlanHistory draft): icon tile, name, dates and status
+ * underneath, and a check on the plan being shown. Rows wrap their text, never their check.
+ */
+function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: { icon: SymbolName; title: string; subtitle?: string; selected: boolean; onPress: () => void; last?: boolean }) {
+  const { colors: C } = useBulsaTheme();
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
+    <IconTile icon={icon} />
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+      {!!subtitle && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{subtitle}</Text>}
+    </View>
+    <View style={{ width: 20, alignItems: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={20} tintColor={C.accent} accessible={false} />}</View>
+  </Pressable>;
+}
+
+// `monthly` is the month line; `categories(title)` is its Category limits row; `rows` are the Manage rows
+// every state keeps (Savings goals, History). A chosen older spending plan replaces the month line
+// and its categories row, as before.
+export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger; monthly: ReactNode; categories?: (title: string) => ReactNode; rows?: ReactNode }) {
   const { periods, loaded, loading, error, reload } = useBudgetPeriods();
   const { period } = useLocalSearchParams<{ period?: string }>();
   const selection = period ?? 'auto';
@@ -23,24 +44,30 @@ export function BudgetPlans({ data, monthly, categories }: { data: Ledger; month
   const ui = useUI();
   const today = useCurrentDate();
   const selected = selection === 'auto' ? activeBudgetPeriod(periods, today) : periods.find(row => row.id === selection);
-  if (error || !loaded) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
-  const status = (nested: boolean) => <>
-    {selection !== 'auto' && selection !== 'monthly' && !selected && <Text style={ui.caption}>This spending plan is no longer available. Your monthly plan is shown below.</Text>}
-    {selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly(nested)}
+  if (error || !loaded) return <View style={{ gap: 16 }}>
+    <ReadState loading={loading} error={error} retry={() => void reload()} />
+    <ManageSection>{categories?.('Category limits')}{rows}</ManageSection>
+  </View>;
+  const choose = (value: string) => { router.setParams({ period: value }); setHistory(false); };
+  const status = <>
+    {selection !== 'auto' && selection !== 'monthly' && !selected && <Text style={ui.caption}>This plan is gone. Showing your month.</Text>}
+    {selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly}
   </>;
-  const manage = <>
-    {!selected && categories}
-    {!!periods.length && <ManageRow title="Spending Plans" summary={selected ? selected.title : 'Monthly Plan'} expanded={history} onPress={() => setHistory(value => !value)}>
-      {history && <>
-        <Text style={ui.caption}>Choose which plan the card above shows.</Text>
-        <BulsaButton secondary selected={!selected} title="Monthly Plan" onPress={() => { router.setParams({ period: 'monthly' }); setHistory(false); }} />
-        {periods.map(row => <BulsaButton key={row.id} secondary selected={selected?.id === row.id}
-          title={row.title + ' · ' + displayDate(row.startDate) + ' – ' + displayDate(row.endDate) + (row.endDate < today ? ' · Ended' : row.startDate > today ? ' · Upcoming' : ' · Current')}
-          onPress={() => { router.setParams({ period: row.id }); setHistory(false); }} />)}
-        {/* A plan is a limit for dates you choose, so this starts the limit steps with Custom Dates picked. */}
-        <BulsaButton secondary title="New Plan for Custom Dates" onPress={() => router.push({ pathname: '/spending-limit', params: { cadence: 'Custom' } })} />
-      </>}
-    </ManageRow>}
+  // With an active limit its own caps take the "Category limits" row, so the month's row says so.
+  const manage = (ruleActive: boolean) => <>
+    {!selected && categories?.(ruleActive ? 'Monthly category limits' : 'Category limits')}
+    {!!periods.length && <ListRow icon={Icons.calendar} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
+    {history && <CenteredPopup plain onClose={() => setHistory(false)}
+      footer={<BulsaButton secondary title="Close" onPress={() => setHistory(false)} />}>
+      <Text accessibilityRole="header" style={ui.heading}>Spending plans</Text>
+      <View accessibilityRole="radiogroup">
+        <PlanChoice icon={Icons.repeat} title="Monthly plan" selected={!selected} onPress={() => choose('monthly')} />
+        {periods.map((row, index) => <PlanChoice key={row.id} icon={Icons.calendar} selected={selected?.id === row.id} last={index === periods.length - 1}
+          title={row.title}
+          subtitle={displayDate(row.startDate) + ' – ' + displayDate(row.endDate) + (row.endDate < today ? ' · Ended' : row.startDate > today ? ' · Upcoming' : ' · Current')}
+          onPress={() => choose(row.id)} />)}
+      </View>
+    </CenteredPopup>}
   </>;
-  return <SpendingLimitsPanel data={data} periods={periods} status={status} manage={manage} />;
+  return <SpendingLimitsPanel data={data} periods={periods} status={status} manage={manage} rows={rows} />;
 }
