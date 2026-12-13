@@ -4,6 +4,35 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Near-instant tab switches
+
+### Why
+
+On the phone (test build 17), switching tabs had a noticeable delay. Each switch re-read every data type, and every read (even with unchanged data) redrew all four tabs: a "loading" notice, a "data" notice and a "done" notice per type.
+
+### Changes
+
+- A database change counter (`src/storage/data-version.ts`) that `withDatabase` bumps only when SQLite's `total_changes()` moves. Copies re-read only when the counter moved since they were read; a save during a read leaves the copy stale.
+- Focus re-reads wait for the next frame, so the new tab paints first. Identical results and quiet refreshes never notify screens.
+- Tabs: `lazy: false` (all four drawn at start, behind the splash) and `freezeOnBlur` (hidden tabs never redraw).
+- Wallets no longer flips its Transfer-ready state on every blur (the ref still blocks stale presses); Activity keeps the same empty selection on blur.
+
+### Checks
+
+- New `checks/data-version.cjs` (real SQLite: reads keep the counter, writes bump it once, no-op writes do not); `checks/shared-data.cjs` covers re-read only after changes, no redraw for unchanged data, a save during a read, and retry after a failed read.
+- `npm test`, `npx tsc --noEmit`, `npx expo lint`: all pass.
+- Emulator timing, tap to the new tab drawn, 12 switches (temporary log, removed):
+
+| | Before | After |
+|---|---|---|
+| Expo Go dev mode | 62–110 ms, first visits 258–484 ms | 50–58 ms, first switch after a pause about 220 ms |
+| Production bundle (`--no-dev --minify`, as in the APK) | not measured | **18–22 ms** (about one frame), first after a pause 35–48 ms |
+
+- After a ₱2 test expense, Wallets (Cash ₱1,005.00 → ₱1,003.00) and Activity updated; the record was deleted afterwards (back to ₱1,005.00).
+- Not measured on the phone itself; the Oppo A16 is slower than the emulator.
+
+---
+
 ## 2026-12-13: Preload tabs and fix app flows (branch `perf/preload-tabs`)
 
 ### Why

@@ -108,8 +108,9 @@ Rules for new UI:
 | Piece | File | What it does |
 |---|---|---|
 | Shared store | `src/hooks/shared-store.ts` | One copy per data type (ledger, savings, limits, plans, monthly limits, category plan, choices). `loaded` is tracked apart from `data` (a read can be null). `refreshAllSharedData()` after restore, reset, undo and category changes. |
-| Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once, refreshes quietly on focus; `loading` only on the first read; `staleError` for a failed quiet refresh. |
-| Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). |
+| Change counter | `src/storage/data-version.ts`, `withDatabase` in `database.ts` | Goes up only when SQLite's `total_changes()` moves (a real row change). |
+| Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once; on focus, after the next frame, re-reads only if the counter moved since the copy was read (`refreshIfStale`). Identical results never notify screens. `loading` only on the first read; `staleError` for a failed quiet refresh. |
+| Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). Tabs use `lazy: false` (all drawn at start) and `freezeOnBlur` (hidden tabs never redraw). |
 | Safe router | `src/hooks/use-safe-router.ts` | One tap opens one screen (700 ms lock); `goToTab` returns to the existing tab bar (`dismissTo`) instead of stacking a copy. |
 | Saved message | `src/components/saved-toast.tsx` | `showSavedMessage()`; host in the root layout, above the tab bar. |
 | Discard guard | `src/hooks/use-discard-guard.tsx` | `usePreventRemove` + "Discard changes?" on any exit; `allowLeave()` after a save. |
