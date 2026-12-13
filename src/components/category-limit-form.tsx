@@ -1,4 +1,4 @@
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { getChoices } from '../storage/choices';
@@ -11,30 +11,41 @@ import { monthName } from '../lib/display-date';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
+import { useSafeRouter } from '../hooks/use-safe-router';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
 import { AmountCard, Chip, ChipGrid, IconTile, Icons } from './bulsa-ui';
 import { SoftButton, SpendingProgress } from './monthly-limit-notice';
+import { showSavedMessage } from './saved-toast';
 
 // Category limits (Budgets-CategoryLimits draft): how much of the monthly limit the categories use,
 // one row per category limit with its spending bar, an "Add limit" chip for categories spent on
-// without a limit, and an add sheet (category chips + Limit + Save). Each save writes once and exits.
-export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, retry }: { month: string; initial: CategoryPlan; sourceError: string; sourceLoading: boolean; retry: () => void }) {
-  const router = useRouter();
+// without a limit, and an add sheet (category chips + Limit + Save). Each save or remove writes once,
+// closes the sheet and refreshes this screen in place; leaving is by Back only.
+export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, retry }: { month: string; initial: CategoryPlan; sourceError: string; sourceLoading: boolean; retry: () => Promise<void> | void }) {
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
-  const [original] = useState(initial);
-  const [rows] = useState(() => original.allocations.map(a => ({ category: a.category, amount: centavosInput(a.limitCentavos) })));
+  // The plan shown is the latest one, except while the sheet is open: then it stays the plan the
+  // sheet opened on, so its save is checked against what the user saw (a changed plan is not overwritten).
+  const [opened, setOpened] = useState<CategoryPlan | null>(null);
+  const original = opened ?? initial;
+  const rows = useMemo(() => original.allocations.map(a => ({ category: a.category, amount: centavosInput(a.limitCentavos) })), [original]);
   const [category, setCategory] = useState(''), [amount, setAmount] = useState('');
   const [custom, setCustom] = useState<string[]>([]), [choicesError, setChoicesError] = useState('');
   const [draftError, setDraftError] = useState('');
   const [editing, setEditing] = useState(false);
+  // What the sheet opened with, so an untouched sheet can be left without asking.
+  const [editStart, setEditStart] = useState({ category: '', amount: '' });
   const mounted = useRef(false);
   const { data } = useLedger();
   const { busy, error, run } = useSaveAction();
   const blocked = busy || sourceLoading || !!sourceError;
+  // Only a typed draft in the open sheet can be lost by leaving.
+  const { discardPopup } = useDiscardGuard(editing && (category !== editStart.category || amount !== editStart.amount), { busy });
   const readChoices = useCallback(async () => {
     try { const next = await getChoices('expense'); if (mounted.current) { setCustom(next.map(c => c.name)); setChoicesError(''); } }
     catch (cause) { if (mounted.current) setChoicesError(cause instanceof Error ? cause.message : 'Could not read choices.'); }
@@ -44,7 +55,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
-      if (editing) { setCategory(''); setAmount(''); setDraftError(''); setEditing(false); return true; }
+      if (editing) { setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null); return true; }
       return false;
     });
     return () => sub.remove();
@@ -71,9 +82,15 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   }, [data, month]);
   const cap = original.limitCentavos;
   const allocated = rows.reduce((sum, row) => sum + BigInt(parseBalance(row.amount) ?? 0), 0n);
-  async function save(nextRows = rows) {
-    const saved = await run(() => saveCategoryAllocations(month, nextRows.map(row => ({ category: row.category, limitCentavos: parseBalance(row.amount)! })), 'bulsa.db', original.signature));
-    if (saved) router.back();
+  // Saving or removing stays here: the sheet closes, the plan is read again and a short message shows.
+  async function save(nextRows: typeof rows, message: string) {
+    const saved = await run(async () => {
+      await saveCategoryAllocations(month, nextRows.map(row => ({ category: row.category, limitCentavos: parseBalance(row.amount)! })), 'bulsa.db', original.signature);
+      await retry();
+    });
+    if (!saved) return;
+    setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null);
+    showSavedMessage(message);
   }
   function saveCategory() {
     const cents = parseBalance(amount);
@@ -82,10 +99,10 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     const sum = next.reduce((total, row) => total + BigInt(parseBalance(row.amount)!), 0n);
     if (cap === null || sum > BigInt(cap)) { setDraftError('Category limits cannot exceed the monthly limit.'); return; }
     setDraftError('');
-    void save(next);
+    void save(next, 'Category limit saved.');
   }
-  function openEditor(name = '', value = '') { setCategory(name); setAmount(value); setDraftError(''); setEditing(true); }
-  function closeEditor() { if (busy) return; setCategory(''); setAmount(''); setDraftError(''); setEditing(false); }
+  function openEditor(name = '', value = '') { setOpened(original); setEditStart({ category: name, amount: value }); setCategory(name); setAmount(value); setDraftError(''); setEditing(true); }
+  function closeEditor() { if (busy) return; setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null); }
   const limited = new Set(rows.map(row => row.category));
   const unlimited = [...spending.keys()].filter(name => !limited.has(name) && name.trim().toLowerCase() !== 'everything else');
   const share = cap === null ? 0 : spendingLimitProgressPercent(Number(allocated <= BigInt(cap) ? allocated : BigInt(cap)), cap);
@@ -125,7 +142,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
                 <Text style={[ui.caption, { flexGrow: 1 }]}>{formatCentavos(spent)} spent</Text>
                 <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={blocked} onPress={() => openEditor(row.category, row.amount)} />
-                <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void save(rows.filter(r => r.category !== row.category))} />
+                <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void save(rows.filter(r => r.category !== row.category), 'Category limit removed.')} />
               </View>
             </View>
           </View>;
@@ -152,5 +169,6 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
         </View>
       </>}
     </>}
+    {discardPopup}
   </BulsaScreen>;
 }

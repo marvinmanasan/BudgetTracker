@@ -1,0 +1,93 @@
+import { dataVersion } from '../storage/data-version';
+
+// Shared, preloaded copies of storage reads (records, savings, limits, plans, choices...).
+// Every screen shows the last copy at once. A copy is re-read only when the database changed
+// since it was read (a save, delete, undo...), never on a plain tab switch, and screens redraw
+// only when a read returns different data. Money stays safe: every save still re-checks the
+// latest balances in storage, and a changed balance asks for a refresh.
+
+// loaded: a read has succeeded at least once. Tracked apart from data, because a
+// successful read can legitimately be null (for example "no monthly limit set").
+type Snapshot<T> = { data: T | null; loaded: boolean; error: string; loading: boolean };
+
+export type SharedResource<T> = {
+  get: () => Snapshot<T>;
+  subscribe: (listener: () => void) => () => void;
+  /** Always re-read (after restore, reset, a failed read, Try Again). */
+  refresh: () => Promise<void>;
+  /** Re-read only if the database changed since this copy was read, or there is no good copy. */
+  refreshIfStale: () => Promise<void>;
+  preload: () => Promise<void>;
+};
+
+const everyResource = new Set<SharedResource<unknown>>();
+
+// Cheap "did anything change?" test for read results (plain JSON data from SQLite).
+function same(a: unknown, b: unknown) {
+  if (a === b) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+}
+
+export function createSharedResource<T>(load: () => Promise<T>, fallbackError: string): SharedResource<T> {
+  // loading starts true: nothing has been read yet.
+  let snapshot: Snapshot<T> = { data: null, loaded: false, error: '', loading: true };
+  let request = 0;
+  let readAt = -1; // database version the current copy was read at
+  let inflight: Promise<void> | null = null;
+  const listeners = new Set<() => void>();
+  // Tell screens only when something they show actually changed (each notice redraws them).
+  const set = (next: Partial<Snapshot<T>>) => {
+    const changed = (Object.keys(next) as (keyof Snapshot<T>)[]).some(key => snapshot[key] !== next[key]);
+    if (!changed) return;
+    snapshot = { ...snapshot, ...next };
+    listeners.forEach(listener => listener());
+  };
+  function refresh(): Promise<void> {
+    const current = ++request;
+    // The copy counts as read at the version when the read started: a save that lands while it
+    // runs makes it stale, so the next look re-reads. (A loader's own first-time write, such as
+    // creating this month's limit, just causes one extra quiet re-read later.)
+    const startedAt = dataVersion();
+    // "Loading" matters only while there is nothing to show; a quiet refresh changes nothing on screen.
+    if (!snapshot.loaded) set({ loading: true });
+    const run = load()
+      .then(data => {
+        if (current !== request) return;
+        readAt = startedAt;
+        set(snapshot.loaded && same(snapshot.data, data) ? { error: '' } : { data, loaded: true, error: '' });
+      })
+      .catch(cause => { if (current === request) set({ error: cause instanceof Error ? cause.message : fallbackError }); })
+      .finally(() => { if (current === request) { set({ loading: false }); inflight = null; } });
+    inflight = run;
+    return run;
+  }
+  const resource: SharedResource<T> = {
+    get: () => snapshot,
+    subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    refresh,
+    refreshIfStale: () => {
+      if (inflight) return inflight;
+      return !snapshot.loaded || !!snapshot.error || readAt !== dataVersion() ? refresh() : Promise.resolve();
+    },
+    // Start a read only when there is no copy and none is running (used at app start).
+    preload: () => inflight ?? (!snapshot.loaded ? refresh() : Promise.resolve()),
+  };
+  everyResource.add(resource as SharedResource<unknown>);
+  return resource;
+}
+
+// One shared resource per key (for example per month), created on first use.
+export function createSharedFamily<T>(load: (key: string) => Promise<T>, fallbackError: string) {
+  const members = new Map<string, SharedResource<T>>();
+  return (key: string) => {
+    let member = members.get(key);
+    if (!member) { member = createSharedResource(() => load(key), fallbackError); members.set(key, member); }
+    return member;
+  };
+}
+
+// After a change that touches several kinds of data (restore, reset, undo, categories),
+// refresh every copy that has been read, so no screen keeps an old one.
+export function refreshAllSharedData() {
+  return Promise.all([...everyResource].filter(resource => resource.get().loaded).map(resource => resource.refresh()));
+}

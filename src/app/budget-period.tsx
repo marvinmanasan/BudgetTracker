@@ -9,27 +9,28 @@ import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { deleteBudgetPeriod, saveBudgetPeriod } from '../storage/budget-periods';
 import { periodSpending, PLAN_NAME_MAX_LENGTH, validatePlanName, type BudgetPeriod } from '../lib/budget-periods';
-import { localDate } from '../lib/validation';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { useCurrentDate } from '../hooks/use-current-date';
-import { parseBalance, newRecordId } from '../lib/form-money';
+import { parseBalance } from '../lib/form-money';
 import { centavosInput } from '../lib/editing';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { AmountCard, DateChip, IconTile, Icons, InfoHint } from '../components/bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { showSavedMessage } from '../components/saved-toast';
 
 export default function BudgetPeriodScreen() {
   const { period } = useLocalSearchParams<{ period?: string }>();
   const state = useBudgetPeriods();
   if (!state.loaded) return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} /></BulsaScreen>;
-  const original = state.periods.find(row => row.id === period);
-  if (period && !original) return <BulsaScreen header={<BackButton />}><Text>That spending plan is no longer available.</Text></BulsaScreen>;
-  return <PeriodForm key={period ?? 'new'} original={original} periods={state.periods} sourceLoading={state.loading} sourceError={state.error} retry={() => void state.reload()} />;
+  // Only Edit (with `period`) opens this screen; new plans start in the spending limit form.
+  const original = period ? state.periods.find(row => row.id === period) : undefined;
+  if (!original) return <BulsaScreen header={<BackButton />}><Text>That spending plan is no longer available.</Text></BulsaScreen>;
+  return <PeriodForm key={original.id} original={original} periods={state.periods} sourceLoading={state.loading} sourceError={state.error} retry={() => void state.reload()} />;
 }
 
 function PeriodForm({ original: source, periods, sourceLoading, sourceError, retry }: {
-  original?: BudgetPeriod; periods: BudgetPeriod[]; sourceLoading: boolean; sourceError: string; retry: () => void;
+  original: BudgetPeriod; periods: BudgetPeriod[]; sourceLoading: boolean; sourceError: string; retry: () => void;
 }) {
   const [original] = useState(source);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -38,11 +39,11 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   const today = useCurrentDate();
   const router = useRouter();
   const canGoBack = useCanGoBack();
-  const [id] = useState(() => original?.id ?? newRecordId('budget'));
-  const [title, setTitle] = useState(original?.title ?? 'Spending Plan');
-  const [amount, setAmount] = useState(original ? centavosInput(original.limitCentavos) : '');
-  const [start, setStart] = useState(displayDate(original?.startDate ?? localDate()));
-  const [end, setEnd] = useState(displayDate(original?.endDate ?? localDate()));
+  const id = original.id;
+  const [title, setTitle] = useState(original.title);
+  const [amount, setAmount] = useState(centavosInput(original.limitCentavos));
+  const [start, setStart] = useState(displayDate(original.startDate));
+  const [end, setEnd] = useState(displayDate(original.endDate));
   const [review, setReview] = useState<BudgetPeriod | null>(null);
   const [validation, setValidation] = useState('');
   const [dateIssues, setDateIssues] = useState<{ start?: string; end?: string }>({});
@@ -97,8 +98,8 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
     try {
       const limitCentavos = parseBalance(amount);
       if (limitCentavos === null || limitCentavos < 0) throw new Error('Enter a limit of zero or more, with up to two decimal places.');
-      const planTitle = title === original?.title ? title : title.trim();
-      validatePlanName(planTitle, original?.title);
+      const planTitle = title === original.title ? title : title.trim();
+      validatePlanName(planTitle, original.title);
       setReview({ id, title: planTitle, startDate, endDate, limitCentavos });
       setValidation('');
     } catch (cause) { setValidation(cause instanceof Error ? cause.message : 'Check the plan details.'); }
@@ -106,6 +107,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   async function save() {
     if (!review || blocked || calculationError) return;
     await commit(() => saveBudgetPeriod(review, original), () => {
+      showSavedMessage('Plan saved.');
       if (canGoBack) router.back();
       else router.replace({ pathname: '/budgets', params: { period: id } });
     });
@@ -116,7 +118,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   // a big limit amount, date chips, then Cancel and Review pinned at the bottom.
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
     <BackButton disabled={busy} onPress={leave} />
-    {original && !review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
+    {!review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
   </View>;
   return <BulsaScreen header={header}
     footer={review
@@ -126,7 +128,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
         <BulsaButton secondary title="Cancel" disabled={busy} onPress={leave} />
         <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />
       </>}>
-    <Text accessibilityRole="header" style={ui.title}>{review ? 'Review Spending Plan' : original ? 'Edit Spending Plan' : 'Set a Spending Limit'}</Text>
+    <Text accessibilityRole="header" style={ui.title}>{review ? 'Review Spending Plan' : 'Edit Spending Plan'}</Text>
     {(sourceLoading || sourceError) && <ReadState loading={sourceLoading} error={sourceError} retry={retry} />}
     {ledger.loading || ledger.error ? <ReadState loading={ledger.loading} error={ledger.error} retry={() => void ledger.reload()} /> : null}
     {review ? <>
@@ -147,7 +149,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
       <View style={{ backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.track, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 4 }}>
-        <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original?.title.length ?? 0)}
+        <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original.title.length)}
           style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 44, fontSize: 18, fontWeight: '600' }} />
         {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}
       </View>
@@ -167,9 +169,14 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
     </>}
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
     {!!error && !confirmDelete && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-    {confirmDelete && original && <CenteredPopup plain onClose={() => setConfirmDelete(false)} busy={busy} footer={<>
+    {confirmDelete && <CenteredPopup plain onClose={() => setConfirmDelete(false)} busy={busy} footer={<>
       <BulsaButton destructive title={busy ? 'Deleting…' : 'Delete Plan'} disabled={busy} onPress={async () => {
-        await commit(() => deleteBudgetPeriod(original), () => router.replace({ pathname: '/budgets', params: { period: 'auto' } }));
+        // Back to where Edit was tapped; Budgets shows today's plan once this one is gone.
+        await commit(() => deleteBudgetPeriod(original), () => {
+          showSavedMessage('Plan deleted.');
+          if (canGoBack) router.back();
+          else router.replace('/budgets');
+        });
       }} />
       <BulsaButton secondary title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
     </>}>

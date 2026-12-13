@@ -10,6 +10,14 @@ Money and dates no longer use tabular (fixed-width) digits. On the user's Oppo A
 
 Edit screens that can delete (spending limit, monthly limit, savings goal, legacy plan, wallet details) show a round trash button beside Back, only when delete is allowed. It opens a white popup with a destructive "Delete …" and a "Keep …" button. A greyed-out delete link at the bottom was rejected after review, because the user wanted it consistent with the other forms. (December 12, 2026)
 
+## Preloaded data and app flows (December 13, 2026)
+
+- **Show the last copy, refresh quietly.** Every screen reads one shared copy of the data, loaded once at app start. Tabs and forms show it at once; a quiet refresh follows on focus. Money stays safe because every save still re-checks storage (stale reviews ask for a refresh).
+- **Back follows Android.** Back from a tab goes to Overview, and from Overview it exits. Kept on purpose (Android's start-destination rule), not tab history.
+- **Return where you started.** After a save, go back to the screen the user came from with a short message, instead of jumping to Activity. Jumping with `replace('/activity')` had stacked a second copy of the whole tab bar.
+- **One tap, one screen;** a discard prompt on every form with typed changes; one confirmation popup style and one label pattern (Delete X / Keep X, Keep Editing, Discard Changes).
+- **Monthly "Set" opens the Monthly Limit screen;** category limit edits stay on Category limits; "Show on expense form" saves with the form.
+
 ## Next redesign round: decisions from the draft review
 
 Drafts for the remaining old screens (canvas rows 8–10) keep the original wording.

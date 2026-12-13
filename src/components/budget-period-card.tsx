@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, type SymbolName } from './bulsa-ui';
@@ -43,7 +43,7 @@ export function StatusAmount({ remaining, caption, accessibilityLabel }: { remai
 export function BudgetPeriodCard({ period, data, compact = false }: { period: BudgetPeriod; data: Ledger; compact?: boolean }) {
   const ui = useUI();
   const { colors } = useBulsaTheme();
-  const router = useRouter();
+  const router = useSafeRouter();
   const today = useCurrentDate();
   let spent: number;
   try { spent = periodSpending(data, period); }

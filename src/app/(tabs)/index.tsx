@@ -3,7 +3,7 @@ import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { FirstUse } from '@/components/first-use';
 import { needsIntroduction } from '@/lib/preferences';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '@/hooks/use-safe-router';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useResponsive } from '@/hooks/use-responsive';
 import { estimateTextWidth, shouldStack } from '@/lib/responsive';
@@ -13,7 +13,7 @@ import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { Icons, TotalBudgetCard, type SymbolName } from '@/components/bulsa-ui';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { SavingsPreview } from '@/components/savings-preview';
-import { ReadState, useUI } from '@/components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '@/components/bulsa-form';
 
 import { useLedger } from '@/hooks/use-ledger';
 import { monthlyTotals } from '@/lib/ledger';
@@ -22,7 +22,8 @@ import { useCurrentDate } from '@/hooks/use-current-date';
 const settingsIcon: SymbolName = { ios: 'gearshape', android: 'settings', web: 'settings' };
 
 export default function Index() {
-  const router = useRouter();
+  // Guarded: a fast double tap opens Settings or an entry form only once.
+  const router = useSafeRouter();
   const today = useCurrentDate();
   const { fontScale, contentWidth } = useResponsive();
   const { colors } = useBulsaTheme();
@@ -32,7 +33,7 @@ export default function Index() {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
   const { preferences } = useBulsaTheme();
-  const { data, balances, loading, error, reload } = useLedger();
+  const { data, balances, loading, error, staleError, reload } = useLedger();
   const totals = data ? monthlyTotals(data, today.slice(0, 7)) : null;
   if (data && balances && !loading && !error && needsIntroduction(preferences.onboardingComplete, data)) return <FirstUse wallets={balances.wallets} />;
   return <BulsaScreen>
@@ -43,6 +44,7 @@ export default function Index() {
         <BulsaSymbol name={settingsIcon} size={22} tintColor={colors.accent} accessible={false} />
       </Pressable>
     </View>
+    <RefreshError error={staleError} retry={() => void reload()} />
     {loading || error || !balances || !totals ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <View style={{ gap: 4, marginTop: -12 }}>
         <Text style={ui.title}>{preferences.displayName ? `Hello, ${preferences.displayName}.` : 'Welcome to Bulsa'}</Text>
@@ -63,7 +65,7 @@ export default function Index() {
       {!balances.wallets.some(wallet => wallet.configured) && <View style={ui.soft}>
         <Text style={ui.heading}>Start With Your Wallets</Text>
         <Text style={ui.body}>Add the money you have before recording transactions. New entries start in Cash.</Text>
-        <BulsaButton title="Set Up Wallets" onPress={() => router.push('/wallets')} />
+        <BulsaButton title="Set Up Wallets" onPress={() => router.navigate('/wallets')} />
       </View>}
       <PeriodSummary data={data!} />
       <SpendingPlanPreview data={data!} month={today.slice(0, 7)} spent={totals.expenseCentavos} />

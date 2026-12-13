@@ -3,32 +3,21 @@ import { useFocusEffect } from 'expo-router';
 import { useBulsaTheme } from './use-bulsa-theme';
 import { orderWallets } from '../lib/wallet-order';
 import { getLedger } from '../storage/wallets';
+import { createSharedResource, useSharedResource } from './shared-data';
 import { deriveBalances } from '../lib/ledger';
 import type { Ledger } from '../types/wallet';
 
+// The whole ledger, shared and preloaded (see shared-data.ts).
+export const ledgerResource = createSharedResource<Ledger>(getLedger, 'Could not read your records.');
+
 export function useLedger() {
   const { preferences } = useBulsaTheme();
-  const [data, setData] = useState<Ledger | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const request = useRef(0);
-  const reload = useCallback(async (quiet = false) => {
-    const current = ++request.current;
-    if (!quiet) setLoading(true);
-    setError('');
-    try {
-      const next = await getLedger();
-      if (current === request.current) setData(next);
-    } catch (cause) {
-      if (current === request.current) setError(cause instanceof Error ? cause.message : 'Could not read your records.');
-    } finally { if (current === request.current) setLoading(false); }
-  }, []);
-  useFocusEffect(useCallback(() => { void reload(); return () => { request.current++; }; }, [reload]));
+  const { data, loading, error, staleError, reload } = useSharedResource(ledgerResource);
   const ledgerBalances = useMemo(() => data ? deriveBalances(data) : null, [data]);
   const balances = useMemo(() => ledgerBalances && ({
     ...ledgerBalances, wallets: orderWallets(ledgerBalances.wallets, preferences.walletOrder),
   }), [ledgerBalances, preferences.walletOrder]);
-  return { data, balances, error, loading, reload };
+  return { data, balances, error, staleError, loading, reload };
 }
 
 export function useSaveAction() {

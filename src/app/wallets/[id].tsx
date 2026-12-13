@@ -1,5 +1,5 @@
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { BackButton, Field, ReadState, useUI } from "../../components/bulsa-form";
@@ -9,8 +9,10 @@ import { BulsaSymbol } from "../../components/bulsa-symbol";
 import { AmountCard, IconTile, Icons, InfoHint, ListRow, walletIdIcon } from "../../components/bulsa-ui";
 import { CenteredPopup } from "../../components/centered-popup";
 import { HeaderDeleteButton } from "../../components/header-delete-button";
+import { showSavedMessage } from "../../components/saved-toast";
 import { useLedger, useSaveAction } from "../../hooks/use-ledger";
 import { useResponsive } from "../../hooks/use-responsive";
+import { useSafeRouter } from "../../hooks/use-safe-router";
 import { parseBalance } from "../../lib/form-money";
 import { formatCentavos } from "../../lib/money";
 import {
@@ -24,7 +26,7 @@ import {
 // Wallet details (2026-12 redesign, "Wallet details" draft): icon + name with a rename button,
 // one balance card holding the Include switch, an icon list of actions, and Delete at the bottom.
 export default function WalletDetails() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C, save: savePreferences } = useBulsaTheme();
   const { id, setup } = useLocalSearchParams<{ id: string; setup?: string }>();
@@ -87,7 +89,10 @@ export default function WalletDetails() {
     setPendingIncluded(null);
   }
   async function deleteWallet() {
-    if (await run(() => removeWallet(id))) router.back();
+    if (await run(() => removeWallet(id))) {
+      showSavedMessage("Wallet deleted.");
+      router.back();
+    }
   }
   if ((setup === 'intro' || setup === 'entry') && wallet && !wallet.configured && !loading && !readError) {
     // "Set starting balance" draft: wallet icon + name, one big amount card, one hint, Save pinned at the bottom.
@@ -155,7 +160,7 @@ export default function WalletDetails() {
             {wallet.configured && <ListRow icon={Icons.scale} title="Adjust Balance" subtitle="Match your real money" disabled={busy}
               onPress={() => router.push({ pathname: "/adjust-balance", params: { wallet: id } })} />}
             <ListRow icon={Icons.list} title="View Wallet Activity" subtitle="Every record for this wallet" disabled={busy}
-              onPress={() => router.push({ pathname: "/activity", params: { wallet: id } })} />
+              onPress={() => router.push({ pathname: "/wallet-activity", params: { wallet: id } })} />
             <ListRow last icon={wallet.hidden ? Icons.show : Icons.hide} title={wallet.hidden ? "Restore Wallet" : "Hide Wallet"} disabled={busy}
               subtitle={wallet.hidden ? "Show it in wallet choices again" : wallet.included ? "Still counts in Total Budget" : "Not in Total Budget"}
               onPress={() => void flags({ hidden: !wallet.hidden })} />

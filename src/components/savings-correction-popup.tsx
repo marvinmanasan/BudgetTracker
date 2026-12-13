@@ -49,8 +49,8 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
     </View>;
   }
   const footer = deleting || review ? <>
-    <BulsaButton destructive={deleting} title={busy ? 'Saving…' : deleting ? 'Confirm Delete' : 'Confirm Correction'} disabled={busy} onPress={() => void confirm()} />
-    {review ? <BulsaButton secondary title="Back To Editing" disabled={busy} onPress={() => setReview(null)} />
+    <BulsaButton destructive={deleting} title={busy ? 'Saving…' : deleting ? 'Delete Record' : 'Confirm Correction'} disabled={busy} onPress={() => void confirm()} />
+    {review ? <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
       : <BulsaButton secondary title="Keep Record" disabled={busy} onPress={onClose} />}
   </> : <BulsaButton title="Review Correction" onPress={prepareReview} disabled={busy} />;
   const editing = !deleting && !review;

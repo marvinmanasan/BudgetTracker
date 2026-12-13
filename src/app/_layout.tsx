@@ -1,9 +1,29 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { preloadAppData } from '@/hooks/preload-app-data';
+import { SavedToastHost } from '@/components/saved-toast';
+
+// Keep the splash screen up while settings and records are read, then show the app ready.
+// The data reads start right away, in parallel with the settings read.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+const preload = preloadAppData();
+// Never hold the splash longer than this, even on a very slow read (that screen then shows its own state).
+const SPLASH_LIMIT_MS = 3000;
+// If settings fail to load, Navigation never mounts: hide the splash so their error and Try Again show.
+const splashFallback = setTimeout(() => { void SplashScreen.hideAsync().catch(() => {}); }, SPLASH_LIMIT_MS);
 
 function Navigation() {
   const { colors: LightColors, dark } = useBulsaTheme();
+  useEffect(() => {
+    let done = false;
+    const hide = () => { if (done) return; done = true; clearTimeout(splashFallback); void SplashScreen.hideAsync().catch(() => {}); };
+    void preload.finally(hide);
+    const limit = setTimeout(hide, SPLASH_LIMIT_MS);
+    return () => clearTimeout(limit);
+  }, []);
   const base = dark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,
@@ -22,6 +42,7 @@ function Navigation() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <SavedToastHost />
     </ThemeProvider>
   );
 }

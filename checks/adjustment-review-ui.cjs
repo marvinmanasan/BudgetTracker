@@ -21,7 +21,7 @@ const ledger={
 };
 const deriveBalances=load('src/lib/ledger.ts').deriveBalances;
 let balances=deriveBalances(ledger);
-let slots=[],cursor=0,writes=[],saveError='',reloads=0;
+let slots=[],cursor=0,writes=[],saveError='',reloads=0,exits=[],dirty=null;
 const react={
   useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>slots[i]=typeof value==='function'?value(slots[i]):value];},
   useCallback:fn=>fn,useMemo:fn=>fn(),
@@ -34,7 +34,11 @@ const moneyReview=read('src/components/money-review.tsx',{
 }).MoneyReview;
 const mocks={
   react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
-  'expo-router':{useRouter:()=>({canGoBack:()=>false,back(){},replace(){}}),useFocusEffect:fn=>{fn();}},
+  'expo-router':{useFocusEffect:fn=>{fn();}},
+  // Opened cold (no screen to go back to): a save shows the existing Wallets tab.
+  '../hooks/use-safe-router':{useSafeRouter:()=>({canGoBack:()=>false,back(){exits.push('back');},goToTab(href){exits.push('tab:'+href);}})},
+  '../hooks/use-discard-guard':{useDiscardGuard:value=>{dirty=value;return{discardPopup:null,allowLeave(){exits.push('allowLeave');}};}},
+  '../components/saved-toast':{showSavedMessage(text){exits.push('toast:'+text);}},
   '../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},
   '../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
   '../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':bulsaUI,
@@ -194,8 +198,13 @@ function share(name,value){portion(tree,name).props.onChangeText(value);return r
   assert.equal(writes[0][0].targetCentavos,125025);
   assert.equal(writes[0][0].reason,'QA recount','Other saves the typed text');
   assert.equal(writes[0][1],JSON.stringify(ledger),'The review signature is passed to setTotalBudget');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(exits,['allowLeave','toast:Total Budget updated.','tab:/wallets'],'A saved change allows leaving, says so and shows the existing Wallets tab');
 
-  slots=[];render();press('Cash');amount('10');press('Fee or interest');press('Review Change');
+  slots=[];render();assert.equal(dirty,false,'An untouched correction leaves without asking');
+  press('Cash');assert.equal(dirty,true,'A chosen wallet asks before it is discarded');
+  press('Cash');assert.equal(dirty,false,'Undoing the wallet choice leaves without asking again');
+  press('Cash');amount('10');press('Fee or interest');press('Review Change');
   await button(tree,'Confirm').props.onPress();
   assert.equal(writes.at(-1)[0].reason,'Fee or interest','A reason chip saves its label');
   assert.equal(writes.at(-1)[0].walletId,'cash');
@@ -235,5 +244,11 @@ function share(name,value){portion(tree,name).props.onChangeText(value);return r
   slots=[];render();press('Cash');amount('5');
   press('Review Change');
   assert(text(reviewDetails(tree).tree).includes('Cash would remain below zero'));
-  console.log('Adjust flow passed: reason chips and Other validation, even split with remainder, split status colors, mode reset, multi-wallet confirmation, stale recovery and negative wording.');
+
+  // No eligible wallet: Manage Wallets returns to Wallets (here opened cold, so the existing Wallets tab).
+  balances=deriveBalances({...ledger,wallets:ledger.wallets.map(wallet=>({...wallet,included:false}))});
+  slots=[];exits=[];render();press('Manage Wallets');
+  assert.deepEqual(exits,['tab:/wallets'],'Manage Wallets never stacks a second Wallets screen');
+  balances=deriveBalances(ledger);
+  console.log('Adjust flow passed: reason chips and Other validation, even split with remainder, split status colors, mode reset, multi-wallet confirmation, stale recovery, negative wording, saved message, discard guard and Manage Wallets return.');
 })().catch(cause=>{ console.error(cause); process.exitCode=1; });

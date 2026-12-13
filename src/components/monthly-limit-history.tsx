@@ -1,7 +1,9 @@
-import { useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useSafeRouter } from '../hooks/use-safe-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { getMonthlyLimits, type MonthlyLimit } from '../storage/budgets';
+import type { MonthlyLimit } from '../storage/budgets';
+import { monthlyLimitsResource } from '../hooks/use-monthly-limit';
+import { useSharedResource } from '../hooks/shared-data';
 import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { ReadState, useUI } from './bulsa-form';
@@ -12,20 +14,12 @@ import { Icons, ListRow } from './bulsa-ui';
 // History row in the Budgets Manage card: saved monthly limits, listed in a white list popup
 // (Popup-MonthlyHistory draft) with Close in its footer.
 export function MonthlyLimitHistory() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const [expanded, setExpanded] = useState(false);
-  const [rows, setRows] = useState<MonthlyLimit[]>([]);
-  const [loading, setLoading] = useState(true), [error, setError] = useState('');
-  const [loaded, setLoaded] = useState(false);
-  const request = useRef(0);
-  const reload = useCallback(async () => {
-    const version = ++request.current; setLoading(true); setError('');
-    try { const next = await getMonthlyLimits(); if (version === request.current) { setRows(next); setLoaded(true); } }
-    catch (cause) { if (version === request.current) setError(cause instanceof Error ? cause.message : 'Could not read monthly limits.'); }
-    finally { if (version === request.current) setLoading(false); }
-  }, []);
-  useFocusEffect(useCallback(() => { void reload(); return () => { request.current++; }; }, [reload]));
+  // Shared, preloaded copy; refreshed quietly whenever Budgets gains focus.
+  const { data, loaded, loading, error, reload } = useSharedResource(monthlyLimitsResource);
+  const rows: MonthlyLimit[] = data ?? [];
   // A refresh keeps the row (and whether its list is open); only the first read or an error shows ReadState.
   if (error || (loading && !loaded)) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
   if (!rows.length) return null;

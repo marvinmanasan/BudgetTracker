@@ -1,5 +1,5 @@
 import { SavingsDeadline } from './savings-deadline';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { Text, View } from 'react-native';
 import { useSavings } from '../hooks/use-savings';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -12,7 +12,7 @@ import { SavingsProgress } from './savings-progress';
 
 // row: the Savings goals row in the Budgets Manage card. Default: the full card on Overview.
 export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { data, loading, error, reload } = useSavings();

@@ -6,6 +6,12 @@ let ledger={wallets:[{id:'mari',name:'MariBank',included:true,hidden:false},{id:
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
 const mocks={'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react:{useMemo(fn,deps){const i=cursor++,previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return previous.value;const value=fn();slots[i]={deps,value};return value;},useRef:value=>({current:value}),useCallback:f=>f,useEffect:f=>f(),useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'WalletRow',Modal:'Modal',ScrollView:'ScrollView',TextInput:'TextInput',Keyboard:{dismiss(){}},BackHandler:{addEventListener:()=>({remove(){}})}},'react-native-reanimated':{useReducedMotion:()=>false},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,right:0,bottom:0,left:0})},'../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':{walletIdIcon:id=>({android:String(id)}),ChangeAmounts:'Change',Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'expo-router':{useRouter:()=>({push:r=>routes.push(r),replace:r=>routes.push(r)}),useFocusEffect(){}},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>({})},'../components/money-review':{MoneyReview:'Money'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}})},'../hooks/use-ledger':{useLedger:()=>({data:ledger,balances:deriveBalances(ledger),loading,error:readError,reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',run:async f=>{await f();return true;}})},'../storage/wallets':{recordTransfer:async(r,db,signature,fee)=>{written.push(r);fees.push(fee);}}};
 for(const n of ['transfers','form-money','money','display-date','validation','wallet-order'])mocks['../lib/'+n]=load('src/lib/'+n+'.ts');
+// Transfer: guarded pushes, the discard guard and the saved message (the shared pieces have their own checks).
+let transferExits=[],transferDirty=null;
+mocks['../hooks/use-safe-router']={useSafeRouter:()=>({push:r=>routes.push(r),back:()=>{transferExits.push('back');routes.push('back');}})};
+mocks['../hooks/use-discard-guard']={useDiscardGuard:(dirty,options)=>{transferDirty=dirty;assert.equal(typeof options.busy,'boolean','The guard knows when a save is running');return{discardPopup:null,allowLeave:()=>transferExits.push('allowLeave')};}};
+mocks['../components/saved-toast']={showSavedMessage:text=>transferExits.push('toast:'+text)};
+assert(!/\buseRouter\b/.test(fs.readFileSync('src/app/transfer.tsx','utf8')),'Transfer navigates only through the double-tap guarded router');
 const m={exports:{}};const c=ts.transpileModule(fs.readFileSync('src/app/transfer.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{assert(n in mocks,n);return mocks[n]},m,m.exports);
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];const render=()=>{cursor=0;return m.exports.default();};const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'&&n.props.title===title)||(n.type==='WalletRow'&&n.props.accessibilityLabel===title));const field=(t,label)=>nodes(t).find(n=>n.type==='Field'&&n.props.label===label);
 const entrySource = fs.readFileSync('src/components/entry-form.tsx', 'utf8');
@@ -21,7 +27,12 @@ const entryMocks = {
   './bulsa-ui': { ...mocks['../components/bulsa-ui'], SegmentedControl: 'Segments', InfoHint: 'Hint' },
   '../lib/category-icons': load('src/lib/category-icons.ts'),
   '../storage/transactions': { saveTransaction: async row => written.push(row) },
+  // After a save the form allows leaving, shows the saved message and goes back (no new Activity tab).
+  '../hooks/use-safe-router': { useSafeRouter: () => ({ push: r => routes.push(r), replace: r => routes.push(r), back: () => { entryExits.push('back'); routes.push('back'); }, canGoBack: () => true }) },
+  '../hooks/use-discard-guard': { useDiscardGuard: () => ({ discardPopup: null, allowLeave: () => entryExits.push('allowLeave') }) },
+  './saved-toast': { showSavedMessage: text => entryExits.push('toast:' + text) },
 };
+let entryExits = [];
 for (const name of ['expense-wallets', 'editing', 'ledger']) entryMocks['../lib/'+name] = load('src/lib/'+name+'.ts');
 entryMocks['../lib/validation']={...load('src/lib/validation.ts'),localDate:()=> '2026-11-13'};
 let monthlyScans=0;
@@ -33,7 +44,7 @@ const compiled = ts.transpileModule(entrySource, { compilerOptions: {
 }}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+compiled+'})')(name => entryMocks[name], entryModule, entryModule.exports);
 async function checkIncomeSetup() {
-  slots = []; written = []; savedPrefs = []; routes = [];
+  slots = []; written = []; savedPrefs = []; routes = []; entryExits = [];
   prefs = { showMonthlyLimitOnExpense:false };
   ledger = { wallets: [{ id:'cash', name:'Cash', included:true, hidden:false }], changes:[], transactions:[], transfers:[] };
   const chip = (t, label) => nodes(t).find(n => n.type === 'Chip' && (n.props.label === label || n.props.accessibilityLabel === label));
@@ -119,7 +130,8 @@ async function checkIncomeSetup() {
   assert.deepEqual([written[0].walletId,written[0].amountCentavos,written[0].date,written[0].category,written[0].note],
     ['cash',20050,'2026-11-13','Bonus','My Note']);
   assert.deepEqual(savedPrefs,[{lastIncomeWalletId:'cash'}],'A saved income remembers its wallet');
-  assert.deepEqual(routes.at(-1),{pathname:'/activity',params:{message:'Income saved to Cash.'}});
+  assert.deepEqual(entryExits,['allowLeave','toast:Income saved to Cash.','back'],'A saved income allows leaving, says so and goes back');
+  assert(!routes.some(r => r?.pathname === '/activity'),'Saving never opens a second Activity tab');
 
   // Remembered wallets: used while visible and usable; otherwise the old default (Cash).
   const funded = (bank = {}) => ({ wallets:[{ id:'cash', name:'Cash', included:true, hidden:false }, { id:'bank', name:'Bank', included:true, hidden:false, ...bank }], transactions:[], transfers:[],
@@ -141,7 +153,7 @@ async function checkIncomeSetup() {
   fresh(expense, {included:false}, {lastExpenseWalletId:'bank'});
   assert(nodes(expense()).some(n => n.type === 'Hint' && n.props.text === 'Not in Total Budget'),'A wallet outside Total Budget is flagged under the wallet chip');
 
-  slots = []; written = []; savedPrefs = []; routes = [];
+  slots = []; written = []; savedPrefs = []; routes = []; entryExits = [];
   ledger = funded(); prefs = { showMonthlyLimitOnExpense:false, lastExpenseWalletId:'bank' };
   amountCard(expense()).props.onChangeText('100');
   chip(expense(),'Wallet: Bank. Change wallet').props.onPress();
@@ -168,7 +180,8 @@ async function checkIncomeSetup() {
   assert.equal(written[0].amountCentavos,1025);
   assert.equal(written[0].walletId,'bank','The remembered wallet is saved');
   assert.deepEqual(savedPrefs,[{lastExpenseWalletId:'bank'}],'A saved expense remembers its wallet');
-  assert.deepEqual(routes.at(-1),{pathname:'/activity',params:{message:'Expense saved to Bank.'}});
+  assert.deepEqual(entryExits,['allowLeave','toast:Expense saved to Bank.','back'],'A saved expense allows leaving, says so and goes back');
+  assert(!routes.some(r => r?.pathname === '/activity'),'Saving never opens a second Activity tab');
   console.log('Income without a starting balance passed with wallet selection, review confirmation, draft retention and one save.');
 }
 const amountCard=t=>nodes(t).find(n=>n.type==='AmountCard'&&n.props.label==='Amount');
@@ -187,17 +200,29 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  assert(button(t,'From: Choose wallet')&&button(t,'To: Choose wallet'),'One configured wallet leaves From and To empty');
  assert(button(t,'Swap wallets'),'Swap button sits between the wallet cards');
  assert(nodes(t.props.footer).some(n=>n.type==='Button'&&n.props.title==='Review Transfer'),'Review Transfer is the pinned footer action');
- amountCard(t).props.onChangeText('250');button(t,'From: Choose wallet').props.onPress();t=render();
+ assert.equal(transferDirty,false,'An untouched transfer leaves without asking');
+ amountCard(t).props.onChangeText('250');t=render();assert.equal(transferDirty,true,'A typed amount asks before it is discarded');
+ button(t,'From: Choose wallet').props.onPress();t=render();
  assert.equal(sheet(t).key,'from');assert(texts(t).includes('Transfer from'),'Sheet title names the side');
  assert.equal(nodes(sheet(t)).find(n=>n.type==='WalletRow').props.accessibilityLabel,'Set Up GoTyme','Transfer retains wallet order even when the first wallet needs setup');
  assert(texts(sheet(t)).includes('Set up'),'Unconfigured wallet shows a Set up pill');
  assert(button(t,'Add wallet'),'Sheet offers Add wallet');
+ button(t,'Add wallet').props.onPress();assert.equal(routes.at(-1),'/wallets/add');t=render();
+ assert(!sheet(t),'The picker closes before Add Wallet opens, so Back returns to the form');
+ button(t,'From: Choose wallet').props.onPress();t=render();
  button(t,'MariBank').props.onPress();t=render();assert(!sheet(t),'Choosing a wallet closes the sheet');
  button(t,'To: Choose wallet').props.onPress();t=render();
  assert.equal(sheet(t).key,'to','Picker remounts its scroll view independently of the form');assert(texts(t).includes('Transfer to'));
  assert(nodes(t).filter(n=>n.type==='Text'&&String(n.props.children).includes('If it was empty')).length<=1,'Setup explanation is not repeated per wallet');
- assert(!button(t,'MariBank'),'Destination excludes its own source');button(t,'Set Up GoTyme').props.onPress();assert.deepEqual(routes.at(-1),{pathname:'/wallets/[id]',params:{id:'go'}});assert.equal(written.length,0,'Opening setup never fabricates a transfer or balance');
- ledger={...ledger,changes:[...ledger.changes,opening('go',0)]};t=render();assert.equal(button(t,'GoTyme').props.disabled,false,'A zero-balance destination can receive money');button(t,'GoTyme').props.onPress();t=render();assert.equal(amountCard(t).props.value,'250','Wallet setup return retains draft amount');
+ assert(!button(t,'MariBank'),'Destination excludes its own source');button(t,'Set Up GoTyme').props.onPress();assert.deepEqual(routes.at(-1),{pathname:'/wallets/[id]',params:{id:'go',setup:'entry'}},'Setup opens the save-and-return starting balance screen, as in Add Expense');assert.equal(written.length,0,'Opening setup never fabricates a transfer or balance');
+ t=render();assert(!sheet(t),'The picker closes before the setup screen opens');
+ t=render();assert(button(t,'To: Choose wallet'),'Backing out of setup without saving picks nothing');
+ // React re-renders right after a state update made while rendering; the mock needs a second render.
+ ledger={...ledger,changes:[...ledger.changes,opening('go',0)]};t=render();t=render();
+ assert(button(t,'To: GoTyme')&&button(t,'From: MariBank'),'Back from setup, the new wallet fills the side being picked');assert(!sheet(t));
+ assert.equal(amountCard(t).props.value,'250','Wallet setup return retains draft amount');
+ button(t,'To: GoTyme').props.onPress();t=render();assert.equal(button(t,'GoTyme').props.disabled,false,'A zero-balance destination can receive money');
+ nodes(t).find(n=>n.type==='Modal').props.onRequestClose();t=render();
  assert(!texts(t).includes('Last used pair'),'Picked pair is not labelled as remembered');
  button(t,'Review Transfer').props.onPress();t=render();const copy=texts(t).join(' ');
   assert(copy.includes('₱250.00') && copy.includes('Total from MariBank') && copy.includes('Total Budget'));
@@ -233,7 +258,7 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  assert(texts(t).includes('Enter a valid date in MM-DD-YYYY format.'),'Malformed date is rejected');
 
  // Fee: add chip reveals the field, × clears it, total shows in the amount card, fee saved as Transfer Fee expense.
- slots=[];written=[];fees=[];savedPrefs=[];t=render();amountCard(t).props.onChangeText('100');t=render();
+ slots=[];written=[];fees=[];savedPrefs=[];transferExits=[];t=render();amountCard(t).props.onChangeText('100');t=render();
  assert(!input(t,'Transfer/Cash-out fee'),'Fee field is hidden until asked for');assert.equal(amountCard(t).props.footer,undefined,'No fee, no total footer');
  chip(t,'Transfer/Cash-out fee').props.onPress();t=render();assert(!chip(t,'Transfer/Cash-out fee'),'Fee chip hides once open');
  assert(texts(t).includes('Transfer/Cash-out fee'),'Open fee field is labelled');
@@ -250,7 +275,8 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  assert.equal(written.length,1,'Confirm writes exactly one transfer');
  assert.deepEqual([written[0].fromWalletId,written[0].toWalletId,written[0].amountCentavos,written[0].note],['mari','go',10000,'Sent for bills']);
  assert.deepEqual([fees[0].type,fees[0].category,fees[0].walletId,fees[0].amountCentavos,fees[0].date,fees[0].paymentMethod,fees[0].note],['expense','Transfer Fee','mari',1500,written[0].date,'MariBank','Transfer to GoTyme']);
- assert.deepEqual(routes.at(-1),{pathname:'/activity',params:{message:'Transfer and fee recorded. Fee counts as spending.'}});
+ assert.deepEqual(transferExits,['allowLeave','toast:Transfer and fee recorded. Fee counts as spending.','back'],'A saved transfer allows leaving, says so and goes back to Wallets');
+ assert(!routes.some(r=>r?.pathname==='/activity'),'Saving never opens a second Activity tab');
  assert.deepEqual(savedPrefs,[{lastTransferFromId:'mari',lastTransferToId:'go'}],'Successful transfer remembers the pair');
 
  // Remembered pair wins when both wallets are still usable; ignored otherwise.
@@ -279,9 +305,22 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  ledger=beforeStale;
 
  // No fee: plain success message.
- slots=[];written=[];fees=[];savedPrefs=[];t=render();amountCard(t).props.onChangeText('1');t=render();button(t,'Review Transfer').props.onPress();t=render();
+ slots=[];written=[];fees=[];savedPrefs=[];transferExits=[];t=render();amountCard(t).props.onChangeText('1');t=render();button(t,'Review Transfer').props.onPress();t=render();
  assert(!texts(t).some(x=>x.startsWith('Fee counts as spending')));button(t,'Confirm Transfer').props.onPress();await settle();
- assert.equal(fees[0],undefined,'No fee record without a fee');assert.equal(routes.at(-1).params.message,'Transfer recorded. No fee was added.');
+ assert.equal(fees[0],undefined,'No fee record without a fee');assert.deepEqual(transferExits,['allowLeave','toast:Transfer recorded. No fee was added.','back']);
+
+ // Setting up a source from the From picker fills From when it holds enough; otherwise the picker reopens on From.
+ for(const [cents,fills] of [[50000,true],[0,false]]){
+  const beforeSetup=ledger;
+  ledger={...ledger,wallets:[...ledger.wallets,{id:'cash',name:'Cash',included:true,hidden:false}]};
+  slots=[];t=render();amountCard(t).props.onChangeText('100');t=render();
+  button(t,'From: MariBank').props.onPress();t=render();button(t,'Set Up Cash').props.onPress();
+  assert.deepEqual(routes.at(-1),{pathname:'/wallets/[id]',params:{id:'cash',setup:'entry'}});t=render();assert(!sheet(t));
+  ledger={...ledger,changes:[...ledger.changes,opening('cash',cents)]};t=render();t=render();
+  if(fills){assert(button(t,'From: Cash')&&button(t,'To: GoTyme')&&!sheet(t),'A funded new source fills From and keeps To');}
+  else{assert(button(t,'From: MariBank'),'An empty new source is not picked');assert.equal(sheet(t).key,'from','The From picker reopens to show Not enough');assert.equal(button(t,'Cash').props.disabled,true);}
+  ledger=beforeSetup;
+ }
 
  await checkIncomeSetup();
  console.log('Transfer setup UI passed: one configured source, sheet picker with setup pills and Not enough, zero destination, retained draft, remembered pair, two-wallet auto-pick, swap, fee chip and total, exact review, no premature write, pair saved after success, distinct wallets and loading guard.');

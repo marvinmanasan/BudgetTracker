@@ -1,7 +1,7 @@
 import { SavingsDeadline } from '../components/savings-deadline';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
@@ -9,6 +9,8 @@ import { BulsaButton } from '../components/bulsa-button';
 import { Chip, Icons } from '../components/bulsa-ui';
 import { SoftButton } from '../components/monthly-limit-notice';
 import { HeaderDeleteButton } from '../components/header-delete-button';
+import { ConfirmPopup } from '../components/confirm-popup';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSavings } from '../hooks/use-savings';
 import { useSaveAction } from '../hooks/use-ledger';
 import { savingsSummary } from '../lib/savings-summary';
@@ -29,13 +31,15 @@ function recordDate(iso: string, year: string) {
 
 // Savings goals (Budgets-Savings draft): goal chips, the goal card, history rows, Record Savings.
 export default function SavingsScreen() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const { goalId } = useLocalSearchParams<{ goalId?: string }>();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { data, loading, error, reload } = useSavings();
-  const { busy, error: deleteError, run } = useSaveAction();
+  const { busy, error: deleteError, run, clearError } = useSaveAction();
   const [correction, setCorrection] = useState<{ record: SavingsContribution; mode: 'edit' | 'delete' } | null>(null);
+  // The goal and records the delete confirmation describes (copied when it opens).
+  const [approved, setApproved] = useState<{ goal: SavingsGoal; records: SavingsContribution[] } | null>(null);
   const goal = data?.goals.find(row => row.id === goalId) ?? data?.goals[0];
   let summary: ReturnType<typeof savingsSummary> | null = null, calculationError = '';
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
@@ -43,21 +47,18 @@ export default function SavingsScreen() {
   const canManage = !!goal && !!summary && !loading && !error;
   const year = localDate().slice(0, 4);
 
-  // Same confirmation as Edit Spending Limit. The goal and its records are copied when the
-  // dialog opens, so the delete matches what the dialog described.
+  // Same confirmation popup as the other deletes. The goal and its records are copied when it
+  // opens, so the delete matches what the popup described.
   function confirmDelete(target: SavingsGoal, records: SavingsContribution[]) {
-    const approvedGoal = { ...target };
-    const approvedRecords = records.map(record => ({ ...record }));
-    const count = approvedRecords.length;
-    const attached = count === 0 ? '' : count === 1 ? ' and its 1 savings record' : ` and all ${count} savings records`;
-    Alert.alert('Delete savings goal?',
-      `This permanently deletes ${approvedGoal.title}${attached}. Your wallet balances, income, expenses and Total Budget stay the same.`, [
-        { text: 'Keep goal', style: 'cancel' },
-        { text: 'Delete goal', style: 'destructive', onPress: async () => {
-          if (await run(() => deleteSavingsGoal(approvedGoal, approvedRecords))) void reload();
-        } },
-      ]);
+    clearError();
+    setApproved({ goal: { ...target }, records: records.map(record => ({ ...record })) });
   }
+  async function deleteGoal() {
+    if (!approved) return;
+    if (await run(() => deleteSavingsGoal(approved.goal, approved.records))) { setApproved(null); void reload(); }
+  }
+  const deleteCount = approved?.records.length ?? 0;
+  const attached = deleteCount === 0 ? '' : deleteCount === 1 ? ' and its 1 savings record' : ` and all ${deleteCount} savings records`;
 
   const footer = loading || error ? null : !goal
     ? <BulsaButton title="Set Savings Goal" onPress={() => router.push('/savings-goal')} />
@@ -73,7 +74,7 @@ export default function SavingsScreen() {
       onPress={() => confirmDelete(goal, summary!.history)} />}
   </View>}>
     <Text accessibilityRole="header" style={ui.title}>Savings goals</Text>
-    {!!deleteError && <Text accessibilityLiveRegion="polite" style={ui.error}>{deleteError}</Text>}
+    {!!deleteError && !approved && <Text accessibilityLiveRegion="polite" style={ui.error}>{deleteError}</Text>}
     {loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : !goal ? <>
       <Text style={ui.body}>No savings goal yet.</Text>
     </> : summary ? <>
@@ -116,6 +117,10 @@ export default function SavingsScreen() {
         })}
       </View>
     </> : <Text style={ui.error}>{calculationError}</Text>}
+    {!!approved && <ConfirmPopup title="Delete savings goal?"
+      message={`This permanently deletes ${approved.goal.title}${attached}. Your wallet balances, income, expenses and Total Budget stay the same.`}
+      confirmLabel={busy ? 'Deleting…' : 'Delete Goal'} keepLabel="Keep Goal" busy={busy} error={deleteError}
+      onConfirm={() => void deleteGoal()} onKeep={() => setApproved(null)} />}
     {!!correction && <SavingsCorrectionPopup record={correction.record} mode={correction.mode} onClose={() => setCorrection(null)} onSaved={() => { setCorrection(null); void reload(); }} />}
   </BulsaScreen>;
 }

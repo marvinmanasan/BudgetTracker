@@ -1,7 +1,10 @@
 import { CenteredPopup } from './centered-popup';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, BackHandler, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeRouter } from '../hooks/use-safe-router';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
+import { showSavedMessage } from './saved-toast';
 import { BackButton, Field, ReadState, useUI } from './bulsa-form';
 import { CategoryPicker } from './category-picker';
 import { BulsaButton } from './bulsa-button';
@@ -32,7 +35,7 @@ export function EntryForm({ original, initialType }: { original?: Transaction; i
 }
 
 export function EntryFields({ original: incoming, ledger, initialType = 'expense' }: { original?: Transaction; initialType?: Transaction['type']; ledger: ReturnType<typeof useLedger> }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const [original] = useState(incoming);
   const initial = original ? transactionDraft(original) : undefined;
@@ -68,14 +71,9 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const [baseline] = useState(() => ({ amount, category, date, payment, note, type }));
   const dirty = amount !== baseline.amount || category !== baseline.category || date !== baseline.date ||
     (walletTouched && selectedWalletId !== (initial?.walletId ?? defaultWalletId)) || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
-  const leave = useCallback(() => {
-    const exit = () => router.canGoBack() ? router.back() : router.replace('/');
-    if (!dirty) { exit(); return; }
-    Alert.alert('Discard Entry?', 'Your changes haven’t been saved.', [
-      { text: 'Keep Editing', style: 'cancel' },
-      { text: 'Discard Entry', style: 'destructive', onPress: exit },
-    ]);
-  }, [dirty, router]);
+  // Any way out (‹ Back, Cancel, the phone's Back, a link) asks "Discard changes?" while there are typed changes.
+  const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
+  const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/'); }, [router]);
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef({ amount: 0, date: 0 });
@@ -105,11 +103,11 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       if (Keyboard.isVisible()) { Keyboard.dismiss(); return true; }
       if (picker) { setPicker(false); return true; }
       if (reviewing) { setReviewing(false); return true; }
-      if (dirty) { leave(); return true; }
+      // Leaving: the discard guard asks first when there are typed changes.
       return false;
     });
     return () => listener.remove();
-  }, [blocked, dirty, leave, picker, reviewing]));
+  }, [blocked, picker, reviewing]));
 
   // Resolve the pending choice once, against the ledger refreshed on return.
   if (setupWallet && !loading && balances && data !== setupWallet.previous) {
@@ -146,12 +144,14 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
       await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
     });
-    if (saved && original) { router.back(); return; }
-    if (saved) {
-      // Remember this wallet for the next entry of this type (only after the entry is saved).
-      if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
-      router.replace({ pathname: '/activity', params: { message: `${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.` } });
-    }
+    if (!saved) return;
+    // Saved: go back to where the user came from and say so there (no discard question).
+    if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); return; }
+    // Remember this wallet for the next entry of this type (only after the entry is saved).
+    if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
+    allowLeave();
+    showSavedMessage(`${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.`);
+    leave();
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>
@@ -169,6 +169,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       })}
       {type === 'expense' && <InfoHint text="Only wallets with money are shown." />}
     </>}
+    {discardPopup}
   </BulsaScreen>;
 
   const loaded = !loading && !readError && !!balances;
@@ -266,5 +267,6 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, selectedWalletId]} />}
       {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balances" disabled={blocked} onPress={() => { setReviewing(false); void reload(); }} /></>}
     </CenteredPopup>}
+    {discardPopup}
   </BulsaScreen>;
 }

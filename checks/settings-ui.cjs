@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
-let slots=[],cursor=0,writes=[],saved=true,navigation=[],saving=false,focused=true;
+let slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
@@ -7,6 +7,9 @@ const mocks={
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
+ // Guarded router: push opens a screen; goToTab returns to the existing tab bar.
+ '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>navigation.push(route),goToTab:route=>tabSwitches.push(route)})},
+ '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?{type:'DiscardPopup',props:{}}:null,allowLeave(){}};}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
@@ -22,6 +25,7 @@ const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===titl
 const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  let tree=render();
+ assert.equal(guard.dirty,false,'Unchanged settings leave without asking');assert.equal(guard.options.busy,false);assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
  const field=nameField(tree);assert.equal(field.props.maxLength,60);assert.equal(field.props.autoCapitalize,'words');assert.equal(field.props.editable,true);
  assert(texts(tree).includes('Display Name (Optional)'),'Name label stays visible');
  const seg=segmented(tree);assert.equal(seg.props.label,'Appearance');assert.equal(seg.props.value,'light');
@@ -35,19 +39,30 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  slots[2]='Settings saved.';tree=render();assert(texts(tree.props.footer).includes('Settings saved.'));
  assert.equal(nodes(tree.props.footer).find(n=>n.type==='Text').props.accessibilityLiveRegion,'polite');
  nameField(tree).props.onChangeText('  Mika  ');tree=render();assert(!texts(tree).includes('Settings saved.'),'Editing the name clears the saved message');
+ assert.equal(guard.dirty,true,'An unsaved display name asks Discard changes? on exit');assert(nodes(tree).some(n=>n.type==='DiscardPopup'),'The discard popup is rendered by the screen');
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
  tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');
  saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark'},'Name is trimmed on save');
  tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
- // Records rows navigate.
- for (const [title,route] of [['Manage Wallets','/wallets'],['Reset Selected Data','/reset-data'],['Backup and Restore','/backup']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
+ // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark'});
+ theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
+ assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');
+ assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
+ segmented(tree).props.onChange('system');tree=render();assert.equal(guard.dirty,true,'An unsaved appearance asks Discard changes? on exit');
+ segmented(tree).props.onChange('dark');tree=render();assert.equal(guard.dirty,false,'Choosing the saved appearance again is not a change');
+ // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
+ row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
  const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,3);assert(rows.every(n=>n.props.disabled),'Records rows are disabled while saving');
- saving=false;slots=[];cursor=0;navigation=[];
+ assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
+ saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;
  const wallets=[{id:'cash',name:'Cash'},{id:'gcash',name:'GCash'},{id:'gotyme',name:'GoTyme'}];
  tree=intro({wallets});
  for (const wallet of wallets) {
@@ -56,7 +71,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  }
  button(tree,'Add Another Wallet').props.onPress();
  assert.deepEqual(navigation.at(-1),{pathname:'/wallets/add',params:{setup:'intro'}});
- assert.equal(writes.length,1,'Choosing a wallet must leave introduction available on Back');
+ assert.equal(writes.length,writesBeforeIntro,'Choosing a wallet must leave introduction available on Back');
  button(tree,'Skip for Now').props.onPress();await tick();
  assert.deepEqual(writes.at(-1),{onboardingComplete:true});
  console.log('Settings/first-use checks passed: drafts, saved payload, disabled controls and navigation only after persisted introduction. Native rendering not covered.');

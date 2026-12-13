@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { formatCentavos, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
@@ -63,7 +63,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const [summaryHeight, setSummaryHeight] = useState(0);
   const { fontScale, compact: narrow } = useResponsive();
   const stackAction = fontScale > 1.3 || (narrow && fontScale > 1.15);
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { value, loading, error, reload, resolvedMonth } = useMonthlyLimit(month);
@@ -105,8 +105,9 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const reading = loading && resolvedMonth !== month;
   const line = value === null ? `No monthly limit · ${formatCentavos(spent)} spent`
     : `${value > spent ? `${formatCentavos(value - spent)} left` : spendingLimitStatus(value - spent)} · ${formatCentavos(spent)} spent of ${formatCentavos(value)}`;
+  // Set and Edit both open this month's Monthly Limit screen (one action opens one screen).
   const action = reading || error ? null : value === null
-    ? (hideSetup ? null : <Chip kind="add" label="Set" accessibilityLabel="Set a monthly limit" onPress={() => router.push('/spending-limit')} />)
+    ? (hideSetup ? null : <Chip kind="add" label="Set" accessibilityLabel="Set a monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />)
     : <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel="Edit monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />;
   return <View onLayout={event => { if (!reading) setSummaryHeight(event.nativeEvent.layout.height); }} accessibilityState={{ busy: loading }}
     style={{ backgroundColor: C.surface, borderRadius: 20, paddingVertical: 8, paddingLeft: 6, paddingRight: 14, paddingBottom: 12, gap: 8, minHeight: reading ? summaryHeight || undefined : undefined }}>

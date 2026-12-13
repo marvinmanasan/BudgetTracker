@@ -9,7 +9,11 @@ const loader = require('./load-typescript.cjs').createLoader();
 const icons = loader('src/lib/category-icons.ts');
 // Slot 0 holds the custom choices already read from storage; the rest start from their initial values.
 let slots = [], cursor = 0, calls = [], changes = [];
+// The picker starts from the shared choices copy and refreshes it through storage.
+let sharedChoices = null;
 const mocks = {
+ '../hooks/use-choices': {choicesResource: kind => ({ get: () => ({ data: sharedChoices, error: '', loading: false }), refresh: async () => { sharedChoices = await mocks['../storage/choices'].getChoices(kind); } })},
+ '../hooks/shared-store': {refreshAllSharedData: async () => {}},
  'react/jsx-runtime': jsx,
  react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; }, useRef: value => ({current:value}), useEffect() {} },
  'react-native': { Alert:{alert(){}}, Pressable:'Pressable', StyleSheet:{create:value=>value}, Text:'Text', TextInput:'TextInput', View:'View' },
@@ -24,7 +28,7 @@ const mocks = {
    renameChoice:async(...args)=>{calls.push(['rename',...args]);}, setChoiceIcon:async(...args)=>{calls.push(['icon',...args]);},
  },
  './bulsa-form': {useUI:()=>({card:{},heading:{},caption:{},body:{},error:{},row:{}})}, './bulsa-button': {BulsaButton:'Button'}, './bulsa-symbol': {BulsaSymbol:'Symbol'},
- './bulsa-ui': {Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile'}, './centered-popup': {CenteredPopup:'Popup'},
+ './bulsa-ui': {Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile'}, './centered-popup': {CenteredPopup:'Popup'}, './confirm-popup': {ConfirmPopup:'Confirm'},
  './choice-chip-groups': {ChoiceChipGroups:'ChoiceChipGroups'},
 };
 const mod = {exports:{}};
@@ -134,6 +138,18 @@ async function main() {
  await tick();
  assert.deepEqual(calls, [['rename','custom-1','expense','Trips'],['icon','custom-1','expense',null]]);
  assert.deepEqual(changes, ['Trips'], 'A renamed selected choice stays selected under its new name');
- console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, add with icon, icon change and rename.');
+ // Remove: the app's confirm popup (no phone alert). Keep removes nothing; Remove Choice removes it.
+ tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:'travel'}]);
+ pressable(tree, 'Edit your categories').props.onPress(); tree = render();
+ pressable(tree, 'Remove Travel').props.onPress(); tree = render();
+ let confirm = find(tree, node => node.type === 'Confirm');
+ assert(confirm, 'Remove asks with the shared confirm popup');
+ assert.equal(confirm.props.confirmLabel, 'Remove Choice'); assert.equal(confirm.props.keepLabel, 'Keep Choice');
+ confirm.props.onKeep(); tree = render(); await tick();
+ assert(!find(tree, node => node.type === 'Confirm')); assert.deepEqual(calls, [], 'Keep Choice removes nothing');
+ pressable(tree, 'Remove Travel').props.onPress(); tree = render();
+ find(tree, node => node.type === 'Confirm').props.onConfirm(); await tick();
+ assert.deepEqual(calls, [['remove','custom-1','expense']], 'Remove Choice removes only that choice');
+ console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, add with icon, icon change, rename and remove confirmation.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,24 @@
 # Bulsa Release Notes
 
+## 2.1.1 — Android Build 18
+
+Released December 13, 2026. This update makes Bulsa feel instant and fixes how you move around the app.
+
+### Android Release
+
+- APK: `Bulsa-2.1.1.apk`, package `com.marvinmanasan.bulsa`, version 2.1.1, Android build 18; 107,842,855 bytes.
+- SHA-256: `1077A6809B2F567EEE2C5D99150AC5CAD54577D32E1C5DBFC7220CC6306FA227`.
+- Built from source commit `15edb1c7d828043225aced343d259c137208638a` (EAS `preview` profile).
+- [EAS build fb86ef86-0374-4b2a-98d3-80c05738faf0](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/fb86ef86-0374-4b2a-98d3-80c05738faf0).
+- Version and build number are from the EAS build record. The APK size matches the EAS artifact.
+
+### What changed
+
+- **Tabs open instantly.** Bulsa reads your records once at start and re-reads only after you save something, so switching tabs is immediate and never shows "Reading your records…".
+- **Smoother moving around.** After saving you return to where you were, with a short "Saved" message. Back never walks through old copies of screens, a double tap opens one screen, and View Wallet Activity returns to the wallet.
+- **No lost typing.** Leaving a form with changes asks "Discard changes?".
+- **One confirmation style** across the app, with clear Delete / Keep buttons.
+
 ## 2.0.0 — Android Build 16
 
 Released December 13, 2026. This release brings a new visual design to every screen.

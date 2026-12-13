@@ -2,18 +2,21 @@ import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PRESET_CHOICES, type ChoiceKind, type CustomChoice } from '../lib/choices';
 import { CUSTOM_CATEGORY_ICONS, categorySymbol, TAG_SYMBOL } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { estimateTextWidth } from '../lib/responsive';
 import { addChoice, getChoices, removeChoice, renameChoice, setChoiceIcon } from '../storage/choices';
+import { choicesResource } from '../hooks/use-choices';
+import { refreshAllSharedData } from '../hooks/shared-store';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, ChipGrid, IconTile } from './bulsa-ui';
 import { CenteredPopup } from './centered-popup';
+import { ConfirmPopup } from './confirm-popup';
 import { ChoiceChipGroups } from './choice-chip-groups';
 
 type Props = {
@@ -29,8 +32,9 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   const styles = useBulsaStyles(createStyles);
   const { colors: C } = useBulsaTheme();
   const { fontScale } = useResponsive();
-  const [custom, setCustom] = useState<CustomChoice[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Start from the shared copy (preloaded at app start) so the chips show at once.
+  const [custom, setCustom] = useState<CustomChoice[]>(() => choicesResource(kind).get().data ?? []);
+  const [loading, setLoading] = useState(() => choicesResource(kind).get().data === null);
   const [error, setError] = useState('');
   const [managing, setManaging] = useState(false);
   const [editor, setEditor] = useState<CustomChoice | 'new' | null>(null);
@@ -38,6 +42,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   const [icon, setIcon] = useState<string | null>(null);
   const [labelWidth, setLabelWidth] = useState({ scale: 0, width: 0 });
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<CustomChoice | null>(null);
   const pending = useRef(false);
   const mounted = useRef(false);
   const notify = useRef(onChoicesChange);
@@ -45,10 +50,16 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 
   useEffect(() => {
     mounted.current = true;
-    void getChoices(kind)
-      .then(choices => { if (mounted.current) { setCustom(choices); notify.current?.(choices); } })
-      .catch(cause => { if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not read your choices.'); })
-      .finally(() => { if (mounted.current) setLoading(false); });
+    const resource = choicesResource(kind);
+    const cached = resource.get().data;
+    // The chips already start from this copy (initial state); just tell the form about it.
+    if (cached) notify.current?.(cached);
+    // Refresh quietly; the chips already show the shared copy.
+    void resource.refresh().then(() => {
+      const { data, error: readError } = resource.get();
+      if (!mounted.current) return;
+      if (data) { setCustom(data); notify.current?.(data); } else if (readError) setError(readError);
+    }).finally(() => { if (mounted.current) setLoading(false); });
     return () => { mounted.current = false; };
   }, [kind]);
 
@@ -58,6 +69,8 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     try {
       await work();
       const choices = await getChoices(kind);
+      // A rename or removal can change records and limits too: refresh every shared copy.
+      void refreshAllSharedData();
       if (mounted.current) { setCustom(choices); notify.current?.(choices); }
     } catch (cause) {
       if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not save your choices. Try again.');
@@ -86,15 +99,15 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
       setEditor(null);
     });
   }
-  function confirmRemove(choice: CustomChoice) {
-    Alert.alert('Remove this choice?', 'Old transactions will keep their original category names.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => void run(async () => {
-        await removeChoice(choice.id, kind);
-        if (value === choice.name) onChange(PRESET_CHOICES[kind][0]);
-        if (editor !== 'new' && editor?.id === choice.id) setEditor(null);
-      }) },
-    ]);
+  // Same confirmation style as the rest of the app (ConfirmPopup), rendered below.
+  function confirmRemove(choice: CustomChoice) { setRemoving(choice); }
+  function remove(choice: CustomChoice) {
+    setRemoving(null);
+    void run(async () => {
+      await removeChoice(choice.id, kind);
+      if (value === choice.name) onChange(PRESET_CHOICES[kind][0]);
+      if (editor !== 'new' && editor?.id === choice.id) setEditor(null);
+    });
   }
   const blocked = disabled || busy || loading;
   const expense = kind === 'expense';
@@ -173,6 +186,8 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
       </View>
       {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
     </CenteredPopup>}
+    {removing && <ConfirmPopup title={`Remove ${removing.name}?`} message="Old transactions will keep their original category names."
+      confirmLabel="Remove Choice" keepLabel="Keep Choice" onConfirm={() => remove(removing)} onKeep={() => setRemoving(null)} />}
   </View>;
 }
 

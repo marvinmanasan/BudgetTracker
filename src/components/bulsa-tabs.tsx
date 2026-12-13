@@ -59,7 +59,9 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
 export default function BulsaTabs() {
   const { colors, dark } = useBulsaTheme();
   return <Tabs tabBar={Platform.OS === 'web' ? undefined : props => <AdaptiveTabBar {...props} />}
-    screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background },
+    // Responsive tab switches: every tab is drawn once at start, behind the splash (lazy: false),
+    // and a hidden tab never redraws (freezeOnBlur), so a tap only shows an already-drawn screen.
+    screenOptions={{ headerShown: false, lazy: false, freezeOnBlur: true, sceneStyle: { backgroundColor: colors.background },
       tabBarActiveTintColor: dark ? colors.onAccent : colors.text, tabBarInactiveTintColor: colors.muted,
       tabBarActiveBackgroundColor: dark ? colors.accent : colors.selected, tabBarStyle: { backgroundColor: colors.surface } }}>
     {destinations.map(({ name, title, icon }) => <Tabs.Screen key={name} name={name} options={{ title,

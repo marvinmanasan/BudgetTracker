@@ -6,12 +6,15 @@ const { deriveBalances } = load('src/lib/ledger.ts');
 let slots = [], cursor = 0, saveError = '', busy = false, reloads = 0, writes = 0;
 const starting = { wallets: [{ id: 'cash', name: 'Cash', included: true, hidden: false }], transactions: [], transfers: [], changes: [{ id: 'opening', walletId: 'cash', kind: 'opening', deltaCentavos: 100000, date: '2026-11-13', reason: 'Starting balance', targetCentavos: null }] };
 let displayed = starting, current = starting;
+let saveExpected = false, exits = [], dirty = null;
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; } },
   'react/jsx-runtime': jsx,
   'react-native': { Text: 'Text', View: 'View', BackHandler: { addEventListener: () => ({ remove() {} }) } },
-  'expo-router': { useRouter:()=>({ back: () => assert.fail('A rejected adjustment must not navigate away') }), useFocusEffect() {}, useLocalSearchParams: () => ({ wallet: 'cash' }) },
+  'expo-router': { useRouter:()=>({ back: () => { if (!saveExpected) assert.fail('A rejected adjustment must not navigate away'); exits.push('back'); } }), useFocusEffect() {}, useLocalSearchParams: () => ({ wallet: 'cash' }) },
+  '../components/saved-toast': { showSavedMessage: text => exits.push('toast:' + text) },
+  '../hooks/use-discard-guard': { useDiscardGuard: (value, options) => { dirty = value; assert.equal(options.busy, busy, 'The guard knows when a save is running'); return { discardPopup: null, allowLeave: () => exits.push('allowLeave') }; } },
   '../components/centered-popup': { CenteredPopup: 'Popup' },
   '../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../components/bulsa-button': { BulsaButton: 'Button' },
@@ -45,7 +48,9 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
   let tree = render();
   assert.equal(chip(tree, 'Counted my cash').props.selected, true, 'Counted my cash is picked by default');
+  assert.equal(dirty, false, 'An untouched adjustment leaves without asking');
   amount(tree).props.onChangeText('950'); tree = render();
+  assert.equal(dirty, true, 'A typed balance asks before it is discarded');
   assert(text(amount(tree).props.footer).includes('₱50.00 less than recorded'), 'Live difference under the amount');
   // Other needs a typed reason before review.
   chip(tree, 'Other').props.onPress(); tree = render(); button(tree, 'Review Adjustment').props.onPress(); tree = render();
@@ -71,5 +76,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert(changes(popup(tree)).includes('₱0.00 → ₱0.00'), 'New review must derive real fresh excluded-wallet effects');
   assert(changes(popup(tree)).includes('₱1,000.00 → ₱950.00'), 'Wallet before → after');
   assert.equal(writes, 0);
-  console.log('Adjustment refresh UI passed: rejected approval, in-popup refresh, saving lock, reload, retained draft and fresh money figures. Native rendering not covered.');
+  assert.deepEqual(exits, [], 'A rejected adjustment never shows a saved message');
+  // The fresh review saves, then allows leaving, says so and goes back to the wallet.
+  saveExpected = true; saveError = '';
+  button(popup(tree), 'Confirm Adjustment').props.onPress(); await tick();
+  assert.equal(writes, 1);
+  assert.deepEqual(exits, ['allowLeave', 'toast:Balance adjusted.', 'back']);
+  console.log('Adjustment refresh UI passed: rejected approval, in-popup refresh, saving lock, reload, retained draft, fresh money figures, discard guard and saved message. Native rendering not covered.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

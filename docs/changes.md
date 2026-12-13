@@ -4,6 +4,59 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Near-instant tab switches
+
+### Why
+
+On the phone (test build 17), switching tabs had a noticeable delay. Each switch re-read every data type, and every read (even with unchanged data) redrew all four tabs: a "loading" notice, a "data" notice and a "done" notice per type.
+
+### Changes
+
+- A database change counter (`src/storage/data-version.ts`) that `withDatabase` bumps only when SQLite's `total_changes()` moves. Copies re-read only when the counter moved since they were read; a save during a read leaves the copy stale.
+- Focus re-reads wait for the next frame, so the new tab paints first. Identical results and quiet refreshes never notify screens.
+- Tabs: `lazy: false` (all four drawn at start, behind the splash) and `freezeOnBlur` (hidden tabs never redraw).
+- Wallets no longer flips its Transfer-ready state on every blur (the ref still blocks stale presses); Activity keeps the same empty selection on blur.
+
+### Checks
+
+- New `checks/data-version.cjs` (real SQLite: reads keep the counter, writes bump it once, no-op writes do not); `checks/shared-data.cjs` covers re-read only after changes, no redraw for unchanged data, a save during a read, and retry after a failed read.
+- `npm test`, `npx tsc --noEmit`, `npx expo lint`: all pass.
+- Emulator timing, tap to the new tab drawn, 12 switches (temporary log, removed):
+
+| | Before | After |
+|---|---|---|
+| Expo Go dev mode | 62–110 ms, first visits 258–484 ms | 50–58 ms, first switch after a pause about 220 ms |
+| Production bundle (`--no-dev --minify`, as in the APK) | not measured | **18–22 ms** (about one frame), first after a pause 35–48 ms |
+
+- After a ₱2 test expense, Wallets (Cash ₱1,005.00 → ₱1,003.00) and Activity updated; the record was deleted afterwards (back to ₱1,005.00).
+- Not measured on the phone itself; the Oppo A16 is slower than the emulator.
+
+---
+
+## 2026-12-13: Preload tabs and fix app flows (branch `perf/preload-tabs`)
+
+### Why
+
+Switching tabs briefly showed "Reading your records…" because every tab re-read all records on each visit. A full audit of every flow then found 25 problems, the worst being that saving an expense, income, transfer or reset stacked a second copy of the whole tab bar, so Back walked through old screens.
+
+### Changes
+
+- **Preload:** one shared copy per data type, read once at start (splash kept up to 3 s). Screens show it at once and refresh quietly; a failed quiet refresh keeps the figures with a small error line. Restore, reset, undo and category changes refresh everything.
+- **No stacked copies:** saves go back to where the user started with a short "Saved" message; links to a tab (Manage Wallets, Return Home) return to the existing tab bar.
+- **View Wallet Activity** is its own stacked screen; Back returns to the wallet.
+- **Double taps** never open a screen twice (shared guard on every push).
+- **Discard changes?** on every form with typed changes; one white confirm popup replaces the native alerts (delete goal, delete spending limit, monthly limit delete, discard entry, remove category).
+- **Smaller fixes:** Hidden Wallets phone Back, plan delete, Transfer wallet setup returns and selects like Add Expense, Transfer picker closes before moving on, monthly Set opens Monthly Limit, category limits stay on screen, Activity delete from select mode uses the list popup, a new savings goal is shown after saving, "Show on expense form" saves with the form, unreachable new-plan code removed.
+
+### Checks
+
+- `npm test` (with the new `checks/shared-data.cjs`), `npx tsc --noEmit`, `npx expo lint`: all pass.
+- Emulator (Expo Go, 411 dp, light): 9 fast tab switches with no "Reading…"; a double tap on Settings opened one screen; Add Expense discard popup (Keep Editing / Discard Changes); a ₱1 test expense saved back to Overview with "Expense saved to Cash." and was then deleted (Delete Record / Keep Record, Undo shown); Settings → Manage Wallets → Back → Overview → Back exits; View Wallet Activity → Back returns to Cash; monthly Set opens Monthly limit; Hidden Wallets phone Back returns to the list.
+- Found and fixed on the emulator: a "no monthly limit" value (null) was treated as "not loaded", so Budgets kept showing "Reading monthly limit…".
+- Not seen on screen: 360/320 dp, 2× font and dark mode for the new message and popups; Transfer, savings and plan flows (covered by checks).
+
+---
+
 ## 2026-12-13: Close script recovers from a stuck ADB server
 
 ### Why

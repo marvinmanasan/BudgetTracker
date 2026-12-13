@@ -1,10 +1,13 @@
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
 import { CenteredPopup } from '../components/centered-popup';
+import { showSavedMessage } from '../components/saved-toast';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
@@ -54,7 +57,7 @@ function evenSplit(magnitude: number, count: number) {
 }
 
 export default function EditTotalBudget() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { fontScale } = useResponsive();
@@ -88,6 +91,12 @@ export default function EditTotalBudget() {
     : baseDrafts;
   const portions = drafts.map(draft => parseBalance(draft.amount));
   const splitMatches = portions.every(value => value !== null && value > 0) && portions.reduce<number>((sum, value) => sum + (value ?? 0), 0) === magnitude;
+  // Anything typed or chosen asks "Discard changes?" before leaving; a saved change leaves without asking.
+  // Wallets count as changed only when they differ from the starting choice (the automatic pick, or none).
+  const walletsChanged = pickTouched && drafts.map(draft => draft.walletId).join() !== (eligible.length === 1 ? eligible[0].id : '');
+  const dirty = target !== '' || mode !== 'add' || walletsChanged || (splitEdited && drafts.some(draft => draft.amount !== ''))
+    || reasonChoice !== 'Recount' || otherReason !== '';
+  const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
@@ -181,9 +190,16 @@ export default function EditTotalBudget() {
     const saved = await run(() => setTotalBudget({ id, ...selection, targetCentavos: review.after.totalCentavos, reason, date: localDate() }, review.signature));
     if (saved) {
       setReview(null);
-      if (router.canGoBack()) router.back();
-      else router.replace('/wallets');
+      allowLeave();
+      showSavedMessage('Total Budget updated.');
+      leave();
     }
+  }
+  // Opened from Wallets: go back to it. With no screen to go back to, show the existing Wallets tab
+  // instead of opening a second copy of the tab bar.
+  function leave() {
+    if (router.canGoBack()) router.back();
+    else router.goToTab('/wallets');
   }
   const ready = !!balances && eligible.length > 0;
   const footer = !ready ? undefined : stale
@@ -221,7 +237,7 @@ export default function EditTotalBudget() {
         <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.summaryMuted} accessible={false} />
       </View>
     </View>
-    {!eligible.length ? <><Text style={ui.body}>Set a starting balance and include a wallet before correcting Total Budget.</Text><BulsaButton title="Manage Wallets" onPress={() => router.push('/wallets')} /></> : <>
+    {!eligible.length ? <><Text style={ui.body}>Set a starting balance and include a wallet before correcting Total Budget.</Text><BulsaButton title="Manage Wallets" onPress={leave} /></> : <>
       <SegmentedControl label="Adjustment type" options={MODES} value={mode} onChange={chooseMode} disabled={busy} />
       {/* Set exact keeps a keyboard with a minus key: zero and negative totals are allowed there. */}
       <AmountCard keyboardType={mode === 'exact' ? 'numbers-and-punctuation' : 'decimal-pad'} label={AMOUNT_LABELS[mode]} value={target} editable={!busy}
@@ -295,5 +311,6 @@ export default function EditTotalBudget() {
     </>}
     </>}
     {!review && !!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    {discardPopup}
   </BulsaScreen>;
 }

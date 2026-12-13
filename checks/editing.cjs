@@ -43,7 +43,8 @@ console.log('Editing/filter checks passed: historical negatives, immutable recor
 const fs = require('node:fs');
 const ts = require('typescript');
 const vm = require('node:vm');
-let screenState;
+let screenState, canGoBack = true;
+const editorRoutes = [];
 const EntryForm = () => null;
 const stubs = {
   'expo-router': { useLocalSearchParams: () => ({ id: original.id }) },
@@ -51,6 +52,8 @@ const stubs = {
   '../components/entry-form': { EntryForm, EntryFields: EntryForm },
   '../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../components/bulsa-form': { BackButton: 'Back', ReadState: 'ReadState', useUI: () => ({}) },
+  '../components/bulsa-button': { BulsaButton: 'Button' },
+  '../hooks/use-safe-router': { useSafeRouter: () => ({ canGoBack: () => canGoBack, back: () => editorRoutes.push('back'), goToTab: href => editorRoutes.push(href) }) },
   '../hooks/use-ledger': { useLedger: () => screenState },
   'react/jsx-runtime': { jsx: (type, props, key) => ({type, props, key}), jsxs: (type, props, key) => ({type, props, key}) },
 };
@@ -70,4 +73,11 @@ assert.equal(renderEditor().key,mountedEditor.key);
 assert.equal(renderEditor().props.ledger.error,'Temporary read failure');
 screenState = {...screenState,loading:true,error:''};
 assert.equal(renderEditor().type,mountedEditor.type);
+// A missing record offers a real "Return to Activity" button that goes back (or to the Activity tab).
+screenState = {data:{...data,transactions:[]},loading:false,error:'',reload:()=>{}};
+const notFound = renderEditor();
+const returnButton = [].concat(notFound.props.children).find(node => node?.type === 'Button' && node.props.title === 'Return to Activity');
+assert(returnButton && returnButton.props.secondary,'Not found shows a secondary Return to Activity button');
+returnButton.props.onPress(); assert.equal(editorRoutes.at(-1),'back','Return to Activity goes back');
+canGoBack = false; returnButton.props.onPress(); assert.equal(editorRoutes.at(-1),'/activity','With nothing to go back to, it shows the Activity tab');
 console.log('Editor route checks passed: loading and retry preserve mounted draft identity.');

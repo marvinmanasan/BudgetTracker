@@ -6,8 +6,9 @@ const scopedRouter = { push: path => nav.push(path) };
 const Tabs=Object.assign(()=>{}, {Screen:'Tab'}),Stack=Object.assign(()=>{}, {Screen:'StackScreen'});
 const mocks={
  'react/jsx-runtime':jsx,react:{Fragment:'Fragment',useCallback:fn=>fn,useRef(value){const i=cursor++;return slots[i]??={current:value};},useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];}},
- 'expo-router':{Tabs,Stack,router:{push(){throw Error('The imperative router is unavailable before the first render has finished.');}},useRouter:()=>scopedRouter,useFocusEffect(fn){onFocus=fn;},useLocalSearchParams:()=>({})},
- 'react-native':{Platform:{OS:'android'},Image:'Image',Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',StyleSheet:{create:x=>x}},
+ 'expo-router':{Tabs,Stack,router:{push(){throw Error('The imperative router is unavailable before the first render has finished.');}},useRouter:()=>scopedRouter,useFocusEffect(fn){onFocus=fn;},useLocalSearchParams:()=>({}),useNavigation:()=>({addListener:()=>()=>{}})},
+ 'hooks/use-safe-router':{useSafeRouter:()=>scopedRouter},
+ 'react-native':{Platform:{OS:'android'},Image:'Image',Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',StyleSheet:{create:x=>x},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
@@ -66,6 +67,12 @@ const add=list.find(n=>n.type==='Chip'&&n.props.label==='Add wallet');assert(add
 assert(nodes(transfer).some(n=>n.type==='Text'&&n.props.children==='From one wallet to another'));
 list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Hidden wallets').props.onPress();cursor=0;tree=Wallets();assert.equal(tree.props.header.type,'Back');tree.props.header.props.onPress();cursor=0;assert.equal(Wallets().props.header,undefined);
 assert(fs.existsSync('src/app/wallets/[id].tsx')&&fs.existsSync('src/app/wallets/add.tsx'),'Wallet editors stay in the root stack so entry drafts retain their return path');
+// Wallet details and Add Wallet: guarded pushes, a stacked wallet activity screen, and a saved message after leaving.
+const details=fs.readFileSync('src/app/wallets/[id].tsx','utf8'),addWallet=fs.readFileSync('src/app/wallets/add.tsx','utf8');
+assert(details.includes('const router = useSafeRouter();')&&!/\buseRouter\b/.test(details),'Wallet details pushes are double-tap guarded');
+assert(details.includes('pathname: "/wallet-activity", params: { wallet: id }')&&!details.includes('pathname: "/activity"'),'View Wallet Activity stacks over the wallet, so Back returns to it');
+assert(/showSavedMessage\("Wallet deleted\."\);\s*router\.back\(\);/.test(details),'A deleted wallet says so on the screen it returns to');
+assert(/allowLeave\(\);\s*showSavedMessage\('Wallet added\.'\);\s*router\.back\(\);/.test(addWallet)&&addWallet.includes('{discardPopup}'),'Add Wallet asks before discarding typing and leaves freely after saving');
 assert(!fs.existsSync('src/app/(tabs)/wallets/_layout.tsx'),'Wallet editor navigation must not switch away from an entry draft');
 assert(!fs.existsSync('src/app/wallets/index.tsx'),'No duplicate public Wallets route');
 assert(!fs.readFileSync('src/app/(tabs)/index.tsx','utf8').includes('StorageCheck'),'No training widget in Overview');

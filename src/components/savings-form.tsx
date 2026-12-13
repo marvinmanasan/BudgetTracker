@@ -6,6 +6,8 @@ import { BackButton, Field, ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { AmountCard, Chip, DateChip, Icons } from './bulsa-ui';
 import { useSaveAction } from '../hooks/use-ledger';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
+import { showSavedMessage } from './saved-toast';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
 import { centavosInput } from '../lib/editing';
@@ -28,8 +30,12 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
   const [deadline, setDeadline] = useState(original?.deadline ? displayDate(original.deadline) : '');
   const [showNote, setShowNote] = useState(false);
   const [showDeadline, setShowDeadline] = useState(!!original?.deadline);
+  // The form as it opened. Leaving with anything typed asks "Discard changes?" first.
+  const [baseline] = useState(() => ({ title, amount, date, note, deadline }));
   const { busy, error, run } = useSaveAction();
   const blocked = busy || loading || !!readError;
+  const dirty = title !== baseline.title || amount !== baseline.amount || date !== baseline.date || note !== baseline.note || deadline !== baseline.deadline;
+  const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => busy); return () => sub.remove(); }, [busy]));
   async function save() {
     const cents = parseAmountToCentavos(amount);
@@ -45,7 +51,13 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     const saved = await run(() => contribution
       ? recordSavingsContribution({ id, goalId: original!.id, amountCentavos: cents, date: iso, note })
       : saveSavingsGoal({ id: original?.id ?? newGoalId, title: title.trim(), targetCentavos: cents, ...((deadlineDate !== null || original?.deadline) ? { deadline: deadlineDate } : {}) }));
-    if (saved) router.back();
+    if (!saved) return;
+    allowLeave();
+    showSavedMessage(contribution ? 'Savings recorded.' : 'Goal saved.');
+    // A new goal opens on Savings with that goal selected: back to Savings when it is below this
+    // screen, otherwise (from Overview or Budgets) Savings replaces this form.
+    if (!contribution && !original) router.dismissTo({ pathname: '/savings', params: { goalId: newGoalId } });
+    else router.back();
   }
   const missingGoal = contribution && !original;
   return <BulsaScreen header={<BackButton disabled={busy} />}
@@ -70,5 +82,6 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
       {contribution && showNote && <Field label="Note" value={note} onChangeText={setNote} multiline editable={!blocked} autoFocus />}
       {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}{!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </>}
+    {discardPopup}
   </BulsaScreen>;
 }

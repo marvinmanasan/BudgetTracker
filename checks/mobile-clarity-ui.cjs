@@ -16,6 +16,11 @@ const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'&&n.props.title===tit
 mocks['react-native'].TextInput='TextInput';mocks['../components/bulsa-symbol']={BulsaSymbol:'Symbol'};
 mocks['../components/bulsa-ui']={AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})};
 mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:new Proxy({},{get:(_,k)=>String(k)})})};
+// Guarded router over the expo-router mock; goToTab returns to the existing tab bar. Saved message and discard guard are recorded.
+let tabSwitches=[],toasts=[],leaves=0;
+mocks['../hooks/use-safe-router']={useSafeRouter:()=>({...mocks['expo-router'].useRouter(),goToTab:href=>tabSwitches.push(href)})};
+mocks['../components/saved-toast']={showSavedMessage:text=>toasts.push(text)};
+mocks['../hooks/use-discard-guard']={useDiscardGuard:()=>({discardPopup:null,allowLeave:()=>leaves++})};
 const amountOf=t=>nodes(t).find(n=>n.type==='AmountCard');
 const setMode=(t,mode)=>nodes(t).find(n=>n.type==='SegmentedControl').props.onChange(mode);
 const edit=component('src/app/edit-total-budget.tsx','default');
@@ -31,16 +36,17 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  }
  await new Promise(resolve=>setImmediate(resolve));
  for(const hasHistory of [false,true]){
-  slots=[];history=hasHistory;replacements=[];
+  slots=[];history=hasHistory;replacements=[];tabSwitches=[];toasts=[];
   amountOf(edit()).props.onChangeText('50');button(edit(),'Review Change').props.onPress();
-  const priorBack=back;await button(edit(),'Confirm').props.onPress();await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(back,priorBack+(hasHistory?1:0));assert.deepEqual(replacements,hasHistory?[]:['/wallets'],'A cold-entry save must have a usable destination');
+  const priorBack=back,priorLeaves=leaves;await button(edit(),'Confirm').props.onPress();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(back,priorBack+(hasHistory?1:0));assert.deepEqual(tabSwitches,hasHistory?[]:['/wallets'],'A cold-entry save must have a usable destination');
+  assert.deepEqual(replacements,[],'A save never replaces the screen with a second tab bar');assert.deepEqual(toasts,['Total Budget updated.']);assert.equal(leaves,priorLeaves+1,'A saved change leaves without the discard question');
   assert(!button(edit(),'Confirm'),'Successful review cannot be confirmed again');
  }
- slots=[];saveSucceeds=false;replacements=[];
+ slots=[];saveSucceeds=false;replacements=[];tabSwitches=[];toasts=[];
  amountOf(edit()).props.onChangeText('50');button(edit(),'Review Change').props.onPress();
  const beforeFailed=writes.length,backBeforeFailure=back;await button(edit(),'Confirm').props.onPress();await new Promise(resolve=>setImmediate(resolve));
- assert(button(edit(),'Confirm'),'Failed save keeps its review');assert.equal(writes.length,beforeFailed);assert.equal(back,backBeforeFailure);assert.deepEqual(replacements,[]);
+ assert(button(edit(),'Confirm'),'Failed save keeps its review');assert.equal(writes.length,beforeFailed);assert.equal(back,backBeforeFailure);assert.deepEqual(replacements,[]);assert.deepEqual(tabSwitches,[]);assert.deepEqual(toasts,[],'A failed save shows no saved message');
  saveSucceeds=true;
  slots=[];
  mocks['./summary-card']={SummaryCard:'Summary'};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
@@ -55,6 +61,7 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  const text=t=>nodes(t).filter(n=>n.type==='Text').map(n=>JSON.stringify(n.props.children)).join(' ');
  assert(text(render()).includes('Today'));assert.equal(nodes(render()).filter(n=>n.type==='Summary').length,2,'One income/expense pair replaces the monthly summary');assert(!button(render(),'View All Statistics'));assert(!button(render(),'Spending by Category'),'Category breakdown is no longer on Home');const period=()=>nodes(render()).find(n=>n.type==='SegmentedControl');assert.equal(period().props.label,'Period');assert.deepEqual(period().props.options.map(o=>o.label),['Day','Week','Month','Year']);assert.equal(period().props.value,'day','Day is the default period');assert(text(render()).includes('Nov 27, 2026'));{const next=button(render(),'Next Day');assert.equal(next.props.disabled,next.props.accessibilityState.disabled,'Next arrow exposes its disabled state');}assert(nodes(render()).filter(n=>n.type==='Summary').every(n=>n.props.iconAbove===false),'Icons sit beside the amounts at 390 dp');period().props.onChange('week');assert.equal(period().props.value,'week');assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('Nov 16–22, 2026'));assert(text(render()).includes('Weekly Summary'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();period().props.onChange('year');assert(text(render()).includes('Jan 1 – Dec 31, 2026'),'Changing the period returns to the current range');
  const home=fs.readFileSync('src/app/(tabs)/index.tsx','utf8');assert(home.indexOf('PeriodSummary')<home.indexOf('SpendingPlanPreview'),'Monthly spending card follows the income and expense summary');assert(home.indexOf('SpendingPlanPreview')<home.indexOf('SavingsPreview'),'Monthly spending card stays above the savings goal');assert(!home.includes('View Wallets'),'Home does not repeat the View Wallets link');assert(home.includes('accessibilityLabel="Settings"')&&home.includes("router.push('/settings')"),'Settings icon button opens Settings');assert(home.includes('<TotalBudgetCard')&&home.includes('caption="Across your included wallets"'),'Overview uses the shared Total Budget card');assert(home.includes('Welcome to Bulsa')&&home.includes('A little room for what matters.'),'Original greeting copy stays');
+ assert(home.includes('const router = useSafeRouter();')&&!home.includes('useRouter'),'Overview pushes are double-tap guarded');assert(home.includes("router.navigate('/wallets')")&&!home.includes("router.push('/wallets')"),'Set Up Wallets switches to the Wallets tab instead of stacking it');
  slots=[];
  const picker=component('src/components/month-picker.tsx','MonthPicker');
  const months=()=>picker({value:'2026-11',onChange(){}});

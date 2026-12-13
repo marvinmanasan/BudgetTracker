@@ -5,23 +5,26 @@
 // Save still writes the same draft and validates everything.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionError='',alerts=[];
+let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionError='',toasts=[],guard=null,leaves=0,preferenceWrites=[],deletes=[];
+const preferences={showMonthlyLimitOnExpense:false};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
 let params={};
 const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
- 'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',Alert:{alert:(...args)=>alerts.push(args)},BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
+ 'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>params,useRouter:()=>({back:()=>backs++,replace:()=>backs++,dismissTo:x=>dismissed.push(x)}),useFocusEffect:f=>f()},
+ '../components/confirm-popup':{ConfirmPopup:'ConfirmPopup'},'../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
+ '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?'DiscardPopup':null,allowLeave(){leaves++;}};}},
  '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-form':{useUI:()=>({}),BackButton:'Back',Field:'Field',ReadState:'ReadState'},
  '../components/bulsa-button':{BulsaButton:'Button'},'../components/category-picker':{CategoryPicker:'Categories'},
  '../components/bulsa-symbol':{BulsaSymbol:'Icon'},
  '../components/bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},'../components/centered-popup':{CenteredPopup:'Popup'},
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{showMonthlyLimitOnExpense:false},saving:false,save:async()=>true})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences,saving:false,save:async patch=>{preferenceWrites.push(patch);Object.assign(preferences,patch);return true;}})},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
  '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:actionError,clearError:()=>{actionError='';},run:async work=>{actionError='';try{await work();return true;}catch(cause){actionError=cause.message;return false;}}})},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-12-08'},
- '../storage/spending-limits':{saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async()=>{}},
+ '../storage/spending-limits':{saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async(...x)=>deletes.push(x)},
 };
 for(const file of ['editing','display-date','form-money','money','spending-limits'])mocks['../lib/'+file]=load('src/lib/'+file+'.ts');
 const m={exports:{}};
@@ -45,6 +48,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  let tree=start();
  assert(text(tree).includes('New limit'));assert(field(tree,'Limit'));
+ assert.equal(guard.dirty,false,'An untouched new limit leaves without asking');
  assert(!field(tree,'Category limit'),'Category limits stay behind their add chip');
  assert(chip(tree,'Limit a category (optional)'));
  assert.equal(repeats(tree).props.value,'Monthly');
@@ -55,6 +59,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert(text(tree).includes('Enter a spending limit of zero or more.'),'Amount is checked before Review');
  assert(!button(tree,'Save Limit'));
  field(tree,'Limit').props.onChangeText('2500');tree=render();
+ assert.equal(guard.dirty,true,'A typed limit asks "Discard changes?" before leaving the screen');
  repeats(tree).props.onChange('Weekly');tree=render();
  button(tree,'Review').props.onPress();tree=render();
  assert(button(tree,'Save Limit'),'Review has one save button');
@@ -113,6 +118,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(writes[0][0].cadence,'Weekly');assert.equal(writes[0][0].limitCentavos,300000);assert.equal(writes[0][0].allocations,'[]');
  assert.equal(writes[0][0].startDate,'2026-12-08');assert.equal(writes[0][0].endDate,null);
  assert.deepEqual(dismissed,['/budgets']);
+ assert.equal(leaves,1,'A successful save allows leaving first');assert.deepEqual(toasts.splice(0),['Spending limit saved.']);
  // Custom dates: Start today, End defaults to the end of this month (user decision, 2026-12).
  params={cadence:'Custom'};tree=start();
  assert.equal(repeats(tree).props.value,'Custom','Custom dates opens with Custom picked');
@@ -132,10 +138,26 @@ const tick=()=>new Promise(r=>setImmediate(r));
  tree=start();
  assert(button(tree,'Save Limit'),'Existing limits open on Review');
  assert(nodes(tree).some(n=>n.type==='InfoHint'&&n.props.text==="Doesn't move wallet money"),'Review keeps one short hint');
- assert(nodes(tree).some(n=>n.type==='Switch'&&n.props.accessibilityLabel==='Show on expense form'));
+ const toggle=()=>nodes(render()).find(n=>n.type==='Switch'&&n.props.accessibilityLabel==='Show on expense form');
+ assert(toggle());assert.equal(guard.dirty,false,'An unchanged saved limit leaves without asking');
+ // The switch is part of the form: it saves with Save, and counts as a change until then.
+ toggle().props.onValueChange(true);
+ assert.deepEqual(preferenceWrites,[],'Toggling alone saves nothing');assert.equal(toggle().props.value,true);assert.equal(guard.dirty,true,'A changed switch asks before leaving');
  const trash=nodes(tree.props.header).find(n=>n.props?.accessibilityLabel==='Delete spending limit');
- assert(trash);trash.props.onPress();
- const [title,,choices]=alerts.pop();assert.equal(title,'Delete spending limit?');assert.deepEqual(choices.map(c=>c.style),['cancel','destructive']);
+ assert(trash);trash.props.onPress();tree=render();
+ const confirm=nodes(tree).find(n=>n.type==='ConfirmPopup');
+ assert.equal(confirm.props.title,'Delete spending limit?');assert.deepEqual([confirm.props.confirmLabel,confirm.props.keepLabel],['Delete Limit','Keep Limit'],'One confirmation style');
+ assert.equal(hardware(),true,'Hardware Back closes the delete popup first');assert(!nodes(render()).some(n=>n.type==='ConfirmPopup'));
+ assert.equal(deletes.length,0,'Keeping the limit deletes nothing');
+ await button(render(),'Save Limit').props.onPress();await tick();
+ assert.deepEqual(preferenceWrites,[{showMonthlyLimitOnExpense:true}],'Save writes the switch with the limit');
+ assert.equal(writes.at(-1)[1].id,'r1','and the limit, together');assert.equal(toasts.at(-1),'Spending limit saved.');toasts.length=0;
+ preferences.showMonthlyLimitOnExpense=false;tree=start();dismissed.length=0;
+ nodes(tree.props.header).find(n=>n.props?.accessibilityLabel==='Delete spending limit').props.onPress();
+ nodes(render()).find(n=>n.type==='ConfirmPopup').props.onConfirm();await tick();
+ assert.equal(deletes.length,1,'Delete Limit deletes');
+ assert.deepEqual(dismissed,['/budgets'],'Delete leaves the same way as Save');assert.deepEqual(toasts.splice(0),['Spending limit deleted.']);
+ tree=start();
  assert.equal(hardware(),false,'Back from an existing limit review leaves the screen');
  writes.length=0;
  rules=[];params={};actionError='';tree=start();

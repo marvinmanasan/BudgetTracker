@@ -294,18 +294,18 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 ### Manage spending and category limits
 
 - **Change a limit:** tap **Edit** on the status card, or pick the limit in the **Spending limits** row. **Review limit** opens. Tap **Edit** beside the part to change, then **Review** and **Save Limit**.
-- **Delete a limit:** on **Review limit**, tap the trash icon at the top. Read **Delete spending limit?**, then tap **Delete limit**, or **Keep limit** to cancel. This also removes the limit's category limits. Your expenses stay. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
-- **Monthly limit:** pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete limit**. This also removes that month's category limits.
+- **Delete a limit:** on **Review limit**, tap the trash icon at the top. Read **Delete spending limit?**, then tap **Delete Limit**, or **Keep Limit** to cancel. This also removes the limit's category limits. Your expenses stay. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
+- **Monthly limit:** pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete Limit** (or **Keep Limit**). This also removes that month's category limits.
 - **Category limits for a month:** open the month's **Category limits** row in Manage. The screen shows how much of the monthly limit the categories use, then each category limit with a spending bar.
   - Tap **Add Category Limit**, pick a category, enter the **Limit**, and tap **Save**.
   - Tap **Edit** or **Remove** on a category to change or remove it.
   - A category you spent on without a limit shows **Add limit**.
-  - Each save takes effect right away. Category limits cannot add up to more than the monthly limit.
-- **Show on expense form:** turn this on to see the limit on the expense form. It is on **Review limit** and on **Monthly limit**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
+  - Each save takes effect right away and you stay on **Category limits**, with a short "Category limit saved." message. Category limits cannot add up to more than the monthly limit.
+- **Show on expense form:** turn this on to see the limit on the expense form. It is on **Review limit** and on **Monthly limit**, and it is saved when you tap **Save Limit**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
 
 If you have named spending plans, open **Spending plans** and pick one to show it. **Edit** on its card opens it.
 
-When you come back to Budgets, it refreshes quietly: what you see stays on screen. If a refresh fails, the figures are hidden and an error with **Try Again** shows instead.
+When you come back to Budgets, it refreshes quietly: what you see stays on screen. If a refresh fails, the figures stay and a short **Could not refresh** line with **Try Again** appears.
 
 ## Savings
 
@@ -316,7 +316,7 @@ When you come back to Budgets, it refreshes quietly: what you see stays on scree
 3. Tap **Save**.
 4. To switch goals, tap a goal chip at the top of **Savings goals**.
 5. To edit a goal, pick it and tap **Edit** on its card.
-6. To delete a goal, pick it and tap the trash icon at the top right of the screen. Tap **Delete goal** to confirm, or **Keep goal** to cancel.
+6. To delete a goal, pick it and tap the trash icon at the top right of the screen. Tap **Delete Goal** to confirm, or **Keep Goal** to cancel.
 
 The goal card shows what you saved, the target, the percent, a bar, how much is left to go, and the target date.
 
@@ -335,10 +335,19 @@ Savings History and progress increase. Wallet balances and Total Budget stay unc
 
 1. Open **Savings goals** and find the contribution under **History**.
 2. Tap its pencil icon to change the **Amount saved**, date or **Note (Optional)**.
-3. Tap **Review Correction**, check **Before** and **After**, then **Confirm Correction**. **Back To Editing** goes back.
-4. To remove one contribution instead, tap its trash icon, review it, then tap **Confirm Delete**.
+3. Tap **Review Correction**, check **Before** and **After**, then **Confirm Correction**. **Keep Editing** goes back.
+4. To remove one contribution instead, tap its trash icon, review it, then tap **Delete Record**.
 
-Progress updates from the corrected history. The savings goal, other contributions, wallet balances and Total Budget stay unchanged. Deleting a savings contribution has no Undo. Tap **Keep Record** or **Back To Editing** before confirming to keep it.
+Progress updates from the corrected history. The savings goal, other contributions, wallet balances and Total Budget stay unchanged. Deleting a savings contribution has no Undo. Tap **Keep Record** or **Keep Editing** before confirming to keep it.
+
+## Moving around the app
+
+- **Tabs open instantly.** Bulsa reads your records once when it opens (while the logo shows), then every tab shows them at once and refreshes quietly in the background.
+- **After you save**, Bulsa returns to the screen you came from and shows a short message at the bottom, such as "Expense saved to Cash." Tap it to hide it.
+- **Unsaved changes:** leaving a form with typed changes asks **Discard changes?**. **Keep Editing** stays; **Discard Changes** leaves without saving.
+- **Phone Back:** from Wallets, Budgets or Activity it goes to Overview; from Overview it closes the app. In **Hidden Wallets** it returns to the normal wallet list.
+- **View Wallet Activity** opens that wallet's records on their own screen; **‹ Back** returns to the wallet.
+- One tap opens one screen: a fast double tap never opens a screen twice.
 
 ## Settings
 

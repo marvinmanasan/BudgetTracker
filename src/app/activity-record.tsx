@@ -1,5 +1,5 @@
 import { CenteredPopup } from '../components/centered-popup';
-import { useCanGoBack, useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCanGoBack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, useCallback } from 'react';
 import { BackHandler, Pressable, Text, View } from 'react-native';
 import { BulsaScreen } from '../components/bulsa-screen';
@@ -12,6 +12,7 @@ import { ADJUSTMENT_ICON } from '../components/activity-filters';
 import { UndoNotice } from '../components/undo-notice';
 import { MoneyReview } from '../components/money-review';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { balanceEffectsSignature, deletionPreview } from '../lib/editing';
@@ -31,12 +32,12 @@ function DeleteButton({ title, disabled, onPress }: { title: string; disabled: b
 }
 
 export default function ActivityRecord() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
-  const { record, action } = useLocalSearchParams<{ record?: string | string[]; action?: string }>();
+  const { record } = useLocalSearchParams<{ record?: string | string[] }>();
   const { data, loading, error, reload } = useLedger();
   const item = useMemo(() => {
     if (!data || typeof record !== 'string') return undefined;
@@ -45,10 +46,8 @@ export default function ActivityRecord() {
   const transaction = typeof record === 'string' ? data?.transactions.find(t => 'transaction-' + t.id === record) : undefined;
   const undo = useTransactionUndo();
   const { run } = useSaveAction();
-  const [deleteDraft, setDeleteDraft] = useState<Transaction | null>(null);
-  const [autoDelete, setAutoDelete] = useState(action === 'delete' && !undo.record);
-  const deleting = deleteDraft ?? (autoDelete ? transaction ?? null : null);
-  function setDeleting(value: Transaction | null) { setDeleteDraft(value); setAutoDelete(false); }
+  // Delete opens from this screen's own Delete button (Activity's select mode uses its own popup).
+  const [deleting, setDeleting] = useState<Transaction | null>(null);
   const preview = useMemo(() => {
     if (!data || !deleting) return null;
     try { return deletionPreview(data, deleting.id); }
@@ -65,7 +64,8 @@ export default function ActivityRecord() {
   async function confirmDelete() {
     if (!deleting || !preview) return;
     if (await run(() => undo.remove(deleting, balanceEffectsSignature(preview)))) {
-      if (canGoBack) router.back(); else router.replace('/activity');
+      // Back to the list it came from; with nothing to go back to, show the existing Activity tab.
+      if (canGoBack) router.back(); else router.goToTab('/activity');
     }
   }
 
@@ -102,8 +102,8 @@ export default function ActivityRecord() {
       </>
     }
     {deleting && <CenteredPopup plain onClose={() => setDeleting(null)} busy={undo.busy} footer={<>
-      <DeleteButton title={undo.busy ? 'Deleting…' : 'Delete'} disabled={undo.busy || !preview || !!undo.record} onPress={() => void confirmDelete()} />
-      <BulsaButton secondary title="Keep record" disabled={undo.busy} onPress={() => setDeleting(null)} />
+      <DeleteButton title={undo.busy ? 'Deleting…' : 'Delete Record'} disabled={undo.busy || !preview || !!undo.record} onPress={() => void confirmDelete()} />
+      <BulsaButton secondary title="Keep Record" disabled={undo.busy} onPress={() => setDeleting(null)} />
     </>}>
       <Text style={ui.title}>Delete {deleting.type === 'expense' ? 'expense' : 'income'}?</Text>
       <Text style={ui.body}>{deleting.category} · {displayDate(deleting.date)}</Text>

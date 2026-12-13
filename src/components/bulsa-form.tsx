@@ -28,6 +28,17 @@ export function ReadState({ loading, error, retry }: { loading: boolean; error: 
   const ui = useUI();
   return <View style={ui.card}><Text accessibilityLiveRegion="polite" style={error ? ui.error : ui.body}>{loading ? 'Reading your records…' : error}</Text>{!loading && error ? <BulsaButton title="Try Again" onPress={retry} /> : null}</View>;
 }
+// A quiet background refresh failed while older figures are showing: keep them and say so.
+export function RefreshError({ error, retry }: { error: string; retry: () => void }) {
+  const ui = useUI();
+  if (!error) return null;
+  return <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
+    <Text style={[ui.error, { flexShrink: 1 }]}>Could not refresh. Showing your last records.</Text>
+    <Pressable accessibilityRole="button" onPress={retry} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+      <Text style={ui.backLabel}>Try Again</Text>
+    </Pressable>
+  </View>;
+}
 export function useUI() { return useBulsaStyles(createStyles); }
 const createStyles = (C: BulsaColors) => StyleSheet.create({
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 12, marginLeft: -12, borderRadius: 12 },

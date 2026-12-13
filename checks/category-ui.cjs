@@ -4,7 +4,8 @@ let state = { resolved:'2026-11', plan:{limitCentavos:null,allocations:[],signat
 const jsx = {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks = {
  'react/jsx-runtime':jsx, 'react-native':{Text:'Text'},
- 'expo-router':{useLocalSearchParams:()=>({month:'2026-11'}),useRouter:()=>({push(){}})},
+ 'expo-router':{useLocalSearchParams:()=>({month:'2026-11'})},
+ '../hooks/use-safe-router':{useSafeRouter:()=>({push(){}})},
  '../components/bulsa-screen':{BulsaScreen:'Screen'}, '../components/bulsa-button':{BulsaButton:'Button'},
  '../components/bulsa-form':{BackButton:'Back',ReadState:'ReadState',useUI:()=>({})},
  '../components/category-limit-form':{CategoryLimitForm:'Editor'},
@@ -22,12 +23,15 @@ state={...state,loading:false,error:'Read failed'};assert.equal(screen().type,'E
 assert.equal(screen().props.sourceError,'Read failed');
 console.log('Category route checks passed: no-limit setup return and draft-preserving refresh/error. Native rendering not covered.');
 async function categorySaveChecks(){
- let slots=[],cursor=0,writes=[],back=0,backPress=null;
+ let slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null;
  const nativeMocks={
   'react/jsx-runtime':jsx,
   react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
   'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(_,handler)=>{backPress=handler;return{remove(){}};}}},
-  'expo-router':{useRouter:()=>({back(){back++;}}),useFocusEffect(fn){fn();}},
+  'expo-router':{useFocusEffect(fn){fn();}},
+  '../hooks/use-safe-router':{useSafeRouter:()=>({back(){back++;},push(){}})},
+  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?'DiscardPopup':null,allowLeave(){}};}},
+  './saved-toast':{showSavedMessage:text=>toasts.push(text)},
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
   '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
@@ -46,13 +50,16 @@ async function categorySaveChecks(){
  const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&(n.props.title===title||n.props.accessibilityLabel===title));
  const chip=(t,label)=>nodes(t).find(n=>n.type==='Chip'&&(n.props.label===label||n.props.accessibilityLabel===label));
  const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'||typeof t==='number'?String(t):'';
- slots[4]=['Travel'];
- function render(allocations=[]){cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry(){}});}
+ // useState order: opened plan, category, amount, custom choices (slot 3), ...
+ slots[3]=['Travel'];
+ function render(allocations=[]){cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry:async()=>{refreshes++;}});}
  let t=render();
  // The add sheet (category chips + Limit + Save) stays closed until asked for.
  assert(!nodes(t).some(n=>n.type==='ChipGrid'),'Sheet stays closed until asked for');
  assert(text(t).includes('₱0.00 of ₱100.00 limit used by categories'));
+ assert.equal(guard.dirty,false,'Nothing typed: leaving does not ask');
  button(t,'Add Category Limit').props.onPress();t=render();
+ assert.equal(guard.dirty,false,'An untouched sheet does not ask either');
  const groups=tree=>nodes(tree).filter(n=>n.props?.accessibilityRole==='radiogroup').map(n=>n.props.accessibilityLabel);
  assert.deepEqual(groups(t),['Category Limit Categories','Your Custom Categories','Previously Used Categories']);
  assert(nodes(nodes(t).find(n=>n.type==='ChipGrid')).filter(n=>n.type==='Chip').every(n=>n.props.stacked&&n.props.icon),'Category chips show their icons in the equal-width grid');
@@ -61,6 +68,8 @@ async function categorySaveChecks(){
  assert(nodes(t).find(n=>n.type==='SoftButton')?.props.expanded,'While the sheet is open, Add category limit is the secondary toggle');
  assert.equal(button(t,'Save Category Limit').props.title,'Save','The sheet Save is the one primary action');
  chip(t,'Food').props.onPress();t=render();
+ assert.equal(guard.dirty,true,'A picked category in the open sheet asks before leaving');
+ assert(JSON.stringify(t).includes('DiscardPopup'),'The screen renders the discard popup');
  assert.equal(backPress(),true,'Hardware Back is handled while the editor is open');t=render();
  assert(!nodes(t).some(n=>n.type==='ChipGrid')&&button(t,'Add Category Limit'),'Hardware Back closes the inline editor first');
  assert.equal(writes.length,0,'Closing the editor with Back does not save');
@@ -73,8 +82,12 @@ async function categorySaveChecks(){
  nodes(t).find(n=>n.type==='AmountCard'&&n.props.label==='Limit').props.onChangeText('60');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[0],['2026-11',[{category:'Food',limitCentavos:6000}],'bulsa.db','original']);
- assert.equal(back,1,'One save persists and exits');
- slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
+ assert.equal(back,0,'Saving stays on Category limits (leaving is by Back only)');
+ assert.equal(refreshes,1,'Saving reads the plan again so the screen refreshes in place');
+ assert.deepEqual(toasts.splice(0),['Category limit saved.']);
+ t=render();assert(!nodes(t).some(n=>n.type==='ChipGrid')&&button(t,'Add Category Limit'),'Saving closes the sheet');
+ assert.equal(guard.dirty,false,'After a save nothing is left to discard');
+ slots=[];slots[3]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
  assert(text(t).includes('₱70.00 of ₱100.00 limit used by categories'));
  const bar=nodes(t).find(n=>n.type==='Progress');
  assert.deepEqual([bar.props.spent,bar.props.limit],[2500,7000],'Each row bar counts only this month');
@@ -88,9 +101,19 @@ async function categorySaveChecks(){
  nodes(render()).find(n=>n.type==='AmountCard').props.onChangeText('30');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[1][1],[{category:'Food',limitCentavos:7000},{category:'Transport',limitCentavos:3000}],'A total equal to the monthly limit saves');
- slots=[];slots[4]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
+ slots=[];slots[3]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
  chip(t,'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[2],['2026-11',[],'bulsa.db','original'],'Remove saves without that category');
+ assert.equal(back,0,'Removing stays on Category limits');assert.deepEqual(toasts.at(-1),'Category limit removed.');
+ // With the sheet closed, the screen shows the latest plan (for example, after its refresh).
+ t=render([{category:'Bills',limitCentavos:1000}]);assert(chip(t,'Remove limit for Bills')&&!chip(t,'Remove limit for Food'),'A refreshed plan replaces the rows in place');
+ // An open sheet keeps the plan it opened on, so its save is still checked against what the user saw.
+ slots=[];slots[3]=['Travel'];
+ const renderPlan=signature=>{cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations:[],signature},sourceError:'',sourceLoading:false,retry:async()=>{}});};
+ button(renderPlan('first'),'Add Category Limit').props.onPress();chip(renderPlan('changed'),'Food').props.onPress();
+ nodes(renderPlan('changed')).find(n=>n.type==='AmountCard').props.onChangeText('10');button(renderPlan('changed'),'Save Category Limit').props.onPress();
+ await new Promise(r=>setImmediate(r));
+ assert.equal(writes.at(-1)[3],'first','An open sheet saves against the plan it opened on');
  console.log('Category editor passed: one-action save, signature retained, over-allocation rejected before writing, row bars and Add limit.');
 }
 categorySaveChecks().catch(e=>{console.error(e);process.exitCode=1;});

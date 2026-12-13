@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-let slots=[],cursor=0,params={},pushes=[],writes=[],backs=0;
+let slots=[],cursor=0,params={},pushes=[],writes=[],backs=0,toasts=[];
 let today='2026-11-20';
 const period={id:'p',title:'Payday',startDate:'2026-11-16',endDate:'2026-11-30',limitCentavos:300000};
 const ledger={wallets:[],changes:[],transfers:[],transactions:[{id:'e',type:'expense',date:'2026-11-20',amountCentavos:85000}]};
@@ -11,6 +11,8 @@ const mocks={
  '../components/budget-calendar':{BudgetCalendar:'Calendar'},
  '../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-current-date':{useCurrentDate:()=>today},
+ '../hooks/use-safe-router':{useSafeRouter:()=>({push:x=>pushes.push(x)})},
+ '../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
  react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f,useRef:v=>({current:v})},
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useLocalSearchParams:()=>params,useRouter:()=>({push:x=>pushes.push(x),replace:x=>pushes.push(x),setParams:x=>params={...params,...x},back:()=>backs++}),useCanGoBack:()=>true,useFocusEffect(){}},
@@ -111,10 +113,16 @@ button(tree,'Spending plans').props.onPress();
 tree=renderPlans();
 // The Custom dates shortcut now sits under the Manage card for every state (checked in budgets-ui).
 assert(!button(tree,'New Plan for Custom Dates'),'The plans popup only chooses a plan');
+// A plan deleted elsewhere (or a stale `period` param) shows today's plan, without a "plan is gone" note.
+params={period:'deleted-plan'};tree=renderPlans();
+assert(nodes(tree).some(n=>n.type==='Period'),'A missing plan falls back to the plan for today');
+assert(!text(tree).includes('gone'),'No "This plan is gone" note after a delete');
 params={};const route=read('src/app/budget-period.tsx').default;
-let form=route();slots=[];cursor=0;
+// Only Edit (with a plan) opens the plan editor; there is no new-plan editor left.
+assert(text(route()).includes('no longer available'),'Without a plan the editor shows the unavailable message');
+params={period:'p'};let form=route();slots=[];cursor=0;
 let newTree=form.type(form.props);
-assert(!button(newTree,'Use a Monthly Plan'),'The custom editor must not offer a shortcut that discards a draft');
+assert(!button(newTree,'Use a Monthly Plan'),'The plan editor must not offer a shortcut that discards a draft');
 params={period:'p'};form=route();slots=[];
 const render=()=>{cursor=0;return form.type(form.props);};
 periodState={...periodState,loading:true};
@@ -184,7 +192,7 @@ today='2026-11-20';
 tree=render();
 button(tree,'Save Spending Plan').props.onPress();
 setImmediate(()=>{
- assert.deepEqual(writes[0],[period,period]);assert.equal(backs,1);
+ assert.deepEqual(writes[0],[period,period]);assert.equal(backs,1);assert.deepEqual(toasts,['Plan saved.'],'A saved plan goes back with a short Saved message');
  const deadline=read('src/components/savings-deadline.tsx').SavingsDeadline;
  assert(text(deadline({deadline:'2026-11-19',remaining:100})).includes('Target date passed · Nov 19, 2026'));
  assert(text(deadline({deadline:'2026-11-20',remaining:100})).includes('Target date today'));

@@ -1,5 +1,6 @@
 import * as SQLite from "expo-sqlite";
 import { legacyActivityOrder } from '../lib/activity';
+import { bumpDataVersion } from './data-version';
 
 const activityOrderTriggers = `
           CREATE TRIGGER IF NOT EXISTS activity_transactions_added AFTER INSERT ON transactions BEGIN
@@ -272,16 +273,27 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
   }
 }
 
+async function changedRows(db: SQLite.SQLiteDatabase) {
+  try { return (await db.getFirstAsync<{ n: number }>('SELECT total_changes() AS n'))?.n ?? -1; } catch { return -1; }
+}
+
 // Every storage operation uses this queue. No unrelated query can enter a write transaction.
 const operations = new Map<string, Promise<unknown>>();
 export function withDatabase<T>(name: string, work: (db: SQLite.SQLiteDatabase) => Promise<T>, write = false): Promise<T> {
   const previous = operations.get(name) ?? Promise.resolve();
   const next = previous.catch(() => {}).then(async () => {
     const db = await openDatabase(name);
-    if (!write) return work(db);
-    let result!: T;
-    await db.withTransactionAsync(async () => { result = await work(db); });
-    return result;
+    // Shared screen data re-reads only after real changes: compare SQLite's count of changed
+    // rows before and after. A no-op write (INSERT OR IGNORE that inserts nothing) changes nothing.
+    const before = await changedRows(db);
+    try {
+      if (!write) return await work(db);
+      let result!: T;
+      await db.withTransactionAsync(async () => { result = await work(db); });
+      return result;
+    } finally {
+      if (await changedRows(db) !== before) bumpDataVersion();
+    }
   });
   operations.set(name, next);
   void next.finally(() => { if (operations.get(name) === next) operations.delete(name); }).catch(() => {});
