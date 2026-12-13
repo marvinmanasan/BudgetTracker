@@ -3,7 +3,9 @@
 // so switching tabs never waits on "Reading your records…". Money stays safe: every save
 // still re-checks the latest balances in storage, and a changed balance asks for a refresh.
 
-type Snapshot<T> = { data: T | null; error: string; loading: boolean };
+// loaded: a read has succeeded at least once. Tracked apart from data, because a
+// successful read can legitimately be null (for example "no monthly limit set").
+type Snapshot<T> = { data: T | null; loaded: boolean; error: string; loading: boolean };
 
 export type SharedResource<T> = {
   get: () => Snapshot<T>;
@@ -16,7 +18,7 @@ const everyResource = new Set<SharedResource<unknown>>();
 
 export function createSharedResource<T>(load: () => Promise<T>, fallbackError: string): SharedResource<T> {
   // loading starts true: nothing has been read yet.
-  let snapshot: Snapshot<T> = { data: null, error: '', loading: true };
+  let snapshot: Snapshot<T> = { data: null, loaded: false, error: '', loading: true };
   let version = 0;
   let inflight: Promise<void> | null = null;
   const listeners = new Set<() => void>();
@@ -28,7 +30,7 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
     const current = ++version;
     set({ loading: true });
     const run = load()
-      .then(data => { if (current === version) set({ data, error: '' }); })
+      .then(data => { if (current === version) set({ data, loaded: true, error: '' }); })
       .catch(cause => { if (current === version) set({ error: cause instanceof Error ? cause.message : fallbackError }); })
       .finally(() => { if (current === version) { set({ loading: false }); inflight = null; } });
     inflight = run;
@@ -39,7 +41,7 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
     subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     refresh,
     // Start a read only when there is no copy and none is running (used at app start).
-    preload: () => inflight ?? (snapshot.data === null ? refresh() : Promise.resolve()),
+    preload: () => inflight ?? (!snapshot.loaded ? refresh() : Promise.resolve()),
   };
   everyResource.add(resource as SharedResource<unknown>);
   return resource;
@@ -58,5 +60,5 @@ export function createSharedFamily<T>(load: (key: string) => Promise<T>, fallbac
 // After a change that touches several kinds of data (restore, reset, undo, categories),
 // refresh every copy that has been read, so no screen keeps an old one.
 export function refreshAllSharedData() {
-  return Promise.all([...everyResource].filter(resource => resource.get().data !== null).map(resource => resource.refresh()));
+  return Promise.all([...everyResource].filter(resource => resource.get().loaded).map(resource => resource.refresh()));
 }

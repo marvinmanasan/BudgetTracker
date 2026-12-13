@@ -9,7 +9,7 @@ export function useSharedResource<T>(resource: SharedResource<T>) {
   const snapshot = useSyncExternalStore(resource.subscribe, resource.get, resource.get);
   const reload = useCallback(async (_quiet?: boolean) => { await resource.refresh(); }, [resource]);
   useFocusEffect(useCallback(() => { void resource.refresh(); }, [resource]));
-  const hasData = snapshot.data !== null;
+  const hasData = snapshot.loaded;
   return {
     data: snapshot.data,
     // "loading" only while there is nothing to show yet; later refreshes are quiet.
