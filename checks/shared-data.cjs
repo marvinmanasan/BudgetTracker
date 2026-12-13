@@ -4,7 +4,9 @@ const { createLoader } = require('./load-typescript.cjs');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 (async () => {
-  const { createSharedResource, createSharedFamily, refreshAllSharedData } = createLoader()('src/hooks/shared-store.ts');
+  const load = createLoader();
+  const { createSharedResource, createSharedFamily, refreshAllSharedData } = load('src/hooks/shared-store.ts');
+  const { bumpDataVersion } = load('src/storage/data-version.ts');
 
   // Starts empty and loading; preload reads once, and a second preload reuses the copy.
   let reads = 0, fail = false;
@@ -20,7 +22,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const running = ledger.refresh();
   assert.deepEqual(ledger.get().data, { n: 1 }, 'Old copy stays visible while refreshing');
   await running;
-  assert.deepEqual(ledger.get().data, { n: 2 }); assert(heard >= 2); stop();
+  assert.deepEqual(ledger.get().data, { n: 2 }); assert.equal(heard, 1, 'A quiet refresh redraws once, for the new data only (no loading flash)'); stop();
 
   // A failed refresh keeps the copy and reports the error; the next success clears it.
   fail = true; await ledger.refresh();
@@ -52,5 +54,30 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const before = reads; await refreshAllSharedData(); await tick();
   assert.equal(reads, before + 1, 'Ledger refreshed after restore/reset/undo'); assert.equal(nullReads, 2, 'A null copy is refreshed too');
   assert.deepEqual(months, ['2026-12', '2026-12'], 'Unread month 2026-11 is not read');
-  console.log('Shared data checks passed: preload once, quiet refresh keeps the copy, failed refresh keeps it with an error, newest read wins, per-month copies, refresh-all after big changes.');
+  // Tab switches: re-read only after the database changed; same data never redraws screens.
+  let tabReads = 0; let value = { total: 100 };
+  const tab = createSharedResource(async () => { tabReads++; return { ...value }; }, 'x');
+  await tab.preload();
+  let notices = 0; const unsubscribe = tab.subscribe(() => notices++);
+  await tab.refreshIfStale(); await tab.refreshIfStale();
+  assert.equal(tabReads, 1, 'No re-read on a plain tab switch');
+  assert.equal(notices, 0, 'A plain tab switch redraws nothing');
+  bumpDataVersion(); await tab.refreshIfStale();
+  assert.equal(tabReads, 2, 'A save makes the next look re-read');
+  assert.equal(notices, 0, 'Re-reading identical data redraws nothing (no loading flash either)');
+  value = { total: 90 }; bumpDataVersion(); await tab.refreshIfStale();
+  assert.deepEqual(tab.get().data, { total: 90 }); assert.equal(notices, 1, 'Changed data redraws once');
+  await tab.refreshIfStale(); assert.equal(tabReads, 3, 'Fresh again after that read');
+  // A save that lands while a read runs leaves the copy stale, so the next look re-reads.
+  let hold, raceReads = 0; const racing = createSharedResource(() => { raceReads++; return new Promise(resolve => { hold = resolve; }); }, 'x');
+  const during = racing.refresh(); bumpDataVersion(); hold(1); await during;
+  const again = racing.refreshIfStale(); hold(2); await again;
+  assert.equal(raceReads, 2, 'A save during a read makes the next look re-read');
+  assert.equal(racing.get().data, 2); unsubscribe();
+  // A failed read is retried on the next look even without a save.
+  let flaky = true; const retry = createSharedResource(async () => { if (flaky) throw new Error('busy'); return 'ok'; }, 'x');
+  await retry.refresh(); flaky = false; await retry.refreshIfStale();
+  assert.equal(retry.get().data, 'ok', 'A failed read retries on the next focus');
+
+  console.log('Shared data checks passed: preload once, quiet refresh keeps the copy, failed refresh keeps it with an error, newest read wins, per-month copies, refresh-all after big changes, re-read only after real database changes, no redraw for unchanged data.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
