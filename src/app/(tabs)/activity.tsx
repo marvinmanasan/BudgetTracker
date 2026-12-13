@@ -10,7 +10,7 @@ import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { Chip, IconTile, Icons, walletIcon, type SymbolName } from '@/components/bulsa-ui';
-import { ReadState, useUI } from '@/components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '@/components/bulsa-form';
 import { ActivityAmount } from '@/components/activity-amount';
 import { useLedger, useSaveAction } from '@/hooks/use-ledger';
 import { useCategoryIcons } from '@/hooks/use-category-icons';
@@ -70,7 +70,7 @@ export default function Activity() {
   const { screenPadding } = useResponsive();
   const { symbolFor } = useCategoryIcons();
   const { message, wallet } = useLocalSearchParams<{ message?: string; wallet?: string }>();
-  const { data, loading, error, reload } = useLedger();
+  const { data, loading, error, staleError, reload } = useLedger();
   const [filters, setFilters] = useState<ActivityFilters>({});
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState('');
@@ -203,6 +203,7 @@ export default function Activity() {
   const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 24;
   return <BulsaScreen scrollable={false} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
+    <RefreshError error={staleError} retry={() => void reload()} />
     {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <SectionList
       style={{ flex: 1 }}
       ref={list}

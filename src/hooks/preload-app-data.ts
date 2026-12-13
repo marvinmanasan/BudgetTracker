@@ -1,0 +1,22 @@
+import { localDate } from '../lib/validation';
+import { budgetPeriodsResource } from './use-budget-periods';
+import { choicesResource } from './use-choices';
+import { ledgerResource } from './use-ledger';
+import { monthlyLimitResource, monthlyLimitsResource } from './use-monthly-limit';
+import { savingsResource } from './use-savings';
+import { spendingLimitsResource } from './use-spending-limits';
+
+// Read everything the four tabs and the entry form show, once, at app start.
+// Each read is independent: one failing never blocks the others (that screen shows Try Again).
+export function preloadAppData() {
+  return Promise.allSettled([
+    ledgerResource.preload(),
+    savingsResource.preload(),
+    spendingLimitsResource.preload(),
+    budgetPeriodsResource.preload(),
+    monthlyLimitsResource.preload(),
+    monthlyLimitResource(localDate().slice(0, 7)).preload(),
+    choicesResource('expense').preload(),
+    choicesResource('income').preload(),
+  ]);
+}

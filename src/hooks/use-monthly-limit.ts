@@ -1,20 +1,17 @@
-import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { getMonthlyLimit, ensureMonthlyLimit } from '../storage/budgets';
+import { getMonthlyLimit, getMonthlyLimits, ensureMonthlyLimit } from '../storage/budgets';
 import { localDate } from '../lib/validation';
+import { createSharedFamily, createSharedResource, useSharedResource } from './shared-data';
+
+// One shared copy per month. The current month is created on first read, as before.
+export const monthlyLimitResource = createSharedFamily<number | null>(
+  month => month === localDate().slice(0, 7) ? ensureMonthlyLimit(month) : getMonthlyLimit(month),
+  'Could not read the limit.',
+);
 
 export function useMonthlyLimit(month: string) {
-  const [value, setValue] = useState<number | null>(null);
-  const [resolvedMonth, setResolvedMonth] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const request = useRef(0);
-  const reload = useCallback(async () => {
-    const version = ++request.current; setLoading(true); setError('');
-    try { const next = await (month === localDate().slice(0, 7) ? ensureMonthlyLimit(month) : getMonthlyLimit(month)); if (version === request.current) { setValue(next); setResolvedMonth(month); } }
-    catch (cause) { if (version === request.current) setError(cause instanceof Error ? cause.message : 'Could not read the limit.'); }
-    finally { if (version === request.current) setLoading(false); }
-  }, [month]);
-  useFocusEffect(useCallback(() => { void reload(); return () => { request.current++; }; }, [reload]));
-  return { value, loading: loading || (!error && resolvedMonth !== month), error, reload, resolvedMonth };
+  const { data, loaded, loading, error, staleError, reload } = useSharedResource(monthlyLimitResource(month));
+  return { value: data, loading, error, staleError, reload, resolvedMonth: loaded ? month : '' };
 }
+
+// Every saved monthly limit (Budgets → History), shared and preloaded.
+export const monthlyLimitsResource = createSharedResource(getMonthlyLimits, 'Could not read monthly limits.');

@@ -10,6 +10,7 @@ import { CenteredPopup } from '../components/centered-popup';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
+import { refreshAllSharedData } from '../hooks/shared-store';
 import { displayDate } from '../lib/display-date';
 import { backupCounts, type FinancialBackup } from '../lib/backup';
 import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancialBackup } from '../services/backup-files';
@@ -137,6 +138,8 @@ export default function BackupScreen() {
         const savedCopy = await saveRestoreSafetyCopy(preview.current);
         setSafetyCopy({ uri: savedCopy, createdAt: preview.current.createdAt });
         await restoreFinancialBackup(preview.incoming, preview.signature, () => { const state = undo.snapshot(); return !state.record && !state.busy; });
+        // Every record changed: refresh every screen's shared copy.
+        await refreshAllSharedData();
         setPreview(null); setConfirmation('');
         setMessage('Financial records restored.');
       })} />

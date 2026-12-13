@@ -13,6 +13,7 @@ import { MoneyReview } from '../components/money-review';
 import { UndoNotice } from '../components/undo-notice';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
+import { refreshAllSharedData } from '../hooks/shared-store';
 import { previewReset, type ResetSelection, type ResetPreview } from '../lib/selective-reset';
 import { applyReset } from '../storage/selective-reset';
 
@@ -82,6 +83,8 @@ export default function ResetSelectedData() {
       const pending = undo.snapshot();
       if (pending.busy || pending.record) throw new Error('Resolve the pending Undo before resetting data.');
       await applyReset(review.selection, review.preview.signature);
+      // Many records changed: refresh every screen's shared copy.
+      await refreshAllSharedData();
     });
     if (saved) router.replace({ pathname: '/activity', params: { message: 'Selected records removed. Other records and wallet names were kept.' } });
   }

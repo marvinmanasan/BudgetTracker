@@ -9,7 +9,11 @@ const loader = require('./load-typescript.cjs').createLoader();
 const icons = loader('src/lib/category-icons.ts');
 // Slot 0 holds the custom choices already read from storage; the rest start from their initial values.
 let slots = [], cursor = 0, calls = [], changes = [];
+// The picker starts from the shared choices copy and refreshes it through storage.
+let sharedChoices = null;
 const mocks = {
+ '../hooks/use-choices': {choicesResource: kind => ({ get: () => ({ data: sharedChoices, error: '', loading: false }), refresh: async () => { sharedChoices = await mocks['../storage/choices'].getChoices(kind); } })},
+ '../hooks/shared-store': {refreshAllSharedData: async () => {}},
  'react/jsx-runtime': jsx,
  react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; }, useRef: value => ({current:value}), useEffect() {} },
  'react-native': { Alert:{alert(){}}, Pressable:'Pressable', StyleSheet:{create:value=>value}, Text:'Text', TextInput:'TextInput', View:'View' },

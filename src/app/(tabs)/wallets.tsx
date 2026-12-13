@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
-import { BackButton, ReadState, useUI } from '../../components/bulsa-form';
+import { BackButton, ReadState, RefreshError, useUI } from '../../components/bulsa-form';
 import { BulsaScreen } from '../../components/bulsa-screen';
 import { Chip, IconTile, Icons, TotalBudgetCard, walletIdIcon } from '../../components/bulsa-ui';
 
@@ -21,7 +21,7 @@ export default function Wallets() {
   const { view } = useLocalSearchParams<{ view?: string }>();
   const [about, setAbout] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');
-  const { balances, error, loading, reload } = useLedger();
+  const { balances, error, staleError, loading, reload } = useLedger();
   const { busy, error: restoreError, run } = useSaveAction();
   const { fontScale } = useResponsive();
   // The Restore chip lines up under the wallet name: icon tile width (grows with the font setting) + gap.
@@ -83,6 +83,7 @@ export default function Wallets() {
         {chevron}
       </Pressable>
     </View>}
+    <RefreshError error={staleError} retry={() => void reload()} />
     {loading || error || !balances ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       {!showHidden && <View style={[styles.titleRow, styles.sectionGap]}>
         <Text accessibilityRole="header" style={[ui.heading, styles.shrink]}>Your Wallets</Text>

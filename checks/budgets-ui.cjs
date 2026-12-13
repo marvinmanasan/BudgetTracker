@@ -98,12 +98,15 @@ const slotReact={
 };
 componentMocks.react=slotReact;
 componentMocks['expo-router'].useFocusEffect=()=>{};
-componentMocks['../storage/budgets']={getMonthlyLimits:async()=>[]};
+// History reads the shared, preloaded copy of saved monthly limits.
+let historyState={data:[],loaded:true,loading:false,error:'',reload:async()=>{}};
+componentMocks['../hooks/shared-data']={useSharedResource:()=>historyState};
+componentMocks['../hooks/use-monthly-limit']={...componentMocks['../hooks/use-monthly-limit'],monthlyLimitsResource:{}};
 componentMocks['./spending-limits-panel']={ManageCard:'ManageCard',ManageIcons:{}};
 const history=()=>{historyCursor=0;return component('src/components/monthly-limit-history.tsx','MonthlyLimitHistory',{});};
-historySlots=[false,[],false,''];
+historySlots=[false];historyState={...historyState,data:[]};
 assert.equal(history(),null,'Empty history has no competing action');
-historySlots=[false,[{month:'2026-10',limitCentavos:10000}],false,''];
+historySlots=[false];historyState={...historyState,data:[{month:'2026-10',limitCentavos:10000}]};
 let h=history();
 const historyRow=nodes(h).find(n=>n.type==='ListRow'&&n.props.title==='History');
 assert.equal(historyRow.props.value,'1 month');
@@ -115,8 +118,10 @@ assert.equal(nodes(h).find(n=>n.type==='Popup').props.footer.props.title,'Close'
 nodes(h).find(n=>n.props?.accessibilityLabel==='Edit October 2026').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-10'}});
 assert.equal(historySlots[0],false,'Opening a month closes the popup first');
-historySlots=[true,historySlots[1],false,'History read failed'];
-assert.equal(history().type,'ReadState','Failed refresh hides stale history');
+// The shared hook reports a failed quiet refresh separately (staleError), so saved months stay listed.
+assert.equal(nodes(history()).some(n=>n.type==='ListRow'&&n.props.title==='History'),true,'A refresh keeps the History row');
+historySlots=[false];historyState={data:null,loaded:false,loading:false,error:'History read failed',reload:async()=>{}};
+assert.equal(history().type,'ReadState','A failed first read shows Try Again');
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
 componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}})};
 componentMocks['./savings-deadline']={SavingsDeadline:'Deadline'};

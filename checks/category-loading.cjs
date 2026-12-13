@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {createLoader}=require('./load-typescript.cjs');
 function runner(initial,month){
  const slots=[];let cursor=0,effect,reads=0,ensures=0,plan=initial;
- const react={useState(value){const i=cursor++;if(!(i in slots))slots[i]=value;return[slots[i],next=>{slots[i]=next;}];},useRef(value){const i=cursor++;return slots[i]??(slots[i]={current:value});},useCallback:fn=>fn};
+ const react={useState(value){const i=cursor++;if(!(i in slots))slots[i]=value;return[slots[i],next=>{slots[i]=next;}];},useRef(value){const i=cursor++;return slots[i]??(slots[i]={current:value});},useCallback:fn=>fn,useSyncExternalStore:(_subscribe,get)=>get()};
  const hook=createLoader({react,'expo-router':{useFocusEffect:fn=>{effect=fn;}},'../storage/categories':{getCategoryPlan:async()=>{reads++;return plan;}},'../storage/budgets':{ensureMonthlyLimit:async()=>{ensures++;plan={limitCentavos:500,allocations:[],signature:'[500,[]]'};}},'../lib/validation':{localDate:()=> '2026-11-12'}})('src/hooks/use-category-plan.ts').useCategoryPlan;
  return {render(){cursor=0;return hook(month);},focus:()=>effect(),get reads(){return reads;},get ensures(){return ensures;}};
 }

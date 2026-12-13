@@ -13,7 +13,7 @@ import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { Icons, TotalBudgetCard, type SymbolName } from '@/components/bulsa-ui';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { SavingsPreview } from '@/components/savings-preview';
-import { ReadState, useUI } from '@/components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '@/components/bulsa-form';
 
 import { useLedger } from '@/hooks/use-ledger';
 import { monthlyTotals } from '@/lib/ledger';
@@ -32,7 +32,7 @@ export default function Index() {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
   const { preferences } = useBulsaTheme();
-  const { data, balances, loading, error, reload } = useLedger();
+  const { data, balances, loading, error, staleError, reload } = useLedger();
   const totals = data ? monthlyTotals(data, today.slice(0, 7)) : null;
   if (data && balances && !loading && !error && needsIntroduction(preferences.onboardingComplete, data)) return <FirstUse wallets={balances.wallets} />;
   return <BulsaScreen>
@@ -43,6 +43,7 @@ export default function Index() {
         <BulsaSymbol name={settingsIcon} size={22} tintColor={colors.accent} accessible={false} />
       </Pressable>
     </View>
+    <RefreshError error={staleError} retry={() => void reload()} />
     {loading || error || !balances || !totals ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <View style={{ gap: 4, marginTop: -12 }}>
         <Text style={ui.title}>{preferences.displayName ? `Hello, ${preferences.displayName}.` : 'Welcome to Bulsa'}</Text>

@@ -17,7 +17,7 @@ const common={
  '../components/money-review':{MoneyReview:'MoneyReview'},'../components/bulsa-symbol':{BulsaSymbol:'Icon'},
  '../components/bulsa-ui':{Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{},walletIdIcon:()=>({})},'../components/undo-notice':{UndoNotice:'UndoNotice'},
  '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',run:async work=>{try{return await work()!==false;}catch{return false;}}})},
- '../hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
+ '../hooks/shared-store':{refreshAllSharedData:async()=>{}},'../hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../lib/selective-reset':load('src/lib/selective-reset.ts'),
  '../storage/selective-reset':{applyReset:async()=>{commits++;}},

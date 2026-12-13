@@ -9,6 +9,8 @@ import { CUSTOM_CATEGORY_ICONS, categorySymbol, TAG_SYMBOL } from '../lib/catego
 import { newRecordId } from '../lib/form-money';
 import { estimateTextWidth } from '../lib/responsive';
 import { addChoice, getChoices, removeChoice, renameChoice, setChoiceIcon } from '../storage/choices';
+import { choicesResource } from '../hooks/use-choices';
+import { refreshAllSharedData } from '../hooks/shared-store';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -29,8 +31,9 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   const styles = useBulsaStyles(createStyles);
   const { colors: C } = useBulsaTheme();
   const { fontScale } = useResponsive();
-  const [custom, setCustom] = useState<CustomChoice[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Start from the shared copy (preloaded at app start) so the chips show at once.
+  const [custom, setCustom] = useState<CustomChoice[]>(() => choicesResource(kind).get().data ?? []);
+  const [loading, setLoading] = useState(() => choicesResource(kind).get().data === null);
   const [error, setError] = useState('');
   const [managing, setManaging] = useState(false);
   const [editor, setEditor] = useState<CustomChoice | 'new' | null>(null);
@@ -45,10 +48,16 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 
   useEffect(() => {
     mounted.current = true;
-    void getChoices(kind)
-      .then(choices => { if (mounted.current) { setCustom(choices); notify.current?.(choices); } })
-      .catch(cause => { if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not read your choices.'); })
-      .finally(() => { if (mounted.current) setLoading(false); });
+    const resource = choicesResource(kind);
+    const cached = resource.get().data;
+    // The chips already start from this copy (initial state); just tell the form about it.
+    if (cached) notify.current?.(cached);
+    // Refresh quietly; the chips already show the shared copy.
+    void resource.refresh().then(() => {
+      const { data, error: readError } = resource.get();
+      if (!mounted.current) return;
+      if (data) { setCustom(data); notify.current?.(data); } else if (readError) setError(readError);
+    }).finally(() => { if (mounted.current) setLoading(false); });
     return () => { mounted.current = false; };
   }, [kind]);
 
@@ -58,6 +67,8 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     try {
       await work();
       const choices = await getChoices(kind);
+      // A rename or removal can change records and limits too: refresh every shared copy.
+      void refreshAllSharedData();
       if (mounted.current) { setCustom(choices); notify.current?.(choices); }
     } catch (cause) {
       if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not save your choices. Try again.');
