@@ -11,6 +11,6 @@ Use these commands from the BudgetTracker folder in a visible terminal. You need
 
 Both commands accept `-- -Avd <name> -Port <port>` for a different emulator or port. The open command reuses a running emulator. If the requested emulator is absent, the close command asks before closing a different one. If several others are running, it offers the first one.
 
-The close script requests a normal shutdown and checks that Android Debug Bridge (ADB) no longer lists the emulator. Quick Boot saves a snapshot when enabled. If ADB times out or returns an error, the script reports the problem. It never force-closes the emulator. The script stops Expo only when the listener matches the Expo start command in this checkout.
+The close script requests a normal shutdown and checks that Android Debug Bridge (ADB) no longer lists the emulator. Quick Boot saves a snapshot when enabled. If ADB stops responding ("ADB did not respond to 'devices'"), the script restarts only the ADB server once and tries again; the emulator keeps running and reconnects. If ADB still fails, the script reports the problem. It never force-closes the emulator. The script stops Expo only when the listener matches the Expo start command in this checkout.
 
 These commands preview the app in Expo Go. Use a development build to test Bulsa's custom Android backup file picker. See [contributor setup](../CONTRIBUTING.md) for checks and release steps.

@@ -59,9 +59,37 @@ function Invoke-BulsaAdb {
   }
 }
 
+# A stuck ADB server makes every adb command hang. Restart only the ADB server (adb.exe from
+# this SDK), never the emulator: the emulator keeps running and reconnects to the new server.
+# Done at most once per run, so a broken ADB cannot loop.
+$script:adbRestarted = $false
+function Restart-BulsaAdbServer {
+  $script:adbRestarted = $true
+  Write-Host '      ADB is not responding. Restarting the ADB server (the emulator keeps running)...' -ForegroundColor Yellow
+  try { Invoke-BulsaAdb -Arguments @('kill-server') -TimeoutMs 5000 | Out-Null } catch {}
+  # kill-server can hang too when the server is stuck. Stop only adb.exe processes from this SDK.
+  Get-Process -Name adb -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and [string]::Equals($_.Path, $adb, [StringComparison]::OrdinalIgnoreCase) } |
+    Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 1
+  Invoke-BulsaAdb -Arguments @('start-server') -TimeoutMs 30000 | Out-Null
+  # Give a running emulator time to reconnect: wait while any emulator is still offline.
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
+  do {
+    Start-Sleep -Seconds 2
+    $lines = @(Invoke-BulsaAdb -Arguments @('devices') -TimeoutMs 10000)
+  } while (($lines -match '^emulator-\d+\s+offline') -and $clock.ElapsedMilliseconds -lt 30000)
+}
+
 function Get-BulsaAdbDevices {
   param([int]$TimeoutMs = 10000)
-  $lines = @(Invoke-BulsaAdb -Arguments @('devices') -TimeoutMs $TimeoutMs)
+  try {
+    $lines = @(Invoke-BulsaAdb -Arguments @('devices') -TimeoutMs $TimeoutMs)
+  } catch {
+    if ($script:adbRestarted) { throw }
+    Restart-BulsaAdbServer
+    $lines = @(Invoke-BulsaAdb -Arguments @('devices') -TimeoutMs $TimeoutMs)
+  }
   if ($lines -notcontains 'List of devices attached') {
     throw 'ADB did not return a device list. Emulator shutdown could not be verified.'
   }

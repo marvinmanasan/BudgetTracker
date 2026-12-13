@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Close script recovers from a stuck ADB server
+
+### Why
+
+`npm run emulator:close` stopped with "ADB did not respond to 'devices'. Emulator shutdown could not be verified." The ADB server had hung, so every adb command waited forever, even though the emulator itself was fine.
+
+### Changes
+
+- `scripts/close-emulator.ps1`: when listing devices times out, it restarts only the ADB server (`adb kill-server`, then stops leftover adb.exe from this SDK if that hangs, then `adb start-server`), waits for the emulator to reconnect, and retries once. The emulator is never force-closed.
+
+### Checks
+
+- With the hung server still running, `npm run emulator:close -- -Choice a` restarted ADB, closed Bulsa_API_36 normally, and reported Expo not running. No emulator processes were left.
+
+---
+
 ## 2026-12-13: Publish Bulsa 2.0.0, Android build 16
 
 ### Status
