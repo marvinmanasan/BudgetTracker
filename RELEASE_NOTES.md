@@ -11,6 +11,8 @@ Released December 13, 2026. This update makes Bulsa feel instant and fixes how y
 - Built from source commit `15edb1c7d828043225aced343d259c137208638a` (EAS `preview` profile).
 - [EAS build fb86ef86-0374-4b2a-98d3-80c05738faf0](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/fb86ef86-0374-4b2a-98d3-80c05738faf0).
 - Version and build number are from the EAS build record. The APK size matches the EAS artifact.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.1.1). The tag `v2.1.1` is on `main` at `0b68761` (merge of PR #19), which has the same app files as the build commit.
+- Test build 17 (2.1.0) was checked on the developer's phone. Build 18 adds the tab-speed fix; a phone test of build 18 is not recorded yet.
 
 ### What changed
 
