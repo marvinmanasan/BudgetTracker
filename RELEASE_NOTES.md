@@ -1,5 +1,12 @@
 # Bulsa Release Notes
 
+## Unreleased
+
+- **Tabs open instantly.** Bulsa reads your records once at start, so switching tabs no longer shows "Reading your records…".
+- **Smoother moving around.** After saving you return to where you were, with a short "Saved" message. Back never walks through old copies of screens, a double tap opens one screen, and View Wallet Activity returns to the wallet.
+- **No lost typing.** Leaving a form with changes asks "Discard changes?".
+- **One confirmation style** across the app, with clear Delete / Keep buttons.
+
 ## 2.0.0 — Android Build 16
 
 Released December 13, 2026. This release brings a new visual design to every screen.

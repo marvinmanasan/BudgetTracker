@@ -4,6 +4,30 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Preload tabs and fix app flows (branch `perf/preload-tabs`)
+
+### Why
+
+Switching tabs briefly showed "Reading your records…" because every tab re-read all records on each visit. A full audit of every flow then found 25 problems, the worst being that saving an expense, income, transfer or reset stacked a second copy of the whole tab bar, so Back walked through old screens.
+
+### Changes
+
+- **Preload:** one shared copy per data type, read once at start (splash kept up to 3 s). Screens show it at once and refresh quietly; a failed quiet refresh keeps the figures with a small error line. Restore, reset, undo and category changes refresh everything.
+- **No stacked copies:** saves go back to where the user started with a short "Saved" message; links to a tab (Manage Wallets, Return Home) return to the existing tab bar.
+- **View Wallet Activity** is its own stacked screen; Back returns to the wallet.
+- **Double taps** never open a screen twice (shared guard on every push).
+- **Discard changes?** on every form with typed changes; one white confirm popup replaces the native alerts (delete goal, delete spending limit, monthly limit delete, discard entry, remove category).
+- **Smaller fixes:** Hidden Wallets phone Back, plan delete, Transfer wallet setup returns and selects like Add Expense, Transfer picker closes before moving on, monthly Set opens Monthly Limit, category limits stay on screen, Activity delete from select mode uses the list popup, a new savings goal is shown after saving, "Show on expense form" saves with the form, unreachable new-plan code removed.
+
+### Checks
+
+- `npm test` (with the new `checks/shared-data.cjs`), `npx tsc --noEmit`, `npx expo lint`: all pass.
+- Emulator (Expo Go, 411 dp, light): 9 fast tab switches with no "Reading…"; a double tap on Settings opened one screen; Add Expense discard popup (Keep Editing / Discard Changes); a ₱1 test expense saved back to Overview with "Expense saved to Cash." and was then deleted (Delete Record / Keep Record, Undo shown); Settings → Manage Wallets → Back → Overview → Back exits; View Wallet Activity → Back returns to Cash; monthly Set opens Monthly limit; Hidden Wallets phone Back returns to the list.
+- Found and fixed on the emulator: a "no monthly limit" value (null) was treated as "not loaded", so Budgets kept showing "Reading monthly limit…".
+- Not seen on screen: 360/320 dp, 2× font and dark mode for the new message and popups; Transfer, savings and plan flows (covered by checks).
+
+---
+
 ## 2026-12-13: Close script recovers from a stuck ADB server
 
 ### Why

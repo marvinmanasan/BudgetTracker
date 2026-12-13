@@ -103,6 +103,19 @@ Rules for new UI:
 - Use `BulsaSymbol` instead of `SymbolView` for icons.
 - Test at 360 dp (Oppo A16: `adb shell wm size 720x1600` and `adb shell wm density 320`), at 320 dp and at the default size. Use font scales 1.0, 1.3 and 2.0 (`adb shell settings put system font_scale 1.3`), then reset with `wm size reset`, `wm density reset` and `font_scale 1.0`.
 
+## Shared data and navigation (2026-12)
+
+| Piece | File | What it does |
+|---|---|---|
+| Shared store | `src/hooks/shared-store.ts` | One copy per data type (ledger, savings, limits, plans, monthly limits, category plan, choices). `loaded` is tracked apart from `data` (a read can be null). `refreshAllSharedData()` after restore, reset, undo and category changes. |
+| Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once, refreshes quietly on focus; `loading` only on the first read; `staleError` for a failed quiet refresh. |
+| Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). |
+| Safe router | `src/hooks/use-safe-router.ts` | One tap opens one screen (700 ms lock); `goToTab` returns to the existing tab bar (`dismissTo`) instead of stacking a copy. |
+| Saved message | `src/components/saved-toast.tsx` | `showSavedMessage()`; host in the root layout, above the tab bar. |
+| Discard guard | `src/hooks/use-discard-guard.tsx` | `usePreventRemove` + "Discard changes?" on any exit; `allowLeave()` after a save. |
+| Confirm popup | `src/components/confirm-popup.tsx` | The one confirmation style (no native alerts). |
+| Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
+
 ## Shared UI kit (2026-12 redesign)
 
 | Piece | Role |
