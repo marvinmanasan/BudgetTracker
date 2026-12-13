@@ -28,7 +28,7 @@ const mocks = {
    renameChoice:async(...args)=>{calls.push(['rename',...args]);}, setChoiceIcon:async(...args)=>{calls.push(['icon',...args]);},
  },
  './bulsa-form': {useUI:()=>({card:{},heading:{},caption:{},body:{},error:{},row:{}})}, './bulsa-button': {BulsaButton:'Button'}, './bulsa-symbol': {BulsaSymbol:'Symbol'},
- './bulsa-ui': {Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile'}, './centered-popup': {CenteredPopup:'Popup'},
+ './bulsa-ui': {Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile'}, './centered-popup': {CenteredPopup:'Popup'}, './confirm-popup': {ConfirmPopup:'Confirm'},
  './choice-chip-groups': {ChoiceChipGroups:'ChoiceChipGroups'},
 };
 const mod = {exports:{}};
@@ -138,6 +138,18 @@ async function main() {
  await tick();
  assert.deepEqual(calls, [['rename','custom-1','expense','Trips'],['icon','custom-1','expense',null]]);
  assert.deepEqual(changes, ['Trips'], 'A renamed selected choice stays selected under its new name');
- console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, add with icon, icon change and rename.');
+ // Remove: the app's confirm popup (no phone alert). Keep removes nothing; Remove Choice removes it.
+ tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:'travel'}]);
+ pressable(tree, 'Edit your categories').props.onPress(); tree = render();
+ pressable(tree, 'Remove Travel').props.onPress(); tree = render();
+ let confirm = find(tree, node => node.type === 'Confirm');
+ assert(confirm, 'Remove asks with the shared confirm popup');
+ assert.equal(confirm.props.confirmLabel, 'Remove Choice'); assert.equal(confirm.props.keepLabel, 'Keep Choice');
+ confirm.props.onKeep(); tree = render(); await tick();
+ assert(!find(tree, node => node.type === 'Confirm')); assert.deepEqual(calls, [], 'Keep Choice removes nothing');
+ pressable(tree, 'Remove Travel').props.onPress(); tree = render();
+ find(tree, node => node.type === 'Confirm').props.onConfirm(); await tick();
+ assert.deepEqual(calls, [['remove','custom-1','expense']], 'Remove Choice removes only that choice');
+ console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, add with icon, icon change, rename and remove confirmation.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
