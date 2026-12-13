@@ -1,0 +1,51 @@
+// Shared, preloaded data copies (src/hooks/shared-store.ts): what tabs show instantly.
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-typescript.cjs');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+
+(async () => {
+  const { createSharedResource, createSharedFamily, refreshAllSharedData } = createLoader()('src/hooks/shared-store.ts');
+
+  // Starts empty and loading; preload reads once, and a second preload reuses the copy.
+  let reads = 0, fail = false;
+  const ledger = createSharedResource(async () => { reads++; if (fail) throw new Error('Disk busy'); return { n: reads }; }, 'fallback');
+  assert.deepEqual(ledger.get(), { data: null, error: '', loading: true });
+  await ledger.preload();
+  assert.equal(reads, 1); assert.deepEqual(ledger.get().data, { n: 1 }); assert.equal(ledger.get().loading, false);
+  await ledger.preload();
+  assert.equal(reads, 1, 'Preload never re-reads an existing copy');
+
+  // Listeners hear every change; a quiet refresh keeps the old copy until the new one arrives.
+  let heard = 0; const stop = ledger.subscribe(() => heard++);
+  const running = ledger.refresh();
+  assert.deepEqual(ledger.get().data, { n: 1 }, 'Old copy stays visible while refreshing');
+  await running;
+  assert.deepEqual(ledger.get().data, { n: 2 }); assert(heard >= 2); stop();
+
+  // A failed refresh keeps the copy and reports the error; the next success clears it.
+  fail = true; await ledger.refresh();
+  assert.deepEqual(ledger.get().data, { n: 2 }); assert.equal(ledger.get().error, 'Disk busy');
+  fail = false; await ledger.refresh();
+  assert.equal(ledger.get().error, ''); assert.deepEqual(ledger.get().data, { n: 4 });
+
+  // Only the newest of overlapping refreshes wins.
+  let release, held = true; const slow = createSharedResource(() => held ? new Promise(resolve => { release = resolve; }) : Promise.resolve('later'), 'x');
+  const first = slow.refresh(); const firstRelease = release;
+  const second = slow.refresh(); const secondRelease = release;
+  secondRelease('new'); await second; firstRelease('old'); await first;
+  assert.equal(slow.get().data, 'new', 'A late older read never overwrites a newer one');
+  held = false;
+
+  // Families: one copy per key.
+  const months = []; const family = createSharedFamily(async month => { months.push(month); return month; }, 'x');
+  assert.equal(family('2026-12'), family('2026-12'));
+  assert.notEqual(family('2026-12'), family('2026-11'));
+  await family('2026-12').preload();
+  assert.deepEqual(months, ['2026-12']);
+
+  // Refresh-all re-reads only copies that were read before (not unopened months).
+  const before = reads; await refreshAllSharedData(); await tick();
+  assert.equal(reads, before + 1, 'Ledger refreshed after restore/reset/undo');
+  assert.deepEqual(months, ['2026-12', '2026-12'], 'Unread month 2026-11 is not read');
+  console.log('Shared data checks passed: preload once, quiet refresh keeps the copy, failed refresh keeps it with an error, newest read wins, per-month copies, refresh-all after big changes.');
+})().catch(error => { console.error(error); process.exitCode = 1; });
