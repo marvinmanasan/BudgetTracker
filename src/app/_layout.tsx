@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { preloadAppData } from '@/hooks/preload-app-data';
+import { SavedToastHost } from '@/components/saved-toast';
 
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
@@ -41,6 +42,7 @@ function Navigation() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <SavedToastHost />
     </ThemeProvider>
   );
 }
