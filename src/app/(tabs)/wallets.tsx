@@ -42,8 +42,9 @@ export default function Wallets() {
       return true;
     });
     return () => {
+      // The ref alone blocks a stale press after leaving Wallets. transferReady stays true, so
+      // switching tabs does not redraw this whole screen on every blur and focus.
       canOpenTransfer.current = false;
-      setTransferReady(false);
       back.remove();
     };
   }, []));

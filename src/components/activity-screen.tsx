@@ -98,7 +98,9 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
   const [selectionError, setSelectionError] = useState('');
   const blocked = saveAction.busy || undo.busy;
   const finishSelection = useCallback(() => { if (blocked) return; setSelecting(false); setSelectedIds([]); setDeleteReview(null); setSelectionError(''); }, [blocked]);
-  useFocusEffect(useCallback(() => () => { setNotice(''); setExpanded(false); setSelecting(false); setSelectedIds([]); setDeleteReview(null); setSelectionError(''); }, []));
+  // Leaving resets these. Keep the same empty list when nothing is selected, so a plain tab switch
+  // changes no state and the (frozen) screen does not redraw when it comes back.
+  useFocusEffect(useCallback(() => () => { setNotice(''); setExpanded(false); setSelecting(false); setSelectedIds(ids => ids.length ? [] : ids); setDeleteReview(null); setSelectionError(''); }, []));
   useFocusEffect(useCallback(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       if (blocked) return true;
