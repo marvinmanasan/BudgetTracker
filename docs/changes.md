@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-13: Publish Bulsa 2.0.0, Android build 16
+
+### Status
+
+- PR [#16](https://github.com/marvinmanasan/BudgetTracker/pull/16) (`feat/ui-ux-redesign` → `main`) merged with a merge commit, `acab1a4`.
+- GitHub release [v2.0.0](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.0.0) published and marked Latest, with `Bulsa-2.0.0.apk` (107,810,079 bytes, SHA-256 `DECF51E7…BE1E`) from EAS build `357cc25c`, source `6bbec9d`.
+- The release was first planned as 2.1.0 (test build 15). The user chose 2.0.0 for the public release, so the version went back to 2.0.0 with versionCode 16.
+- README now names 2.0.0 as the latest release.
+
+---
+
 ## 2026-12-12: Redesign the remaining screens (rows 8–10); release 2.0.0
 
 ### Status

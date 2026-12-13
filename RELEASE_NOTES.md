@@ -2,6 +2,18 @@
 
 ## 2.0.0 — Android Build 16
 
+Released December 13, 2026. This release brings a new visual design to every screen.
+
+### Android Release
+
+- APK: `Bulsa-2.0.0.apk`, package `com.marvinmanasan.bulsa`, version 2.0.0, Android build 16; 107,810,079 bytes.
+- SHA-256: `DECF51E7CBCDC966B4677EFC8A6F42757B3B7160F2551017A71E2C9AA64BBE1E`.
+- Built from source commit `6bbec9df27ff177605521d67590838d874887c20` (EAS `preview` profile) using the existing EAS-managed Android credentials.
+- [EAS build 357cc25c-c8c3-46be-ac38-271930f09492](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/357cc25c-c8c3-46be-ac38-271930f09492).
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.0.0). The tag `v2.0.0` is on `main` at `acab1a4` (merge of PR #16), which has the same files as the build commit.
+- Version and build number are from the EAS build record. The APK size matches the EAS artifact.
+- Tested by the developer on their own Android phone with the same code as test builds 14 and 15, which were approved. Build 16 changes only the version label.
+
 ### A new look for Bulsa
 
 - **One clean, consistent design.** Every screen uses the same warm look, fewer words and simple icons, with one main button at the bottom. Optional fields such as the fee, the note and the date stay hidden until you tap them.
