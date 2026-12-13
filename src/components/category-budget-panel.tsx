@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { Ledger } from '../types/wallet';
@@ -11,7 +11,7 @@ import { ManageIcons } from './spending-limits-panel';
 // monthly limit; it opens the Category limits screen, which shows each category's bar.
 export function CategoryBudgetPanel({ data, month, title = 'Category limits' }: { data: Ledger; month: string; title?: string }) {
   const [lastHeight, setLastHeight] = useState(0);
-  const router = useRouter();
+  const router = useSafeRouter();
   const { plan, loading: hookLoading, error, resolved } = useCategoryPlan(month);
   // Only a new month counts as loading; a refresh of the same month keeps the row on screen.
   const loading = hookLoading && (resolved !== month || !plan);

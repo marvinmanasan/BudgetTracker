@@ -1,6 +1,6 @@
 import { CenteredPopup } from '../components/centered-popup';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
@@ -11,7 +11,9 @@ import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { Chip, ChipGrid, IconTile, Icons, walletIdIcon, type SymbolName } from '../components/bulsa-ui';
 import { MoneyReview } from '../components/money-review';
 import { UndoNotice } from '../components/undo-notice';
+import { showSavedMessage } from '../components/saved-toast';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { refreshAllSharedData } from '../hooks/shared-store';
 import { previewReset, type ResetSelection, type ResetPreview } from '../lib/selective-reset';
@@ -40,7 +42,7 @@ function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabe
 }
 
 export default function ResetSelectedData() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { data, balances, loading, error: readError, reload } = useLedger();
@@ -86,7 +88,12 @@ export default function ResetSelectedData() {
       // Many records changed: refresh every screen's shared copy.
       await refreshAllSharedData();
     });
-    if (saved) router.replace({ pathname: '/activity', params: { message: 'Selected records removed. Other records and wallet names were kept.' } });
+    // Return to Settings (where Reset was opened) and show the result there.
+    // Opened directly from a link (no screen behind it): go to Overview instead.
+    if (saved) {
+      showSavedMessage('Selected records removed. Other records and wallet names were kept.');
+      if (router.canGoBack()) router.back(); else router.replace('/');
+    }
   }
   return <BulsaScreen header={<BackButton disabled={blocked} />}
     footer={data && !readError ? <BulsaButton title="Preview Selection" disabled={blocked || !!undo.record} onPress={prepare} /> : undefined}>
@@ -132,7 +139,7 @@ export default function ResetSelectedData() {
         <BulsaSymbol name={Icons.info} size={18} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
         <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>For a wrong balance, use Adjust Balance and keep your correct transactions. Choose records below only when you want to remove them.</Text>
       </View>
-      <BulsaButton secondary title="Manage Wallet Balances" disabled={blocked} onPress={() => router.push('/wallets')} />
+      <BulsaButton secondary title="Manage Wallet Balances" disabled={blocked} onPress={() => router.goToTab('/wallets')} />
     </View>
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Choose Where</Text>

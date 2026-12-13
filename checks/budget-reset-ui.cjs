@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const {createLoader}=require('./load-typescript.cjs');
 const load=createLoader();
 const ledger={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],transactions:[{id:'general-income',type:'income',amountCentavos:5000,category:'Allowance',date:'2026-11-01',paymentMethod:'Cash',walletId:null}],transfers:[],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:100000,date:'2026-11-01',reason:'',targetCentavos:null}]};
-const slots=[];let cursor=0,pending=null,commits=0,limitState={value:null,loading:false,error:'',reload:async()=>{}};
+const slots=[];let cursor=0,pending=null,commits=0,toasts=[],nav=[],history=true,limitState={value:null,loading:false,error:'',reload:async()=>{}};
 const react={useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];}};
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
 const fade={duration(){return this},reduceMotion(){return this}};
@@ -12,6 +12,8 @@ const common={
  'react-native-reanimated':{default:{View:'AnimatedView'},FadeIn:fade,ReduceMotion:{System:'system'}},
  'react':react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push(){},replace(){},back(){}}),useFocusEffect(){}},
+ '../hooks/use-safe-router':{useSafeRouter:()=>({push:r=>nav.push(['push',r]),replace:r=>nav.push(['replace',r]),goToTab:r=>nav.push(['tab',r]),back:()=>nav.push(['back']),canGoBack:()=>history})},
+ '../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
  '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'./bulsa-button':{BulsaButton:'Button'},
  '../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-form':{useUI:()=>({})},
  '../components/money-review':{MoneyReview:'MoneyReview'},'../components/bulsa-symbol':{BulsaSymbol:'Icon'},
@@ -37,6 +39,7 @@ const button=(tree,title)=>all(tree).find(n=>n.type==='Button'&&n.props.title===
 const chip=(tree,label)=>all(tree).find(n=>n.type==='Chip'&&n.props.label===label);
 const kindChips=tree=>all(tree).filter(n=>typeof n.type==='function'&&n.type.name==='CheckChip');
 tree=render();assert(!button(tree,'Delete Selected Records'));assert(!chip(tree,'General'),'General is removed from reset scopes');
+button(tree,'Manage Wallet Balances').props.onPress();assert.deepEqual(nav,[['tab','/wallets']],'Manage Wallet Balances returns to the Wallets tab without a second tab bar');nav=[];
 chip(tree,'All Wallets').props.onPress();tree=render();
 assert.equal(chip(tree,'All Wallets').props.selected,true,'Selected reset scope must be announced');
 assert.equal(chip(tree,'One Wallet').props.selected,false);
@@ -60,6 +63,11 @@ assert(!nodes(tree).some(n=>n.type==='Popup'),'Keep Records closes the confirmat
 button(tree,'Preview Selection').props.onPress();tree=render();
 (async()=>{
  pending={id:'old-undo'};button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,0,'late pending Undo blocks reset');
+ assert.deepEqual(toasts,[],'A blocked reset shows no success message');assert.deepEqual(nav,[],'A blocked reset stays on screen');
  pending=null;tree=render();button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,1,'Only the destructive tap deletes');
+ assert.deepEqual(toasts,['Selected records removed. Other records and wallet names were kept.'],'Reset result shows on the screen the user returns to');
+ assert.deepEqual(nav,[['back']],'Reset goes back to Settings instead of replacing it with Activity');
+ // Opened directly with no screen behind it: go to Overview instead of a Back that does nothing.
+ history=false;nav=[];tree=render();button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,2);assert.deepEqual(nav,[['replace','/']]);
  console.log('Budget/reset UI checks passed: blocked links, no default deletion, confirmation popup, Keep Records and pending Undo. Native rendering not covered.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

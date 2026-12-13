@@ -1,7 +1,9 @@
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Text, TextInput, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
@@ -24,12 +26,16 @@ const icons = {
 };
 
 export function SettingsForm() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C, preferences, saving, error, save } = useBulsaTheme();
   const [name, setName] = useState(preferences.displayName);
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [message, setMessage] = useState('');
+  // Unsaved name or appearance asks "Discard changes?" on any exit. After a successful save the
+  // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
+  const dirty = name.trim() !== preferences.displayName || appearance !== preferences.appearance;
+  const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
   async function submit() {
     setMessage('');
@@ -63,7 +69,7 @@ export function SettingsForm() {
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Your Records</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
-        <ListRow icon={icons.wallet} title="Manage Wallets" disabled={saving} onPress={() => router.push('/wallets')} />
+        <ListRow icon={icons.wallet} title="Manage Wallets" disabled={saving} onPress={() => router.goToTab('/wallets')} />
         <ListRow icon={icons.reset} tone="warning" title="Reset Selected Data" disabled={saving} onPress={() => router.push('/reset-data')} />
         <ListRow icon={icons.backup} title="Backup and Restore" disabled={saving} onPress={() => router.push('/backup')} last />
       </View>
@@ -77,5 +83,6 @@ export function SettingsForm() {
       <Text style={ui.caption}>Your records and preferences are stored on this device. Bulsa does not connect to your bank or sync records between devices.</Text>
       <Text style={ui.caption}>Removing the app or clearing its data can delete your records. Bulsa does not provide cloud recovery. Keep a separate copy of important records.</Text>
     </View>
+    {discardPopup}
   </BulsaScreen>;
 }

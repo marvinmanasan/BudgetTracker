@@ -1,8 +1,8 @@
 import type { BulsaColors } from '../../constants/bulsa';
 import { useBulsaTheme, useBulsaStyles } from '../../hooks/use-bulsa-theme';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Fragment, useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { BackButton, ReadState, RefreshError, useUI } from '../../components/bulsa-form';
 import { BulsaScreen } from '../../components/bulsa-screen';
@@ -10,11 +10,13 @@ import { Chip, IconTile, Icons, TotalBudgetCard, walletIdIcon } from '../../comp
 
 import { useLedger, useSaveAction } from '../../hooks/use-ledger';
 import { useResponsive } from '../../hooks/use-responsive';
+import { useSafeRouter } from '../../hooks/use-safe-router';
 import { formatCentavos } from '../../lib/money';
 import { setWalletFlags } from '../../storage/wallets';
 
 export default function Wallets() {
-  const router = useRouter();
+  const router = useSafeRouter();
+  const navigation = useNavigation();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const styles = useBulsaStyles(createStyles);
@@ -28,14 +30,32 @@ export default function Wallets() {
   const restoreIndent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
   const canOpenTransfer = useRef(false);
   const [transferReady, setTransferReady] = useState(false);
+  const showingHidden = useRef(showHidden);
+  useEffect(() => { showingHidden.current = showHidden; }, [showHidden]);
   useFocusEffect(useCallback(() => {
     canOpenTransfer.current = true;
     setTransferReady(true);
+    // Phone Back in the Hidden view returns to the visible list, the same as "‹ Back to Wallets".
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!showingHidden.current) return false;
+      setShowHidden(false);
+      return true;
+    });
     return () => {
       canOpenTransfer.current = false;
       setTransferReady(false);
+      back.remove();
     };
   }, []));
+  // Switching to another tab resets the Hidden view, so coming back shows the normal list. Opening a
+  // wallet from the Hidden view (a screen on top, same tab) keeps it, so Back returns to the hidden list.
+  useEffect(() => {
+    if (view === 'hidden') return;
+    return navigation.addListener('state', event => {
+      const { routes, index } = event.data.state;
+      if (routes[index]?.name !== 'wallets') setShowHidden(false);
+    });
+  }, [navigation, view]);
   const transferDisabled = !transferReady;
   // Hidden view: one tap brings a wallet back, with the same storage call as wallet details' Restore Wallet.
   async function restore(id: string) {

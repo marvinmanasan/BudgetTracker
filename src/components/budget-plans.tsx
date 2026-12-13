@@ -38,7 +38,8 @@ function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: 
 export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger; monthly: ReactNode; categories?: (title: string) => ReactNode; rows?: ReactNode }) {
   const { periods, loaded, loading, error, reload } = useBudgetPeriods();
   const { period } = useLocalSearchParams<{ period?: string }>();
-  const selection = period ?? 'auto';
+  // A plan that no longer exists (for example, just deleted) shows the plan for today instead.
+  const selection = period && (period === 'monthly' || periods.some(row => row.id === period)) ? period : 'auto';
   const [history, setHistory] = useState(false);
   const router = useRouter();
   const ui = useUI();
@@ -49,10 +50,7 @@ export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger;
     <ManageSection>{categories?.('Category limits')}{rows}</ManageSection>
   </View>;
   const choose = (value: string) => { router.setParams({ period: value }); setHistory(false); };
-  const status = <>
-    {selection !== 'auto' && selection !== 'monthly' && !selected && <Text style={ui.caption}>This plan is gone. Showing your month.</Text>}
-    {selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly}
-  </>;
+  const status = selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly;
   // With an active limit its own caps take the "Category limits" row, so the month's row says so.
   const manage = (ruleActive: boolean) => <>
     {!selected && categories?.(ruleActive ? 'Monthly category limits' : 'Category limits')}

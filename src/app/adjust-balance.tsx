@@ -7,7 +7,9 @@ import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, IconTile, Icons, InfoHint, walletIdIcon } from '../components/bulsa-ui';
+import { showSavedMessage } from '../components/saved-toast';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { adjustmentPreview, balanceEffectsSignature } from '../lib/editing';
 import { newRecordId, parseBalance } from '../lib/form-money';
@@ -37,6 +39,8 @@ export default function AdjustBalance() {
   const [review, setReview] = useState<ReturnType<typeof adjustmentPreview> | null>(null);
   const wallet = balances?.wallets.find(w => w.id === walletId);
   const reason = choice === 'Other' ? otherReason.trim() : choice;
+  // A typed balance or reason, or another reason chip, asks before leaving; a saved adjustment leaves without asking.
+  const { discardPopup, allowLeave } = useDiscardGuard(target !== '' || choice !== 'Counted my cash' || otherReason !== '', { busy });
   useFocusEffect(useCallback(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
@@ -60,7 +64,11 @@ export default function AdjustBalance() {
   async function confirm() {
     if (!review || !walletId) return;
     const saved = await run(() => adjustWallet({ id, walletId, targetCentavos: parseBalance(target)!, reason, date: localDate(), expectedBalanceCentavos: review.currentCentavos, expectedPreviewSignature: balanceEffectsSignature(review) }));
-    if (saved) router.back();
+    if (saved) {
+      allowLeave();
+      showSavedMessage('Balance adjusted.');
+      router.back();
+    }
   }
 
   // Live difference under the amount: "₱12.00 less than recorded" / "₱5.00 more than recorded".
@@ -136,5 +144,6 @@ export default function AdjustBalance() {
       </CenteredPopup>}
     </>}
     {!!error && !review && <><Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balance" disabled={busy} onPress={refreshBalance} /></>}
+    {discardPopup}
   </BulsaScreen>;
 }

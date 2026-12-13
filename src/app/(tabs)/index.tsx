@@ -3,7 +3,7 @@ import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { FirstUse } from '@/components/first-use';
 import { needsIntroduction } from '@/lib/preferences';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '@/hooks/use-safe-router';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useResponsive } from '@/hooks/use-responsive';
 import { estimateTextWidth, shouldStack } from '@/lib/responsive';
@@ -22,7 +22,8 @@ import { useCurrentDate } from '@/hooks/use-current-date';
 const settingsIcon: SymbolName = { ios: 'gearshape', android: 'settings', web: 'settings' };
 
 export default function Index() {
-  const router = useRouter();
+  // Guarded: a fast double tap opens Settings or an entry form only once.
+  const router = useSafeRouter();
   const today = useCurrentDate();
   const { fontScale, contentWidth } = useResponsive();
   const { colors } = useBulsaTheme();
@@ -64,7 +65,7 @@ export default function Index() {
       {!balances.wallets.some(wallet => wallet.configured) && <View style={ui.soft}>
         <Text style={ui.heading}>Start With Your Wallets</Text>
         <Text style={ui.body}>Add the money you have before recording transactions. New entries start in Cash.</Text>
-        <BulsaButton title="Set Up Wallets" onPress={() => router.push('/wallets')} />
+        <BulsaButton title="Set Up Wallets" onPress={() => router.navigate('/wallets')} />
       </View>}
       <PeriodSummary data={data!} />
       <SpendingPlanPreview data={data!} month={today.slice(0, 7)} spent={totals.expenseCentavos} />

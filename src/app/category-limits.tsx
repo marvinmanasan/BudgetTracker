@@ -1,14 +1,15 @@
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { CategoryLimitForm } from '../components/category-limit-form';
 import { useCategoryPlan } from '../hooks/use-category-plan';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { localDate } from '../lib/validation';
 
 export default function CategoryLimits() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { month: param } = useLocalSearchParams<{ month?: string }>();
   const month = param && /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(param) && !param.startsWith('0000-') ? param : localDate().slice(0, 7);
@@ -19,5 +20,6 @@ export default function CategoryLimits() {
     <Text accessibilityRole="header" style={ui.title}>Category limits</Text><Text style={ui.body}>Set a monthly limit first.</Text>
     {(state.loading || !!state.error) && <ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} />}
   </BulsaScreen>;
-  return <CategoryLimitForm key={month} month={month} initial={state.plan} sourceError={state.error} sourceLoading={state.loading} retry={() => void state.reload()} />;
+  // `retry` resolves once the plan is read again, so a save can refresh this screen in place.
+  return <CategoryLimitForm key={month} month={month} initial={state.plan} sourceError={state.error} sourceLoading={state.loading} retry={() => state.reload()} />;
 }

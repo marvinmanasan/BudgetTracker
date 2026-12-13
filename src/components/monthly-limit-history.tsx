@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { MonthlyLimit } from '../storage/budgets';
@@ -14,7 +14,7 @@ import { Icons, ListRow } from './bulsa-ui';
 // History row in the Budgets Manage card: saved monthly limits, listed in a white list popup
 // (Popup-MonthlyHistory draft) with Close in its footer.
 export function MonthlyLimitHistory() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const [expanded, setExpanded] = useState(false);
   // Shared, preloaded copy; refreshed quietly whenever Budgets gains focus.

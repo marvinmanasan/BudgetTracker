@@ -31,6 +31,7 @@ const componentMocks={
  'react/jsx-runtime':jsx,
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
  'expo-router':{useRouter:()=>({push:route=>pushes.push(route)})},
+ '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
  '../lib/money':load('src/lib/money.ts'),
@@ -60,7 +61,7 @@ const chip=(tree,label)=>nodes(tree).find(n=>n.type==='Chip'&&n.props.label===la
 assert(texts(notice()).includes('₱1,800.00 spent'));
 assert(texts(notice()).includes('No monthly limit'));
 chip(notice(),'Set').props.onPress();
-assert.equal(pushes.pop(),'/spending-limit');
+assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-12'}},'Set opens the Monthly Limit screen for that month, like Edit');
 assert.equal(chip(notice(),'Set').props.kind,'add','No limit yet: the month line offers one add chip');
 for(const [value,spent,expected] of [[500000,180000,'₱3,200.00 left'],[0,0,'At Your Limit'],[0,100,'₱1.00 Over Limit'],[500000,500000,'At Your Limit']]){
  limitState={...limitState,value};

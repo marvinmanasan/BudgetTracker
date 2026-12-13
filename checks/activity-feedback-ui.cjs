@@ -12,7 +12,8 @@ const mocks={
  '@/components/money-review':{MoneyReview:'MoneyReview'},'@/lib/selected-deletion':load('src/lib/selected-deletion.ts'),'@/storage/selected-deletion':{deleteSelectedTransactions:async()=>{}},
  react:{useRef:()=>({current:null}),useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
  'expo-image':{Image:'Image'},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',Modal:'Modal',Alert:{alert:(title,message,buttons)=>alertButtons=buttons}},
- 'expo-router':{useFocusEffect(fn){focusEffects.push(fn);},useLocalSearchParams:()=>params,useNavigation:()=>({setParams:p=>Object.assign(params,p)}),useRouter:()=>({push:r=>routes.push(r)})},
+ 'expo-router':{useFocusEffect(fn){focusEffects.push(fn);},useLocalSearchParams:()=>params,useNavigation:()=>({setParams:p=>Object.assign(params,p)})},
+ '@/hooks/use-safe-router':{useSafeRouter:()=>({push:r=>routes.push(r),back:()=>routes.push('back')})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},'@/hooks/use-ledger':{useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}}),useLedger:()=>({data,loading:false,error:'',reload(){}})},
  '@/hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},
@@ -23,10 +24,15 @@ const mocks={
  '@/lib/activity':load('src/lib/activity.ts'),'@/lib/validation':{localDate:()=> '2026-11-12'},'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
 const moduleObject={exports:{}};
-const code=ts.transpileModule(fs.readFileSync('src/app/(tabs)/activity.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+// The Activity tab and the stacked Wallet Activity route both render the shared ActivityScreen.
+const tabSource=fs.readFileSync('src/app/(tabs)/activity.tsx','utf8'),walletSource=fs.readFileSync('src/app/wallet-activity.tsx','utf8');
+assert(tabSource.includes('<ActivityScreen />'),'The Activity tab renders the shared screen as a tab');
+assert(walletSource.includes('<ActivityScreen standalone />'),'Wallet Activity is its own stacked screen, so Back returns to the wallet');
+const code=ts.transpileModule(fs.readFileSync('src/components/activity-screen.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(n=>n.endsWith('.svg')?n:mocks[n]??require(n),moduleObject,moduleObject.exports);
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.header),...nodes(t.props?.footer)]:[];
-const render=()=>{focusEffects=[];cursor=0;return moduleObject.exports.default();};
+let standalone=false;
+const render=()=>{focusEffects=[];cursor=0;return moduleObject.exports.ActivityScreen({standalone});};
 const find=(t,type)=>nodes(t).find(n=>n.type===type);
 // Buttons are BulsaButton mocks or the screen's own ActionButton (icon/badge buttons).
 const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title));
@@ -53,12 +59,30 @@ assert(!nodes(row).some(n=>n.props?.accessibilityLabel?.startsWith('Edit ')),'No
 find(row,'Pressable').props.onLongPress();tree=render();
 assert(nodes(tree).some(n=>n.type==='Text'&&[].concat(n.props.children).join('').includes('1 selected')));
 assert(button(tree,'Edit'),'Edit shows when exactly one record is selected');assert(button(tree,'Delete 1'));assert(nodes(tree).find(n=>n.type==='Screen').props.footer,'Selection actions sit in the bottom bar');
+const selectedText=t=>nodes(t).some(n=>n.type==='Text'&&[].concat(n.props.children).join('').includes(' selected'));
+button(tree,'Edit').props.onPress();assert.deepEqual(routes.at(-1),{pathname:'/edit-entry',params:{id:'one'}},'Edit opens the editor for the selected record');
+// One selected record uses the same delete review as many: Keep (or the phone Back) returns to the list with the selection kept.
+let routeCount=routes.length;
+button(tree,'Delete 1').props.onPress();tree=render();
+assert.equal(routes.length,routeCount,'Deleting one selected record never opens the record screen');
+assert(find(tree,'MoneyReview'),'One selected record shows the same balance review');
+assert(nodes(tree).some(n=>n.type==='Text'&&n.props.children==='Delete 1 record?'),'The one-record review title is singular');
+assert(nodes(tree).some(n=>n.type?.name==='ActionButton'&&n.props.title==='Delete Record'),'Confirm label: Delete Record');
+button(tree,'Keep Record').props.onPress();tree=render();
+assert.equal(find(tree,'Popup'),undefined,'Keep Record closes the review');
+assert(selectedText(tree)&&button(tree,'Delete 1'),'Keep Record keeps select mode and the selection');
+button(tree,'Delete 1').props.onPress();tree=render();find(tree,'Popup').props.onClose();tree=render();
+assert.equal(find(tree,'Popup'),undefined,'Phone Back closes the review');
+assert(selectedText(tree)&&button(tree,'Delete 1'),'Phone Back acts like Keep Record: the selection stays');
 button(tree,'Select all').props.onPress();tree=render();
 assert(!button(tree,'Edit'),'Multiple selected records cannot be edited together');
 assert.equal(button(tree,'Delete 2').props.tone,'danger','Delete is destructive');
 assert(!nodes(tree).some(n=>n.type==='Text'&&String(n.props.children).includes('Only expenses and income')),'Selection captions removed');
 button(tree,'Delete 2').props.onPress();tree=render();assert(find(tree,'MoneyReview'),'Multiple deletion shows balance review');assert.equal(find(tree,'Popup').props.plain,true,'Delete review uses the plain popup');assert.equal(routes.filter(r=>r.params?.action==='delete').length,0);
-find(tree,'Popup').props.onClose();tree=render();assert(button(header(tree),'Select'),'Back from deletion review clears selection');button(header(tree),'Select').props.onPress();tree=render();button(tree,'Select all').props.onPress();pending={id:'pending'};tree=render();assert.equal(button(tree,'Delete 2').props.disabled,true);
+assert(nodes(tree).some(n=>n.type?.name==='ActionButton'&&n.props.title==='Delete 2 Records'),'Confirm label: Delete 2 Records');assert(button(tree,'Keep Records'),'Way back label: Keep Records');
+find(tree,'Popup').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined,'Phone Back closes the deletion review');assert(selectedText(tree)&&button(tree,'Delete 2'),'Phone Back from the deletion review keeps select mode and both selected records');
+button(tree,'Delete 2').props.onPress();tree=render();button(tree,'Keep Records').props.onPress();tree=render();assert(!find(tree,'Popup')&&button(tree,'Delete 2'),'Keep Records keeps the selection');
+pending={id:'pending'};tree=render();assert.equal(button(tree,'Delete 2').props.disabled,true);
 button(tree,'Done').props.onPress();tree=render();assert(button(header(tree),'Select'));
 assert.equal(list.props.showsVerticalScrollIndicator,false);
 const noticeText = (t,text) => nodes(header(t)).some(n=>n.type==='Text' && n.props.children===text);
@@ -79,6 +103,13 @@ assert(!noticeText(tree,'Expense saved to Cash.'));
 assert.equal(find(tree,'List').props.sections.length,0);
 assert(button(find(tree,'List').props.ListEmptyComponent,'Clear Filters'));
 button(find(tree,'List').props.ListEmptyComponent,'Clear Filters').props.onPress();
+// A message never wipes what the user chose: search, wallet and month stay applied.
+params.wallet='cash';tree=render();find(header(tree),'TextInput').props.onChangeText('Food');tree=render();
+params.message='Transfer recorded.';tree=render();focusEffects.forEach(effect=>effect());tree=render();
+assert(noticeText(tree,'Transfer recorded.'),'The message still shows');assert.equal(params.message,undefined,'The message shows once');
+assert.equal(find(header(tree),'TextInput').props.value,'Food','A message keeps the search');assert.equal(params.wallet,'cash','A message keeps the wallet filter');
+assert.equal(find(tree,'List').props.sections.length,1,'A message keeps the filtered list');
+find(header(tree),'TextInput').props.onChangeText('');tree=render();
 pending={id:'pending'};params.message='Transfer recorded.';tree=render();focusEffects.forEach(effect=>effect());
 tree=render();assert(find(tree,'Undo'));assert(!noticeText(tree,'Transfer recorded.'));
 assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,96,'Before the snackbar is measured the list keeps the 96 fallback');
@@ -88,4 +119,10 @@ assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,96,'An 
 undoWrap().props.onLayout({nativeEvent:{layout:{height:140}}});tree=render();
 assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,164,'A tall snackbar (large text) pads the list by its height + 24');
 pending=null;tree=render();assert(!noticeText(tree,'Transfer recorded.'));
+assert.equal(find(tree,'Screen').props.header,undefined,'The Activity tab has no Back header');
+standalone=true;params.wallet='cash';tree=render();
+assert.equal(find(tree,'Screen').props.header?.type,'Back','Wallet Activity shows a Back button');
+assert.deepEqual(chips(tree).map(c=>c.props.label),['Cash'],'Wallet Activity preselects the wallet filter from the wallet param');
+assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash');
+standalone=false;
 console.log('Activity feedback UI passed: staged filters, Cancel/Apply/Clear, wallet scope and guarded delete review. Native layout not covered.');

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, BackHandler, Pressable, Switch, Text, View } from 'react-native';
+import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
@@ -8,12 +8,15 @@ import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, type Segment } from '../components/bulsa-ui';
 import { CategoryPicker } from '../components/category-picker';
 import { CenteredPopup } from '../components/centered-popup';
+import { ConfirmPopup } from '../components/confirm-popup';
+import { showSavedMessage } from '../components/saved-toast';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { useSaveAction } from '../hooks/use-ledger';
 import { useCurrentDate } from '../hooks/use-current-date';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { centavosInput } from '../lib/editing';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { newRecordId, parseBalance } from '../lib/form-money';
@@ -81,7 +84,6 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
   const [showCategories, setShowCategories] = useState(editCategories);
   const [adding, setAdding] = useState(false);
   const [issue, setIssue] = useState('');
-  const [settingError, setSettingError] = useState('');
   const [step, setStep] = useState<'edit' | 'review'>(initial && !editCategories ? 'review' : 'edit');
   const [returnToReview, setReturnToReview] = useState(editCategories);
   const [snapshot, setSnapshot] = useState<Draft | null>(() => editCategories && initial ? {
@@ -89,6 +91,14 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     end: displayDate(initial.endDate ?? limitWindow('Monthly', today).endDate), allocations: limitAllocations(initial),
   } : null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // "Show on expense form" is part of the form: it is saved with the limit, on Save.
+  const [showOnExpense, setShowOnExpense] = useState(preferences.showMonthlyLimitOnExpense);
+  // The form as it opened. Leaving the screen with anything changed asks "Discard changes?" first.
+  const [baseline] = useState<Draft>(() => ({ amount, cadence, start, end, allocations }));
+  const dirty = !sameDraft(baseline, { amount, cadence, start, end, allocations }) || !!category || !!categoryAmount
+    || showOnExpense !== preferences.showMonthlyLimitOnExpense;
+  const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   const pastRecurring = !!initial && initial.cadence !== 'Custom' && !!initial.endDate && initial.endDate < today;
   const cadences = initial && (initial.cadence === 'Custom' || pastRecurring) ? CADENCES.filter(item => item.value === initial.cadence) : CADENCES;
   const window = cadence === 'Custom' ? null : limitWindow(cadence, today);
@@ -161,6 +171,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
   // A changed edit started on Review asks before discarding; an unchanged one returns silently.
   const stepBack = useCallback(() => {
     if (busy || (step === 'edit' && categoryBusy)) return true;
+    if (confirmDelete) { setConfirmDelete(false); return true; }
     if (confirmDiscard) { setConfirmDiscard(false); return true; }
     if (step === 'edit' && returnToReview) {
       if (snapshot && !sameDraft(snapshot, { amount, cadence, start, end, allocations })) setConfirmDiscard(true);
@@ -170,7 +181,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     setIssue('');
     if (step === 'review' && !initial) { setStep('edit'); return true; }
     return false;
-  }, [busy, categoryBusy, confirmDiscard, returnToReview, step, initial, snapshot, amount, cadence, start, end, allocations, discardEdits]);
+  }, [busy, categoryBusy, confirmDelete, confirmDiscard, returnToReview, step, initial, snapshot, amount, cadence, start, end, allocations, discardEdits]);
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
@@ -193,29 +204,43 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
         endDate: custom ? parseDisplayDate(end) : pastRecurring ? initial.endDate : null,
         allocations: JSON.stringify(rows),
       };
+      // The switch saves first: if it fails, nothing is saved and Save can simply be tried again.
+      if (showOnExpense !== preferences.showMonthlyLimitOnExpense && !await save({ showMonthlyLimitOnExpense: showOnExpense })) {
+        throw new Error('Could not save "Show on expense form". Nothing was saved. Please try again.');
+      }
       await saveSpendingLimit(draft, initial);
     });
-    if (success) router.dismissTo('/budgets');
+    if (success) leaveToBudgets('Spending limit saved.');
   }
 
-  function confirmDelete() {
+  // Save and Delete leave the same way: back to Budgets (also past the Monthly Limit screen
+  // when this form was opened from its "Use a Different Timeline").
+  function leaveToBudgets(message: string) {
+    allowLeave();
+    showSavedMessage(message);
+    router.dismissTo('/budgets');
+  }
+
+  async function deleteLimit() {
     if (!initial) return;
-    Alert.alert('Delete spending limit?', 'This also removes category limits from this plan. Your expenses stay in Activity.', [
-      { text: 'Keep limit', style: 'cancel' },
-      { text: 'Delete limit', style: 'destructive', onPress: async () => {
-        if (await run(() => deleteSpendingLimit(initial, today))) router.back();
-      } },
-    ]);
+    if (await run(() => deleteSpendingLimit(initial, today))) { setConfirmDelete(false); leaveToBudgets('Spending limit deleted.'); }
   }
 
   const parsedAmount = parseBalance(amount);
   const messages = <>
     {!!issue && <Text accessibilityLiveRegion="polite" style={ui.error}>{issue}</Text>}
-    {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    {!!error && !confirmDelete && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+  </>;
+  // One confirmation style (ConfirmPopup); a failed delete keeps it open with the reason.
+  const popups = <>
+    {confirmDelete && <ConfirmPopup title="Delete spending limit?" message="This also removes category limits from this plan. Your expenses stay in Activity."
+      confirmLabel={busy ? 'Deleting…' : 'Delete Limit'} keepLabel="Keep Limit" busy={busy} error={error}
+      onConfirm={() => void deleteLimit()} onKeep={() => setConfirmDelete(false)} />}
+    {discardPopup}
   </>;
   const header = <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
     <BackButton disabled={busy || (step === 'edit' && categoryBusy)} onPress={() => { if (!stepBack()) { if (canGoBack) router.back(); else router.replace('/budgets'); } }} />
-    {initial && <HeaderDeleteButton accessibilityLabel="Delete spending limit" disabled={busy} onPress={confirmDelete} />}
+    {initial && <HeaderDeleteButton accessibilityLabel="Delete spending limit" accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => { clearError(); setConfirmDelete(true); }} />}
   </View>;
 
   if (step === 'review') return <BulsaScreen header={header}
@@ -228,14 +253,13 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     </View>
     <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12 }]}>
       <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
-      <Switch accessibilityLabel="Show on expense form" value={preferences.showMonthlyLimitOnExpense} disabled={saving || busy}
-        trackColor={{ false: colors.track, true: colors.accent }} thumbColor={colors.switchThumb} ios_backgroundColor={colors.track} onValueChange={async value => {
-          setSettingError(await save({ showMonthlyLimitOnExpense: value }) ? '' : 'Could not save this choice.');
-        }} />
+      <Switch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
+        trackColor={{ false: colors.track, true: colors.accent }} thumbColor={colors.switchThumb} ios_backgroundColor={colors.track}
+        onValueChange={value => { setShowOnExpense(value); clearError(); }} />
     </View>
-    {!!settingError && <Text style={ui.error}>{settingError}</Text>}
     <InfoHint text="Doesn't move wallet money" />
     {messages}
+    {popups}
   </BulsaScreen>;
 
   const categoriesOpen = showCategories || allocations.length > 0;
@@ -295,6 +319,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
       <Text accessibilityRole="header" style={ui.heading}>Discard Changes?</Text>
       <Text style={ui.body}>Your limit changes haven’t been saved.</Text>
     </CenteredPopup>}
+    {popups}
   </BulsaScreen>;
 }
 

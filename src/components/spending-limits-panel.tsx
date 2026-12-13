@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -50,7 +50,7 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
   const [list, setList] = useState(false);
   const [categories, setCategories] = useState(false);
   const today = useCurrentDate();
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
@@ -143,7 +143,7 @@ function RuleCategories({ data, period, allocations }: { data: Ledger; period: B
 export function SpendingLimitCard({ data, period, rule, compact = false }: {
   data: Ledger; period: BudgetPeriod; rule: SpendingLimit; compact?: boolean;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const today = useCurrentDate();
   let spent: number;

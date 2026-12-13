@@ -2,6 +2,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader(), palettes = load('src/constants/bulsa.ts');
 let colors = palettes.LightColors, slots = [], cursor = 0, routes = [], focus, flagCalls = [], reloads = 0, saveBusy = false, saveError = '';
+let backPress = null, navListeners = {}, params = {};
 let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, generalCentavos: 25, wallets: [
   { id: 'wallet-cash', name: 'Cash', included: true, configured: true, hidden: false, balanceCentavos: 100000 },
   { id: 'bank', name: 'A very long bank wallet name & family savings', included: false, configured: true, hidden: false, balanceCentavos: 55000 },
@@ -10,11 +11,14 @@ let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, gen
 ] } };
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
-  react: { Fragment: 'Fragment', useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
+  react: { Fragment: 'Fragment', useCallback: fn => fn, useEffect: fn => { fn(); }, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
   'react/jsx-runtime': jsx,
-  'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', Switch: 'Switch', StyleSheet: { create: styles => styles } },
+  'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', Switch: 'Switch', StyleSheet: { create: styles => styles },
+    BackHandler: { addEventListener: (type, fn) => { assert.equal(type, 'hardwareBackPress'); backPress = fn; return { remove() { backPress = null; } }; } } },
   'expo-symbols': { SymbolView: 'Icon' }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' },
-  'expo-router': { useRouter: () => ({ push: route => routes.push(route) }), useLocalSearchParams: () => ({}), useFocusEffect: fn => { focus = fn; } },
+  'expo-router': { useLocalSearchParams: () => params, useFocusEffect: fn => { focus = fn; },
+    useNavigation: () => ({ addListener: (type, fn) => { navListeners[type] = fn; return () => { if (navListeners[type] === fn) delete navListeners[type]; }; } }) },
+  '../../hooks/use-safe-router': { useSafeRouter: () => ({ push: route => routes.push(route) }) },
   '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors }), useBulsaStyles: factory => factory(colors) },
   '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, async reload() { reloads++; } }), useSaveAction: () => ({ busy: saveBusy, error: saveError, run: async fn => { await fn(); return true; } }) },
   '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false }) },
@@ -105,6 +109,22 @@ assert.deepEqual(flagCalls, [], 'Rendering, navigation and view switches never c
   named(tree, 'Show Visible Wallets').props.onPress(); tree = render();
   assert(!nodes(tree).some(node => node.props?.children === 'Could not save.'), 'Restore errors belong to the hidden view');
   saveError = '';
+  // Hidden view (finding #7): phone Back and switching tabs both return to the visible list.
+  assert(!/\buseRouter\b/.test(fs.readFileSync('src/app/(tabs)/wallets.tsx', 'utf8')), 'Every Wallets push goes through the double-tap guarded router');
+  slots = []; navListeners = {}; tree = render(); const blur = focus();
+  assert.equal(backPress(), false, 'Phone Back on the normal list is left to the tabs');
+  named(tree, 'Hidden wallets').props.onPress(); tree = render();
+  assert.equal(backPress(), true, 'Phone Back in the Hidden view is handled by Wallets'); tree = render();
+  assert(named(tree, 'Open Cash') && !tree.props.header, 'Phone Back returns to the visible list, like ‹ Back to Wallets');
+  named(tree, 'Hidden wallets').props.onPress(); tree = render();
+  navListeners.state({ data: { state: { index: 1, routes: [{ name: 'index' }, { name: 'wallets' }] } } }); tree = render();
+  assert(named(tree, 'Open Hidden Wallet'), 'A screen opened on top of Wallets keeps the Hidden view for Back');
+  navListeners.state({ data: { state: { index: 3, routes: [{ name: 'index' }, { name: 'wallets' }, { name: 'budgets' }, { name: 'activity' }] } } }); tree = render();
+  assert(named(tree, 'Open Cash') && !tree.props.header, 'Switching tabs resets Wallets to the visible list');
+  blur(); assert.equal(backPress, null, 'Phone Back handling stops when Wallets loses focus');
+  params = { view: 'hidden' }; slots = []; navListeners = {}; tree = render();
+  assert(named(tree, 'Open Hidden Wallet') && !navListeners.state, 'Opened with view=hidden, the Hidden view stays when tabs change');
+  params = {};
   console.log('Wallets clarity passed: balance-first hierarchy, named routes, setup cue, no list switches, themes, hidden/excluded/unassigned states, one-tap restore and safe read failures.');
 })().catch(error => { console.error(error); process.exit(1); });
 

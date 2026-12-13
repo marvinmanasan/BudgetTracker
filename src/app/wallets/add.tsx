@@ -7,6 +7,8 @@ import { BulsaButton } from '../../components/bulsa-button';
 import { BulsaScreen } from '../../components/bulsa-screen';
 import { BulsaSymbol } from '../../components/bulsa-symbol';
 import { AmountCard, IconTile, Icons, InfoHint } from '../../components/bulsa-ui';
+import { showSavedMessage } from '../../components/saved-toast';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useSaveAction } from '../../hooks/use-ledger';
 import { newRecordId, parseBalance } from '../../lib/form-money';
 import { duplicateWalletName, createWallet } from '../../storage/wallets';
@@ -23,6 +25,8 @@ export default function AddWallet() {
   const [amount, setAmount] = useState('');
   const [included, setIncluded] = useState(true);
   const { busy, error, run, clearError } = useSaveAction();
+  // A typed name or balance, or a changed Include switch, asks before leaving; a saved wallet leaves without asking.
+  const { discardPopup, allowLeave } = useDiscardGuard(name !== '' || amount !== '' || !included, { busy });
   async function save() {
     const saved = await run(async () => {
       const openingCentavos = parseBalance(amount);
@@ -30,7 +34,11 @@ export default function AddWallet() {
       await createWallet({ id, name, openingCentavos, included });
       if (setup === 'intro') await savePreferences({ onboardingComplete: true });
     });
-    if (saved) router.back();
+    if (saved) {
+      allowLeave();
+      showSavedMessage('Wallet added.');
+      router.back();
+    }
   }
   return <BulsaScreen header={<BackButton disabled={busy} />} footer={<>
     {!!error && error !== duplicateWalletName && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
@@ -58,5 +66,6 @@ export default function AddWallet() {
         <Text style={ui.caption}>Start at ₱1,000, then record a ₱100 expense, and ₱900 remains. Starting balance is not income.</Text>
       </View>
     </View>}
+    {discardPopup}
   </BulsaScreen>;
 }

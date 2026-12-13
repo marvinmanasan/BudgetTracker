@@ -1,5 +1,5 @@
 import { CenteredPopup } from '../components/centered-popup';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -11,7 +11,10 @@ import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, walletIdIcon, friendlyDate, type SymbolName } from '../components/bulsa-ui';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { showSavedMessage } from '../components/saved-toast';
+import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { transferPreview } from '../lib/transfers';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos, formatCentavos } from '../lib/money';
@@ -52,7 +55,7 @@ function AmountTransition({ before, after }: { before: number; after: number }) 
 }
 
 export default function TransferScreen() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   const { colors: C, preferences, save: savePreferences } = useBulsaTheme();
   const { compact, fontScale } = useResponsive();
@@ -65,8 +68,11 @@ export default function TransferScreen() {
   const [pair, setPair] = useState<{ from: string; to: string } | null>(null);
   const [amount, setAmount] = useState(''), [fee, setFee] = useState(''), [note, setNote] = useState('');
   const [showFee, setShowFee] = useState(false), [showNote, setShowNote] = useState(false);
-  const [date, setDate] = useState(() => displayDate(localDate()));
+  const [startDate] = useState(() => displayDate(localDate()));
+  const [date, setDate] = useState(startDate);
   const [picker, setPicker] = useState<'from' | 'to' | null>(null);
+  // A wallet sent to "Set starting balance" from the picker, the side (From/To) it was picked for, and the pair shown then.
+  const [setupWallet, setSetupWallet] = useState<{ id: string; side: 'from' | 'to'; pair: { from: string; to: string }; previous: typeof data } | null>(null);
   const [review, setReview] = useState<{ record: Transfer; fee?: Transaction; effects: ReturnType<typeof transferPreview> } | null>(null);
   const [validation, setValidation] = useState('');
   const visibleWallets = balances?.wallets.filter(w => !w.hidden) ?? [];
@@ -84,6 +90,21 @@ export default function TransferScreen() {
   const balanceOf = (walletId: string) => balances?.wallets.find(wallet => wallet.id === walletId)?.balanceCentavos;
   const feePreview = parseFeeToCentavos(fee);
   const totalPreview = feePreview ? (parseAmountToCentavos(amount) ?? 0) + feePreview : null;
+  // Anything typed or chosen asks "Discard changes?" before leaving; a saved transfer leaves without asking.
+  const dirty = amount !== '' || fee !== '' || note !== '' || date !== startDate || (!!pair && (from !== defaults.from || to !== defaults.to));
+  const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
+  // Back from setting up a wallet (as in Add Expense): once the refreshed records show it set up, it fills the
+  // side the person was picking, and the other side stays as it was shown. A source without enough money
+  // reopens the picker so "Not enough" is shown.
+  if (setupWallet && !loading && balances && data !== setupWallet.previous) {
+    const { id: walletId, side, pair: shown } = setupWallet;
+    if (usable(walletId)) {
+      const funded = side === 'to' || BigInt(balanceOf(walletId) ?? 0) >= requiredAmount;
+      setPair(funded ? { ...shown, [side]: walletId } : shown);
+      if (!funded) setPicker(side);
+    }
+    setSetupWallet(null);
+  }
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (busy) return true;
@@ -98,6 +119,18 @@ export default function TransferScreen() {
   function choose(walletId: string) {
     setPair({ from: picker === 'from' ? walletId : from, to: picker === 'to' ? walletId : to });
     setPicker(null);
+  }
+  // The picker closes first, so Back from the opened screen returns to the form, not to an open sheet.
+  function setUpWallet(walletId: string) {
+    if (!picker || busy) return;
+    setSetupWallet({ id: walletId, side: picker, pair: { from, to }, previous: data });
+    setPicker(null);
+    router.push({ pathname: '/wallets/[id]', params: { id: walletId, setup: 'entry' } });
+  }
+  function addWallet() {
+    if (busy) return;
+    setPicker(null);
+    router.push('/wallets/add');
   }
   function removeFee() { setFee(''); setShowFee(false); }
   function prepare() {
@@ -125,7 +158,10 @@ export default function TransferScreen() {
     if (saved) {
       // Remember the pair only after the transfer is saved; the next transfer starts with it.
       void savePreferences({ lastTransferFromId: review.record.fromWalletId, lastTransferToId: review.record.toWalletId });
-      router.replace({ pathname: '/activity', params: { message: review.fee ? 'Transfer and fee recorded. Fee counts as spending.' : 'Transfer recorded. No fee was added.' } });
+      // Back to Wallets (where Transfer opens from) with a short saved message, never a second tab bar.
+      allowLeave();
+      showSavedMessage(review.fee ? 'Transfer and fee recorded. Fee counts as spending.' : 'Transfer recorded. No fee was added.');
+      router.back();
     }
   }
   function textLink(title: string, onPress: () => void, accessibilityLabel = title) {
@@ -156,7 +192,7 @@ export default function TransferScreen() {
   function walletRow(wallet: (typeof choices)[number]) {
     const rowBase = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, minHeight: 64, borderRadius: 16 };
     if (!wallet.configured) return <Pressable key={wallet.id} accessibilityRole="button" accessibilityLabel={`Set Up ${wallet.name}`} accessibilityState={{ disabled: busy }} disabled={busy}
-      onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })}
+      onPress={() => setUpWallet(wallet.id)}
       style={({ pressed }) => ({ ...rowBase, paddingVertical: 10, paddingLeft: 12, paddingRight: 14, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface, opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
       <IconTile icon={walletIdIcon(wallet.id)} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{wallet.name}</Text>
@@ -279,11 +315,12 @@ export default function TransferScreen() {
             {loading || readError || !data || !balances ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
               {!choices.length && <Text style={ui.body}>No other visible wallet is available. Add a wallet to record this transfer.</Text>}
               {choices.map(walletRow)}
-              {textLink('+ Add wallet', () => router.push('/wallets/add'), 'Add wallet')}
+              {textLink('+ Add wallet', addWallet, 'Add wallet')}
             </>}
           </ScrollView>
         </View>
       </View>
     </Modal>}
+    {discardPopup}
   </BulsaScreen>;
 }

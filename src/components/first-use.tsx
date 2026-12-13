@@ -1,13 +1,14 @@
-import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import type { Wallet } from '../types/wallet';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 
 export function FirstUse({ wallets }: { wallets: Wallet[] }) {
-  const router = useRouter();
+  // Guarded pushes: a double tap opens one wallet form, not two. Back here closes the app (Android standard).
+  const router = useSafeRouter();
   const ui = useUI();
   const { saving, error, save } = useBulsaTheme();
   const visible = wallets.filter(wallet => !wallet.hidden);

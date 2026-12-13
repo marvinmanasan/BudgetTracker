@@ -2,13 +2,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader();
-let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0;
+let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, leaves = 0, order = [];
 const jsx = { jsx: (type, props) => ({type, props}), jsxs: (type, props) => ({type, props}) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
   'react/jsx-runtime': jsx,
   'react-native': { Text:'Text', View:'View', BackHandler: {addEventListener: () => ({remove(){}})} },
-  'expo-router': {useRouter:()=>({back(){backs++;}}), useFocusEffect(){}},
+  'expo-router': {useRouter:()=>({back(){backs++;order.push('back');}, dismissTo(href){dismissed.push(href);order.push('dismissTo');}}), useFocusEffect(){}},
+  '../hooks/use-discard-guard': {useDiscardGuard:(dirty,options)=>{guard={dirty,options};return {discardPopup:dirty?'DiscardPopup':null,allowLeave(){leaves++;order.push('allowLeave');}};}},
+  './saved-toast': {showSavedMessage:text=>toasts.push(text)},
   './bulsa-screen': {BulsaScreen:'Screen'}, './bulsa-button':{BulsaButton:'Button'},
   './budget-calendar':{BudgetCalendar:'Calendar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',Icons:{}},'./bulsa-form': {BackButton:'Back', Field:'Field', ReadState:'ReadState', useUI:()=>({})},
   '../hooks/use-ledger': {useSaveAction: () => ({busy, error:'', run: async work => { try { await work(); return true; } catch { return false; } }})},
@@ -28,9 +30,11 @@ const save = tree => nodes(tree).find(n => n.type === 'Button' && /^Save Savings
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
   let tree = render(); assert.equal(save(tree).props.title,'Save'); assert(!field(tree,'Note'),'The note stays behind its add chip');
+  assert.equal(guard.dirty,false,'An untouched form leaves without asking');
   nodes(tree).find(n => n.type === 'Chip' && n.props.label === 'Add note').props.onPress(); tree = render(); assert(field(tree,'Note'),'Add note reveals the note field');
   save(tree).props.onPress(); await tick(); assert.equal(writes.length,0);
   field(tree,'Amount saved').props.onChangeText('12.34');
+  assert(JSON.stringify(render()).includes('DiscardPopup'),'The form renders the discard popup');assert.equal(guard.dirty,true,'A typed amount asks before leaving');
   field(tree,'Date').props.onChangeText('02-29-2026');
   tree=render(); save(tree).props.onPress(); await tick(); assert.equal(writes.length,0);
   field(tree,'Date').props.onChangeText('02-29-2024');
@@ -42,6 +46,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(field(render(),'Amount saved').props.value,'12.34');
   fail=false; tree=render(); save(tree).props.onPress(); await tick();
   assert.equal(writes.length,1); assert.equal(writes[0].amountCentavos,1234); assert.equal(writes[0].date,'2024-02-29'); assert.equal(writes[0].goalId,'main'); assert.equal(writes[0].id,originalId); assert.equal(backs,1);
+  assert.deepEqual(order.splice(0),['allowLeave','back'],'A successful save allows leaving before going back');assert.deepEqual(toasts.splice(0),['Savings recorded.']);
   busy=true; tree=render(); assert(tree.props.header.props.disabled); assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
   busy=false; slots=[]; props={...props,contribution:false}; tree=render();
   field(tree,'Goal name').props.onChangeText('Updated Goal'); field(tree,'Target amount').props.onChangeText('5.00');
@@ -51,5 +56,13 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   nodes(tree).find(n => n.type === 'Chip' && n.props.label === 'Target date (optional)').props.onPress(); tree=render();
   field(tree,'Target date').props.onChangeText('03-01-2027'); tree=render(); save(tree).props.onPress(); await tick();
   assert.deepEqual(writes[2],{id:'main',title:'Updated Goal',targetCentavos:500,deadline:'2027-03-01'},'The optional target date saves');
+  assert.equal(toasts.at(-1),'Goal saved.');assert.equal(dismissed.length,0,'Editing a goal goes back');
+  // A new goal opens Savings with that goal selected (back to Savings below, or Savings replaces this form).
+  slots=[]; order=[]; props={...props,initial:undefined}; tree=render(); const newGoalId=slots[7];
+  field(tree,'Goal name').props.onChangeText('Trip Fund'); field(tree,'Target amount').props.onChangeText('100');
+  tree=render(); const before=backs; save(tree).props.onPress(); await tick();
+  assert.deepEqual(writes[3],{id:newGoalId,title:'Trip Fund',targetCentavos:10000});
+  assert.deepEqual(dismissed,[{pathname:'/savings',params:{goalId:newGoalId}}],'A new goal returns to Savings showing it');
+  assert.equal(backs,before);assert.deepEqual(order,['allowLeave','dismissTo']);assert.equal(toasts.at(-1),'Goal saved.');
   console.log('Savings form checks passed: amount/date validation, draft preservation, failed-save retry with stable ID, goal ID preservation and blocked controls. Native rendering not covered.');
 })().catch(error => {console.error(error);process.exitCode=1;});

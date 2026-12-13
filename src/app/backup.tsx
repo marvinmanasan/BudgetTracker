@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, Text, View } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { BackButton, Field, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaScreen } from '../components/bulsa-screen';
@@ -9,6 +9,7 @@ import { ChangeAmounts, IconTile, Icons, type SymbolName } from '../components/b
 import { CenteredPopup } from '../components/centered-popup';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
+import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { refreshAllSharedData } from '../hooks/shared-store';
 import { displayDate } from '../lib/display-date';
@@ -31,7 +32,7 @@ const BackupIcons = {
 };
 
 export default function BackupScreen() {
-  const router = useRouter();
+  const router = useSafeRouter();
   const ui = useUI();
   // Large text: the Downloads hint moves out of the pinned footer so the footer stays small.
   const { fontScale } = useResponsive();
@@ -171,6 +172,7 @@ export default function BackupScreen() {
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22 }]}>{message}</Text>
     </View>}
     {Platform.OS === 'android' && savesToFolder && !folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
-    {message === 'Financial records restored.' && <BulsaButton title="Return Home" onPress={() => router.replace('/')} />}
+    {/* Closes Backup and Settings and shows Overview in the existing tab bar, so Back from Home exits. */}
+    {message === 'Financial records restored.' && <BulsaButton title="Return Home" onPress={() => router.goToTab('/')} />}
   </BulsaScreen>;
 }
