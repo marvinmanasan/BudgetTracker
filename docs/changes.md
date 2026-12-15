@@ -4,6 +4,29 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-15: BT-002 leftovers checked on the emulator (no code change needed)
+
+### Checks (emulator, Expo Go, light)
+
+- **Scroll position after a detail screen:** I scrolled Activity down, opened a Transfer Fee record and pressed Back. The list came back at the same position. Tab screens stay mounted under stacked screens, so this already worked.
+- **Fresh install:**
+  - Steps: real data backed up (device and PC, MD5 checksums), database files removed, app opened.
+  - Onboarding shows "Where Do You Keep Your Money?" with Cash, GCash, GoTyme, MariBank, Maya, Add Another Wallet and Skip for Now.
+  - After Skip, every empty screen offers a next step. Overview has "Start With Your Wallets" with Set Up Wallets. Wallets has "Set balance" on each wallet. Budgets has Set, New limit and Savings goals "Set a goal". Activity has "No records yet" with Add Expense.
+  - The real files were restored afterwards, and their MD5 checksums matched the backup. adb root was turned off.
+- **Layout jumps:** switching Budgets to January and February 2027, which had not been loaded yet, showed the final card at once, with no "Reading…" placeholder. Other data is preloaded behind the splash, so no loading shift was seen on the screens checked today.
+- **Offline and bundled assets:**
+  - No screen loads images, sounds or fonts from the internet. A search found no remote `uri`, `fetch` or asset URLs in `src`.
+  - The app has no `expo-updates`, so no over-the-air downloads.
+  - The APK carries the code, icons, sounds, the Material Symbols font and the licence texts. The owner asked about this after `expo-asset` was added.
+
+### Still open
+
+- The keyboard on Add Expense needs a phone check. The emulator shows only a floating keyboard bar.
+- Phone test of build 19, and the native licence list before public release.
+
+---
+
 ## 2026-12-15: Test build 2.1.2, Android build 19
 
 ### Changes
