@@ -6,7 +6,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 (async () => {
   const calls = [];
-  let modes = [], failHaptics = false;
+  let modes = [], failHaptics = false, ringerNormal = true;
   const player = { volume: 1, seekTo: async () => calls.push('seek'), play: () => calls.push('play') };
   const haptics = {
     AndroidHaptics: { Clock_Tick: 'clock-tick', Confirm: 'confirm', Reject: 'reject' },
@@ -18,6 +18,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const load = createLoader({
     'expo-audio': { setAudioModeAsync: async mode => { modes.push(mode); }, createAudioPlayer: source => { calls.push(`create:${source}`); return player; } },
     'expo-haptics': haptics,
+    expo: { requireOptionalNativeModule: name => name === 'BulsaSound' ? { isRingerNormal: () => ringerNormal } : null },
     'react-native': { Platform: { OS: 'android' } },
     // Sound files are plain numbers in the app bundle; readable stand-ins here.
     '../../assets/sounds/success.wav': 'success.wav', '../../assets/sounds/error.wav': 'error.wav',
@@ -58,9 +59,16 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   feedback('success'); await tick(); await tick();
   assert.deepEqual(calls, ['seek', 'play'], 'Vibration off: sound only');
 
+  // Android ringer on Vibrate or Silent: no sound, vibration still follows its own setting.
+  await wait(260); calls.length = 0;
+  setFeedbackSettings({ sounds: true, haptics: true }); ringerNormal = false;
+  feedback('success'); await tick(); await tick();
+  assert.deepEqual(calls, ['haptic:confirm'], 'Silent or vibrate ringer: vibration only');
+  ringerNormal = true;
+
   // A device without vibration never breaks the app.
   await wait(260); calls.length = 0;
   setFeedbackSettings({ sounds: false, haptics: true }); failHaptics = true;
   assert.doesNotThrow(() => feedback('error')); await tick();
-  console.log('Feedback checks passed: selection vibrates only, success/error sound and vibration, music mixing, no overlap, independent settings, failures ignored.');
+  console.log('Feedback checks passed: selection vibrates only, success/error sound and vibration, music mixing, no overlap, independent settings, ringer silent mode, failures ignored.');
 })().catch(error => { console.error(error); process.exit(1); });

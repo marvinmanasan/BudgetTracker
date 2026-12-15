@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
@@ -5,7 +6,9 @@ import { Platform } from 'react-native';
 // Short sound and vibration feedback for taps, saves and errors.
 // - Sounds and vibration each follow their own setting (Settings → Sound and Vibration).
 // - Sounds mix with other apps' music instead of pausing it, never play in the background,
-//   and follow the iPhone silent switch. On Android they follow the media volume.
+//   and follow the iPhone silent switch. On Android they play only when the ringer is on
+//   Sound (not Vibrate or Silent), read by the app's own BulsaSound module; Expo Go lacks that
+//   module, so there they follow the media volume only.
 // - Android vibration uses the system's own feedback patterns, which follow the phone's
 //   "touch feedback" setting and need no extra permission.
 // - Nothing here can block or break the app: every failure (no vibration motor, audio busy,
@@ -27,6 +30,10 @@ let lastSound = 0;
 let lastHaptic = 0;
 let audioMode: Promise<unknown> | null = null;
 const players: Partial<Record<SoundKind, AudioPlayer>> = {};
+const ringer = Platform.OS === 'android' ? requireOptionalNativeModule<{ isRingerNormal(): boolean }>('BulsaSound') : null;
+function ringerAllowsSound() {
+  try { return ringer ? ringer.isRingerNormal() : true; } catch { return true; }
+}
 
 /** Called when the saved settings load or change. */
 export function setFeedbackSettings(next: { sounds: boolean; haptics: boolean }) {
@@ -49,7 +56,7 @@ function vibrate(kind: FeedbackKind) {
 }
 
 function play(kind: SoundKind) {
-  if (!settings.sounds || Platform.OS === 'web') return;
+  if (!settings.sounds || Platform.OS === 'web' || !ringerAllowsSound()) return;
   const now = Date.now();
   if (now - lastSound < SOUND_GAP_MS) return;
   lastSound = now;
