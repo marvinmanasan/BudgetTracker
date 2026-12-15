@@ -19,10 +19,14 @@ export function parseAmountToCentavos(input: string): number | null {
   return centavos;
 }
 
+// One shared formatter for the peso digits (same output as toLocaleString("en-PH"), without
+// building a new formatter for every amount shown).
+const pesoDigits = new Intl.NumberFormat("en-PH");
+
 export function formatCentavos(centavos: number): string {
   if (!Number.isSafeInteger(centavos)) throw new Error("Expected whole, safe centavos.");
   const absolute = Math.abs(centavos);
-  const whole = Math.trunc(absolute / 100).toLocaleString("en-PH");
+  const whole = pesoDigits.format(Math.trunc(absolute / 100));
   const fraction = String(absolute % 100).padStart(2, "0");
   return `${centavos < 0 ? "-" : ""}₱${whole}.${fraction}`;
 }

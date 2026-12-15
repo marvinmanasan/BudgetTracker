@@ -9,7 +9,8 @@ const react={
   useCallback(fn){cursor++;return fn;},
   useMemo(fn){cursor++;return fn();},
 };
-const {useSaveAction}=createLoader({'./use-bulsa-theme':{},'react':react,'expo-router':{useFocusEffect(fn){effect=fn;}},'../storage/wallets':{getLedger:async()=>{}}})('src/hooks/use-ledger.ts');
+const feedbackCalls=[];
+const {useSaveAction}=createLoader({'../services/feedback':{feedback:kind=>feedbackCalls.push(kind)},'./use-bulsa-theme':{},'react':react,'expo-router':{useFocusEffect(fn){effect=fn;}},'../storage/wallets':{getLedger:async()=>{}}})('src/hooks/use-ledger.ts');
 const render=()=>{cursor=0;return useSaveAction();};
 const focus=()=>{cleanup=effect?.();};
 const blur=()=>{cleanup?.();};
@@ -26,6 +27,7 @@ async function main(){
   assert.equal(await hook.run(async()=>{}),true);
   const rejected=hook.run(async()=>{throw Error('old error');});blur();focus();
   assert.equal(await rejected,false);
+  assert.deepEqual(feedbackCalls,['error'],'a failed save gives error feedback once; successful and cancelled saves give none here');
   assert.equal(render().error,'','do not put a previous focus error on the returned screen');
   console.log('Save lifecycle checks passed: duplicate prevention, cancellation, focus changes and stale errors.');
 }

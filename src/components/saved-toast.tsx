@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
+import { feedback } from '../services/feedback';
 
 // A short "Saved" message after a save, shown on the screen the user returns to.
 // One message at a time; it hides by itself after a few seconds or when tapped.
@@ -14,7 +15,8 @@ let current = { text: '', at: 0 };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(listener => listener());
 
-export function showSavedMessage(text: string) { current = { text, at: Date.now() }; emit(); }
+// Shown only after a save is confirmed, so the success sound and vibration go with it.
+export function showSavedMessage(text: string) { current = { text, at: Date.now() }; emit(); feedback('success'); }
 export function hideSavedMessage() { current = { text: '', at: Date.now() }; emit(); }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const snapshot = () => current;

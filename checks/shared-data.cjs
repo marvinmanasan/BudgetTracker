@@ -79,5 +79,16 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   await retry.refresh(); flaky = false; await retry.refreshIfStale();
   assert.equal(retry.get().data, 'ok', 'A failed read retries on the next focus');
 
+  // A first read tells screens once (data and 'loading finished' together), success or failure.
+  let firstNotices = 0;
+  const once = createSharedResource(async () => ({ ok: true }), 'fallback');
+  once.subscribe(() => firstNotices++);
+  await once.preload();
+  assert.equal(firstNotices, 1, 'A first successful read redraws once'); assert.equal(once.get().loading, false); assert.deepEqual(once.get().data, { ok: true });
+  firstNotices = 0;
+  const broken = createSharedResource(async () => { throw new Error('Disk busy'); }, 'fallback');
+  broken.subscribe(() => firstNotices++);
+  await broken.preload();
+  assert.equal(firstNotices, 1, 'A first failed read redraws once'); assert.equal(broken.get().loading, false); assert.equal(broken.get().error, 'Disk busy');
   console.log('Shared data checks passed: preload once, quiet refresh keeps the copy, failed refresh keeps it with an error, newest read wins, per-month copies, refresh-all after big changes, re-read only after real database changes, no redraw for unchanged data.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

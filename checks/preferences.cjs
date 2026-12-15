@@ -18,16 +18,16 @@ async function main() {
   try {
     let load=fresh(), prefs=load('src/storage/preferences.ts');
     const name='settings-test.db';
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
     await prefs.updatePreferences({displayName:"A'; DROP TABLE preferences;--",appearance:'dark'},name);
     await Promise.all([prefs.updatePreferences({onboardingComplete:true},name),prefs.updatePreferences({displayName:'Ana'},name)]);
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
-    for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
+    for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
     failWrite=true;await assert.rejects(prefs.updatePreferences({displayName:'Lost',appearance:'light'},name),/write failed/);failWrite=false;
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
     failRead=true;await assert.rejects(prefs.getPreferences(name),/read failed/);failRead=false;
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
     const savedOrder = ['wallet-maya', 'wallet-gcash', 'missing'];
     await prefs.updatePreferences({walletOrder:savedOrder},name);
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
@@ -43,9 +43,12 @@ async function main() {
     const legacyDb=new DatabaseSync(path.join(folder,name));
     legacyDb.prepare('UPDATE preferences SET value=? WHERE id=1').run(JSON.stringify({displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder}));
     legacyDb.close();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false},'Old preference JSON defaults the new switch off and preserves existing fields');
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false,sounds:true,haptics:true},'Old preference JSON defaults the new switch off, sound and vibration on, and preserves existing fields');
     await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);
     assert.equal((await prefs.getPreferences(name)).showMonthlyLimitOnExpense,true,'The visibility switch persists independently');
+    await prefs.updatePreferences({sounds:false,haptics:false},name);
+    const quiet=await prefs.getPreferences(name);
+    assert.equal(quiet.sounds,false,'Sounds off persists');assert.equal(quiet.haptics,false,'Vibration off persists');assert.equal(quiet.showMonthlyLimitOnExpense,true,'Other settings are kept');
     console.log('Preferences SQLite checks passed: defaults, legacy JSON compatibility, independent database, validation, bound values, concurrent patches, rollback/read errors and reopen.');
   } finally {for(const db of opened)db.close();fs.rmSync(folder,{recursive:true,force:true});}
 }
