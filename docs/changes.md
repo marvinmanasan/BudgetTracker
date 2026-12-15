@@ -4,6 +4,46 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-16: Android sounds follow the ringer; native Android licence list
+
+### Why
+
+These are the last BT-002 items the assistant could do without a phone. The owner asked for all remaining tasks, a double-check and a commit.
+
+### Changes
+
+- **Ringer (commit `198ffb8`):**
+  - New local module `modules/bulsa-sound` provides `BulsaSound.isRingerNormal()`, which reads `AudioManager.ringerMode` and needs no permission.
+  - `src/services/feedback.ts` plays sounds on Android only when the ringer is on Sound. Vibrate and Silent stay quiet, while vibration still follows its own switch.
+  - Expo Go has no such module, so it keeps the previous behaviour.
+  - `checks/feedback.cjs` covers the silent ringer.
+- **Native licence list:**
+  - `scripts/generate-native-licenses.cjs` reads `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, then each library's Maven POM. It looks in Gradle's cache and in Expo's `node_modules/*/local-maven-repo`, following parent POMs. It also handles substitutions such as `react-native:+ -> react-android:0.88.2`.
+  - Result: 239 libraries. 173 Apache-2.0, 57 MIT, 6 Glide (Apache-2.0, dual-licensed with BSD-2-Clause), 2 BSD-3-Clause (Device Year Class, Bolts 1.4.0) and 1 BSD-2-Clause (libavif, with bundled dav1d, libyuv, IJG and other notices).
+  - The three BSD licence files were downloaded verbatim with curl from their source repositories (Bolts at tag 1.4.0) into `licenses/native/`. MD5 checksums match the downloads.
+- **Credits screen:**
+  - New "Android Libraries" section, collapsed by default (239 rows), and the three BSD licences with their source links under License Texts.
+  - `scripts/generate-licenses.cjs` now keeps the native list when regenerating the JavaScript list.
+  - `CREDITS.md` is updated with the steps.
+- New `checks/credits.cjs`: every package and native library names a licence, and the app has its full text. expo-audio, expo-haptics, expo-asset and Media3 are credited.
+
+### Checks
+
+- `./gradlew :bulsa-sound:compileReleaseKotlin`: BUILD SUCCESSFUL. Autolinking lists `bulsa-sound` (1.0.0).
+- The `android/` folder from `expo prebuild` was deleted afterwards. The `package.json` script edits that prebuild makes were reverted.
+- `npm test` (with `credits`), `npx tsc --noEmit`, `npx expo lint`: pass. `npx expo-doctor`: 20/20.
+- **Emulator, Credits screen:** the Android Libraries list expands (androidx… through org.jspecify), and the libavif licence shows in full with its source link.
+- Android bundle: 4,778,246 → 4,837,739 bytes (+59,493, about 1.2%), mostly the licence texts.
+- **Keyboard:** the emulator's Gboard shows only its floating bar while a hardware keyboard is reported, and changing that needs a cold boot (not allowed). Config reviewed: `windowSoftInputMode="adjustResize"`, edge-to-edge, and `KeyboardAvoidingView` (`height` on Android) in every screen and popup. Still a phone check.
+- Orientation: the app is portrait-only (`app.json`), so no rotation test is needed.
+
+### Still open
+
+- Build 19 (EAS `f8787fff`, finished 00:18) does not include the ringer fix or the native list. A new build is needed for them.
+- Phone checks: sounds with the ringer on Sound, Vibrate and Silent; vibration; music keeps playing; keyboard on Add Expense.
+
+---
+
 ## 2026-12-15: BT-002 leftovers checked on the emulator (no code change needed)
 
 ### Checks (emulator, Expo Go, light)
