@@ -26,7 +26,7 @@ Main parts:
 | React Native Safe Area Context | MIT | Th3rd Wave |
 | Material Symbols font (icons on Android), via `@expo-google-fonts/material-symbols` | Apache-2.0 (font), MIT (package code) | Google LLC (font); Expo (package) |
 
-**Native Android libraries.** The APK also contains Android libraries that React Native and Expo bring in. Examples are AndroidX, Kotlin and Jetpack Media3, which `expo-audio` uses for playback. They are mostly under Apache-2.0 or MIT. A JavaScript source map does not list them. Before a public release, generate a full native list from a release build. Android Studio's dependency report or a licence plugin can do this.
+**Native Android libraries.** The APK also contains 239 Android libraries, taken from the release build's dependency list (`releaseRuntimeClasspath`, 2026-12-16), each with the licence its Maven POM declares: 173 Apache-2.0, 57 MIT, 6 Glide libraries under Apache-2.0 (dual-licensed with BSD-2-Clause), 2 BSD-3-Clause (Facebook Device Year Class, Bolts 1.4.0) and 1 BSD-2-Clause (libavif, which also bundles notices for dav1d, libyuv, the Independent JPEG Group code and others). The full list is in `src/constants/licenses.json` (`native`) and on the Credits screen. The three BSD licence files are copied verbatim from their source repositories into `licenses/native/` and shown in full in the app.
 
 **Apple platforms.** On iOS, `expo-symbols` draws Apple's SF Symbols, which Apple's own terms cover. No SF Symbols artwork is copied into this repository.
 
@@ -44,6 +44,11 @@ After adding, removing or updating a package:
 ```bash
 npx expo export --platform android --source-maps --output-dir <temp folder>
 node scripts/generate-licenses.cjs <temp folder>
+# Native list (needs JDK 17+ and the Android SDK; android/ is generated and gitignored):
+npx expo prebuild --platform android --no-install
+cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > <deps.txt> && cd ..
+node scripts/generate-native-licenses.cjs <deps.txt>
+# then delete android/ and revert the package.json script changes prebuild makes
 ```
 
 Then review the changes in `src/constants/licenses.json` and update the table above. Check a new package's licence before adding it. If a licence is not free and open (for example, no licence or a paid licence), do not add the package.

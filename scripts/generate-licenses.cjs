@@ -74,7 +74,11 @@ const result = {
   packages: [...packages.values()].sort((a, b) => a.name.localeCompare(b.name)),
   texts: Object.fromEntries(Object.entries(texts).sort(([a], [b]) => a.localeCompare(b))),
 };
-fs.writeFileSync(path.join(root, 'src', 'constants', 'licenses.json'), JSON.stringify(result, null, 1) + '\n');
+// Keep the native Android list made by generate-native-licenses.cjs.
+const target = path.join(root, 'src', 'constants', 'licenses.json');
+const previous = fs.existsSync(target) ? JSON.parse(fs.readFileSync(target, 'utf8')) : {};
+if (previous.native) Object.assign(result, { native: previous.native, notices: previous.notices ?? {} });
+fs.writeFileSync(target, JSON.stringify(result, null, 1) + '\n');
 const counts = {};
 for (const item of result.packages) counts[item.license] = (counts[item.license] ?? 0) + 1;
 console.log(`${result.packages.length} packages:`, counts);

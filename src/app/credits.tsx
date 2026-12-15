@@ -13,6 +13,17 @@ const LICENSE_NAMES: Record<string, string> = {
   MIT: 'MIT License', ISC: 'ISC License', 'Apache-2.0': 'Apache License 2.0',
 };
 
+// One tappable row that shows or hides the content under it.
+function ExpandRow({ title, expanded, onPress }: { title: string; expanded: boolean; onPress: () => void }) {
+  const ui = useUI();
+  const { colors: C } = useBulsaTheme();
+  return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${title}, ${expanded ? 'hide' : 'show'}`} onPress={onPress}
+    style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+    <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{title}</Text>
+    <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
+  </Pressable>;
+}
+
 // Credits and open-source notices. The package list comes from the real Android bundle
 // (scripts/generate-licenses.cjs), so it names exactly what ships in the app.
 export default function CreditsScreen() {
@@ -30,12 +41,24 @@ export default function CreditsScreen() {
 
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Open-Source Software</Text>
-      <Text style={ui.caption}>Bulsa is built with these open-source packages. Each one keeps its own license, shown below. The Android app also includes Android libraries brought in by React Native and Expo (such as AndroidX and Kotlin), mostly under the Apache License 2.0 or the MIT License.</Text>
+      <Text style={ui.caption}>The app’s code is built with these open-source packages. Each one keeps its own license, shown below.</Text>
       <View style={card}>
         {licenses.packages.map((item, index) => <View key={`${item.name}@${item.version}`} style={{ paddingVertical: 10, gap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
           <Text style={[ui.body, { fontWeight: '600' }]}>{item.name} <Text style={ui.caption}>{item.version}</Text></Text>
           <Text style={ui.caption}>{item.license}</Text>
           {item.copyright.map(line => <Text key={line} style={ui.caption}>{line}</Text>)}
+        </View>)}
+      </View>
+    </View>
+
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Android Libraries</Text>
+      <Text style={ui.caption}>The Android app also contains these {licenses.native.length} libraries, as listed by its release build, with the license each one publishes.</Text>
+      <View style={card}>
+        <ExpandRow title={open === 'native' ? 'Hide the list' : `Show all ${licenses.native.length} libraries`} expanded={open === 'native'} onPress={() => setOpen(open === 'native' ? null : 'native')} />
+        {open === 'native' && licenses.native.map(item => <View key={item.name} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: C.track }}>
+          <Text style={[ui.caption, { color: C.text }]}>{item.name} <Text style={ui.caption}>{item.version}</Text></Text>
+          <Text style={ui.caption}>{item.license}</Text>
         </View>)}
       </View>
     </View>
@@ -53,6 +76,13 @@ export default function CreditsScreen() {
               <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
             </Pressable>
             {expanded && <Text selectable style={[ui.caption, { paddingBottom: 12 }]}>{text}</Text>}
+          </View>;
+        })}
+        {Object.entries(licenses.notices).map(([name, notice]) => {
+          const expanded = open === name;
+          return <View key={name} style={{ borderTopWidth: 1, borderColor: C.track }}>
+            <ExpandRow title={`${name} license`} expanded={expanded} onPress={() => setOpen(expanded ? null : name)} />
+            {expanded && <Text selectable style={[ui.caption, { paddingBottom: 12 }]}>{notice.text}{'\n\n'}Source: {notice.source}</Text>}
           </View>;
         })}
       </View>
