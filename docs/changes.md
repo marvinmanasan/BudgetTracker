@@ -4,6 +4,231 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-15: Fewer startup redraws; full-app review (branch `feat/performance-polish`)
+
+### Changes
+
+- `src/hooks/shared-store.ts`: a read now sends its result and "loading finished" in one notice instead of two.
+  - Before, every first read redrew each subscribed screen twice.
+  - A temporary log (removed) showed what changed on each Activity redraw. Startup redraws went from 6 to 4. The 3 redraws where nothing changed are gone. Each category list (expense, income) still causes one redraw.
+  - `checks/shared-data.cjs` now checks that a first read, successful or failed, notifies once. The old code fails this.
+
+### Full-app review (BT-002 phase 9, emulator, Expo Go, light)
+
+- **Opened by deep link with no errors or warnings in the dev server:** Savings goals, Transfer, Adjust Balance, Backup and Restore, Reset Selected Data, New spending limit, Category limits, Monthly limit, Arrange Wallets, Add Wallet, Cash wallet details, Wallet Activity (filtered to Cash), Edit Total Budget, New goal and Record savings.
+  - Category limits correctly asks for a monthly limit first.
+  - `budget-period` without an ID shows "That spending plan is no longer available.", as intended.
+- **Checked earlier today:** Overview, Wallets, Budgets, Activity, Add Expense, record details and delete, Settings and Credits, in light and dark. Also double-tap save and delete (one record), undo blocking, 2× text at 320 dp, and Settings save feedback.
+- **App restart:** data was unchanged (Total ₱1,040.00, Cash ₱1,005.00, GoTyme ₱35.00).
+- **Not run on the device:** onboarding, which needs an empty install (covered by `checks/settings-ui.cjs`), and saving transfers, adjustments, savings and backups (covered by the existing storage and UI checks). No real records were changed.
+- `npm test`, `npx tsc --noEmit` and `npx expo lint` pass.
+
+---
+
+## 2026-12-15: Measured speed with large histories; faster Activity and startup (branch `feat/performance-polish`)
+
+### Why
+
+BT-002 phases 1 and 4: measure first, then fix only what the numbers show.
+
+### How it was measured
+
+- **Data:** the emulator's real data was backed up first, on the device (`/data/local/tmp/bulsa-backup`) and on the PC, with MD5 checksums. Two test databases were made from that copy, with 300 ("typical") and 10,000 ("large") fictional transactions. "Empty" is a fresh install. Afterwards the real files were put back, and their MD5 checksums matched the backup (`bulsa.db` 612fbc65…). Seeding needed `adb root` on the emulator, which was turned off at the end.
+- **Instruments:** temporary timing logs, all marked `PERF-TEMP` and all removed afterwards. They timed startup, tab switches (tap to the new tab drawn), opening Settings, tab redraws and every database read or write. Frames came from `dumpsys gfxinfo` while scrolling Activity, and memory from `dumpsys meminfo`.
+- **Limit:** a production bundle in Expo Go did not deliver any logs, through Metro, logcat or a file. So the timings are from **dev mode**, which is slower than the APK. Use them to compare before and after, not as phone speeds.
+
+### Findings
+
+1. **Activity's list was slow to build.** Every record called `toLocaleTimeString` twice, and each call builds a new date formatter. A Node test on the 10,000-record copy took 2,901 ms; with 300 records it took 110.6 ms. Earlier fictional benchmarks had no saved times, so they missed this.
+2. **A write transaction at startup and on Budgets visits.** `ensureMonthlyLimit` opened a write transaction on every call, even when nothing changed: this month already had a limit, or there was none to copy. That showed up as 2 database writes per run.
+3. Peso amounts used `toLocaleString('en-PH')` on each call, which also builds a formatter each time.
+4. Activity redraws 5 times during startup while its data loads; the other tabs redraw 1–2 times. This happens behind the splash. Not changed.
+
+### Changes
+
+- `src/lib/activity.ts`: one shared `Intl.DateTimeFormat` (same options, same text), and each transaction's saved-time label is worked out once. The Node test went from 2,901 ms to 30 ms for 10,000 records, and from 110.6 ms to 2.8 ms for 300.
+- `src/lib/money.ts`: one shared `Intl.NumberFormat('en-PH')` for peso digits, with the same output. Node: 8.3 → 4.4 ms per 10,000 calls (Node already caches some of this; a phone's Hermes engine may gain more, not measured).
+- `src/storage/budgets.ts`: `ensureMonthlyLimit` now checks with a plain read first. It opens a write transaction only when the previous month's limit must be copied, and the write re-checks everything itself.
+- New `checks/activity-speed.cjs`: 10,000 fictional records must build in under 1 s (now about 37 ms), with the same time text as `toLocaleTimeString`. `checks/budgets.cjs` now checks that no-change calls open no write transaction and that a real copy opens exactly one.
+
+### Results (emulator, Expo Go dev mode, before → after)
+
+| | Empty | 300 records | 10,000 records |
+|---|---|---|---|
+| Startup, JS start to data loaded | 2,496 → 2,961 ms | 6,065 → 3,739 ms | 14,539 → 6,089 ms |
+| Activity, first visit | 191 → 120 ms | 900 → 289 ms | 1,733 → 439 ms |
+| Other tab switches (range) | 55–369 → 43–144 ms | 70–548 → 52–198 ms | 67–617 → 70–208 ms |
+| Database writes per run | 2 → 0 | 2 → 0 | 2 → 0 |
+| Activity scroll: janky frames | no list | 16.8% → 13.8% | 30.3% → 11.8% |
+| Activity scroll: 90th percentile frame | — | 57 → 48 ms | 81 → 46 ms |
+| Memory (total PSS) | 399 → 387 MB | 547 → 508 MB | 557 → 603 MB |
+
+- Startup gains only show with records. The empty run varies from run to run.
+- Memory includes Expo Go itself and varies between runs. These numbers do not show a memory improvement, so none is claimed.
+- Opening Settings varied between 110 and 1,350 ms, with no tab redraws or database reads during it. That is likely dev-mode garbage collection, so it was not chased.
+- Android bundle: 4,776,912 → 4,778,246 bytes (+1,334).
+- `npm test` (now with `activity-speed`), `npx tsc --noEmit` and `npx expo lint` pass.
+- Real data after restore: Activity shows the same records and "Saved at 5:21 PM" times, and Overview shows ₱1,040.00.
+
+### Still open
+
+- Phone and release-build timing, which needs an APK build approved by the owner.
+- The extra Activity redraws during startup.
+- Memory on a phone.
+
+---
+
+## 2026-12-15: Dark mode, large text and save-safety checks; Settings save feedback (branch `feat/performance-polish`)
+
+### Why
+
+The user asked for a dark-mode check and left the next BT-002 phases to the assistant's judgement. They also confirmed that Codex made the tab icons and chose to keep them.
+
+### Changes
+
+- `src/components/settings-form.tsx`: a confirmed Settings save now gives success feedback, like other saves. It first applies the saved Sounds/Vibration choice (`setFeedbackSettings`), so turning Sounds off never plays one last tone. `checks/settings-ui.cjs` covers this: no feedback after a failed save; on success, the saved choice is applied first.
+- `CREDITS.md` and the Credits screen: the tab icons are recorded as made for Bulsa by Codex and kept (owner's decision). The "open item" about their origin is closed.
+- `docs/features.md` and `docs/user-guide.md`: Sound and Vibration, and Credits and Licenses, are described.
+
+### Checks (emulator, Expo Go, `Bulsa_API_36`)
+
+- **Dark mode:**
+  - Settings shows the new Sound and Vibration rows, switches in accent colours, and the Credits row.
+  - The Credits screen looks right in dark.
+  - Overview, Wallets, Budgets and Activity look right, and the tan tab highlight keeps dark text readable.
+  - The Delete confirmation popup looks right in dark.
+- **2× text at 320 dp** (`font_scale 2.0`, `wm density 540`, both reset afterwards):
+  - The tab bar switches to 2 columns, with the highlight intact.
+  - The Sound and Vibration rows wrap with no clipped text. The rows get tall, because the icon and switch leave a narrow text column.
+  - The Credits text wraps.
+- **Duplicate saves (Phase 8):**
+  - Two simultaneous taps on Confirm Expense (₱2 test) saved one record. The Food total was ₱2.00, and the delete preview showed ₱1,038.00 → ₱1,040.00.
+  - Two simultaneous taps on Delete Record deleted once, with one undo notice.
+  - Both test records (₱1 and ₱2) were deleted. The Total Budget is back to ₱1,040.00.
+- **Undo safety:** with an undo still pending, the record page blocked a second delete with "Undo or dismiss the last delete first". This is existing, intended behaviour.
+- **Scroll position:** Activity kept its scroll position after switching tabs and coming back.
+- **Settings save feedback:** logcat showed `AudioTrack stop(20): called with 5954 frames delivered` (the success sound) and a 104 ms `TOUCH` vibration.
+- The emulator was left in Light mode, with font scale 1.0 and density 420, as before.
+- `npm test`, `npx tsc --noEmit` and `npx expo lint` all pass.
+
+### Phase review (BT-002 phases 5, 7 and 8)
+
+- **Reduce Motion:** already respected everywhere. The tab highlight uses `withTiming`, which defaults to `ReduceMotion.System` in Reanimated 4. The Reset step entrance sets `ReduceMotion.System`. Popups and the transfer picker turn off their fade when `useReducedMotion()` is on.
+- **Already in place, checked in code and tests:**
+  - Success appears only after a confirmed save (`showSavedMessage` runs after the awaited write).
+  - Drafts are kept after a failed save (save-lifecycle, savings and category checks).
+  - Irreversible actions need confirmation.
+  - Undo covers deletions.
+  - Duplicate saves are blocked by `useSaveAction` and the review step.
+- **Not added, by decision:**
+  - Pull-to-refresh: screens already re-read on focus when the data changed, and show Try Again on errors.
+  - Loading skeletons: data is preloaded behind the splash, so loading is rarely visible.
+  - See `docs/decisions.md`.
+
+### Still open
+
+- The Credits list covers the JavaScript bundle only. Native Android libraries (AndroidX, Kotlin, Media3) need a list from a release build before the next public APK. A native build needs the owner's approval.
+- The keyboard check was inconclusive. The emulator showed only a floating keyboard bar, so check Add Expense with a full keyboard on a phone.
+- Phone checks: hear the sounds, feel the vibration, and confirm music keeps playing.
+
+---
+
+## 2026-12-15: Sound and vibration, credits and licence audit (branch `feat/performance-polish`)
+
+### Why
+
+BT-002 phases 2 and 6. The user approved `expo-haptics` and `expo-audio` with original sounds, on one condition: every asset must be free, credited and legal.
+
+### Licence audit
+
+- Re-checked the 2026-11-12 audit against the current tree. Paid, cracked or copied commercial assets: none found.
+- New packages: `expo-haptics` 58.0.8 and `expo-audio` 58.0.12. Both are MIT (npm registry), made by Expo and installed with `npx expo install` for SDK 58.
+- Shipped JavaScript packages: 54 found in the real Android bundle's source map (51 MIT, 2 ISC, 1 MIT AND Apache-2.0). The Material Symbols font is Google's, under Apache-2.0.
+- Unused Expo starter files (0BSD) are not imported, so they do not ship. They are listed in `CREDITS.md`.
+- Tab icons: their origin is still unproven. They are simple, common shapes. A redraw is proposed in `CREDITS.md` and needs a design decision.
+- Native Android libraries (AndroidX, Kotlin, Media3) are not in a JS source map. A full native list from a release build is still to do.
+
+### Changes
+
+- **Sounds:** `scripts/generate-sounds.cjs` makes `assets/sounds/success.wav` (two rising notes, 0.27 s, 11,952 bytes) and `error.wav` (two falling notes, 0.30 s, 13,274 bytes) from sine-wave math. No recordings or sound libraries are used.
+- **`src/services/feedback.ts`** (new): `feedback('selection' | 'success' | 'error')`.
+  - Android uses the system haptic patterns: Clock_Tick, Confirm and Reject. iOS uses selection and notification haptics.
+  - Sounds play only for success and error, at volume 0.6.
+  - The audio mode is `mixWithOthers`, so music keeps playing. It also sets `playsInSilentMode: false` and no background playback.
+  - Fast repeats are skipped: sounds within 250 ms, vibration within 40 ms. Each sound has one player, restarted from the beginning, so a sound never overlaps itself.
+  - Every failure is ignored, so the app keeps working on devices without vibration or audio.
+- **Triggers:**
+  - Success: `showSavedMessage()`, which runs only after a confirmed save.
+  - Error: `useSaveAction` when a save fails.
+  - Selection: a real tab change, or a new choice in `SegmentedControl`.
+- **Settings:**
+  - A "Sound and Vibration" section with **Sounds** and **Vibration** switches, both on by default. They save with Save Settings and count as unsaved changes.
+  - `preferences.sounds` and `preferences.haptics` are stored in the settings JSON. Older saved settings get `true` for both.
+  - Backups do not include preferences, so they are unchanged.
+- **Permissions:** the `expo-audio` plugin is set to `microphonePermission: false`, `recordAudioAndroid: false` and `enableBackgroundPlayback: false`. Android therefore gets no `RECORD_AUDIO`, foreground-service or notification permissions. `MODIFY_AUDIO_SETTINGS` (from expo-audio) and `VIBRATE` (from expo-haptics) are normal permissions with no prompt.
+- **Credits:**
+  - `src/app/credits.tsx` (Settings → Credits and Licenses) shows "Made for Bulsa", every shipped package with its version, licence and copyright lines, and the full MIT, ISC and Apache-2.0 texts.
+  - `scripts/generate-licenses.cjs` builds `src/constants/licenses.json` from the export's source map.
+  - `CREDITS.md` is new, and the README links to it.
+
+### Checks
+
+- `npm test` passes. It now includes `checks/feedback.cjs`. Updated checks: `preferences`, `settings-ui`, `save-lifecycle`, `wallet-navigation` and `upgrade-preservation` (new defaults).
+- `npx tsc --noEmit` and `npx expo lint` pass. Lint first flagged two straight apostrophes in JSX, which are fixed.
+- Android JS bundle: 4,719,692 → 4,776,912 bytes (+57,220). Against the `b982ce5` base (4,716,657) that is +60,255, or +1.3%. Exported assets: 1,000,355 → 1,025,581 bytes (+25,226, mainly the two sounds).
+  - APK size was not measured. `expo-audio` adds Media3 native code, so the APK will grow by more than the JS change.
+- Emulator, Expo Go, light mode:
+  - Settings shows the new section, both switches on, and the Credits row.
+  - Credits lists the packages, and the MIT text expands as normal wrapped paragraphs. Before this fix, the hard line breaks were kept.
+  - A ₱1 test expense showed "Expense saved to Cash." Logcat showed `ExoPlayerImpl: Init … AndroidXMedia3/1.9.1`, then `AudioTrack stop(18): called with 5954 frames delivered`. That is exactly the success sound's 0.27 s at 22,050 Hz.
+  - `dumpsys vibrator_manager` showed a 138 ms effect with `usage: TOUCH` from Expo Go at the same moment.
+  - The test record was then deleted, and the Total Budget went back to ₱1,040.00.
+
+### Still open
+
+- Not heard by a person. The sound and vibration were only confirmed through logs. Phone check: does music keep playing, does the Android ringer's silent mode mute the sound, and does the vibration feel light?
+- Android does not mute these sounds in ringer silent mode. They follow the media volume. Respecting the ringer would need native code. The Sounds switch is the user's control.
+- Android Confirm and Reject haptics need Android 11 (API 30) or newer. On older phones, saves give no vibration. Clock_Tick works on all supported versions.
+- Not checked: dark mode, 2× font and 320 dp for the new Settings rows and the Credits screen.
+- Tab icon origin, and the native library notice list (see `CREDITS.md`).
+
+---
+
+## 2026-12-15: Faster taps after navigation, tab press feedback, shared balances (branch `feat/performance-polish`)
+
+### Why
+
+- Every navigation started a fixed 700 ms lock. A tap on the next screen, or a quick reopen after Back, could be ignored.
+- The custom tab bar gave no feedback while a finger was on a tab, and the selected highlight jumped.
+- Each screen using the ledger worked out all wallet balances again for the same data.
+
+### Changes
+
+- `src/hooks/use-safe-router.ts`: the fixed 700 ms lock is gone. A tap claims a lock that frees as soon as the navigation state changes. A listener in `src/app/_layout.tsx` frees it. When a navigation changes nothing, a 400 ms fallback frees it. A screen that is no longer focused cannot navigate, so a second tap during a transition opens nothing. Back is never blocked.
+- `src/components/bulsa-tabs.tsx`: each tab is a `TabButton`. It shows a pressed look on touch (scale 0.96, opacity 0.75, like other pressed buttons). Its selected highlight fades and grows in over 160 ms on the UI thread. Tab content still switches at once. Reanimated skips the animation when the system Reduce Motion setting is on.
+- `src/constants/motion.ts` (new): shared motion timings, starting with the press look and the tab highlight.
+- `src/hooks/use-ledger.ts`: balances are worked out once per shared ledger copy (WeakMap cache) and reused by every screen. A new copy, created only when the records change, gets new balances. So money figures cannot go stale.
+
+### Checks
+
+- `npm test` (with the new `checks/navigation-guard.cjs`; `checks/wallet-navigation.cjs` now renders the new `TabButton`), `npx tsc --noEmit`, `npx expo lint`: all pass.
+- Android bundle (`expo export`, Hermes `.hbc`): 4,716,657 → 4,719,692 bytes (+3,035, +0.06%). The base was exported from a clean worktree of `b982ce5`.
+- Desktop Node benchmark, fictional ledgers (3 wallets): `deriveBalances` takes 0.002 ms with 0 records, 0.046 ms with 300 and 0.24–0.63 ms with 10,000. It now runs once per ledger change instead of once per screen that uses the ledger (up to 17 screens use it; the 4 tabs are always mounted). Activity list build takes 0.46 ms with 300 records and 14.9 ms with 10,000. Search filtering takes 0.07 ms and 1.53 ms. Activity already builds its list once per change, so it was left unchanged. A phone will be slower than these desktop numbers.
+- Emulator (Expo Go, `Bulsa_API_36`, light):
+  - The Wallets tab switched and showed the highlight.
+  - A double tap on Settings opened one screen, and one Back returned to Overview.
+  - Opening Settings, pressing Back and tapping Settings 0.15, 0.3 or 0.5 s later reopened it each time. One Back then returned to Overview, so no duplicate screens were left.
+  - A tap landing at the same moment as Back, during the closing animation, was not registered.
+  - A test tap opened Add Wallet, which was left without saving.
+
+### Still open
+
+- Press latency and tab-switch time were not measured with a timer this round. The 2026-12-13 numbers are the latest timing evidence.
+- Not checked on screen: dark mode, 2× font size and 320 dp for the tab highlight; physical phone; release build.
+- BT-002 phases 2 (licence audit), 5 (wider motion), 6 (sound and haptics: needs new packages), 7, 8 and 9 have not started.
+
+---
+
 ## 2026-12-13: Publish Bulsa 2.1.1, Android build 18
 
 ### Status
