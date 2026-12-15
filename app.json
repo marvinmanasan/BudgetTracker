@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bulsa",
     "slug": "BudgetTracker",
-    "version": "2.1.2",
+    "version": "2.1.3",
     "orientation": "portrait",
     "icon": "./assets/images/bulsa-icon.png",
     "scheme": "budgettracker",
@@ -16,7 +16,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.marvinmanasan.bulsa",
-      "versionCode": 19
+      "versionCode": 20
     },
     "web": {
       "output": "server",
