@@ -4,6 +4,21 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-15: Test build 2.1.2, Android build 19
+
+### Changes
+
+- Version 2.1.2, `android.versionCode` 19, so it installs over build 18 (2.1.1). The owner chose 2.1.2.
+- `expo-asset` 58.0.21 (MIT) added as a direct dependency. Before the build, `npx expo-doctor` reported: "Missing peer dependency: expo-asset. Required by: expo-audio", with the warning that the app "may crash outside of Expo Go". After installing it: 20/20 checks pass. The package was already in the bundle and on the Credits list, at the same version.
+- `npm test`, `npx tsc --noEmit` and `npx expo lint` pass.
+
+### Still open
+
+- The native Android licence list (see `CREDITS.md`) is still to do before a public release.
+- Phone test of build 19.
+
+---
+
 ## 2026-12-15: Fewer startup redraws; full-app review (branch `feat/performance-polish`)
 
 ### Changes
