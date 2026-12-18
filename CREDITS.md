@@ -37,6 +37,8 @@ These starter files from the official Expo template (`expo-template-default`, 0B
 - `src/components/app-tabs*.tsx`, `web-badge.tsx` and `animated-icon*.tsx`
 - `assets/images/expo-*`, `react-logo*`, `logo-glow.png`, `tabIcons/` and `android-icon-*`
 
+The pending SDK 58 package alignment was checked against a fresh Android source map. Expo, Expo UI, Expo Router and Worklets retain their MIT licences. Include the regenerated JavaScript notices when publishing the dependency update. The native list still reflects the previous Android dependency report.
+
 ## Keeping this up to date
 
 After adding, removing or updating a package:

@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-18 — Gradle advisory review
+
+- The prior Android preview used Gradle 9.4.1, a version listed in [GHSA-586q-8676-p43g](https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g). The build still completed. The advisory applies to builds using precompiled Kotlin DSL script plugins.
+- The generated Android project had no `buildSrc`. The included Expo and React Native plugin builds inspected contained ordinary Gradle build scripts. No `kotlin-dsl` plugin application or precompiled script plugin was found in those builds. Build 21’s EAS logs showed Gradle 9.4.1 and no precompiled script accessor tasks.
+- An isolated wrapper test downloaded and ran the checksum-verified Gradle 9.9.4 distribution. Project configuration then failed compiling the Expo and React Native settings plugins because the Gradle Kotlin metadata was newer than their compiler supports. Removed the test override so the branch retains Expo's generated wrapper. Recheck when Expo ships a compatible patched toolchain. A refreshed native dependency report and signed preview remain open.
+
+---
+
+## 2026-12-18 — Expo SDK 58 package alignment
+
+- Verified a local fix for the four packages flagged by Expo Doctor with SDK 58 using `expo install --fix`: `@expo/ui` 58.2.0, `expo` 58.1.4, `expo-router` 58.1.1 and `react-native-worklets` 0.13.3. The dependency, lockfile and in-app notice updates are still local. The JavaScript notices were regenerated from an Android source map.
+- Expo Doctor passed all 20 checks. The dependency check, full tests, Expo lint, TypeScript, Android export and credits check passed. On Android Expo Go, Settings opened and the sound preview produced an audio track.
+- The isolated native prebuild stalled before producing a Gradle dependency report. The previous native licence list remains in place. A new signed APK and native licence verification remain open.
+
+---
+
 ## 2026-12-18 — Feedback coverage and Android verification
 
 - Reviewed 28 route files and 53 shared component files. Added cues for remaining app-owned press and switch controls, including Activity selection, transfer entry, calendars, wallet reordering, and screen reader reorder actions. Disabled controls, passive scrolling and cancelled drags stay quiet. The feedback service warms up to three commonly used players when JavaScript is idle and reuses them.
