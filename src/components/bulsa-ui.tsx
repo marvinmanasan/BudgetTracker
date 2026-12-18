@@ -12,6 +12,7 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { formatCentavos } from '../lib/money';
 import type { SymbolName } from '../lib/category-icons';
+import { feedback } from '../services/feedback';
 
 export type { SymbolName };
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -215,7 +216,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     {options.map(option => {
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
-        disabled={disabled} onPress={() => onChange(option.value)}
+        disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
         style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={18} tintColor={active ? C.onAccent : C.accent} accessible={false} />}
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: active ? C.onAccent : C.text, flexShrink: 1 }}>{option.label}</Text>

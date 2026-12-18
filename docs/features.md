@@ -76,6 +76,8 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Light, Dark or System appearance.
 - Text size follows the phone.
 - Links to wallets, Reset Selected Data, and Backup and Restore.
+- Sounds and Vibration switches, both on by default. A short tone plays when a save works or fails. A light vibration plays for tab and choice changes, saves and errors. Sounds mix with music. Android sounds follow the media volume, not the ringer silent mode. Android 10 and older phones give no vibration on saves.
+- Credits and Licenses: the open-source packages in the app bundle, the Material Symbols font and the original sounds, with full licence texts.
 
 ## Backup and restore
 

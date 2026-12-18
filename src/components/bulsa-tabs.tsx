@@ -1,7 +1,10 @@
 import { Tabs } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Image, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
 import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { feedback } from '@/services/feedback';
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -11,6 +14,26 @@ const destinations = [
   { name: 'budgets', title: 'Budgets', icon: require('../../assets/icons/budgets.png') },
   { name: 'activity', title: 'Activity', icon: require('../../assets/icons/activity.png') },
 ] as const;
+
+type TabButtonProps = {
+  title: string; focused: boolean; color: string; highlight: string; horizontal: boolean;
+  icon: ReactNode; onPress: () => void; onLongPress: () => void;
+};
+
+// One tab. The press look shows on touch-down; the selected highlight fades and grows in on the
+// UI thread, so the tab content switches at once and the animation never delays it.
+function TabButton({ title, focused, color, highlight, horizontal, icon, onPress, onLongPress }: TabButtonProps) {
+  const selected = useSharedValue(focused ? 1 : 0);
+  useEffect(() => { selected.set(withTiming(focused ? 1 : 0, Motion.tabIndicator)); }, [focused, selected]);
+  const indicator = useAnimatedStyle(() => ({ opacity: selected.get(), transform: [{ scale: 0.9 + 0.1 * selected.get() }] }));
+  return <Pressable accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: focused }}
+    onPress={onPress} onLongPress={onLongPress}
+    style={({ pressed }) => [styles.tab, horizontal && styles.horizontal, pressed && styles.pressed]}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.indicator, { backgroundColor: highlight }, indicator]} />
+    {icon}
+    <Text style={[styles.label, { color }]}>{title}</Text>
+  </Pressable>;
+}
 
 function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: BarProps) {
   const { colors, dark } = useBulsaTheme();
@@ -40,16 +63,13 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
         const focused = index === state.index;
         const color = focused ? (dark ? colors.onAccent : colors.text) : colors.muted;
         return <View key={route.key} style={{ width: columns === 4 ? '25%' : '50%', padding: 2 }}>
-          <Pressable accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: focused }}
+          <TabButton title={title} focused={focused} color={color} highlight={dark ? colors.accent : colors.selected}
+            horizontal={columns === 2} icon={tabBarIcon?.({ focused, color, size: 24 })}
             onPress={() => {
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+              if (!focused && !event.defaultPrevented) { feedback('selection'); navigateToTab(route.key); }
             }}
-            onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-            style={[styles.tab, columns === 2 && styles.horizontal, focused && { backgroundColor: dark ? colors.accent : colors.selected }]}>
-            {tabBarIcon?.({ focused, color, size: 24 })}
-            <Text style={[styles.label, { color }]}>{title}</Text>
-          </Pressable>
+            onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })} />
         </View>;
       })}
     </View>
@@ -74,6 +94,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tab: { flexGrow: 1, minHeight: 48, minWidth: 48, paddingHorizontal: 4, paddingVertical: 6, gap: 3, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
   horizontal: { flexDirection: 'row', gap: 6 },
+  indicator: { borderRadius: 16 },
+  pressed: { opacity: Motion.press.opacity, transform: [{ scale: Motion.press.scale }] },
   label: { fontSize: 12, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0 },
 });

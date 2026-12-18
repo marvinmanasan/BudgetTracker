@@ -2,6 +2,26 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## No pull-to-refresh or loading skeletons for now (December 15, 2026)
+
+Screens already show the shared copy at once. They re-read when they gain focus and the data changed, and show Try Again when a read fails. Data is preloaded behind the splash. Pull-to-refresh and skeletons would add code for states users rarely see. Revisit if phone testing shows visible loading.
+
+## Tab icons are kept (December 15, 2026)
+
+Codex made the four tab icons for Bulsa. The owner confirmed this and chose to keep them. `CREDITS.md` records their origin.
+
+## Sound and vibration: on by default, quiet by design (December 15, 2026)
+
+- Sounds play only when a save works or fails. Choices (tabs, segments) only vibrate, because a sound on every tap gets tiring.
+- Sounds mix with other audio instead of pausing music, never play in the background, and skip repeats within 250 ms.
+- No microphone, recording or background-audio permission is requested.
+- Every sound is generated from code in the repository (`scripts/generate-sounds.cjs`), so its origin is provable.
+- New packages and assets must be free, open-source and credited. Anything with no licence or a paid licence is not added. `CREDITS.md` and Settings → Credits and Licenses list what ships.
+
+## Navigation guard frees on navigation, not on a timer (December 15, 2026)
+
+The double-tap guard no longer waits a fixed 700 ms after every navigation. It frees as soon as the navigation state changes, and a screen that is no longer focused cannot navigate. A duplicate screen is still impossible, and the next screen responds at once. A 400 ms fallback covers navigations that change nothing.
+
 ## Money uses normal digit spacing; before → after is split into parts
 
 Money and dates no longer use tabular (fixed-width) digits. On the user's Oppo A16 font they made "." and "," as wide as a digit, so "₱862.08" read as "₱862 . 08". The shared `ChangeAmounts` draws before, an arrow icon and after as separate pieces in a wrapping row. One nested Text was measured narrower than the phone font drew it, which hid the new amount. (December 11–12, 2026)

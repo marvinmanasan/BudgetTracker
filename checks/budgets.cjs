@@ -11,6 +11,7 @@ async function main() {
   let failMigration = false;
   let failSave = false;
   let failRead = false;
+  let transactions = 0; // write transactions opened
   const fresh = () => createLoader({ 'expo-sqlite': { openDatabaseAsync: async name => {
     const db = new DatabaseSync(path.join(folder, name));
     connections.add(db);
@@ -34,6 +35,7 @@ async function main() {
       },
       closeAsync: async () => { db.close(); connections.delete(db); },
       withTransactionAsync: async work => {
+        transactions++;
         db.exec('BEGIN');
         try { await work(); db.exec('COMMIT'); }
         catch (error) { db.exec('ROLLBACK'); throw error; }
@@ -145,6 +147,15 @@ async function main() {
     await budgets.setMonthlyLimit('2027-01',5000,0,'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),5000);
     assert.equal(await budgets.ensureMonthlyLimit('2027-03','copy.db'),null);
+    // Calls that change nothing never open a write transaction; a real copy opens exactly one.
+    await budgets.setMonthlyLimit('2026-12', 5000, null, 'count.db');
+    transactions = 0;
+    assert.equal(await budgets.ensureMonthlyLimit('2027-03','count.db'),null);
+    assert.equal(transactions, 0, 'Nothing to copy is a plain read');
+    assert.equal(await budgets.ensureMonthlyLimit('2027-01','count.db'),5000, 'The previous month is still copied');
+    assert.equal(transactions, 1, 'Only a real copy writes');
+    assert.equal(await budgets.ensureMonthlyLimit('2027-01','count.db'),5000);
+    assert.equal(transactions, 1, 'An existing limit is a plain read');
     await assert.rejects(budgets.deleteMonthlyLimit('2027-01', 0, 'copy.db'), /changed/i);
     await budgets.deleteMonthlyLimit('2027-01', 5000, 'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'copy.db'), null, 'A deleted limit stays deleted with a preceding limit');

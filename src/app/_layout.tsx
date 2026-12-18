@@ -1,10 +1,12 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
+import { releaseNavigationLock } from '@/hooks/use-safe-router';
+import { setFeedbackSettings } from '@/services/feedback';
 
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
@@ -16,7 +18,9 @@ const SPLASH_LIMIT_MS = 3000;
 const splashFallback = setTimeout(() => { void SplashScreen.hideAsync().catch(() => {}); }, SPLASH_LIMIT_MS);
 
 function Navigation() {
-  const { colors: LightColors, dark } = useBulsaTheme();
+  const { colors: LightColors, dark, preferences } = useBulsaTheme();
+  // Sound and vibration follow the saved settings.
+  useEffect(() => { setFeedbackSettings(preferences); }, [preferences]);
   useEffect(() => {
     let done = false;
     const hide = () => { if (done) return; done = true; clearTimeout(splashFallback); void SplashScreen.hideAsync().catch(() => {}); };
@@ -24,6 +28,9 @@ function Navigation() {
     const limit = setTimeout(hide, SPLASH_LIMIT_MS);
     return () => clearTimeout(limit);
   }, []);
+  // A finished navigation frees the double-tap guard, so the new screen responds at once.
+  const navigationRef = useNavigationContainerRef();
+  useEffect(() => navigationRef.addListener('state', releaseNavigationLock), [navigationRef]);
   const base = dark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,

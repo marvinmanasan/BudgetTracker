@@ -111,10 +111,14 @@ Rules for new UI:
 | Change counter | `src/storage/data-version.ts`, `withDatabase` in `database.ts` | Goes up only when SQLite's `total_changes()` moves (a real row change). |
 | Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once; on focus, after the next frame, re-reads only if the counter moved since the copy was read (`refreshIfStale`). Identical results never notify screens. `loading` only on the first read; `staleError` for a failed quiet refresh. |
 | Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). Tabs use `lazy: false` (all drawn at start) and `freezeOnBlur` (hidden tabs never redraw). |
-| Safe router | `src/hooks/use-safe-router.ts` | One tap opens one screen (700 ms lock); `goToTab` returns to the existing tab bar (`dismissTo`) instead of stacking a copy. |
+| Safe router | `src/hooks/use-safe-router.ts`, `src/app/_layout.tsx` | One tap opens one screen. A tap claims a lock that frees as soon as the navigation state changes (root layout listener) or after a 400 ms fallback when nothing changes; a screen that is no longer focused cannot navigate. No fixed wait after each navigation. `goToTab` returns to the existing tab bar (`dismissTo`) instead of stacking a copy. |
 | Saved message | `src/components/saved-toast.tsx` | `showSavedMessage()`; host in the root layout, above the tab bar. |
 | Discard guard | `src/hooks/use-discard-guard.tsx` | `usePreventRemove` + "Discard changes?" on any exit; `allowLeave()` after a save. |
 | Confirm popup | `src/components/confirm-popup.tsx` | The one confirmation style (no native alerts). |
+| Ledger balances | `src/hooks/use-ledger.ts` | Balances are worked out once per shared ledger copy (WeakMap cache) and shared by every screen, instead of once per screen. |
+| Feedback | `src/services/feedback.ts`, `assets/sounds/`, `scripts/generate-sounds.cjs` | `feedback(selection|success|error)`: system haptics plus two generated sounds; follows `preferences.sounds` / `preferences.haptics` (synced in the root layout); mixes with music; skips fast repeats; ignores device failures. Triggered by `showSavedMessage`, failed `useSaveAction` runs, tab changes and `SegmentedControl`. |
+| Credits | `src/app/credits.tsx`, `src/constants/licenses.json`, `scripts/generate-licenses.cjs`, `CREDITS.md` | Lists the packages found in the Android bundle source map with licence, copyright lines and full licence texts. Regenerate after dependency changes. |
+| Motion | `src/constants/motion.ts`, `src/components/bulsa-tabs.tsx` | Shared timings. Tabs show a pressed look on touch and fade in the selected highlight (160 ms, UI thread); Reanimated skips it when Reduce Motion is on. |
 | Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
 
 ## Shared UI kit (2026-12 redesign)

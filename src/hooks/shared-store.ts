@@ -54,10 +54,12 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
       .then(data => {
         if (current !== request) return;
         readAt = startedAt;
-        set(snapshot.loaded && same(snapshot.data, data) ? { error: '' } : { data, loaded: true, error: '' });
+        // The result and "loading finished" go out in one notice: two notices redrew every
+        // subscribed screen twice per read (Activity redrew 3 extra times at startup).
+        set(snapshot.loaded && same(snapshot.data, data) ? { error: '', loading: false } : { data, loaded: true, error: '', loading: false });
       })
-      .catch(cause => { if (current === request) set({ error: cause instanceof Error ? cause.message : fallbackError }); })
-      .finally(() => { if (current === request) { set({ loading: false }); inflight = null; } });
+      .catch(cause => { if (current === request) set({ error: cause instanceof Error ? cause.message : fallbackError, loading: false }); })
+      .finally(() => { if (current === request) inflight = null; });
     inflight = run;
     return run;
   }

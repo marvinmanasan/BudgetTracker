@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 let nav=[],slots=[],cursor=0;
-let onFocus;
+let onFocus, feedbacks=[];
 const scopedRouter = { push: path => nav.push(path) };
 const Tabs=Object.assign(()=>{}, {Screen:'Tab'}),Stack=Object.assign(()=>{}, {Screen:'StackScreen'});
 const mocks={
@@ -9,6 +9,8 @@ const mocks={
  'expo-router':{Tabs,Stack,router:{push(){throw Error('The imperative router is unavailable before the first render has finished.');}},useRouter:()=>scopedRouter,useFocusEffect(fn){onFocus=fn;},useLocalSearchParams:()=>({}),useNavigation:()=>({addListener:()=>()=>{}})},
  'hooks/use-safe-router':{useSafeRouter:()=>scopedRouter},
  'react-native':{Platform:{OS:'android'},Image:'Image',Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',StyleSheet:{create:x=>x},BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'services/feedback':{feedback:kind=>feedbacks.push(kind)},
+ 'react-native-reanimated':{default:{View:'AnimatedView'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},'constants/motion':{Motion:{press:{scale:0.96,opacity:0.75},tabIndicator:{duration:160}}},
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
@@ -17,6 +19,8 @@ const mocks={
  'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
 };
 function load(p){let m={exports:{}};let c=ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{if(n.endsWith('.png'))return n;const key=n.replace(/^(@\/|(\.\.\/)+|\.\/)/,'');assert(n in mocks||key in mocks,n);return mocks[n]??mocks[key]},m,m.exports);return m.exports;}
+// Renders nested function components (such as each TabButton) so their output can be checked.
+const render=t=>Array.isArray(t)?t.map(render):t&&typeof t==='object'?(typeof t.type==='function'?render(t.type(t.props)):{...t,props:{...t.props,children:render(t.props?.children)}}):t;
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
 const tabs=load('src/components/bulsa-tabs.tsx').default();
 assert.deepEqual(nodes(tabs).filter(n=>n.type==='Tab').map(n=>n.props.options.title),['Overview','Wallets','Budgets','Activity']);
@@ -30,7 +34,7 @@ mocks['react-native'].Keyboard = {isVisible:()=>false};
 for (const [width,fontScale,expectedWidth] of [[320,1,'25%'],[320,2,'50%'],[411,1,'25%']]) {
   mocks['react-native'].useWindowDimensions = () => ({width,fontScale});
   cursor=0; slots=[];
-  const bar = nodes(adaptiveBar.type(adaptiveBar.props));
+  const bar = nodes(render(adaptiveBar.type(adaptiveBar.props)));
   assert.equal(bar.filter(n => n.props.style?.width === expectedWidth).length, 4);
   const buttons = bar.filter(n => n.props.accessibilityRole === 'tab');
   assert.deepEqual(buttons.map(n => n.props.accessibilityLabel), ['Overview','Wallets','Budgets','Activity']);
@@ -38,6 +42,8 @@ for (const [width,fontScale,expectedWidth] of [[320,1,'25%'],[320,2,'50%'],[411,
   buttons[1].props.onPress();
   buttons[3].props.onPress();
   assert.deepEqual(nav, ['activity']);
+  assert.deepEqual(feedbacks, ['selection'], 'Only a real tab change gives a light selection tap');
+  feedbacks=[];
   nav=[];
 }
 cursor=0; slots=[];

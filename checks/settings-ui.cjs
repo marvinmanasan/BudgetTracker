@@ -1,14 +1,15 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
-let slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
+let feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
+const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
  'react':{useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
  // Guarded router: push opens a screen; goToTab returns to the existing tab bar.
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>navigation.push(route),goToTab:route=>tabSwitches.push(route)})},
+ '../services/feedback':{feedback:kind=>feedbacks.push(kind),setFeedbackSettings:value=>feedbacks.push(value)},
  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?{type:'DiscardPopup',props:{}}:null,allowLeave(){}};}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
@@ -36,31 +37,38 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  assert(texts(tree).includes('Removing the app or clearing its data can delete your records. Bulsa does not provide cloud recovery. Keep a separate copy of important records.'),'Data-loss warning stays visible');
  assert(button(tree.props.footer,'Save Settings'),'Save Settings is the pinned footer action');
  // Success message sits in the footer and clears on edit.
- slots[2]='Settings saved.';tree=render();assert(texts(tree.props.footer).includes('Settings saved.'));
+ slots[4]='Settings saved.';tree=render();assert(texts(tree.props.footer).includes('Settings saved.'));
  assert.equal(nodes(tree.props.footer).find(n=>n.type==='Text').props.accessibilityLiveRegion,'polite');
  nameField(tree).props.onChangeText('  Mika  ');tree=render();assert(!texts(tree).includes('Settings saved.'),'Editing the name clears the saved message');
  assert.equal(guard.dirty,true,'An unsaved display name asks Discard changes? on exit');assert(nodes(tree).some(n=>n.type==='DiscardPopup'),'The discard popup is rendered by the screen');
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
  tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');
- saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark'},'Name is trimmed on save');
- tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true},'Name is trimmed on save');
+ tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');assert.deepEqual(feedbacks,[],'No success sound after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
  assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
  // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
- saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark'});
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true});
  theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
- assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');
+ assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');assert.deepEqual(feedbacks,[{sounds:true,haptics:true},'success'],'A confirmed save applies the saved sound choice, then gives success feedback');
  assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
  segmented(tree).props.onChange('system');tree=render();assert.equal(guard.dirty,true,'An unsaved appearance asks Discard changes? on exit');
  segmented(tree).props.onChange('dark');tree=render();assert.equal(guard.dirty,false,'Choosing the saved appearance again is not a change');
+ // Sound and vibration: on by default, a change is a draft until Save, and both are saved.
+ const switches=t=>nodes(t).filter(n=>n.type==='Switch');
+ assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Sounds',true],['Vibration',true]]);
+ switches(tree)[0].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
+ button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true},'Sound choice is saved with the form');
+ theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
  // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
  row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
- for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,3);assert(rows.every(n=>n.props.disabled),'Records rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,4);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;
  const wallets=[{id:'cash',name:'Cash'},{id:'gcash',name:'GCash'},{id:'gotyme',name:'GoTyme'}];

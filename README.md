@@ -72,4 +72,4 @@ For contributors:
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party software, fonts and sounds: [Credits](CREDITS.md) and, in the app, Settings → Credits and Licenses.
