@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-19 — Premium sound theme
+
+- Why: the owner tested Android build 21 and said the sounds felt like a game. Every cue was a pitched sine beep, open, close and Undo were two-note melodies, and success was a rising two-note jingle.
+- What changed: `scripts/generate-sounds.cjs` now builds the 12 cues from seeded, filtered noise ticks with small damped tone bodies. Controls are short, mostly unpitched ticks of 14 to 80 ms with no melody. Success is one soft struck chime (G5 and D6 together, 420 ms). Error is two low, muted knocks (190 ms). File names, the WAV format and when each cue plays are unchanged.
+- `src/services/feedback.ts`: each cue's lock duration now matches its new file length. `checks/feedback.cjs` waits 450 ms instead of 320 ms after a success, past the longer chime. The outcome rule itself is unchanged.
+- `node scripts/generate-sounds.cjs --check` now also verifies that every file ends on silence and that typing < controls < outcomes in loudest-10 ms RMS (typing 0.047, controls 0.055–0.122, success 0.144, error 0.150).
+- Size: the 12 WAV files went from 60,288 to 46,772 bytes.
+- Checked: full tests, Expo lint, TypeScript and the WAV check passed. All 24 old and new files decoded in a browser with the expected lengths. Not checked yet: the owner's listening test, and playback on a phone or in a new APK.
+
+---
+
 ## 2026-12-18 — Gradle advisory review
 
 - The prior Android preview used Gradle 9.4.1, a version listed in [GHSA-586q-8676-p43g](https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g). The build still completed. The advisory applies to builds using precompiled Kotlin DSL script plugins.
