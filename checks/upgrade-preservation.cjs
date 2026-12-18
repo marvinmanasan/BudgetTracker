@@ -282,7 +282,7 @@ async function main() {
     };
     const order = await compareDerived();
     const preferenceStore = load('src/storage/preferences.ts');
-    assert.deepEqual(await preferenceStore.getPreferences(settingsName), {...fixture.preferences,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'immersive'}, 'Old preference JSON acquires the new defaults (limit display off, sound and vibration on) without changing its stored fields');
+    assert.deepEqual(await preferenceStore.getPreferences(settingsName), {...fixture.preferences,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'immersive',soundStyle:'refined'}, 'Old preference JSON acquires the new defaults (limit display off, sound and vibration on) without changing its stored fields');
     const inspectSettings = new DatabaseSync(path.join(folder, settingsName)); connections.add(inspectSettings);
     assert.deepEqual(snapshot(inspectSettings, ['preferences']), fixture.beforeSettings, 'Display preferences preserve the exact stored JSON, not only parsed values');
     assert.equal(inspectSettings.prepare('PRAGMA user_version').get().user_version, 1); inspectSettings.close(); connections.delete(inspectSettings);

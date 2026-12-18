@@ -26,6 +26,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     '../../assets/sounds/selection.wav': 'selection.wav', '../../assets/sounds/typing.wav': 'typing.wav',
     '../../assets/sounds/backspace.wav': 'backspace.wav',
     '../../assets/sounds/success.wav': 'success.wav', '../../assets/sounds/error.wav': 'error.wav',
+    ...Object.fromEntries(['success', 'error', 'open', 'close', 'delete', 'undo', 'toggle', 'tap', 'tab', 'selection', 'typing', 'backspace'].map(cue => [`../../assets/sounds/classic/${cue}.wav`, `classic/${cue}.wav`])),
   });
   const { feedback, setFeedbackSettings, interactionSound, typingSound, withInteractionSound, preloadFeedback, previewSoundProfile } = load('src/services/feedback.ts');
 
@@ -46,7 +47,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.deepEqual(calls, [], 'A repeat within the gap gives nothing');
 
   // The same player is reused (restarted from the start), not created again.
-  await wait(320); calls.length = 0;
+  await wait(450); calls.length = 0; // past the 420 ms success chime
   feedback('error'); await tick(); await tick();
   assert.deepEqual(calls, ['haptic:reject', 'create:error.wav', 'seek', 'play']);
   await wait(320); calls.length = 0;
@@ -112,5 +113,14 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.deepEqual(calls, [], 'Minimal suppresses control and typing sounds');
   feedback('success'); await tick();
   assert.deepEqual(calls, ['seek', 'play'], 'Minimal still plays the confirmed-save cue');
+
+  // Sound style: Classic plays the original files from their own players; Refined is the default.
+  await wait(450); calls.length = 0;
+  setFeedbackSettings({ sounds: true, haptics: false, soundProfile: 'balanced', soundStyle: 'classic' });
+  interactionSound('tap'); await tick(); await tick();
+  assert.deepEqual(calls, ['create:classic/tap.wav', 'seek', 'play'], 'Classic style uses the original tap sound');
+  await wait(80); calls.length = 0;
+  previewSoundProfile('balanced', true, 'refined'); await tick(); await tick();
+  assert.deepEqual(calls, ['seek', 'play'], 'Preview plays the unsaved style (refined tap player already warm)');
   console.log('Feedback checks passed: selection vibrates only, success/error sound and vibration, music mixing, no overlap, independent settings, ringer silent mode, failures ignored.');
 })().catch(error => { console.error(error); process.exit(1); });
