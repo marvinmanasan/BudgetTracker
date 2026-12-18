@@ -45,7 +45,7 @@ Rules:
 
 - Two SQLite files:
   - `bulsa.db` holds financial records.
-  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, limit-card toggle). Kept apart so resets and restores never touch them.
+  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, limit-card toggle, sound profile, sound and vibration switches). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 11).
 
@@ -116,7 +116,7 @@ Rules for new UI:
 | Discard guard | `src/hooks/use-discard-guard.tsx` | `usePreventRemove` + "Discard changes?" on any exit; `allowLeave()` after a save. |
 | Confirm popup | `src/components/confirm-popup.tsx` | The one confirmation style (no native alerts). |
 | Ledger balances | `src/hooks/use-ledger.ts` | Balances are worked out once per shared ledger copy (WeakMap cache) and shared by every screen, instead of once per screen. |
-| Feedback | `src/services/feedback.ts`, `assets/sounds/`, `scripts/generate-sounds.cjs` | `feedback(selection|success|error)`: system haptics plus two generated sounds; follows `preferences.sounds` / `preferences.haptics` (synced in the root layout); mixes with music; skips fast repeats; ignores device failures. Triggered by `showSavedMessage`, failed `useSaveAction` runs, tab changes and `SegmentedControl`. |
+| Feedback | `src/services/feedback.ts`, `assets/sounds/`, `scripts/generate-sounds.cjs` | The root layout supplies the saved sound profile and the independent Sounds and Vibration switches. Shared controls and text inputs request short sound cues. Confirmed saves and errors request outcome feedback. One active sound limits overlap, and an outcome can interrupt an interaction cue. Players load on demand and are reused. Sound mixes with music and follows the installed app’s ringer and silent-mode rules. |
 | Credits | `src/app/credits.tsx`, `src/constants/licenses.json`, `scripts/generate-licenses.cjs`, `CREDITS.md` | Lists the packages found in the Android bundle source map with licence, copyright lines and full licence texts. Regenerate after dependency changes. |
 | Motion | `src/constants/motion.ts`, `src/components/bulsa-tabs.tsx` | Shared timings. Tabs show a pressed look on touch and fade in the selected highlight (160 ms, UI thread); Reanimated skips it when Reduce Motion is on. |
 | Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
