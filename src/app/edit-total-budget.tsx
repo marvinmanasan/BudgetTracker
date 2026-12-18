@@ -1,3 +1,4 @@
+import { typingSound } from '../services/feedback';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
@@ -277,7 +278,7 @@ export default function EditTotalBudget() {
               {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
                 <Text accessible={false} style={{ fontSize: 16, fontWeight: '600', color: C.text }}>₱</Text>
                 <TextInput accessibilityLabel={`${wallet.name} portion`} value={draft.amount} placeholder="0.00" placeholderTextColor={C.muted}
-                  keyboardType="decimal-pad" editable={!busy} onChangeText={amount => editPortion(wallet.id, amount)}
+                  keyboardType="decimal-pad" editable={!busy} onChangeText={amount => { typingSound(draft.amount, amount); editPortion(wallet.id, amount); }}
                   style={{ flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 16, fontWeight: '600', color: C.text }} />
               </View>}
             </View>

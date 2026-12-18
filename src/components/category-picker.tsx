@@ -1,3 +1,4 @@
+import { typingSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
@@ -158,7 +159,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
         <View style={styles.preview}><BulsaSymbol name={previewSymbol} size={26} tintColor={C.accent} accessible={false} /></View>
         <View style={styles.nameField}>
           <Text style={ui.caption}>Name</Text>
-          <TextInput accessibilityLabel="Name" value={draft} onChangeText={setDraft} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
+          <TextInput accessibilityLabel="Name" value={draft} onChangeText={text => { typingSound(draft, text); setDraft(text); }} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
             placeholderTextColor={C.muted} style={styles.nameInput} />
         </View>
       </View>

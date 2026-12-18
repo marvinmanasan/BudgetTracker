@@ -1,3 +1,4 @@
+import { typingSound } from '../services/feedback';
 import { MoneyReview } from '@/components/money-review';
 import { previewSelectedDeletion } from '@/lib/selected-deletion';
 import { deleteSelectedTransactions } from '@/storage/selected-deletion';
@@ -182,7 +183,7 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
   const searchBar = <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 4, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track, borderRadius: 14 }}>
     <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
-    <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { setNotice(''); setQuery(value); }}
+    <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { typingSound(query, value); setNotice(''); setQuery(value); }}
       placeholder="Search" placeholderTextColor={C.muted} autoCorrect={false} returnKeyType="search"
       style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, fontSize: 16, color: C.text }} />
     {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setNotice(''); setQuery(''); }}

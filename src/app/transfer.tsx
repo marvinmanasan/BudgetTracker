@@ -1,3 +1,4 @@
+import { typingSound } from '../services/feedback';
 import { CenteredPopup } from '../components/centered-popup';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -290,7 +291,7 @@ export default function TransferScreen() {
       {showFee && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingLeft: 18, paddingRight: 6, borderRadius: 20, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface }}>
         <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>Transfer/Cash-out fee</Text>
         <Text accessible={false} style={[ui.body, { fontWeight: '600' }]}>₱</Text>
-        <TextInput accessibilityLabel="Transfer/Cash-out fee" value={fee} onChangeText={setFee} editable={!busy} autoFocus keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted}
+        <TextInput accessibilityLabel="Transfer/Cash-out fee" value={fee} onChangeText={text => { typingSound(fee, text); setFee(text); }} editable={!busy} autoFocus keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted}
           style={[{ minWidth: 64, maxWidth: '45%', minHeight: 44, paddingVertical: 0, textAlign: 'right', fontSize: 16, fontWeight: '600', color: C.text }]} />
         <Pressable accessibilityRole="button" accessibilityLabel="Remove fee" accessibilityState={{ disabled: busy }} disabled={busy} onPress={removeFee}
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
@@ -299,7 +300,7 @@ export default function TransferScreen() {
       </View>}
       {showNote && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface }}>
         <Text style={ui.caption}>Note</Text>
-        <TextInput accessibilityLabel="Note" value={note} onChangeText={setNote} editable={!busy} autoFocus multiline placeholderTextColor={C.muted}
+        <TextInput accessibilityLabel="Note" value={note} onChangeText={text => { typingSound(note, text); setNote(text); }} editable={!busy} autoFocus multiline placeholderTextColor={C.muted}
           style={{ flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 10, fontSize: 16, lineHeight: 24, color: C.text }} />
       </View>}
     </>}

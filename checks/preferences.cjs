@@ -18,16 +18,16 @@ async function main() {
   try {
     let load=fresh(), prefs=load('src/storage/preferences.ts');
     const name='settings-test.db';
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced'});
     await prefs.updatePreferences({displayName:"A'; DROP TABLE preferences;--",appearance:'dark'},name);
     await Promise.all([prefs.updatePreferences({onboardingComplete:true},name),prefs.updatePreferences({displayName:'Ana'},name)]);
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced'});
     for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
     failWrite=true;await assert.rejects(prefs.updatePreferences({displayName:'Lost',appearance:'light'},name),/write failed/);failWrite=false;
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced'});
     failRead=true;await assert.rejects(prefs.getPreferences(name),/read failed/);failRead=false;
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced'});
     const savedOrder = ['wallet-maya', 'wallet-gcash', 'missing'];
     await prefs.updatePreferences({walletOrder:savedOrder},name);
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
@@ -43,7 +43,17 @@ async function main() {
     const legacyDb=new DatabaseSync(path.join(folder,name));
     legacyDb.prepare('UPDATE preferences SET value=? WHERE id=1').run(JSON.stringify({displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder}));
     legacyDb.close();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false,sounds:true,haptics:true},'Old preference JSON defaults the new switch off, sound and vibration on, and preserves existing fields');
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'immersive'},'Old preference JSON defaults the new switch off, sound and vibration on, and preserves existing fields');
+    const mutedLegacyDb = new DatabaseSync(path.join(folder, name));
+    mutedLegacyDb.prepare('UPDATE preferences SET value=? WHERE id=1')
+      .run(JSON.stringify({ displayName: 'Ana', appearance: 'system', sounds: false, haptics: false }));
+    mutedLegacyDb.close();
+    const muted = await prefs.getPreferences(name);
+    assert.equal(muted.soundProfile, 'balanced');
+    assert.equal(muted.sounds, false);
+    assert.equal(muted.haptics, false);
+    await prefs.updatePreferences({ soundProfile: 'minimal' }, name);
+    assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).soundProfile, 'minimal');
     await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);
     assert.equal((await prefs.getPreferences(name)).showMonthlyLimitOnExpense,true,'The visibility switch persists independently');
     await prefs.updatePreferences({sounds:false,haptics:false},name);

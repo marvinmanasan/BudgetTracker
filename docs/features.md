@@ -76,7 +76,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Light, Dark or System appearance.
 - Text size follows the phone.
 - Links to wallets, Reset Selected Data, and Backup and Restore.
-- Sounds and Vibration switches, both on by default. A short tone plays when a save works or fails. A light vibration plays for tab and choice changes, saves and errors. Sounds mix with music. Android sounds follow the media volume, not the ringer silent mode. Android 10 and older phones give no vibration on saves.
+- Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
 - Credits and Licenses: the open-source packages in the app bundle, the Material Symbols font and the original sounds, with full licence texts.
 
 ## Backup and restore

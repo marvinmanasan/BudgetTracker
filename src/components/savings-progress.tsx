@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Motion } from '../constants/motion';
 import { View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { formatCentavos } from '../lib/money';
@@ -8,9 +11,12 @@ export function SavingsProgress({ title, savedCentavos, targetCentavos, progress
   title: string; savedCentavos: number; targetCentavos: number; progress: number;
 }) {
   const { colors } = useBulsaTheme();
+  const fill = useSharedValue(progress);
+  useEffect(() => { fill.set(withTiming(progress, Motion.tabIndicator)); }, [fill, progress]);
+  const animatedFill = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.get() }] }));
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={title}
     accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100), text: `${formatCentavos(savedCentavos)} saved of ${formatCentavos(targetCentavos)}` }}
     style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.track }}>
-    <View accessible={false} style={{ height: 8, backgroundColor: colors.accent, width: `${progress * 100}%` }} />
+    <Animated.View accessible={false} style={[{ height: 8, backgroundColor: colors.accent, width: '100%', transformOrigin: 'left center' }, animatedFill]} />
   </View>;
 }

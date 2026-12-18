@@ -67,7 +67,7 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
             horizontal={columns === 2} icon={tabBarIcon?.({ focused, color, size: 24 })}
             onPress={() => {
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) { feedback('selection'); navigateToTab(route.key); }
+              if (!focused && !event.defaultPrevented) { feedback('selection', 'tab'); navigateToTab(route.key); }
             }}
             onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })} />
         </View>;

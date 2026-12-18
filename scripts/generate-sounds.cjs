@@ -37,6 +37,16 @@ function wav(notes, seconds) {
 }
 
 const sounds = {
+  'open.wav': wav([note(575, 0, 0.09, 0.15), note(820, 0.025, 0.085, 0.12)], 0.11),
+  'close.wav': wav([note(820, 0, 0.09, 0.14), note(575, 0.025, 0.085, 0.12)], 0.11),
+  'delete.wav': wav([note(360, 0, 0.09, 0.16)], 0.09),
+  'undo.wav': wav([note(480, 0, 0.075, 0.14), note(690, 0.025, 0.075, 0.12)], 0.10),
+  'toggle.wav': wav([note(900, 0, 0.065, 0.15)], 0.065),
+  'tap.wav': wav([note(530, 0, 0.065, 0.18)], 0.065),
+  'tab.wav': wav([note(680, 0, 0.08, 0.17)], 0.08),
+  'selection.wav': wav([note(760, 0, 0.07, 0.15)], 0.07),
+  'typing.wav': wav([note(880, 0, 0.045, 0.085)], 0.045),
+  'backspace.wav': wav([note(420, 0, 0.05, 0.08)], 0.05),
   // Saved: two rising notes (E5 then B5), light and short.
   'success.wav': wav([note(659.25, 0, 0.17, 0.28), note(987.77, 0.07, 0.19, 0.24)], 0.27),
   // Could not save: two falling, lower and softer notes (D4 then A3).
@@ -46,6 +56,28 @@ const sounds = {
 const folder = path.join(__dirname, '..', 'assets', 'sounds');
 fs.mkdirSync(folder, { recursive: true });
 for (const [name, bytes] of Object.entries(sounds)) {
-  fs.writeFileSync(path.join(folder, name), bytes);
+  const target = path.join(folder, name);
+  if (process.argv.includes('--check')) {
+    const assert = require('node:assert/strict');
+    const file = fs.readFileSync(target);
+    assert.deepEqual(file, bytes, name + ' is reproducible');
+    assert.equal(file.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(file.readUInt32LE(4), file.length - 8);
+    assert.equal(file.toString('ascii', 8, 16), 'WAVEfmt ');
+    assert.equal(file.readUInt16LE(20), 1);
+    assert.equal(file.readUInt16LE(22), 1);
+    assert.equal(file.readUInt32LE(24), RATE);
+    assert.equal(file.readUInt16LE(34), 16);
+    assert.equal(file.toString('ascii', 36, 40), 'data');
+    assert.equal(file.readUInt32LE(40), file.length - 44);
+    assert.equal((file.length - 44) % 2, 0);
+    let peak = 0;
+    for (let offset = 44; offset < file.length; offset += 2) {
+      peak = Math.max(peak, Math.abs(file.readInt16LE(offset)));
+    }
+    assert(peak > 0 && peak < 32767, name + ' has sound without clipping');
+  } else {
+    fs.writeFileSync(target, bytes);
+  }
   console.log(`${name}: ${bytes.length} bytes`);
 }

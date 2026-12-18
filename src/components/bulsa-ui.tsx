@@ -12,7 +12,7 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { formatCentavos } from '../lib/money';
 import type { SymbolName } from '../lib/category-icons';
-import { feedback } from '../services/feedback';
+import { feedback, interactionSound, typingSound } from '../services/feedback';
 
 export type { SymbolName };
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -147,7 +147,7 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     accessibilityState={isChoice ? { checked: on, disabled } : { disabled }}
     accessibilityLabel={accessibilityLabel ?? label}
     disabled={disabled || !onPress}
-    onPress={onPress}
+    onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
     style={({ pressed }) => [{
       minHeight: stacked ? 64 : 44, paddingHorizontal: pad, paddingVertical: stacked ? pad : 6, borderRadius: 14,
       flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 6,
@@ -231,12 +231,14 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   emphasis?: boolean; tone?: 'income' | 'warning'; footer?: ReactNode; issue?: string;
 } & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder' | 'keyboardType'>) {
   const { colors: C } = useBulsaTheme();
+  const [focused, setFocused] = useState(false);
   const accent = tone ? C[tone] : C.text;
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 1, borderColor: emphasis ? (tone ? C[tone] : C.accent) : C.track }}>
+  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 1, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.track }}>
     <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Text accessible={false} style={{ fontSize: 36, fontWeight: '700', color: tone ? C[tone] : C.accent }}>₱</Text>
-      <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={onChangeText} editable={editable} autoFocus={autoFocus}
+      <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
         style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: '700', color: accent, paddingVertical: 4 }} />
     </View>
@@ -253,7 +255,7 @@ export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLa
   const { compact, fontScale } = useResponsive();
   const stack = compact && fontScale > 1.15;
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
-    disabled={disabled || !onPress} onPress={onPress}
+    disabled={disabled || !onPress} onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
     style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     {icon && <IconTile icon={icon} tone={tone} />}
     <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
@@ -299,7 +301,7 @@ export function DateChip({ label, value, onChange, disabled = false, issue, pref
       <BudgetCalendar label={`${label}, ${shown}`} value={value} onChange={onChange} disabled={disabled}
         renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={typing ? `${label}, ${shown}` : `${label}, ${shown}. Change date`} onPress={typing ? undefined : open} disabled={disabled} />} />
     </View>
-    {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={onChange} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
+    {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={text => { typingSound(value, text); onChange(text); }} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
       keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.track, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
   </View>;

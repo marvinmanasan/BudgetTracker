@@ -4,12 +4,12 @@ import { BackHandler, Switch, Text, TextInput, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import { feedback, setFeedbackSettings } from '../services/feedback';
+import { feedback, interactionSound, previewSoundProfile, setFeedbackSettings, typingSound } from '../services/feedback';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
 import { IconTile, InfoHint, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
-import type { AppearanceChoice } from '../lib/preferences';
+import { SOUND_PROFILES, type AppearanceChoice } from '../lib/preferences';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
 const APPEARANCE: Segment<AppearanceChoice>[] = [
@@ -17,6 +17,9 @@ const APPEARANCE: Segment<AppearanceChoice>[] = [
   { value: 'dark', label: 'Dark', icon: sym('moon', 'dark_mode') },
   { value: 'system', label: 'System', icon: sym('iphone', 'smartphone') },
 ];
+const PROFILE_LABELS = { minimal: 'Minimal', balanced: 'Balanced', immersive: 'Immersive' };
+const PROFILE_DETAILS = { minimal: 'Save and error sounds', balanced: 'Save, error, and control sounds', immersive: 'All sounds, including typing' };
+const PROFILES = SOUND_PROFILES.map(value => ({ value, label: PROFILE_LABELS[value], icon: sym('speaker.wave.2', 'volume_up') }));
 const NAME_LABEL = 'Display Name (Optional)';
 const icons = {
   person: sym('person', 'person'),
@@ -36,18 +39,19 @@ export function SettingsForm() {
   const [name, setName] = useState(preferences.displayName);
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [sounds, setSounds] = useState(preferences.sounds);
+  const [soundProfile, setSoundProfile] = useState(preferences.soundProfile);
   const [haptics, setHaptics] = useState(preferences.haptics);
   const [message, setMessage] = useState('');
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
   const dirty = name.trim() !== preferences.displayName || appearance !== preferences.appearance
-    || sounds !== preferences.sounds || haptics !== preferences.haptics;
+    || soundProfile !== preferences.soundProfile || sounds !== preferences.sounds || haptics !== preferences.haptics;
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
   async function submit() {
     setMessage('');
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
-    if (await save({ displayName: name.trim(), appearance, sounds, haptics })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics }); feedback('success'); }
+    if (await save({ displayName: name.trim(), appearance, sounds, haptics, soundProfile })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile }); feedback('success'); }
   }
   const card = { backgroundColor: C.surface, borderRadius: 20 };
   const footer = <>
@@ -62,7 +66,7 @@ export function SettingsForm() {
       <IconTile icon={icons.person} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={ui.caption}>{NAME_LABEL}</Text>
-        <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
+        <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
           placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 40, borderBottomWidth: 1, borderBottomColor: C.track, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
       </View>
     </View>
@@ -76,9 +80,12 @@ export function SettingsForm() {
 
     <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Sound and Vibration</Text>
+      <SegmentedControl label="Sound profile" options={PROFILES} value={soundProfile} disabled={saving} onChange={choice => { setSoundProfile(choice); setMessage(''); }} />
+      <Text style={ui.caption}>{PROFILE_DETAILS[soundProfile]}</Text>
+      <BulsaButton title="Preview Sound" secondary sound={false} disabled={saving || !sounds} onPress={() => previewSoundProfile(soundProfile, sounds)} />
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         {([
-          { key: 'sounds', icon: icons.sound, title: 'Sounds', detail: 'A short tone when a save works or fails', value: sounds, set: setSounds },
+          { key: 'sounds', icon: icons.sound, title: 'Sounds', detail: 'Play sounds for your selected profile', value: sounds, set: setSounds },
           { key: 'haptics', icon: icons.vibration, title: 'Vibration', detail: 'A light tap for choices, saves and errors', value: haptics, set: setHaptics },
         ] as const).map((row, index) => <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
           <IconTile icon={row.icon} />
@@ -87,7 +94,7 @@ export function SettingsForm() {
             <Text style={ui.caption}>{row.detail}</Text>
           </View>
           <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel={row.title} accessibilityHint={row.detail}
-            value={row.value} disabled={saving} onValueChange={value => { row.set(value); setMessage(''); }} />
+            value={row.value} disabled={saving} onValueChange={value => { if (row.key !== 'sounds' || value) interactionSound('toggle'); row.set(value); setMessage(''); }} />
         </View>)}
       </View>
       <Text style={ui.caption}>Sounds mix with your music and follow your phone’s volume. Your choice applies when you save.</Text>

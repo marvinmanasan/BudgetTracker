@@ -3,6 +3,11 @@ const {createLoader}=require('./load-typescript.cjs');
 const palettes=createLoader()('src/constants/bulsa.ts');let colors=palettes.LightColors;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={
+ react:{useEffect() {}},
+ 'react-native-reanimated':{default:{View:'View'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},
+ '../constants/motion':{Motion:{tabIndicator:{duration:160}}},
+ '@/services/feedback':{interactionSound() {}},
+ '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
  'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s}},
  '@/constants/bulsa':palettes,

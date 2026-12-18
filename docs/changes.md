@@ -4,6 +4,24 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-18 — Interaction sounds and visual feedback
+
+- Added original cues for shared buttons, tabs, selections, text edits, toggles, opening and closing controls, destructive actions and Undo. Saves and errors retain their existing outcome sounds. The selected profile controls cue playback, with separate Sounds and Vibration switches.
+- Preview honors mute and ringer settings. Rapid edits skip a cue when another cue is active. A save or error can interrupt an interaction cue. Players load on demand and are reused. Ten new WAVs add 35,062 raw asset bytes. No new dependencies were added.
+- Added a focus border to the shared amount input and animated the existing savings progress fill using the shared timing preset. Financial values and screen reader progress values still update immediately.
+- WAV format and reproducibility, full automated tests, Expo lint and TypeScript passed. In Android Expo Go, Settings showed all three profiles, the Immersive preview and Add Expense typing each produced a 992-frame audio track, and disabling Sounds disabled Preview Sound. The expense draft was discarded without saving. Settings and Budgets opened successfully.
+- Remaining: audit isolated controls, check audio balance and motion on devices, and compare release startup, response, scrolling, memory and battery against BT-002. Android ringer and user-led vibration acceptance need a physical device. Expo Go does not exercise the Android ringer module.
+
+---
+
+## 2026-12-18 — Sound profile settings
+
+Settings can save Minimal, Balanced or Immersive. New installs use Balanced. Older settings with Sounds on resolve to Immersive. Older settings with Sounds off keep sound disabled and resolve to Balanced. The existing preferences record stores the selected profile without a schema change or an extra database read.
+
+The full test suite, Expo lint and TypeScript checks passed. The tests cover legacy settings, muted users, reopening saved preferences and Settings saves. Expo Go rendering and Android device checks remain open. New sounds and profile-specific playback are still in development.
+
+---
+
 ## 2026-12-16: Test build 2.1.3, Android build 20
 
 ### Status

@@ -1,4 +1,5 @@
 import { useBulsaStyles } from '@/hooks/use-bulsa-theme';
+import { interactionSound, type InteractionSound } from '@/services/feedback';
 import type { BulsaColors } from '@/constants/bulsa';
 import { Pressable, StyleSheet, Text } from "react-native";
 
@@ -10,6 +11,7 @@ type BulsaButtonProps = {
   disabled?: boolean;
   selected?: boolean;
   destructive?: boolean;
+  sound?: InteractionSound | false;
 };
 
 export function BulsaButton({
@@ -20,6 +22,7 @@ export function BulsaButton({
   disabled = false,
   selected,
   destructive = false,
+  sound = destructive ? 'delete' : 'tap',
 }: BulsaButtonProps) {
   const styles = useBulsaStyles(createStyles);
   return (
@@ -28,7 +31,7 @@ export function BulsaButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => { if (sound) interactionSound(sound); onPress(); }}
       style={({ pressed }) => [
         styles.button,
         secondary && styles.secondary,
