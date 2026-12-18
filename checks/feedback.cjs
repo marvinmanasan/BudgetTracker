@@ -46,7 +46,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.deepEqual(calls, [], 'A repeat within the gap gives nothing');
 
   // The same player is reused (restarted from the start), not created again.
-  await wait(320); calls.length = 0;
+  await wait(450); calls.length = 0; // past the 420 ms success chime
   feedback('error'); await tick(); await tick();
   assert.deepEqual(calls, ['haptic:reject', 'create:error.wav', 'seek', 'play']);
   await wait(320); calls.length = 0;

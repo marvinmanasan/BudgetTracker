@@ -21,18 +21,18 @@ export type InteractionSound =
 type SoundKind = InteractionSound | 'success' | 'error';
 
 const SOUNDS = {
-  success: { source: require('../../assets/sounds/success.wav'), duration: 270 },
-  error: { source: require('../../assets/sounds/error.wav'), duration: 300 },
-  open: { source: require('../../assets/sounds/open.wav'), duration: 110 },
-  close: { source: require('../../assets/sounds/close.wav'), duration: 110 },
-  delete: { source: require('../../assets/sounds/delete.wav'), duration: 90 },
-  undo: { source: require('../../assets/sounds/undo.wav'), duration: 100 },
-  toggle: { source: require('../../assets/sounds/toggle.wav'), duration: 65 },
-  tap: { source: require('../../assets/sounds/tap.wav'), duration: 65 },
-  tab: { source: require('../../assets/sounds/tab.wav'), duration: 80 },
-  selection: { source: require('../../assets/sounds/selection.wav'), duration: 70 },
-  typing: { source: require('../../assets/sounds/typing.wav'), duration: 45 },
-  backspace: { source: require('../../assets/sounds/backspace.wav'), duration: 50 },
+  success: { source: require('../../assets/sounds/success.wav'), duration: 420 },
+  error: { source: require('../../assets/sounds/error.wav'), duration: 190 },
+  open: { source: require('../../assets/sounds/open.wav'), duration: 80 },
+  close: { source: require('../../assets/sounds/close.wav'), duration: 75 },
+  delete: { source: require('../../assets/sounds/delete.wav'), duration: 70 },
+  undo: { source: require('../../assets/sounds/undo.wav'), duration: 65 },
+  toggle: { source: require('../../assets/sounds/toggle.wav'), duration: 46 },
+  tap: { source: require('../../assets/sounds/tap.wav'), duration: 30 },
+  tab: { source: require('../../assets/sounds/tab.wav'), duration: 22 },
+  selection: { source: require('../../assets/sounds/selection.wav'), duration: 20 },
+  typing: { source: require('../../assets/sounds/typing.wav'), duration: 14 },
+  backspace: { source: require('../../assets/sounds/backspace.wav'), duration: 16 },
 } satisfies Record<SoundKind, { source: number; duration: number }>;
 const HAPTIC_GAP_MS = 40;
 const VOLUME = 0.6;
