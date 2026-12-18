@@ -356,7 +356,7 @@ Open Settings with the settings icon button at the top right of Overview.
 - **Display Name (Optional):** shown in the greeting.
 - **Appearance:** use the **Light**, **Dark** or **System** switch. **System** follows your phone. Your choice applies when you tap **Save Settings**.
 - Text size follows your phone's setting.
-- **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Tap **Preview Sound** to sample the profile. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
+- **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
 - **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
 - **Credits and Licenses:** the open-source software, font and sounds in Bulsa, with their licences.
 - **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.

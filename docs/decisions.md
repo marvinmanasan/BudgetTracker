@@ -4,7 +4,7 @@ Short records of choices that shape Bulsa. Add new entries at the top. Format: d
 
 ## Refined, non-melodic sound theme (December 19, 2026)
 
-Interaction cues are short, soft, mostly unpitched ticks, like a quality switch or a felt key. Only the outcomes carry tone: one gentle chime for success and two muted knocks for error. No cue plays a melody. Why: the owner found the previous pitched beeps and jingles game-like, and wanted Bulsa to sound classy and professional. Sounds stay generated from math in `scripts/generate-sounds.cjs`, with no recordings or sound packs, to keep them original and licence-clean.
+Interaction cues are short, soft, mostly unpitched ticks, like a quality switch or a felt key. Only the outcomes carry tone: one gentle chime for success and two muted knocks for error. No cue plays a melody. Why: the owner found the previous pitched beeps and jingles game-like, and wanted Bulsa to sound classy and professional. Sounds stay generated from math in `scripts/generate-sounds.cjs`, with no recordings or sound packs, to keep them original and licence-clean. The original sounds stay available as the Classic sound style; Refined is the default for everyone, including upgrades.
 
 ## Sound profiles and cue priority (December 18, 2026)
 

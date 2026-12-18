@@ -61,8 +61,9 @@ function envelope(local, length, decay) {
   return attack * Math.exp(-local * decay) * tail;
 }
 
-function wav(parts, seconds) {
-  const count = Math.round(RATE * seconds) + 1; // the extra sample lands on each cue's final zero
+// `extra`: one more sample so each refined cue lands on its final zero. Classic keeps 0 to stay byte-identical.
+function wav(parts, seconds, extra = 1) {
+  const count = Math.round(RATE * seconds) + extra;
   const data = Buffer.alloc(count * 2);
   for (let i = 0; i < count; i++) {
     const t = i / RATE;
@@ -129,6 +130,35 @@ const sounds = {
   ], 0.19),
 };
 
+// Classic: the original build 21 sounds, kept as a Sound style choice. Pitched sine notes with a
+// soft second harmonic. Do not retune: `--check` keeps these files byte-identical to what shipped.
+function note(frequency, start, length, level) {
+  return (i, t) => {
+    const local = t - start;
+    if (local < 0 || local > length) return 0;
+    const attack = Math.min(1, local / 0.006);
+    const decay = Math.exp(-local * 18);
+    const tail = Math.min(1, (length - local) / 0.02);
+    const tone = Math.sin(2 * Math.PI * frequency * local) + 0.18 * Math.sin(4 * Math.PI * frequency * local);
+    return level * attack * decay * tail * tone;
+  };
+}
+const classic = (notes, seconds) => wav(notes, seconds, 0);
+const classicSounds = {
+  'open.wav': classic([note(575, 0, 0.09, 0.15), note(820, 0.025, 0.085, 0.12)], 0.11),
+  'close.wav': classic([note(820, 0, 0.09, 0.14), note(575, 0.025, 0.085, 0.12)], 0.11),
+  'delete.wav': classic([note(360, 0, 0.09, 0.16)], 0.09),
+  'undo.wav': classic([note(480, 0, 0.075, 0.14), note(690, 0.025, 0.075, 0.12)], 0.10),
+  'toggle.wav': classic([note(900, 0, 0.065, 0.15)], 0.065),
+  'tap.wav': classic([note(530, 0, 0.065, 0.18)], 0.065),
+  'tab.wav': classic([note(680, 0, 0.08, 0.17)], 0.08),
+  'selection.wav': classic([note(760, 0, 0.07, 0.15)], 0.07),
+  'typing.wav': classic([note(880, 0, 0.045, 0.085)], 0.045),
+  'backspace.wav': classic([note(420, 0, 0.05, 0.08)], 0.05),
+  'success.wav': classic([note(659.25, 0, 0.17, 0.28), note(987.77, 0.07, 0.19, 0.24)], 0.27),
+  'error.wav': classic([note(293.66, 0, 0.18, 0.3), note(220.0, 0.09, 0.2, 0.28)], 0.3),
+};
+
 // Loudest 10 ms of a file, as RMS: a simple stand-in for how loud a short cue feels.
 function loudness(file) {
   const window = Math.round(RATE * 0.01);
@@ -141,10 +171,11 @@ function loudness(file) {
   return best;
 }
 
-const folder = path.join(__dirname, '..', 'assets', 'sounds');
-fs.mkdirSync(folder, { recursive: true });
 const level = {};
-for (const [name, bytes] of Object.entries(sounds)) {
+for (const [set, files] of [['', sounds], ['classic', classicSounds]]) {
+const folder = path.join(__dirname, '..', 'assets', 'sounds', set);
+fs.mkdirSync(folder, { recursive: true });
+for (const [name, bytes] of Object.entries(files)) {
   const target = path.join(folder, name);
   if (process.argv.includes('--check')) {
     const assert = require('node:assert/strict');
@@ -165,12 +196,13 @@ for (const [name, bytes] of Object.entries(sounds)) {
       peak = Math.max(peak, Math.abs(file.readInt16LE(offset)));
     }
     assert(peak > 0 && peak < 32767, name + ' has sound without clipping');
-    assert.equal(file.readInt16LE(file.length - 2), 0, name + ' ends at silence (no click)');
+    if (!set) assert.equal(file.readInt16LE(file.length - 2), 0, name + ' ends at silence (no click)');
   } else {
     fs.writeFileSync(target, bytes);
   }
-  level[name] = loudness(bytes);
-  console.log(`${name}: ${bytes.length} bytes, ${Math.round((bytes.length - 44) / 2 / RATE * 1000)} ms, loudness ${level[name].toFixed(3)}`);
+  if (!set) level[name] = loudness(bytes);
+  console.log(`${set || 'refined'}/${name}: ${bytes.length} bytes, ${Math.round((bytes.length - 44) / 2 / RATE * 1000)} ms, loudness ${loudness(bytes).toFixed(3)}`);
+}
 }
 
 // Typing is the quietest cue, controls sit in the middle, and outcomes are clearly the loudest.
