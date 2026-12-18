@@ -75,6 +75,24 @@ function soundAllowed(enabled = settings.sounds) {
   return enabled && Platform.OS !== 'web' && ringerAllowsSound();
 }
 
+function getPlayer(kind: SoundKind) {
+  const existing = players[kind];
+  if (existing) return existing;
+  const player = createAudioPlayer(SOUNDS[kind].source);
+  player.volume = VOLUME;
+  players[kind] = player;
+  return player;
+}
+
+export function preloadFeedback() {
+  if (!soundAllowed()) return;
+  const common: SoundKind[] = settings.soundProfile && settings.soundProfile !== 'minimal'
+    ? ['tap', 'tab', 'success'] : ['success'];
+  try {
+    for (const kind of common) getPlayer(kind);
+  } catch { /* preload is optional; playback can retry */ }
+}
+
 function play(kind: SoundKind, previewEnabled?: boolean) {
   if (!soundAllowed(previewEnabled)) return;
   const outcome = previewEnabled === undefined && (kind === 'success' || kind === 'error');
@@ -91,8 +109,7 @@ function play(kind: SoundKind, previewEnabled?: boolean) {
         .catch(error => { audioMode = null; throw error; });
       await audioMode;
       if (request !== active || !soundAllowed(previewEnabled)) return;
-      const player = players[kind] ??= createAudioPlayer(cue.source);
-      player.volume = VOLUME;
+      const player = getPlayer(kind);
       request.player = player;
       await player.seekTo(0);
       if (request !== active || !soundAllowed(previewEnabled)) return;
@@ -106,6 +123,16 @@ export function interactionSound(kind: InteractionSound) {
   const profile = settings.soundProfile ?? 'minimal';
   if (profile === 'minimal' || (profile === 'balanced' && (kind === 'typing' || kind === 'backspace'))) return;
   play(kind);
+}
+
+export function withInteractionSound<Args extends unknown[], Result>(
+  action: (...args: Args) => Result,
+  cue: InteractionSound = 'tap',
+) {
+  return (...args: Args) => {
+    interactionSound(cue);
+    return action(...args);
+  };
 }
 
 export function previewSoundProfile(profile: SoundProfile, sounds: boolean) {

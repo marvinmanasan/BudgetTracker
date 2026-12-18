@@ -2,6 +2,12 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Sound profiles and cue priority (December 18, 2026)
+
+New installs start on Balanced. Existing users with Sounds enabled move to Immersive when their settings have no profile. Existing users with Sounds disabled keep that choice and start with Balanced selected. Each saved profile persists. This replaces the December 15 outcomes-only default.
+
+Minimal plays save and error sounds. Balanced adds control cues. Immersive adds typing. Sounds and Vibration remain independent, and scrolling stays quiet. An outcome can interrupt a control cue. Rapid edits can skip a sound so stale cues never play late.
+
 ## No pull-to-refresh or loading skeletons for now (December 15, 2026)
 
 Screens already show the shared copy at once. They re-read when they gain focus and the data changed, and show Try Again when a read fails. Data is preloaded behind the splash. Pull-to-refresh and skeletons would add code for states users rarely see. Revisit if phone testing shows visible loading.

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
-import { feedback } from '../services/feedback';
+import { feedback, withInteractionSound } from '../services/feedback';
 
 // A short "Saved" message after a save, shown on the screen the user returns to.
 // One message at a time; it hides by itself after a few seconds or when tapped.
@@ -34,7 +34,7 @@ export function SavedToastHost() {
   if (!text) return null;
   // Sits above the tab bar and above pinned bottom buttons (about 88 dp), never covering them.
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96, alignItems: 'center' }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${text} Dismiss.`} accessibilityLiveRegion="polite" onPress={hideSavedMessage}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${text} Dismiss.`} accessibilityLiveRegion="polite" onPress={withInteractionSound(hideSavedMessage, 'close')}
       style={{ maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: C.summary, elevation: 6, shadowColor: 'black', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
       <BulsaSymbol name={Icons.check} size={18} tintColor={C.onSummary} accessible={false} />
       <Text style={{ flexShrink: 1, color: C.onSummary, fontSize: 15, lineHeight: 22, fontWeight: '500' }}>{text}</Text>

@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -255,7 +256,7 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
       <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
       <Switch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
         trackColor={{ false: colors.track, true: colors.accent }} thumbColor={colors.switchThumb} ios_backgroundColor={colors.track}
-        onValueChange={value => { setShowOnExpense(value); clearError(); }} />
+        onValueChange={withInteractionSound(value => { setShowOnExpense(value); clearError(); }, 'toggle')} />
     </View>
     <InfoHint text="Doesn't move wallet money" />
     {messages}
@@ -291,14 +292,14 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
       <Text style={[ui.body, { fontWeight: '600' }]}>Categories</Text>
       {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingRight: 4 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
-          onPress={() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); }}
+          onPress={withInteractionSound(() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); })}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
           <IconTile icon={symbolFor(row.category)} />
           <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{row.category}</Text>
           <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Remove limit for ' + row.category} disabled={busy}
-          onPress={() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } clearMessages(); }}
+          onPress={withInteractionSound(() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } clearMessages(); })}
           style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
           <BulsaSymbol name={Icons.close} size={20} tintColor={colors.muted} accessible={false} />
         </Pressable>
@@ -331,7 +332,7 @@ function ReviewRow({ label, value, disabled, onEdit, strong = false, last = fals
       <Text style={ui.caption}>{label}</Text>
       <Text style={strong ? [ui.heading, { fontWeight: '700' }] : [ui.body, { fontWeight: '500' }]}>{value}</Text>
     </View>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} disabled={disabled} onPress={onEdit}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} disabled={disabled} onPress={withInteractionSound(onEdit)}
       style={({ pressed }) => [{ minHeight: 48, minWidth: 48, paddingHorizontal: 8, justifyContent: 'center' }, (pressed || disabled) && { opacity: 0.65 }]}>
       <Text style={ui.backLabel}>Edit</Text>
     </Pressable>

@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from '../components/centered-popup';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useFocusEffect } from 'expo-router';
@@ -31,7 +32,7 @@ const stepEntrance = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
  */
 function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabel }: { label: string; icon: SymbolName; selected: boolean; disabled: boolean; onPress: () => void; accessibilityLabel: string }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
       minHeight: 44, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       backgroundColor: selected ? C.selected : C.surface, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
@@ -167,7 +168,7 @@ export default function ResetSelectedData() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
           <Text style={[ui.body, { flex: 1, minWidth: 0, color: C.muted }]}>Reset Starting Balances</Text>
-          <Switch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={setStarting} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
+          <Switch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
         </View>
         <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.</Text>
       </View>

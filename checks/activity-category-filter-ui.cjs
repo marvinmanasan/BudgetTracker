@@ -5,7 +5,8 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...(typeof t.type==='function'?nodes((cursor=0,t.type(t.props))):nodes(t.props?.children))]:[];
 let slots=[],cursor=0;
 const icon=name=>({ios:name,android:name,web:name});
-const mocks={'react/jsx-runtime':jsx,react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
+const mocks = {
+ '../services/feedback':{withInteractionSound:action=>action},'react/jsx-runtime':jsx,react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},'../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:name=>icon('cat-'+name)})},
  '../lib/display-date':load('src/lib/display-date.ts'),'../lib/validation':{localDate:()=> '2026-12-10'},
  './bulsa-ui':{Chip:'Chip',ChipGrid:'ChipGrid',walletIcon:name=>icon('wallet-'+name),Icons:new Proxy({},{get:(_,name)=>icon(String(name))})}};

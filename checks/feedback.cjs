@@ -27,7 +27,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     '../../assets/sounds/backspace.wav': 'backspace.wav',
     '../../assets/sounds/success.wav': 'success.wav', '../../assets/sounds/error.wav': 'error.wav',
   });
-  const { feedback, setFeedbackSettings, interactionSound, typingSound } = load('src/services/feedback.ts');
+  const { feedback, setFeedbackSettings, interactionSound, typingSound, withInteractionSound, preloadFeedback, previewSoundProfile } = load('src/services/feedback.ts');
 
   // A tab or segment change only vibrates (Android system "clock tick"); no sound.
   feedback('selection'); await tick();
@@ -78,7 +78,11 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   setFeedbackSettings({ sounds: true, haptics: false, soundProfile: 'balanced' });
   typingSound('1', '12'); await tick();
   assert.deepEqual(calls, [], 'Balanced remains quiet while typing');
-  interactionSound('tap'); await tick();
+  const values = [];
+  const toggle = withInteractionSound(value => { values.push(value); return !value; });
+  assert.equal(toggle(true), false, 'The accepted handler receives its event and preserves its result');
+  assert.deepEqual(values, [true], 'The handler runs exactly once');
+  await tick();
   assert.deepEqual(calls, ['create:tap.wav', 'seek', 'play']);
   await wait(80); calls.length = 0;
   setFeedbackSettings({ sounds: true, haptics: false, soundProfile: 'immersive' });
@@ -88,5 +92,25 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.deepEqual(calls, ['create:backspace.wav', 'seek', 'play'], 'Rapid edits never queue a stale cue');
   feedback('success'); await tick();
   assert.deepEqual(calls.slice(-2), ['seek', 'play'], 'Save outcome preempts the edit cue');
+  calls.length = 0;
+  preloadFeedback();
+  assert.deepEqual(calls, ['create:tab.wav'], 'Idle preload warms only missing common players without playing');
+  setFeedbackSettings({ sounds: false, haptics: false, soundProfile: 'immersive' });
+  calls.length = 0; preloadFeedback();
+  assert.deepEqual(calls, [], 'Muted sessions do not preload audio');
+  previewSoundProfile('immersive', false);
+  await tick();
+  assert.deepEqual(calls, [], 'Muted preview does not play');
+  ringerNormal = false;
+  previewSoundProfile('immersive', true);
+  await tick();
+  assert.deepEqual(calls, [], 'Preview respects the Android ringer');
+  ringerNormal = true;
+  setFeedbackSettings({ sounds: true, haptics: false, soundProfile: 'minimal' });
+  interactionSound('open'); typingSound('1', '12');
+  await tick();
+  assert.deepEqual(calls, [], 'Minimal suppresses control and typing sounds');
+  feedback('success'); await tick();
+  assert.deepEqual(calls, ['seek', 'play'], 'Minimal still plays the confirmed-save cue');
   console.log('Feedback checks passed: selection vibrates only, success/error sound and vibration, music mixing, no overlap, independent settings, ringer silent mode, failures ignored.');
 })().catch(error => { console.error(error); process.exit(1); });

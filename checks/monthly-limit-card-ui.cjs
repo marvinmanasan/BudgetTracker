@@ -6,7 +6,8 @@ const theme={get preferences(){return preferences;},get saving(){return false;},
 const react={useCallback:f=>f,useEffect:f=>f(),useMemo:f=>f(),useRef:value=>({current:value}),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],next=>slots[i]=typeof next==='function'?next(slots[i]):next];}};
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
 const ledgerData={wallets:[],transactions:[],transfers:[],changes:[]};
-const mocks={
+const mocks = {
+ '../services/feedback':{withInteractionSound:action=>action},
  'react':react,'react/jsx-runtime':jsx,'expo-symbols':{SymbolView:'Symbol'},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',Switch:'Switch',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
  'expo-router':{useCanGoBack:()=>true,useRouter:()=>({back(){},replace(){},push(){},canGoBack:()=>true}),useFocusEffect(){}},

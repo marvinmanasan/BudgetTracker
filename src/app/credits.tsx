@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BulsaScreen } from '@/components/bulsa-screen';
@@ -17,7 +18,7 @@ const LICENSE_NAMES: Record<string, string> = {
 function ExpandRow({ title, expanded, onPress }: { title: string; expanded: boolean; onPress: () => void }) {
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${title}, ${expanded ? 'hide' : 'show'}`} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${title}, ${expanded ? 'hide' : 'show'}`} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
     <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{title}</Text>
     <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
@@ -70,7 +71,7 @@ export default function CreditsScreen() {
           const expanded = open === id;
           return <View key={id} style={{ borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${LICENSE_NAMES[id] ?? id}, ${expanded ? 'hide' : 'show'} text`}
-              onPress={() => setOpen(expanded ? null : id)}
+              onPress={withInteractionSound(() => setOpen(expanded ? null : id), 'toggle')}
               style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
               <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{LICENSE_NAMES[id] ?? id}</Text>
               <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />

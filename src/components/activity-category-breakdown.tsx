@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { Ledger } from '../types/wallet';
@@ -36,7 +37,7 @@ export function ActivityCategoryBreakdown({ data, month, walletId }: { data: Led
   const largest = result.value?.categories.reduce((max, row) => Math.max(max, row.amountCentavos), 0) ?? 0;
 
   return <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 18, paddingTop: 4, paddingBottom: open ? 18 : 4, gap: 12 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(() => setOpen(value => !value), 'toggle')}
       style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, opacity: pressed ? 0.75 : 1 })}>
       <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{`Spending · ${short}`}</Text>
       <BulsaSymbol name={open ? collapseIcon : expandIcon} size={22} tintColor={C.accent} accessible={false} />

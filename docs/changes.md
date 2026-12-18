@@ -4,6 +4,25 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-18 — Feedback coverage and Android verification
+
+- Reviewed 28 route files and 53 shared component files. Added cues for remaining app-owned press and switch controls, including Activity selection, transfer entry, calendars, wallet reordering, and screen reader reorder actions. Disabled controls, passive scrolling and cancelled drags stay quiet. The feedback service warms up to three commonly used players when JavaScript is idle and reuses them.
+- Tests, Expo lint, TypeScript, WAV validation and an Android production-mode export passed. On the latest Expo Go code, opening Settings produced one 2,426-frame audio track and showed the Immersive profile.
+- The published internal preview, 2.1.4 build 21, installed over build 20 on Bulsa_API_36. Balanced was selected on the onboarding path, and its preview logged a 1,433-frame audio track in Sound mode. Four swipes added no app audio events. No financial record was created.
+- Android export against BT-002 merge d58780e grew from 4,837,803 to 4,851,166 bytes of Hermes bytecode (+13,363 bytes) and 1,025,581 to 1,060,643 bytes of exported assets (+35,062 bytes). These are export sizes.
+- Emulator startup was noisy. Build 20 reported 3,904 / 1,475 / 1,253 ms. A first run of build 21 timed out, then a later repeat reported 3,076 / 1,942 / 1,294 ms. Single PSS snapshots were 115,089 KiB for build 20 and 118,168 KiB for build 21. Build 21 recorded 2 janky frames out of 146 during the scroll check. These samples are diagnostic. Comparable phone measurements and battery testing remain open.
+- The broader eslint scan reported the same 17 errors and two warnings in tracked scripts and checks as the BT-002 baseline. The current scan also included ignored .expo output with 96 errors and one warning. The standard Expo lint passed.
+- Build 21 predates this coverage follow-up. The new control wiring and preload need a new native preview for physical Android acceptance. Vibration remains the owner's follow-up.
+
+---
+
+## 2026-12-18 — Android preview 2.1.4
+
+- Completed [EAS preview build 21](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/e9961d53-f85f-4c0a-b016-9952be387e4f) from interaction-feedback commit 181924f with the local 2.1.4 version bump. This preview packages the BT-003 interaction feedback changes for Android testing.
+- Pre-build tests, Expo lint and TypeScript passed. The APK installed on Bulsa_API_36. Physical Android feedback checks remain open.
+
+---
+
 ## 2026-12-18 — Interaction sounds and visual feedback
 
 - Added original cues for shared buttons, tabs, selections, text edits, toggles, opening and closing controls, destructive actions and Undo. Saves and errors retain their existing outcome sounds. The selected profile controls cue playback, with separate Sounds and Vibration switches.

@@ -1,4 +1,4 @@
-import { typingSound } from '../services/feedback';
+import { typingSound, withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from '../components/centered-popup';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -166,7 +166,7 @@ export default function TransferScreen() {
     }
   }
   function textLink(title: string, onPress: () => void, accessibilityLabel = title) {
-    return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress}
+    return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(onPress)}
       style={({ pressed }) => ({ alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', opacity: busy ? 0.45 : pressed ? 0.7 : 1 })}>
       <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.accent, textAlign: 'center' }}>{title}</Text>
     </Pressable>;
@@ -177,7 +177,7 @@ export default function TransferScreen() {
     const name = names.get(walletId);
     const balance = balanceOf(walletId);
     return <Pressable accessibilityRole="button" accessibilityLabel={`${caption}: ${name ?? 'Choose wallet'}`} accessibilityValue={balance === undefined ? undefined : { text: formatCentavos(balance) }}
-      accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setPicker(side)}
+      accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(() => setPicker(side), 'open')}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 80, paddingVertical: 14, paddingLeft: 18, paddingRight: 12, borderRadius: 20, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface, opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
       <IconTile icon={name ? walletIdIcon(walletId) : Icons.wallet} />
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -193,7 +193,7 @@ export default function TransferScreen() {
   function walletRow(wallet: (typeof choices)[number]) {
     const rowBase = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, minHeight: 64, borderRadius: 16 };
     if (!wallet.configured) return <Pressable key={wallet.id} accessibilityRole="button" accessibilityLabel={`Set Up ${wallet.name}`} accessibilityState={{ disabled: busy }} disabled={busy}
-      onPress={() => setUpWallet(wallet.id)}
+      onPress={withInteractionSound(() => setUpWallet(wallet.id), 'open')}
       style={({ pressed }) => ({ ...rowBase, paddingVertical: 10, paddingLeft: 12, paddingRight: 14, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface, opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
       <IconTile icon={walletIdIcon(wallet.id)} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{wallet.name}</Text>
@@ -206,7 +206,7 @@ export default function TransferScreen() {
     const disabled = busy || insufficient;
     const balance = formatCentavos(wallet.balanceCentavos);
     return <Pressable key={wallet.id} accessibilityRole="radio" accessibilityLabel={wallet.name} accessibilityValue={{ text: insufficient ? `${balance}, Not enough` : balance }}
-      accessibilityState={{ checked: current, disabled }} disabled={disabled} onPress={() => choose(wallet.id)}
+      accessibilityState={{ checked: current, disabled }} disabled={disabled} onPress={withInteractionSound(() => choose(wallet.id), 'selection')}
       style={({ pressed }) => ({ ...rowBase, paddingVertical: current ? 9 : 10, paddingLeft: current ? 11 : 12, paddingRight: current ? 13 : 14, borderWidth: current ? 2 : 1, borderColor: current ? C.accent : C.track,
         backgroundColor: current ? C.selected : insufficient ? C.background : C.surface, opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
       <IconTile icon={walletIdIcon(wallet.id)} />
@@ -269,7 +269,7 @@ export default function TransferScreen() {
         {walletCard('to')}
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Swap wallets" accessibilityState={{ disabled: busy }} disabled={busy}
-            onPress={() => setPair({ from: to, to: from })} hitSlop={4}
+            onPress={withInteractionSound(() => setPair({ from: to, to: from }))} hitSlop={4}
             style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, borderWidth: 4, borderColor: C.background, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
             <BulsaSymbol name={Icons.swap} size={20} tintColor={C.accent} accessible={false} />
           </Pressable>
@@ -293,7 +293,7 @@ export default function TransferScreen() {
         <Text accessible={false} style={[ui.body, { fontWeight: '600' }]}>₱</Text>
         <TextInput accessibilityLabel="Transfer/Cash-out fee" value={fee} onChangeText={text => { typingSound(fee, text); setFee(text); }} editable={!busy} autoFocus keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted}
           style={[{ minWidth: 64, maxWidth: '45%', minHeight: 44, paddingVertical: 0, textAlign: 'right', fontSize: 16, fontWeight: '600', color: C.text }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Remove fee" accessibilityState={{ disabled: busy }} disabled={busy} onPress={removeFee}
+        <Pressable accessibilityRole="button" accessibilityLabel="Remove fee" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(removeFee)}
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <BulsaSymbol name={Icons.close} size={20} tintColor={C.muted} accessible={false} />
         </Pressable>
@@ -305,9 +305,9 @@ export default function TransferScreen() {
       </View>}
     </>}
     {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={busy} onPress={() => { setReview(null); void reload(); }} /></>}
-    {picker && <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={closePicker}>
+    {picker && <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={closePicker} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(56,45,41,0.48)' }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(56,45,41,0.48)' }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 20 + insets.bottom, gap: 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.track }} />
           <Text accessibilityRole="header" style={[ui.heading, { paddingHorizontal: 4 }]}>{picker === 'from' ? 'Transfer from' : 'Transfer to'}</Text>

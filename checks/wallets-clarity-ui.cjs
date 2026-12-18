@@ -11,6 +11,7 @@ let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, gen
 ] } };
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
+ '../../services/feedback':{withInteractionSound:action=>action,interactionSound() {}},
   react: { Fragment: 'Fragment', useCallback: fn => fn, useEffect: fn => { fn(); }, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
   'react/jsx-runtime': jsx,
   'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', Switch: 'Switch', StyleSheet: { create: styles => styles },

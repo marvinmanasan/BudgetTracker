@@ -2,7 +2,7 @@ import { useCanGoBack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { interactionSound, typingSound } from '../services/feedback';
+import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BulsaButton } from './bulsa-button';
 
 export function Field({ label, inputRef, issue, grouped, action, ...props }: TextInputProps & {
@@ -36,7 +36,7 @@ export function RefreshError({ error, retry }: { error: string; retry: () => voi
   if (!error) return null;
   return <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
     <Text style={[ui.error, { flexShrink: 1 }]}>Could not refresh. Showing your last records.</Text>
-    <Pressable accessibilityRole="button" onPress={retry} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+    <Pressable accessibilityRole="button" onPress={withInteractionSound(retry)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
       <Text style={ui.backLabel}>Try Again</Text>
     </Pressable>
   </View>;

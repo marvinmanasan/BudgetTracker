@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../../services/feedback';
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -57,7 +58,7 @@ export default function AddWallet() {
     {setup === 'intro' && <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />}
     <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>Include in Total Budget</Text>
-      <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget" value={included} onValueChange={setIncluded} disabled={busy} />
+      <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget" value={included} onValueChange={withInteractionSound(setIncluded, 'toggle')} disabled={busy} />
     </View>
     {setup !== 'intro' && <View style={{ backgroundColor: C.soft, borderRadius: 20, padding: 18, flexDirection: 'row', gap: 10 }}>
       <BulsaSymbol name={Icons.info} size={20} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />

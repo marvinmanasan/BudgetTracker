@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../../services/feedback';
 import { PeriodSummary } from '@/components/period-summary';
 import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
@@ -39,7 +40,7 @@ export default function Index() {
   return <BulsaScreen>
     <View style={styles.topBar}>
       <Text style={styles.brand}>bulsa</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')}
+      <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={withInteractionSound(() => router.push('/settings'), 'open')}
         style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
         <BulsaSymbol name={settingsIcon} size={22} tintColor={colors.accent} accessible={false} />
       </Pressable>
@@ -54,7 +55,7 @@ export default function Index() {
         <TotalBudgetCard amountCentavos={balances.totalCentavos} caption="Across your included wallets" />
         <View style={[styles.actions, stackActions && styles.stacked]}>
           {(['expense', 'income'] as const).map(type => (
-            <Pressable key={type} accessibilityRole="button" onPress={() => router.push({ pathname: '/entry', params: { type } })}
+            <Pressable key={type} accessibilityRole="button" onPress={withInteractionSound(() => router.push({ pathname: '/entry', params: { type } }), 'open')}
               style={({ pressed }) => [styles.action, stackActions && styles.stackedAction, type === 'income' && styles.outline, pressed && styles.pressed]}>
               <BulsaSymbol name={type === 'expense' ? Icons.expense : Icons.income} size={20} tintColor={type === 'income' ? colors.accent : colors.onAccent} accessible={false} />
               <Text style={[styles.actionText, type === 'income' && styles.outlineText]}>{type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>

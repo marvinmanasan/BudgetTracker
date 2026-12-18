@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -28,7 +29,7 @@ function MonthStepper({ value, onChange }: { value: string; onChange: (month: st
   const base = value || localDate().slice(0, 7);
   const [choosing, setChoosing] = useState(false);
   const [year, setYear] = useState(Number(base.slice(0, 4)));
-  const arrow = (label: string, glyph: string, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+  const arrow = (label: string, glyph: string, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     <Text style={{ fontSize: 22, fontWeight: '600', color: C.accent }}>{glyph}</Text>
   </Pressable>;
@@ -37,7 +38,7 @@ function MonthStepper({ value, onChange }: { value: string; onChange: (month: st
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 8 }}>
       <View style={{ flexGrow: 1, flexBasis: 200, minHeight: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.track, borderRadius: 14, backgroundColor: C.surface }}>
         {arrow('Previous month', '‹', base === '0001-01', () => onChange(shiftMonth(base, -1)))}
-        <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${shown}`} accessibilityState={{ expanded: choosing }} onPress={() => { setYear(Number(base.slice(0, 4))); setChoosing(open => !open); }}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${shown}`} accessibilityState={{ expanded: choosing }} onPress={withInteractionSound(() => { setYear(Number(base.slice(0, 4))); setChoosing(open => !open); }, 'toggle')}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
           <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.text }}>{shown}</Text>
         </Pressable>
@@ -80,7 +81,7 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
   return <View style={{ gap: 20 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: C.text }}>Filters</Text>
-      <Pressable accessibilityRole="button" onPress={onClear} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      <Pressable accessibilityRole="button" onPress={withInteractionSound(onClear)} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.accent }}>Clear all</Text>
       </Pressable>
     </View>

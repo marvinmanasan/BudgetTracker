@@ -8,6 +8,7 @@ import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger } from '../hooks/use-ledger';
 import { useFocusEffect } from 'expo-router';
+import { feedback } from '../services/feedback';
 import { cashWalletId } from '../lib/wallet-order';
 
 // Six-dot drag handle (local until the shared Icons set has one).
@@ -47,6 +48,7 @@ export default function ArrangeWallets() {
     let next = 0;
     const order = wallets.map(w => w.hidden ? w.id : reordered[next++]);
     if (await save({ walletOrder: order })) {
+      feedback('success');
       AccessibilityInfo.announceForAccessibility(`${wallet.name} is now ${to + 1} of ${visible.length}.`);
     }
   }

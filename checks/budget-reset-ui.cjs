@@ -7,7 +7,8 @@ const slots=[];let cursor=0,pending=null,commits=0,toasts=[],nav=[],history=true
 const react={useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];}};
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
 const fade={duration(){return this},reduceMotion(){return this}};
-const common={
+const common = {
+ '../services/feedback':{withInteractionSound:action=>action},
  '../components/centered-popup':{CenteredPopup:'Popup'},
  'react-native-reanimated':{default:{View:'AnimatedView'},FadeIn:fade,ReduceMotion:{System:'system'}},
  'react':react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
