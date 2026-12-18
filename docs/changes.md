@@ -4,6 +4,21 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-16: Test build 2.1.3, Android build 20
+
+### Status
+
+- Version 2.1.3, `android.versionCode` 20 (commit `0292901`), chosen by the owner. It includes the ringer-aware Android sounds and the native Android licence list, which build 19 (2.1.2) lacks.
+- Pre-build checks: `npm test`, `npx tsc --noEmit`, `npx expo lint` pass; `npx expo-doctor` 20/20.
+- EAS `preview` build [0b8a5013](https://expo.dev/accounts/marvinmanasan/projects/BudgetTracker/builds/0b8a5013-1836-45d6-8858-0bafba248a32) started from `0292901`.
+
+### Still open
+
+- On 2026-12-18, the owner reported that the requested phone checks passed for ringer modes, background music and the Add Expense keyboard. The vibration toggle failed. The device model and exact vibration symptom are unconfirmed.
+- Vibration follow-up moved to BT-003. On a physical Android phone, verify that saving an expense buzzes with Vibration on and stays quiet with Vibration off.
+
+---
+
 ## 2026-12-16: Android sounds follow the ringer; native Android licence list
 
 ### Why
