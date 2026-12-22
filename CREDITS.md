@@ -8,7 +8,7 @@ The app also shows this information in **Settings → Credits and Licenses**. It
 
 | Item | Files | Origin | License |
 |---|---|---|---|
-| Interaction sounds (save, error, tap, tab, selection, toggle, open, close, delete, Undo, typing and backspace) | `assets/sounds/*.wav` | Generated from math by `scripts/generate-sounds.cjs` (sine tones with a soft fade). No recordings, samples or sound libraries were used. | MIT (this project) |
+| Interaction sounds (save, error, tap, tab, selection, toggle, open, close, delete, Undo, typing and backspace) | `assets/sounds/*.wav` | Generated from math by `scripts/generate-sounds.cjs` (seeded filtered-noise ticks, small damped tones and one struck chime). No recordings, samples or sound libraries were used. | MIT (this project) |
 | App icon, adaptive icon, monochrome icon | `assets/images/bulsa-*.png` | Original pocket shape drawn in Figma for Bulsa (see the 2026-11-12 licence audit). | MIT (this project) |
 | Tab icons (Overview, Wallets, Budgets, Activity) | `assets/icons/*.png`, `*.svg` | Made for Bulsa by Codex, the AI coding assistant used on this project, and exported from Figma. They use simple, common shapes (house, wallet, calendar, list). The project owner confirmed this on 2026-12-15 and chose to keep them. | MIT (this project) |
 

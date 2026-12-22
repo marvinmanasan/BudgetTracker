@@ -9,7 +9,7 @@ import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
 import { IconTile, InfoHint, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
-import { SOUND_PROFILES, type AppearanceChoice } from '../lib/preferences';
+import { SOUND_PROFILES, SOUND_STYLES, type AppearanceChoice } from '../lib/preferences';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
 const APPEARANCE: Segment<AppearanceChoice>[] = [
@@ -20,6 +20,9 @@ const APPEARANCE: Segment<AppearanceChoice>[] = [
 const PROFILE_LABELS = { minimal: 'Minimal', balanced: 'Balanced', immersive: 'Immersive' };
 const PROFILE_DETAILS = { minimal: 'Save and error sounds', balanced: 'Save, error, and control sounds', immersive: 'All sounds, including typing' };
 const PROFILES = SOUND_PROFILES.map(value => ({ value, label: PROFILE_LABELS[value], icon: sym('speaker.wave.2', 'volume_up') }));
+const STYLE_LABELS = { refined: 'Refined', classic: 'Classic' };
+const STYLE_DETAILS = { refined: 'Soft, quiet ticks and a gentle chime', classic: 'The original brighter tones' };
+const STYLES = SOUND_STYLES.map(value => ({ value, label: STYLE_LABELS[value], icon: sym('music.note', 'music_note') }));
 const NAME_LABEL = 'Display Name (Optional)';
 const icons = {
   person: sym('person', 'person'),
@@ -40,18 +43,19 @@ export function SettingsForm() {
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [sounds, setSounds] = useState(preferences.sounds);
   const [soundProfile, setSoundProfile] = useState(preferences.soundProfile);
+  const [soundStyle, setSoundStyle] = useState(preferences.soundStyle);
   const [haptics, setHaptics] = useState(preferences.haptics);
   const [message, setMessage] = useState('');
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
   const dirty = name.trim() !== preferences.displayName || appearance !== preferences.appearance
-    || soundProfile !== preferences.soundProfile || sounds !== preferences.sounds || haptics !== preferences.haptics;
+    || soundProfile !== preferences.soundProfile || soundStyle !== preferences.soundStyle || sounds !== preferences.sounds || haptics !== preferences.haptics;
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
   async function submit() {
     setMessage('');
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
-    if (await save({ displayName: name.trim(), appearance, sounds, haptics, soundProfile })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile }); feedback('success'); }
+    if (await save({ displayName: name.trim(), appearance, sounds, haptics, soundProfile, soundStyle })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
   }
   const card = { backgroundColor: C.surface, borderRadius: 20 };
   const footer = <>
@@ -82,7 +86,9 @@ export function SettingsForm() {
       <Text accessibilityRole="header" style={ui.heading}>Sound and Vibration</Text>
       <SegmentedControl label="Sound profile" options={PROFILES} value={soundProfile} disabled={saving} onChange={choice => { setSoundProfile(choice); setMessage(''); }} />
       <Text style={ui.caption}>{PROFILE_DETAILS[soundProfile]}</Text>
-      <BulsaButton title="Preview Sound" secondary sound={false} disabled={saving || !sounds} onPress={() => previewSoundProfile(soundProfile, sounds)} />
+      <SegmentedControl label="Sound style" options={STYLES} value={soundStyle} disabled={saving} onChange={choice => { setSoundStyle(choice); setMessage(''); }} />
+      <Text style={ui.caption}>{STYLE_DETAILS[soundStyle]}</Text>
+      <BulsaButton title="Preview Sound" secondary sound={false} disabled={saving || !sounds} onPress={() => previewSoundProfile(soundProfile, sounds, soundStyle)} />
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         {([
           { key: 'sounds', icon: icons.sound, title: 'Sounds', detail: 'Play sounds for your selected profile', value: sounds, set: setSounds },
