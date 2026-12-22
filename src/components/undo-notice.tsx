@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
+import { feedback, interactionSound } from '../services/feedback';
 import { formatCentavos } from '../lib/money';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
@@ -17,11 +18,11 @@ export function UndoNotice({ onRestored }: { onRestored: () => void }) {
       {!!undo.error && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.summaryMuted }}>{undo.error}</Text>}
     </View>
     {undo.record && <Pressable accessibilityRole="button" accessibilityLabel={undo.busy ? 'Restoring…' : 'Undo'} accessibilityState={{ disabled: undo.busy }} disabled={undo.busy}
-      onPress={() => { void undo.undo().then(restored => { if (restored) onRestored(); }); }}
+      onPress={() => { interactionSound('undo'); void undo.undo().then(restored => { if (restored) { feedback('success'); onRestored(); } }); }}
       style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, justifyContent: 'center', opacity: pressed || undo.busy ? 0.7 : 1 })}>
       <Text style={{ fontSize: 16, fontWeight: '600', color: dark ? C.accent : C.selected }}>{undo.busy ? 'Restoring…' : 'Undo'}</Text>
     </Pressable>}
-    <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" accessibilityState={{ disabled: undo.busy }} disabled={undo.busy} onPress={undo.dismiss}
+    <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" accessibilityState={{ disabled: undo.busy }} disabled={undo.busy} onPress={() => { interactionSound('close'); undo.dismiss(); }}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed || undo.busy ? 0.7 : 1 })}>
       <BulsaSymbol name={Icons.close} size={18} tintColor={C.summaryMuted} accessible={false} />
     </Pressable>

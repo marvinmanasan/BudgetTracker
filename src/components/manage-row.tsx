@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { interactionSound } from '../services/feedback';
 import { useUI } from './bulsa-form';
 
 // One tappable row in the Budgets "Manage" list.
@@ -14,7 +15,7 @@ export function ManageRow({ title, summary, expanded, onPress, disabled = false,
   const opens = expanded === undefined;
   return <View style={[ui.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={summary ? `${title}, ${summary}` : title}
-      accessibilityState={opens ? { disabled } : { expanded, disabled }} disabled={disabled} onPress={onPress}
+      accessibilityState={opens ? { disabled } : { expanded, disabled }} disabled={disabled} onPress={() => { interactionSound(expanded ? 'close' : 'open'); onPress(); }}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
         (pressed || disabled) && { opacity: 0.65 }]}>
       <Text style={[ui.body, { flex: 1, fontWeight: '600' }]}>{title}</Text>

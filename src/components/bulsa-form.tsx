@@ -2,6 +2,7 @@ import { useCanGoBack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BulsaButton } from './bulsa-button';
 
 export function Field({ label, inputRef, issue, grouped, action, ...props }: TextInputProps & {
@@ -11,6 +12,7 @@ export function Field({ label, inputRef, issue, grouped, action, ...props }: Tex
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const input = <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={C.muted} {...props}
+    onChangeText={props.onChangeText && (text => { typingSound(props.value, text); props.onChangeText?.(text); })}
     style={[ui.input, grouped && ui.groupedInput, props.style]} />;
   return <View style={grouped ? { gap: 4 } : ui.card}>
     <Text style={ui.caption}>{label}</Text>
@@ -22,7 +24,7 @@ export function BackButton({ disabled = false, onPress, title = '‹ Back' }: { 
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress ?? (() => canGoBack ? router.back() : router.replace('/'))} style={({ pressed }) => [ui.back, (pressed || disabled) && { opacity: 0.65 }]}><Text style={ui.backLabel}>{title}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('close'); if (onPress) onPress(); else if (canGoBack) router.back(); else router.replace('/'); }} style={({ pressed }) => [ui.back, (pressed || disabled) && { opacity: 0.65 }]}><Text style={ui.backLabel}>{title}</Text></Pressable>;
 }
 export function ReadState({ loading, error, retry }: { loading: boolean; error: string; retry: () => void }) {
   const ui = useUI();
@@ -34,7 +36,7 @@ export function RefreshError({ error, retry }: { error: string; retry: () => voi
   if (!error) return null;
   return <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
     <Text style={[ui.error, { flexShrink: 1 }]}>Could not refresh. Showing your last records.</Text>
-    <Pressable accessibilityRole="button" onPress={retry} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+    <Pressable accessibilityRole="button" onPress={withInteractionSound(retry)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
       <Text style={ui.backLabel}>Try Again</Text>
     </Pressable>
   </View>;

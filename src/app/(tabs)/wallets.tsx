@@ -1,3 +1,4 @@
+import { interactionSound, withInteractionSound } from '../../services/feedback';
 import type { BulsaColors } from '../../constants/bulsa';
 import { useBulsaTheme, useBulsaStyles } from '../../hooks/use-bulsa-theme';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -70,6 +71,7 @@ export default function Wallets() {
     if (!canOpenTransfer.current) return;
     canOpenTransfer.current = false;
     setTransferReady(false);
+    interactionSound('open');
     router.push('/transfer');
   }
   const hiddenCount = balances?.wallets.filter(w => w.hidden && w.included).length ?? 0;
@@ -86,7 +88,7 @@ export default function Wallets() {
       amountCentavos={balances.totalCentavos}
       caption={`${includedCount} wallet${includedCount === 1 ? '' : 's'} included${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`}
       action={!showHidden ? <Chip kind="value" icon={Icons.edit} label="Adjust" accessibilityLabel="Adjust Total Budget" onPress={() => router.push('/edit-total-budget')} /> : undefined}
-      accessory={<Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={() => setAbout(value => !value)} style={({ pressed }) => [styles.infoAction, pressed && styles.pressed]}>
+      accessory={<Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={withInteractionSound(() => setAbout(value => !value), 'toggle')} style={({ pressed }) => [styles.infoAction, pressed && styles.pressed]}>
         <BulsaSymbol name={Icons.info} size={20} tintColor={C.onSummary} accessible={false} />
       </Pressable>} />}
     {ready && about && <View style={styles.aboutCard}>
@@ -109,7 +111,7 @@ export default function Wallets() {
       {!showHidden && <View style={[styles.titleRow, styles.sectionGap]}>
         <Text accessibilityRole="header" style={[ui.heading, styles.shrink]}>Your Wallets</Text>
         {balances.wallets.filter(w => !w.hidden && w.id !== 'wallet-cash').length > 1 &&
-          <Pressable accessibilityRole="button" accessibilityLabel="Arrange Wallets" onPress={() => router.push('/arrange-wallets')} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Arrange Wallets" onPress={withInteractionSound(() => router.push('/arrange-wallets'), 'open')} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
             <Text style={styles.linkLabel}>Arrange</Text>
           </Pressable>}
       </View>}
@@ -117,7 +119,7 @@ export default function Wallets() {
         {visibleWallets.map((wallet, index) => <Fragment key={wallet.id}>
           {index > 0 && <View style={styles.divider} />}
           <View style={styles.walletRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } })} style={({ pressed }) => [styles.walletOpen, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } }), 'open')} style={({ pressed }) => [styles.walletOpen, pressed && styles.pressed]}>
               <IconTile icon={walletIdIcon(wallet.id)} />
               <View style={styles.walletText}>
                 <Text style={styles.walletName}>{wallet.name}</Text>
@@ -141,7 +143,7 @@ export default function Wallets() {
       {!visibleWallets.length && <Text style={ui.body}>{showHidden ? 'No hidden wallets.' : 'No visible wallets. Add one or restore a hidden wallet.'}</Text>}
       <View style={styles.hiddenControls}>
         {hiddenCount > 0 && <Text style={styles.caption}>{hiddenCount} hidden wallet{hiddenCount === 1 ? '' : 's'} still count{hiddenCount === 1 ? 's' : ''} in Total Budget.</Text>}
-        <Pressable accessibilityRole="button" accessibilityLabel={showHidden ? 'Show Visible Wallets' : 'Hidden wallets'} onPress={() => setShowHidden(value => !value)} style={({ pressed }) => [styles.link, styles.hiddenLink, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={showHidden ? 'Show Visible Wallets' : 'Hidden wallets'} onPress={withInteractionSound(() => setShowHidden(value => !value), 'toggle')} style={({ pressed }) => [styles.link, styles.hiddenLink, pressed && styles.pressed]}>
           <Text style={styles.linkLabel}>{showHidden ? 'Show Visible Wallets' : 'Hidden wallets'}</Text>
           <BulsaSymbol name={Icons.chevron} size={18} tintColor={C.accent} accessible={false} />
         </Pressable>

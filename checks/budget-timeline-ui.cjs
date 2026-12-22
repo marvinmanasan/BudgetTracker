@@ -6,7 +6,8 @@ let today='2026-11-20';
 const period={id:'p',title:'Payday',startDate:'2026-11-16',endDate:'2026-11-30',limitCentavos:300000};
 const ledger={wallets:[],changes:[],transfers:[],transactions:[{id:'e',type:'expense',date:'2026-11-20',amountCentavos:85000}]};
 let periodState={loaded:true,periods:[period],loading:false,error:'',reload:async()=>{}};
-const mocks={
+const mocks = {
+ '../services/feedback':{withInteractionSound:action=>action, interactionSound() {}},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
  '../components/budget-calendar':{BudgetCalendar:'Calendar'},
  '../components/centered-popup':{CenteredPopup:'Popup'},

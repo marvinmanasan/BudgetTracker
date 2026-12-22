@@ -14,7 +14,7 @@ export function ConfirmPopup({ title, message, confirmLabel, keepLabel, onConfir
   const ui = useUI();
   return <CenteredPopup plain busy={busy} onClose={onKeep} footer={<>
     <BulsaButton destructive={destructive} title={confirmLabel} disabled={busy} onPress={onConfirm} />
-    <BulsaButton secondary title={keepLabel} disabled={busy} onPress={onKeep} />
+    <BulsaButton secondary sound="close" title={keepLabel} disabled={busy} onPress={onKeep} />
   </>}>
     <View style={{ alignItems: 'center', gap: 12 }}>
       <IconTile icon={icon ?? (destructive ? Icons.trash : Icons.edit)} size={48} tone={destructive ? 'warning' : undefined} />

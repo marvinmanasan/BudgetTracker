@@ -6,7 +6,7 @@ import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
-import { setFeedbackSettings } from '@/services/feedback';
+import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
 
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
@@ -20,7 +20,11 @@ const splashFallback = setTimeout(() => { void SplashScreen.hideAsync().catch(()
 function Navigation() {
   const { colors: LightColors, dark, preferences } = useBulsaTheme();
   // Sound and vibration follow the saved settings.
-  useEffect(() => { setFeedbackSettings(preferences); }, [preferences]);
+  useEffect(() => {
+    setFeedbackSettings(preferences);
+    const idle = requestIdleCallback(preloadFeedback);
+    return () => cancelIdleCallback(idle);
+  }, [preferences]);
   useEffect(() => {
     let done = false;
     const hide = () => { if (done) return; done = true; clearTimeout(splashFallback); void SplashScreen.hideAsync().catch(() => {}); };

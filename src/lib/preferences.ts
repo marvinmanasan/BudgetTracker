@@ -1,15 +1,21 @@
 import type { Ledger } from '../types/wallet';
 
+export const SOUND_PROFILES = ['minimal', 'balanced', 'immersive'] as const;
+export type SoundProfile = typeof SOUND_PROFILES[number];
+// What the cues sound like: Refined (soft ticks, default) or Classic (the original tones).
+export const SOUND_STYLES = ['refined', 'classic'] as const;
+export type SoundStyle = typeof SOUND_STYLES[number];
+
 export type AppearanceChoice = 'light' | 'dark' | 'system';
 // last*WalletId: the wallet last used for that kind of entry, offered first next time (fewer taps).
 export type Preferences = {
   displayName: string; appearance: AppearanceChoice; onboardingComplete: boolean; showMonthlyLimitOnExpense: boolean; walletOrder?: string[];
   // Interaction feedback, on by default. Older saved settings without these get the defaults.
-  sounds: boolean; haptics: boolean;
+  sounds: boolean; haptics: boolean; soundProfile: SoundProfile; soundStyle: SoundStyle;
   lastExpenseWalletId?: string; lastIncomeWalletId?: string; lastTransferFromId?: string; lastTransferToId?: string;
 };
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
-export const DEFAULT_PREFERENCES: Preferences = { displayName: '', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true };
+export const DEFAULT_PREFERENCES: Preferences = { displayName: '', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined' };
 
 export function resolveAppearance(choice: AppearanceChoice, system: string | null | undefined): 'light' | 'dark' {
   return choice === 'system' ? (system === 'dark' ? 'dark' : 'light') : choice;
@@ -26,5 +32,7 @@ export function validatePreferences(value: Preferences): void {
   if (!['light', 'dark', 'system'].includes(value.appearance)) throw new Error('Choose Light, Dark, or System.');
   if (typeof value.onboardingComplete !== 'boolean') throw new Error('Invalid introduction setting.');
   if (typeof value.showMonthlyLimitOnExpense !== 'boolean') throw new Error('Invalid monthly limit display setting.');
+  if (!SOUND_PROFILES.includes(value.soundProfile)) throw new Error('Invalid sound profile.');
+  if (!SOUND_STYLES.includes(value.soundStyle)) throw new Error('Invalid sound style.');
   if (typeof value.sounds !== 'boolean' || typeof value.haptics !== 'boolean') throw new Error('Invalid sound or vibration setting.');
 }

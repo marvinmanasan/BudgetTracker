@@ -1,3 +1,4 @@
+import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { MoneyReview } from '@/components/money-review';
 import { previewSelectedDeletion } from '@/lib/selected-deletion';
 import { deleteSelectedTransactions } from '@/storage/selected-deletion';
@@ -46,7 +47,7 @@ function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone 
   const { colors: C } = useBulsaTheme();
   const { fontScale } = useResponsive();
   const color = tone === 'danger' ? C.warning : C.accent;
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
       // Equal halves when both fit; at large font sizes each button takes its own line instead of splitting words.
       ...(grow ? { flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) } : null),
@@ -130,6 +131,7 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
   function toggleSelection(key: string) {
     const id = key.slice('transaction-'.length);
     if (blocked || !matchingSet.has(id)) return;
+    interactionSound('selection');
     setNotice(''); setSelecting(true); setSelectionError('');
     setSelectedIds(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id]);
   }
@@ -182,10 +184,10 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
   const searchBar = <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 4, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track, borderRadius: 14 }}>
     <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
-    <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { setNotice(''); setQuery(value); }}
+    <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => setNotice('')} onChangeText={value => { typingSound(query, value); setNotice(''); setQuery(value); }}
       placeholder="Search" placeholderTextColor={C.muted} autoCorrect={false} returnKeyType="search"
       style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, fontSize: 16, color: C.text }} />
-    {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setNotice(''); setQuery(''); }}
+    {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={withInteractionSound(() => { setNotice(''); setQuery(''); })}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
       <BulsaSymbol name={Icons.close} size={18} tintColor={C.muted} accessible={false} />
     </Pressable>}
@@ -243,7 +245,14 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
           accessibilityHint={selecting ? (eligible ? 'Select or deselect this record' : 'Only expenses and income can be selected') : 'Opens record details. Touch and hold expenses or income to select.'}
           disabled={blocked || (selecting && !eligible)}
           onLongPress={eligible ? () => toggleSelection(item.key) : undefined}
-          onPress={() => { setNotice(''); if (selecting) toggleSelection(item.key); else router.push({ pathname: '/activity-record', params: { record: item.key } }); }}
+          onPress={() => {
+            setNotice('');
+            if (selecting) toggleSelection(item.key);
+            else {
+              interactionSound('open');
+              router.push({ pathname: '/activity-record', params: { record: item.key } });
+            }
+          }}
           style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: !selecting && !first ? 1 : 0, borderColor: C.track, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
         >
           {selecting && (eligible

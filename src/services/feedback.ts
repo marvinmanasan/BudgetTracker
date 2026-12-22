@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
+import type { SoundProfile, SoundStyle } from '../lib/preferences';
 
 // Short sound and vibration feedback for taps, saves and errors.
 // - Sounds and vibration each follow their own setting (Settings → Sound and Vibration).
@@ -14,30 +15,60 @@ import { Platform } from 'react-native';
 // - Nothing here can block or break the app: every failure (no vibration motor, audio busy,
 //   unsupported device) is ignored and the app works as before.
 export type FeedbackKind = 'selection' | 'success' | 'error';
-type SoundKind = Exclude<FeedbackKind, 'selection'>;
+export type InteractionSound =
+  | 'tap' | 'tab' | 'selection' | 'toggle' | 'open' | 'close'
+  | 'delete' | 'undo' | 'typing' | 'backspace';
+type SoundKind = InteractionSound | 'success' | 'error';
 
-const SOURCES: Record<SoundKind, number> = {
-  success: require('../../assets/sounds/success.wav'),
-  error: require('../../assets/sounds/error.wav'),
-};
-// Repeated feedback within these gaps is skipped, so fast taps never stack sounds or buzzes.
-const SOUND_GAP_MS = 250;
+const REFINED = {
+  success: { source: require('../../assets/sounds/success.wav'), duration: 420 },
+  error: { source: require('../../assets/sounds/error.wav'), duration: 190 },
+  open: { source: require('../../assets/sounds/open.wav'), duration: 80 },
+  close: { source: require('../../assets/sounds/close.wav'), duration: 75 },
+  delete: { source: require('../../assets/sounds/delete.wav'), duration: 70 },
+  undo: { source: require('../../assets/sounds/undo.wav'), duration: 65 },
+  toggle: { source: require('../../assets/sounds/toggle.wav'), duration: 46 },
+  tap: { source: require('../../assets/sounds/tap.wav'), duration: 30 },
+  tab: { source: require('../../assets/sounds/tab.wav'), duration: 22 },
+  selection: { source: require('../../assets/sounds/selection.wav'), duration: 20 },
+  typing: { source: require('../../assets/sounds/typing.wav'), duration: 14 },
+  backspace: { source: require('../../assets/sounds/backspace.wav'), duration: 16 },
+} satisfies Record<SoundKind, { source: number; duration: number }>;
+const CLASSIC = {
+  success: { source: require('../../assets/sounds/classic/success.wav'), duration: 270 },
+  error: { source: require('../../assets/sounds/classic/error.wav'), duration: 300 },
+  open: { source: require('../../assets/sounds/classic/open.wav'), duration: 110 },
+  close: { source: require('../../assets/sounds/classic/close.wav'), duration: 110 },
+  delete: { source: require('../../assets/sounds/classic/delete.wav'), duration: 90 },
+  undo: { source: require('../../assets/sounds/classic/undo.wav'), duration: 100 },
+  toggle: { source: require('../../assets/sounds/classic/toggle.wav'), duration: 65 },
+  tap: { source: require('../../assets/sounds/classic/tap.wav'), duration: 65 },
+  tab: { source: require('../../assets/sounds/classic/tab.wav'), duration: 80 },
+  selection: { source: require('../../assets/sounds/classic/selection.wav'), duration: 70 },
+  typing: { source: require('../../assets/sounds/classic/typing.wav'), duration: 45 },
+  backspace: { source: require('../../assets/sounds/classic/backspace.wav'), duration: 50 },
+} satisfies Record<SoundKind, { source: number; duration: number }>;
+const SOUNDS: Record<SoundStyle, typeof REFINED> = { refined: REFINED, classic: CLASSIC };
 const HAPTIC_GAP_MS = 40;
 const VOLUME = 0.6;
 
-let settings = { sounds: true, haptics: true };
-let lastSound = 0;
+let settings: { sounds: boolean; haptics: boolean; soundProfile?: SoundProfile; soundStyle?: SoundStyle } = { sounds: true, haptics: true };
+let active: { outcome: boolean; until: number; player?: AudioPlayer } | undefined;
 let lastHaptic = 0;
 let audioMode: Promise<unknown> | null = null;
-const players: Partial<Record<SoundKind, AudioPlayer>> = {};
+const players: Partial<Record<`${SoundStyle}:${SoundKind}`, AudioPlayer>> = {};
 const ringer = Platform.OS === 'android' ? requireOptionalNativeModule<{ isRingerNormal(): boolean }>('BulsaSound') : null;
 function ringerAllowsSound() {
   try { return ringer ? ringer.isRingerNormal() : true; } catch { return true; }
 }
 
 /** Called when the saved settings load or change. */
-export function setFeedbackSettings(next: { sounds: boolean; haptics: boolean }) {
-  settings = { sounds: next.sounds, haptics: next.haptics };
+export function setFeedbackSettings(next: typeof settings) {
+  settings = next;
+  if (!next.sounds) {
+    try { active?.player?.pause(); } catch { /* audio unavailable */ }
+    active = undefined;
+  }
 }
 
 function vibrate(kind: FeedbackKind) {
@@ -55,26 +86,83 @@ function vibrate(kind: FeedbackKind) {
   } catch { /* no vibration on this device */ }
 }
 
-function play(kind: SoundKind) {
-  if (!settings.sounds || Platform.OS === 'web' || !ringerAllowsSound()) return;
-  const now = Date.now();
-  if (now - lastSound < SOUND_GAP_MS) return;
-  lastSound = now;
-  audioMode ??= setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(() => {});
-  void audioMode.then(() => {
-    try {
-      let player = players[kind];
-      if (!player) { player = createAudioPlayer(SOURCES[kind]); player.volume = VOLUME; players[kind] = player; }
-      // One player per sound, restarted from the beginning: a sound never overlaps itself.
-      const ready = player;
-      void ready.seekTo(0).catch(() => {}).then(() => ready.play());
-    } catch { /* audio unavailable */ }
-  });
+function soundAllowed(enabled = settings.sounds) {
+  return enabled && Platform.OS !== 'web' && ringerAllowsSound();
 }
 
-/** Gives feedback for a tap on a choice (selection), a confirmed save (success) or a failure (error). */
-export function feedback(kind: FeedbackKind) {
+function getPlayer(kind: SoundKind, style: SoundStyle = settings.soundStyle ?? 'refined') {
+  const key = `${style}:${kind}` as const;
+  const existing = players[key];
+  if (existing) return existing;
+  const player = createAudioPlayer(SOUNDS[style][kind].source);
+  player.volume = VOLUME;
+  players[key] = player;
+  return player;
+}
+
+export function preloadFeedback() {
+  if (!soundAllowed()) return;
+  const common: SoundKind[] = settings.soundProfile && settings.soundProfile !== 'minimal'
+    ? ['tap', 'tab', 'success'] : ['success'];
+  try {
+    for (const kind of common) getPlayer(kind);
+  } catch { /* preload is optional; playback can retry */ }
+}
+
+function play(kind: SoundKind, previewEnabled?: boolean, style: SoundStyle = settings.soundStyle ?? 'refined') {
+  if (!soundAllowed(previewEnabled)) return;
+  const outcome = previewEnabled === undefined && (kind === 'success' || kind === 'error');
+  if (active && Date.now() < active.until && (!outcome || active.outcome)) return;
+
+  const previous = active?.player;
+  const cue = SOUNDS[style][kind];
+  const request: NonNullable<typeof active> = { outcome, until: Infinity };
+  active = request;
+  void (async () => {
+    try {
+      previous?.pause();
+      audioMode ??= setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false })
+        .catch(error => { audioMode = null; throw error; });
+      await audioMode;
+      if (request !== active || !soundAllowed(previewEnabled)) return;
+      const player = getPlayer(kind, style);
+      request.player = player;
+      await player.seekTo(0);
+      if (request !== active || !soundAllowed(previewEnabled)) return;
+      player.play();
+    } catch { /* audio unavailable */ }
+    finally { request.until = Date.now() + cue.duration; }
+  })();
+}
+
+export function interactionSound(kind: InteractionSound) {
+  const profile = settings.soundProfile ?? 'minimal';
+  if (profile === 'minimal' || (profile === 'balanced' && (kind === 'typing' || kind === 'backspace'))) return;
+  play(kind);
+}
+
+export function withInteractionSound<Args extends unknown[], Result>(
+  action: (...args: Args) => Result,
+  cue: InteractionSound = 'tap',
+) {
+  return (...args: Args) => {
+    interactionSound(cue);
+    return action(...args);
+  };
+}
+
+/** Plays the profile's sample cue in the given (possibly unsaved) style. */
+export function previewSoundProfile(profile: SoundProfile, sounds: boolean, style: SoundStyle = settings.soundStyle ?? 'refined') {
+  play(profile === 'minimal' ? 'success' : profile === 'balanced' ? 'tap' : 'typing', sounds, style);
+}
+
+export function typingSound(previous: string | undefined, next: string) {
+  if (previous !== next) interactionSound(previous && next.length < previous.length ? 'backspace' : 'typing');
+}
+
+/** Gives feedback for a choice, confirmed save or failure. */
+export function feedback(kind: FeedbackKind, selectionSound: 'selection' | 'tab' = 'selection') {
   vibrate(kind);
-  // Choices only vibrate: a sound on every tap would quickly become tiring.
-  if (kind !== 'selection') play(kind);
+  if (kind === 'selection') interactionSound(selectionSound);
+  else play(kind);
 }

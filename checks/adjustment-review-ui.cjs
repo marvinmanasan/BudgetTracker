@@ -32,7 +32,7 @@ const moneyReview=read('src/components/money-review.tsx',{
   '../lib/money':load('src/lib/money.ts'),'../lib/wallet-order':load('src/lib/wallet-order.ts'),
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
-const mocks={
+const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
   react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
   'expo-router':{useFocusEffect:fn=>{fn();}},
   // Opened cold (no screen to go back to): a save shows the existing Wallets tab.

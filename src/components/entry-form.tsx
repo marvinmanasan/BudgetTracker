@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from './centered-popup';
 import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useRef, useState } from 'react';
@@ -160,10 +161,10 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
         const available = expenseAvailable(w, original);
         const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
-        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
+        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={withInteractionSound(() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
           setSetupWallet({ id: w.id, previous: data });
           router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
-        } else { setWalletId(w.id); setPicker(false); } }}>
+        } else { setWalletId(w.id); setPicker(false); } }, 'open')}>
           <Text style={ui.heading}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}{insufficient ? '' : '  ›'}</Text><Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text><Text style={[ui.caption, insufficient && { color: dark ? colors.muted : '#5E4B43' }]}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
         </Pressable>;
       })}

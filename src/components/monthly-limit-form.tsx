@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useCanGoBack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Switch, Text, View } from 'react-native';
@@ -102,7 +103,7 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
           trackColor={{ false: colors.track, true: colors.accent }}
           thumbColor={showOnExpense ? colors.switchThumb : colors.muted}
           ios_backgroundColor={colors.track}
-          onValueChange={setShowOnExpense}
+          onValueChange={withInteractionSound(setShowOnExpense, 'toggle')}
         />
       </View>
       <Text style={ui.caption}>Shows the limit for its date.</Text>

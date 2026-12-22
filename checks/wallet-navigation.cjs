@@ -9,7 +9,7 @@ const mocks={
  'expo-router':{Tabs,Stack,router:{push(){throw Error('The imperative router is unavailable before the first render has finished.');}},useRouter:()=>scopedRouter,useFocusEffect(fn){onFocus=fn;},useLocalSearchParams:()=>({}),useNavigation:()=>({addListener:()=>()=>{}})},
  'hooks/use-safe-router':{useSafeRouter:()=>scopedRouter},
  'react-native':{Platform:{OS:'android'},Image:'Image',Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',StyleSheet:{create:x=>x},BackHandler:{addEventListener:()=>({remove(){}})}},
- 'services/feedback':{feedback:kind=>feedbacks.push(kind)},
+ 'services/feedback':{withInteractionSound:action=>action,interactionSound() {},feedback:kind=>feedbacks.push(kind)},
  'react-native-reanimated':{default:{View:'AnimatedView'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},'constants/motion':{Motion:{press:{scale:0.96,opacity:0.75},tabIndicator:{duration:160}}},
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},

@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useState, type ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
@@ -21,7 +22,7 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
  */
 function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: { icon: SymbolName; title: string; subtitle?: string; selected: boolean; onPress: () => void; last?: boolean }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={onPress}
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
     <IconTile icon={icon} />
     <View style={{ flex: 1, minWidth: 0 }}>

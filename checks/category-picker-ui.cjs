@@ -11,7 +11,7 @@ const icons = loader('src/lib/category-icons.ts');
 let slots = [], cursor = 0, calls = [], changes = [];
 // The picker starts from the shared choices copy and refreshes it through storage.
 let sharedChoices = null;
-const mocks = {
+const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
  '../hooks/use-choices': {choicesResource: kind => ({ get: () => ({ data: sharedChoices, error: '', loading: false }), refresh: async () => { sharedChoices = await mocks['../storage/choices'].getChoices(kind); } })},
  '../hooks/shared-store': {refreshAllSharedData: async () => {}},
  'react/jsx-runtime': jsx,

@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useState, type ReactNode } from 'react';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -32,7 +33,7 @@ export function SoftButton({ title, icon, onPress, disabled = false, small = fal
 }) {
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
-    accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={onPress}
+    accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => [{
       minHeight: small ? 44 : 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: C.accent, backgroundColor: C.soft,
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
@@ -48,7 +49,7 @@ export function SoftButton({ title, icon, onPress, disabled = false, small = fal
  */
 export function TextLink({ title, onPress, accessibilityLabel }: { title: string; onPress: () => void; accessibilityLabel?: string }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={onPress} hitSlop={4}
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress)} hitSlop={4}
     style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8, opacity: pressed ? 0.75 : 1 })}>
     <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.accent} accessible={false} />

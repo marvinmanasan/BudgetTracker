@@ -26,7 +26,7 @@
   },
   {
    "name": "@expo/cli",
-   "version": "58.1.25",
+   "version": "58.1.26",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -59,7 +59,7 @@
   },
   {
    "name": "@expo/ui",
-   "version": "58.1.2",
+   "version": "58.2.0",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -170,7 +170,7 @@
   },
   {
    "name": "expo",
-   "version": "58.1.3",
+   "version": "58.1.4",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -269,7 +269,7 @@
   },
   {
    "name": "expo-modules-core",
-   "version": "58.2.2",
+   "version": "58.2.3",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -280,7 +280,7 @@
   },
   {
    "name": "expo-router",
-   "version": "58.1.0",
+   "version": "58.1.1",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -502,7 +502,7 @@
   },
   {
    "name": "react-native-worklets",
-   "version": "0.13.0",
+   "version": "0.13.3",
    "license": "MIT",
    "ids": [
     "MIT"

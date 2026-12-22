@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from '../components/centered-popup';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, useCallback } from 'react';
@@ -24,7 +25,7 @@ import { displayDate } from '../lib/display-date';
 // Warning-bordered delete button with a trash icon (never the primary action).
 function DeleteButton({ title, disabled, onPress }: { title: string; disabled: boolean; onPress: () => void }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: C.warning, backgroundColor: C.surface, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     <BulsaSymbol name={Icons.trash} size={20} tintColor={C.warning} accessible={false} />
     <Text style={{ fontSize: 16, fontWeight: '600', color: C.warning, flexShrink: 1 }}>{title}</Text>

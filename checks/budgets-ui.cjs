@@ -26,7 +26,7 @@ const loadedData=state.data;state={...state,data:null};assert(render().some(n=>n
 console.log('Budgets boundary checks passed: source loading/errors do not show stale category spending as current. Native rendering not covered.');
 const pushes=[];
 let limitState={value:null,loading:false,error:'',reload:async()=>{}};
-const componentMocks={
+const componentMocks={'../services/feedback':{withInteractionSound:action=>action,interactionSound() {}},
  react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},
  'react/jsx-runtime':jsx,
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},

@@ -1,3 +1,4 @@
+import { typingSound, withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
@@ -121,7 +122,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     <View style={styles.divider} />
     <Chip kind="add" label="New" accessibilityLabel={expense ? 'New category' : 'New income source'} disabled={blocked} onPress={() => edit('new')} />
     {custom.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={managing ? 'Done editing' : expense ? 'Edit your categories' : 'Edit your income sources'}
-      accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} onPress={() => { setManaging(!managing); setEditor(null); }}
+      accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} onPress={withInteractionSound(() => { setManaging(!managing); setEditor(null); }, 'toggle')}
       style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
       <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
     </Pressable>}
@@ -141,10 +142,10 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     {managing && custom.map(choice => <View key={choice.id} style={styles.manageRow}>
       <IconTile icon={categorySymbol(choice.name, icons)} />
       <Text style={[ui.body, styles.manageName]}>{choice.name}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${choice.name}`} disabled={blocked} onPress={() => edit(choice)} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${choice.name}`} disabled={blocked} onPress={withInteractionSound(() => edit(choice))} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
         <Text style={styles.linkText}>Edit</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${choice.name}`} disabled={blocked} onPress={() => confirmRemove(choice)} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${choice.name}`} disabled={blocked} onPress={withInteractionSound(() => confirmRemove(choice), 'open')} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
         <Text style={[styles.linkText, styles.remove]}>Remove</Text>
       </Pressable>
     </View>)}
@@ -158,7 +159,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
         <View style={styles.preview}><BulsaSymbol name={previewSymbol} size={26} tintColor={C.accent} accessible={false} /></View>
         <View style={styles.nameField}>
           <Text style={ui.caption}>Name</Text>
-          <TextInput accessibilityLabel="Name" value={draft} onChangeText={setDraft} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
+          <TextInput accessibilityLabel="Name" value={draft} onChangeText={text => { typingSound(draft, text); setDraft(text); }} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
             placeholderTextColor={C.muted} style={styles.nameInput} />
         </View>
       </View>
@@ -175,7 +176,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
             {CUSTOM_CATEGORY_ICONS.map(item => {
               const on = icon === item.id;
               return <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: on, disabled: disabled || busy }} disabled={disabled || busy}
-                onPress={() => setIcon(on ? null : item.id)} style={({ pressed }) => [styles.iconChip, on && styles.iconChipOn, pressed && styles.dim]}>
+                onPress={withInteractionSound(() => setIcon(on ? null : item.id), 'selection')} style={({ pressed }) => [styles.iconChip, on && styles.iconChipOn, pressed && styles.dim]}>
                 <BulsaSymbol name={item.symbol} size={20} tintColor={C.accent} accessible={false} />
                 <Text numberOfLines={1} style={[styles.iconLabel, on && styles.selectedIconLabel]}>{item.label}</Text>
               </Pressable>;

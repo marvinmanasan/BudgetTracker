@@ -9,7 +9,8 @@ let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionErr
 const preferences={showMonthlyLimitOnExpense:false};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
 let params={};
-const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
+const mocks = {
+ '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>params,useRouter:()=>({back:()=>backs++,replace:()=>backs++,dismissTo:x=>dismissed.push(x)}),useFocusEffect:f=>f()},
  '../components/confirm-popup':{ConfirmPopup:'ConfirmPopup'},'../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},

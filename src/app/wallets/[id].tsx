@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../../services/feedback';
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -127,7 +128,7 @@ export default function WalletDetails() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <IconTile icon={walletIdIcon(wallet.id)} size={48} />
             {stackHeader ? <View style={{ flex: 1 }} /> : <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
-            <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={startRename}
+            <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(startRename, 'open')}
               style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
               <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
             </Pressable>
@@ -145,7 +146,7 @@ export default function WalletDetails() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
               <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, fontWeight: "500", color: C.text }}>Include in Total Budget</Text>
               <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget"
-                disabled={busy} value={pendingIncluded ?? wallet.included} onValueChange={(included) => void flags({ included })} />
+                disabled={busy} value={pendingIncluded ?? wallet.included} onValueChange={withInteractionSound((included) => void flags({ included }), 'toggle')} />
             </View>
             <Text style={ui.caption}>Changes the total shown. Records stay the same.</Text>
           </View>

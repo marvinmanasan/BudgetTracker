@@ -1,4 +1,5 @@
 import { Pressable } from 'react-native';
+import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
@@ -8,7 +9,7 @@ export function HeaderDeleteButton({ accessibilityLabel, accessibilityHint, disa
 }) {
   const { colors } = useBulsaTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}
-    accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('open'); onPress(); }}
     style={({ pressed }) => ({
       minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.soft, opacity: disabled ? 0.4 : pressed ? 0.65 : 1,

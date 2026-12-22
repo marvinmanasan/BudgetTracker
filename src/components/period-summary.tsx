@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useResponsive } from '../hooks/use-responsive';
@@ -46,14 +47,14 @@ export function PeriodSummary({ data }: { data: Ledger }) {
   const dateLabel = shortMonths(readableDateRange(range.start, range.end));
   // Small unboxed arrows (44 dp tap area) either side of the date.
   const arrow = (direction: 'Previous' | 'Next', target: string | null) => <Pressable accessibilityRole="button" accessibilityLabel={`${direction} ${periodName}`}
-    accessibilityState={{ disabled: !target }} disabled={!target} onPress={() => setChosen(target)}
+    accessibilityState={{ disabled: !target }} disabled={!target} onPress={withInteractionSound(() => setChosen(target), 'selection')}
     style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: !target ? 0.4 : pressed ? 0.75 : 1 })}>
     <BulsaSymbol name={direction === 'Previous' ? chevronLeft : Icons.chevron} size={20} tintColor={colors.accent} accessible={false} />
   </Pressable>;
   return <View style={{ gap: 12 }}>
     <View style={[ui.row, { justifyContent: 'space-between' }]}>
       <Text accessibilityRole="header" style={ui.heading}>{heading}</Text>
-      {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={() => setChosen(null)} style={ui.back}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
+      {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={withInteractionSound(() => setChosen(null), 'selection')} style={ui.back}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
     </View>
     <SegmentedControl label="Period" options={PERIODS} value={period} onChange={value => { setPeriod(value); setChosen(null); }} />
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>

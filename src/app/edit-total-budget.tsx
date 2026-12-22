@@ -1,3 +1,4 @@
+import { typingSound, withInteractionSound } from '../services/feedback';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, TextInput, View } from 'react-native';
@@ -259,7 +260,7 @@ export default function EditTotalBudget() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: draft ? C.selected : C.surface,
               borderWidth: draft ? 2 : 1, borderColor: draft ? C.accent : C.track, paddingVertical: draft ? 12 : 13, paddingHorizontal: draft ? 14 : 15 }}>
               <Pressable accessibilityRole="checkbox" accessibilityLabel={wallet.name} accessibilityHint={wallet.hidden ? 'Hidden wallet' : undefined}
-                accessibilityState={{ checked: !!draft, disabled: busy }} disabled={busy} onPress={() => toggleWallet(wallet.id)}
+                accessibilityState={{ checked: !!draft, disabled: busy }} disabled={busy} onPress={withInteractionSound(() => toggleWallet(wallet.id), 'selection')}
                 style={({ pressed }) => ({ flexGrow: 1, flexBasis: 160, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
                 <View>
                   <IconTile icon={walletIcon(wallet.name)} />
@@ -277,7 +278,7 @@ export default function EditTotalBudget() {
               {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
                 <Text accessible={false} style={{ fontSize: 16, fontWeight: '600', color: C.text }}>₱</Text>
                 <TextInput accessibilityLabel={`${wallet.name} portion`} value={draft.amount} placeholder="0.00" placeholderTextColor={C.muted}
-                  keyboardType="decimal-pad" editable={!busy} onChangeText={amount => editPortion(wallet.id, amount)}
+                  keyboardType="decimal-pad" editable={!busy} onChangeText={amount => { typingSound(draft.amount, amount); editPortion(wallet.id, amount); }}
                   style={{ flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 16, fontWeight: '600', color: C.text }} />
               </View>}
             </View>
@@ -292,7 +293,7 @@ export default function EditTotalBudget() {
             <BulsaSymbol name={Icons.select} size={18} tintColor={splitMatches ? C.income : C.warning} accessible={false} />
             <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 21, fontWeight: '500', color: splitMatches ? C.income : C.warning }}>{`Split must equal ${money(magnitude)}`}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Split evenly" disabled={busy} onPress={splitEvenly}
+          <Pressable accessibilityRole="button" accessibilityLabel="Split evenly" disabled={busy} onPress={withInteractionSound(splitEvenly)}
             style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, opacity: pressed || busy ? 0.6 : 1 })}>
             <Text style={{ fontSize: 14, fontWeight: '500', color: C.accent, textDecorationLine: 'underline' }}>Split evenly</Text>
           </Pressable>

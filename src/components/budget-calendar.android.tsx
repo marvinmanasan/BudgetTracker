@@ -1,3 +1,4 @@
+import { interactionSound, withInteractionSound } from '../services/feedback';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, Text } from 'react-native';
@@ -21,7 +22,7 @@ export function BudgetCalendar({ label, value, onChange, disabled, renderTrigger
     setDate(initial);
   }
   return <>
-    {renderTrigger ? renderTrigger(open) : <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={open}
+    {renderTrigger ? renderTrigger(open) : <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={withInteractionSound(open, 'open')}
       style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.soft }}>
       <Text style={{ fontWeight: '600', color: colors.accent }}>Calendar</Text>
     </Pressable>}
@@ -29,7 +30,9 @@ export function BudgetCalendar({ label, value, onChange, disabled, renderTrigger
       onDismiss={() => setDate(null)}
       onValueChange={(_, selected) => {
         const iso = `${String(selected.getFullYear()).padStart(4, '0')}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`;
-        onChange(displayDate(iso));
+        const selectedDate = displayDate(iso);
+        if (selectedDate !== value) interactionSound('selection');
+        onChange(selectedDate);
         setDate(null);
       }} />}
   </>;

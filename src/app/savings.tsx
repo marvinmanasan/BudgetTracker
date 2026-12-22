@@ -1,3 +1,4 @@
+import { withInteractionSound } from '../services/feedback';
 import { SavingsDeadline } from '../components/savings-deadline';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLocalSearchParams } from 'expo-router';
@@ -64,7 +65,7 @@ export default function SavingsScreen() {
     ? <BulsaButton title="Set Savings Goal" onPress={() => router.push('/savings-goal')} />
     : summary ? <BulsaButton title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} /> : null;
   const iconButton = (label: string, icon: typeof Icons.edit, tint: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label}
-    disabled={busy} onPress={onPress} style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.65 : 1 })}>
+    disabled={busy} onPress={withInteractionSound(onPress)} style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.65 : 1 })}>
     <BulsaSymbol name={icon} size={20} tintColor={tint} accessible={false} />
   </Pressable>;
 
