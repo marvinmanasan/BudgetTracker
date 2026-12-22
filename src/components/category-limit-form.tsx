@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { getChoices } from '../storage/choices';
 import { saveCategoryAllocations, type CategoryPlan } from '../storage/categories';
-import { PRESET_CHOICES } from '../lib/choices';
+import { PRESET_CHOICES, limitCategory } from '../lib/choices';
 import { centavosInput } from '../lib/editing';
 import { parseBalance } from '../lib/form-money';
 import { formatCentavos, spendingLimitProgressPercent } from '../lib/money';
@@ -28,7 +28,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
-  const { symbolFor } = useCategoryIcons();
+  const { symbolFor, renames } = useCategoryIcons();
   // The plan shown is the latest one, except while the sheet is open: then it stays the plan the
   // sheet opened on, so its save is checked against what the user saw (a changed plan is not overwritten).
   const [opened, setOpened] = useState<CategoryPlan | null>(null);
@@ -75,11 +75,14 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   // This month's spending per category, for each row's bar.
   const spending = useMemo(() => {
     const totals = new Map<string, number>();
+    const limits = new Set(rows.map(row => row.category));
     for (const record of data?.transactions ?? []) {
-      if (record.type === 'expense' && record.date.startsWith(month + '-')) totals.set(record.category, (totals.get(record.category) ?? 0) + record.amountCentavos);
+      if (record.type !== 'expense' || !record.date.startsWith(month + '-')) continue;
+      const name = limitCategory(record.category, limits, renames);
+      totals.set(name, (totals.get(name) ?? 0) + record.amountCentavos);
     }
     return totals;
-  }, [data, month]);
+  }, [data, month, rows, renames]);
   const cap = original.limitCentavos;
   const allocated = rows.reduce((sum, row) => sum + BigInt(parseBalance(row.amount) ?? 0), 0n);
   // Saving or removing stays here: the sheet closes, the plan is read again and a short message shows.

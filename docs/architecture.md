@@ -12,7 +12,7 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 |---|---|
 | `src/app/` | Screens. Expo Router turns each file into a route. `(tabs)/` holds Overview (`index.tsx`), Wallets, Budgets and Activity. |
 | `src/components/` | Reusable UI: forms, review popups, pickers, cards, the tab bar. |
-| `src/hooks/` | React state over storage: `use-ledger`, `use-monthly-limit`, `use-savings`, `use-transaction-undo`, theme. |
+| `src/hooks/` | React state over storage: `use-ledger`, `use-monthly-limit`, `use-savings`, `use-transaction-undo`, `use-bulsa-theme`. |
 | `src/lib/` | Pure logic: money parsing, balances, activity order, budgets, backup parsing, validation. No React and no SQLite. |
 | `src/storage/` | SQLite reads and writes, and schema migrations (`database.ts`). |
 | `src/services/` | File work for backups and restore safety copies. |
@@ -47,7 +47,7 @@ Rules:
   - `bulsa.db` holds financial records.
   - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, limit-card toggle, sound profile, sound and vibration switches). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
-- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 11).
+- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 15).
 
 ## A money change
 
@@ -79,8 +79,8 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Backup and restore
 
-1. Export: read all financial tables, write version 5 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 5 accepted.
+1. Export: read all financial tables, write version 7 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 7 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -133,10 +133,11 @@ Rules for new UI:
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 
-Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`.
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it.
 
 ## Platforms
 
+- `app.config.js` adds build settings to `app.json`. APKs contain ARM code only, unless `BULSA_ALL_ARCHS=1` is set, as the `emulator` profile does.
 - Android is the only shipped target. Builds use EAS (`eas.json`, `preview` profile makes an APK).
 - Files ending in `.android.tsx` or `.web.tsx` swap in per platform.
 - The web build is a development preview. Backup and restore are disabled there.

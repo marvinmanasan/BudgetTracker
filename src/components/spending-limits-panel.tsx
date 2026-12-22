@@ -6,6 +6,7 @@ import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
+import { limitCategory } from '../lib/choices';
 import { displayDate } from '../lib/display-date';
 import { formatCentavos, spendingLimitStatus } from '../lib/money';
 import { limitAllocations, resolveSpendingLimit, type SpendingLimit } from '../lib/spending-limits';
@@ -115,11 +116,13 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
 /** The active limit's category caps with their spending in the current window. */
 function RuleCategories({ data, period, allocations }: { data: Ledger; period: BudgetPeriod; allocations: { category: string; limitCentavos: number }[] }) {
   const ui = useUI();
-  const { symbolFor } = useCategoryIcons();
+  const { symbolFor, renames } = useCategoryIcons();
+  const limited = new Set(allocations.map(row => row.category));
   const totals = new Map<string, number>();
   for (const entry of data.transactions) {
     if (entry.type === 'expense' && entry.date >= period.startDate && entry.date <= period.endDate) {
-      totals.set(entry.category, (totals.get(entry.category) ?? 0) + entry.amountCentavos);
+      const category = limitCategory(entry.category, limited, renames);
+      totals.set(category, (totals.get(category) ?? 0) + entry.amountCentavos);
     }
   }
   return <View style={{ gap: 16 }}>

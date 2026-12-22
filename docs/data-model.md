@@ -13,7 +13,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 
 | File | Holds |
 |---|---|
-| `bulsa.db` | All financial records (tables below). Schema version 13. |
+| `bulsa.db` | All financial records (tables below). Schema version 15. |
 | `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, show limit on expense form. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
@@ -33,7 +33,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `budget_periods` | A custom-date spending plan | `title`, `startDate`, `endDate` (≥ start), `limitCentavos` |
 | `savings_goals` | A savings goal | `title`, `targetCentavos` (> 0), `deadline` |
 | `savings_contributions` | One savings record | `goalId`, `amountCentavos` (> 0), `date`, `note` |
-| `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind) |
+| `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable), `previousNames` (nullable JSON list) |
 
 Notes:
 
@@ -42,7 +42,9 @@ Notes:
 - A wallet's balance is its opening + adjustments + income − expenses ± transfers. It is computed, not stored (`src/lib/ledger.ts`).
 - A transfer fee is a normal `transactions` expense with category `Transfer Fee`.
 - `activity_order` is kept by triggers. Deleting an expense or income keeps its slot for Undo.
-- Transactions store category names as text, so renaming a choice never rewrites history.
+- Transactions store category names as text, so renaming a choice never rewrites history. `previousNames` lets a category limit still count spending saved under an old name.
+- Renaming a category also renames it in current and future limits. Limits for finished periods keep the old name.
+- Recurring `spending_limits` never overlap. A new one starts no earlier than the newest saved one.
 
 ## Relationships
 
@@ -75,21 +77,23 @@ erDiagram
 | 11 | Repair: old `createdAt` text normalized to ISO format. |
 | 12 | `removed_monthly_limits` prevents deleted monthly limits from copying back. |
 | 13 | `spending_limits` stores timelines and their category allocations. |
+| 14 | `custom_choices.icon`. |
+| 15 | `custom_choices.previousNames`. Repair: overlapping recurring spending limits, where the older one now ends the day before the next one starts. |
 
 To add a version: add one `if (version < N)` block at the end of `initializeDatabase`, inside `db.withTransactionAsync`, set `PRAGMA user_version = N`, raise the "newer version" guard, and add a check in `checks/upgrade-preservation.cjs`.
 
-## Backup file (version 5)
+## Backup file (version 7)
 
 ```json
 {
   "format": "bulsa-financial-backup",
-  "version": 5,
+  "version": 7,
   "createdAt": "2026-12-05T10:00:00.000Z",
   "tables": { "wallets": [], "transactions": [], "...": [] }
 }
 ```
 
 - `tables` holds every table above except settings. Allowed columns are listed in `backupColumns` (`src/lib/backup.ts`). Unknown keys fail.
-- Versions 1 through 4 still import. Older versions may lack spending timelines, deleted-month settings, or other newer records.
+- Versions 1 through 6 still import. Older versions may lack spending timelines, deleted-month settings, category icons, previous category names, or other newer records.
 - Limits: 10 MB file, 50,000 financial rows.
 - When the schema changes, update `backupColumns`, the parser, and `checks/backup.cjs`.

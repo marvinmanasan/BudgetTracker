@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const withoutNewIcon=rows=>rows.map(row=>{const {icon,...rest}=row;if(icon!==undefined&&icon!==null)throw new Error("Migrated custom choice must have no icon");return rest;});
+const withoutNewIcon=rows=>rows.map(row=>{const {icon,previousNames,...rest}=row;if((icon??previousNames??null)!==null)throw new Error("Migrated custom choice must have no icon or earlier names");return rest;});
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -64,7 +64,7 @@ async function main() {
     inspect.close();
     failCopy = false;
     db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
     assert.deepEqual(withoutNewIcon((await db.getAllAsync('SELECT * FROM custom_choices ORDER BY id')).map(row => ({ ...row }))), originalRows);
     assert.deepEqual((({activityOrder, ...financial}) => financial)(await load('src/storage/wallets.ts').readLedger(db)), ledgerBefore, 'Migration keeps every financial record intact');
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes, 'Legacy source file is unchanged');

@@ -1,5 +1,6 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
 import { withDatabase } from './database';
-import { limitWindow, shiftLimitDate, validateSpendingLimit, type SpendingLimit } from '../lib/spending-limits';
+import { limitWindow, shiftLimitDate, validateSpendingLimit, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
 
 export function getSpendingLimits(name = 'bulsa.db') {
   return withDatabase(name, db => db.getAllAsync<SpendingLimit>('SELECT * FROM spending_limits ORDER BY startDate DESC, id'));
@@ -21,23 +22,48 @@ export async function saveSpendingLimit(draft: SpendingLimit, expected?: Spendin
       );
       if (overlap) throw new Error('Another custom limit covers these dates. Choose different dates.');
     } else if (!expected || expected.id !== draft.id) {
+      const startDate = await earliestStart(db, draft.startDate);
+      draft = { ...draft, startDate };
       const active = await db.getFirstAsync<SpendingLimit>(
         "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND startDate<=? AND (endDate IS NULL OR endDate>=?) ORDER BY startDate DESC LIMIT 1",
         draft.startDate, draft.startDate,
       );
       if (active && active.id !== draft.id) {
         const effective = draft.cadence === active.cadence
-          ? limitWindow(draft.cadence, draft.startDate).startDate : draft.startDate;
+          ? limitWindow(active.cadence as Exclude<LimitCadence, 'Custom'>, draft.startDate).startDate : draft.startDate;
         draft = { ...draft, startDate: effective < active.startDate ? active.startDate : effective };
-        if (active.startDate === draft.startDate) await db.runAsync('DELETE FROM spending_limits WHERE id=?', active.id);
-        else await db.runAsync('UPDATE spending_limits SET endDate=? WHERE id=?', shiftLimitDate(draft.startDate, -1), active.id);
       }
+      await replaceOverlaps(db, draft);
     }
     await db.runAsync(
       'INSERT INTO spending_limits(id,cadence,startDate,endDate,limitCentavos,allocations) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET cadence=excluded.cadence,startDate=excluded.startDate,endDate=excluded.endDate,limitCentavos=excluded.limitCentavos,allocations=excluded.allocations',
       draft.id, draft.cadence, draft.startDate, draft.endDate, draft.limitCentavos, draft.allocations,
     );
   }, true);
+}
+
+// The phone's date can move back (a flight west, a corrected clock), so a saved recurring limit
+// may start after "today". A new limit then starts with the newest one, or right after it ended,
+// so no saved timeline is lost or overlapped.
+async function earliestStart(db: SQLiteDatabase, startDate: string) {
+  const newest = await db.getFirstAsync<SpendingLimit>(
+    "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND startDate>? ORDER BY startDate DESC LIMIT 1", startDate,
+  );
+  if (!newest) return startDate;
+  return newest.endDate ? shiftLimitDate(newest.endDate, 1) : newest.startDate;
+}
+
+// Recurring limits never overlap: backups refuse them. End each older one the day before, and
+// replace one that starts on the same day.
+async function replaceOverlaps(db: SQLiteDatabase, draft: SpendingLimit) {
+  const overlaps = await db.getAllAsync<SpendingLimit>(
+    "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND id<>? AND startDate<=? AND (endDate IS NULL OR endDate>=?)",
+    draft.id, draft.startDate, draft.startDate,
+  );
+  for (const rule of overlaps) {
+    if (rule.startDate === draft.startDate) await db.runAsync('DELETE FROM spending_limits WHERE id=?', rule.id);
+    else await db.runAsync('UPDATE spending_limits SET endDate=? WHERE id=?', shiftLimitDate(draft.startDate, -1), rule.id);
+  }
 }
 
 function assertExpectedLimit(current: SpendingLimit | null, expected?: SpendingLimit) {

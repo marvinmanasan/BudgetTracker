@@ -10,8 +10,8 @@ const react={
   useMemo(fn){cursor++;return fn();},
 };
 const feedbackCalls=[];
-const {useSaveAction}=createLoader({'../services/feedback':{feedback:kind=>feedbackCalls.push(kind)},'./use-bulsa-theme':{},'react':react,'expo-router':{useFocusEffect(fn){effect=fn;}},'../storage/wallets':{getLedger:async()=>{}}})('src/hooks/use-ledger.ts');
-const render=()=>{cursor=0;return useSaveAction();};
+const {useSaveAction:saveAction}=createLoader({'../services/feedback':{feedback:kind=>feedbackCalls.push(kind)},'./use-bulsa-theme':{},'react':react,'expo-router':{useFocusEffect(fn){effect=fn;}},'../storage/wallets':{getLedger:async()=>{}}})('src/hooks/use-ledger.ts');
+const render=()=>{cursor=0;return saveAction();};
 const focus=()=>{cleanup=effect?.();};
 const blur=()=>{cleanup?.();};
 async function main(){

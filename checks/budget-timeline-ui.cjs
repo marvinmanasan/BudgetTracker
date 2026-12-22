@@ -37,7 +37,6 @@ for(const prefix of ['./','../components/']){
  mocks[prefix+'bulsa-ui']={Chip:'Chip',ListRow:'ListRow',InfoHint:'InfoHint',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:{}};
  mocks[prefix+'header-delete-button']={HeaderDeleteButton:'HeaderDelete'};
  mocks[prefix+'centered-popup']={CenteredPopup:'Popup'};
- mocks[prefix+'manage-row']={ManageRow:'ManageRow'};
 }
 function read(file){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+js+'})')(k=>{if(!(k in mocks))throw Error(k);return mocks[k]},m,m.exports);return m.exports;}
 // Same-file helper components (StatusAmount, CadencePill) are expanded so their text is checked too.

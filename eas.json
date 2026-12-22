@@ -6,7 +6,13 @@
         "buildType": "apk"
       }
     },
-    "production": {}
+    "production": {},
+    "emulator": {
+      "extends": "preview",
+      "env": {
+        "BULSA_ALL_ARCHS": "1"
+      }
+    }
   },
   "cli": {
     "appVersionSource": "local"

@@ -12,7 +12,6 @@ npx expo start
 ```
 
 - On Windows, use the [emulator guide](docs/emulator-scripts.md) to start or close the Expo Go preview. Testing the custom Android backup file picker requires a development build.
-- `npx tsc --noEmit` fails in a fresh clone until `npx expo start` has run once. It creates `expo-env.d.ts`, which is gitignored.
 
 ## Checks
 
@@ -21,9 +20,11 @@ Run all four before a pull request:
 ```sh
 npm test
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npx expo-doctor
 ```
+
+The workflow in `.github/workflows/checks.yml` runs the first three on every pull request and on `main`.
 
 About `npm test`:
 
@@ -57,8 +58,7 @@ About `npm test`:
 - Screens in `src/app/` stay thin. Shared UI goes in `src/components/`.
 - Use the existing pieces: `BulsaButton`, `Field`, `BulsaScreen`, `CenteredPopup`, `useUI()` and theme colors from `src/constants/`.
 - On Budgets and Savings, also reuse these:
-  - `ManageRow` for rows in the Manage list.
-  - `HeaderDeleteButton` for delete in a screen header. Pair it with an `Alert.alert` confirmation.
+  - `HeaderDeleteButton` for delete in a screen header. Pair it with a `ConfirmPopup` confirmation.
   - `SpendingProgress` for spending bars and `SavingsProgress` for savings bars.
 
   The layout rules are in the [change log](docs/changes.md).
@@ -87,6 +87,7 @@ About `npm test`:
    ```
 
    Use Bulsa's existing EAS signing credentials. A new key breaks updates for current users. Forks use their own Expo account.
+   This APK is for phones (ARM) only. To install on an x86 emulator, use `--profile emulator`. Never publish that larger build.
 4. Install the APK as an update on a phone that has data. Check that it installs, works offline, and keeps records after a restart.
 5. Add an entry to [RELEASE_NOTES.md](RELEASE_NOTES.md).
 6. Create a GitHub Release tagged `vX.Y.Z` and attach the APK.

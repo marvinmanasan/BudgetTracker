@@ -2,7 +2,7 @@
 
 A little room for what matters.
 
-Bulsa is an offline budget tracker for Android. You record money by hand, plan spending and track savings. Your records stay on your phone. Bulsa has no account, no bank connection and no cloud sync.
+Bulsa is an offline budget tracker for Android. You record money by hand, plan spending and track savings. Your records stay on your phone unless you save or share a backup. Bulsa has no account, no bank connection and no cloud sync.
 
 ## Features
 
@@ -19,7 +19,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation.
+Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The source is at 2.1.5, which has no published APK yet.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
@@ -43,9 +43,11 @@ Use an Android development build to test Bulsa's custom backup file picker. See 
 ```sh
 npm test
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npx expo-doctor
 ```
+
+GitHub runs the first three on every pull request.
 
 See [CONTRIBUTING](CONTRIBUTING.md) for building an APK and releasing.
 

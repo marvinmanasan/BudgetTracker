@@ -34,7 +34,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
- '../lib/money':load('src/lib/money.ts'),
+ '../lib/choices':load('src/lib/choices.ts'),'../lib/money':load('src/lib/money.ts'),
  '../lib/display-date':load('src/lib/display-date.ts'),
  '../lib/validation':{localDate:()=> '2026-11-15'},
  './bulsa-button':{BulsaButton:'Button'},
@@ -42,7 +42,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  './bulsa-symbol':{BulsaSymbol:'Icon'},
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
  './centered-popup':{CenteredPopup:'Popup'},
- './manage-row':{ManageRow:'ManageRow'},
+ '../hooks/use-category-icons':{useCategoryIcons:()=>({})},
 };
 function module(path){
  const result={exports:{}};
@@ -167,15 +167,8 @@ categoryState.error='';categoryState.loading=true;categoryState.resolved='2026-1
 assert(!categoryRow(),'A new month shows a busy placeholder, never the old month');
 categoryState.loading=false;categoryState.resolved='2026-12';categoryRow();assert.equal(categoryScans,1,'Loaded category results still calculate');
 
-// manage-row.tsx is no longer used by Budgets; its accessibility contract is still checked while it exists.
 componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}})};
-const manageRow=props=>component('src/components/manage-row.tsx','ManageRow',{onPress(){},...props});
-let manage=manageRow({title:'Spending Plans',summary:'Monthly Plan',expanded:false,children:'hidden'});
-const pressable=nodes(manage).find(n=>n.type==='Pressable');
-assert.equal(pressable.props.accessibilityLabel,'Spending Plans, Monthly Plan');
-assert.equal(pressable.props.accessibilityState.expanded,false);
-assert(!texts(manage).includes('hidden'),'Collapsed rows do not render their content');
-console.log('Budgets redesign rows passed: savings and category summaries, collapsed content and row accessibility.');
+console.log('Budgets redesign rows passed: savings and category summaries, summaries stay current.');
 
 // Spending limits: one Manage row (list in a popup), New limit / Custom dates always below.
 let ruleState={rules:[],loaded:true,loading:false,error:'',reload(){}};
