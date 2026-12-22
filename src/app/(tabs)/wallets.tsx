@@ -12,6 +12,7 @@ import { Chip, IconTile, Icons, TotalBudgetCard, walletIdIcon } from '../../comp
 import { useLedger, useSaveAction } from '../../hooks/use-ledger';
 import { useResponsive } from '../../hooks/use-responsive';
 import { useSafeRouter } from '../../hooks/use-safe-router';
+import { estimateTextWidth } from '../../lib/responsive';
 import { formatCentavos } from '../../lib/money';
 import { setWalletFlags } from '../../storage/wallets';
 
@@ -29,6 +30,8 @@ export default function Wallets() {
   const { fontScale } = useResponsive();
   // The Restore chip lines up under the wallet name: icon tile width (grows with the font setting) + gap.
   const restoreIndent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
+  // Room a wallet's icon and longest word need. Set balance stays on the same line when the rest fits it.
+  const nameBasis = (name: string) => restoreIndent + 4 + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
   const canOpenTransfer = useRef(false);
   const [transferReady, setTransferReady] = useState(false);
   const showingHidden = useRef(showHidden);
@@ -119,7 +122,7 @@ export default function Wallets() {
         {visibleWallets.map((wallet, index) => <Fragment key={wallet.id}>
           {index > 0 && <View style={styles.divider} />}
           <View style={styles.walletRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } }), 'open')} style={({ pressed }) => [styles.walletOpen, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Open ${wallet.name}. ${wallet.configured ? `${formatCentavos(wallet.balanceCentavos)} recorded balance` : 'Starting balance not set'}. ${wallet.included ? 'Included in' : 'Excluded from'} Total Budget${wallet.hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet." onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id } }), 'open')} style={({ pressed }) => [styles.walletOpen, !wallet.configured && { flexBasis: nameBasis(wallet.name) }, pressed && styles.pressed]}>
               <IconTile icon={walletIdIcon(wallet.id)} />
               <View style={styles.walletText}>
                 <Text style={styles.walletName}>{wallet.name}</Text>
@@ -131,7 +134,6 @@ export default function Wallets() {
             </Pressable>
             {!wallet.configured && <View style={styles.setup}>
               <Chip kind="add" label="Set balance" accessibilityLabel={`Set Starting Balance For ${wallet.name}`} onPress={() => router.push({ pathname: '/wallets/[id]', params: { id: wallet.id, setup: 'entry' } })} />
-              {chevron}
             </View>}
             {showHidden && <View style={[styles.restore, { paddingLeft: restoreIndent }]}>
               <Chip kind="value" icon={Icons.show} label="Restore Wallet" accessibilityLabel={`Restore ${wallet.name}`} disabled={busy} onPress={() => void restore(wallet.id)} />
@@ -165,7 +167,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
   rowTitle: { flex: 1, minWidth: 0, color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
   rowValue: { flexShrink: 1, textAlign: 'right', color: C.muted, fontSize: 14, lineHeight: 21 },
-  divider: { height: 1, backgroundColor: C.track, marginLeft: 68 },
+  divider: { height: 1, backgroundColor: C.track, marginLeft: 68, marginRight: 16 },
   walletRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, paddingLeft: 16, paddingRight: 14 },
   walletOpen: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   walletText: { flex: 1, minWidth: 0 },

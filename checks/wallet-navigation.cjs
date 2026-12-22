@@ -16,7 +16,7 @@ const mocks={
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
  'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',TotalBudgetCard:'TotalBudgetCard',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  'hooks/use-ledger':{useLedger:()=>({balances:{wallets:[],totalCentavos:0,generalCentavos:0},loading:false,reload:async()=>{}}),useSaveAction:()=>({busy:false,run:fn=>fn()})},
- 'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
+ 'lib/responsive':{estimateTextWidth:text=>text.length*9},'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
 };
 function load(p){let m={exports:{}};let c=ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{if(n.endsWith('.png'))return n;const key=n.replace(/^(@\/|(\.\.\/)+|\.\/)/,'');assert(n in mocks||key in mocks,n);return mocks[n]??mocks[key]},m,m.exports);return m.exports;}
 // Renders nested function components (such as each TabButton) so their output can be checked.

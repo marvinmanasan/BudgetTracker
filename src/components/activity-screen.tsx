@@ -38,6 +38,10 @@ function sectionLabel(date: string) {
 function rowDetail(item: ActivityRow) {
   return item.type === 'expense' || item.type === 'income' ? item.fields.find(field => field.label === 'Wallet')?.value ?? item.detail : item.detail;
 }
+// Expenses among a day's listed records; with filters on, only the matching ones are listed and counted.
+function daySpent(rows: ActivityRow[]) {
+  return rows.reduce((sum, row) => row.type === 'expense' ? sum + Math.abs(row.amount) : sum, 0);
+}
 const RowGap = () => <View style={{ height: 8 }} />;
 
 // Icon + label button used for Filters, Select and the selection bar. tone: soft (secondary), danger (delete), text (link).
@@ -78,6 +82,8 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
   const [filters, setFilters] = useState<ActivityFilters>({});
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState('');
+  // The month added by tapping a category in the Spending card ('' when the user picked the month).
+  const [cardMonth, setCardMonth] = useState('');
   const [expanded, setExpanded] = useState(false);
   const monthKey = month || undefined;
   const undo = useTransactionUndo();
@@ -199,11 +205,26 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
+    {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
+    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}
+      onSelect={(category, shownMonth) => {
+        setNotice('');
+        // The same filters as the Filters popup, so the chips above the card show and undo them.
+        if (category) {
+          setFilters(previous => ({ ...previous, type: 'expense', category }));
+          // The card counts one month, so the list shows that month too.
+          if (!month) { setMonth(shownMonth); setCardMonth(shownMonth); }
+        } else {
+          setFilters(previous => ({ ...previous, type: undefined, category: undefined }));
+          // Tapping again undoes only what the first tap added; a month the user picked stays.
+          if (month && month === cardMonth) setMonth('');
+          setCardMonth('');
+        }
+      }} />}
+    {/* Below the card, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
     </View>}
-    {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
-    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} />}
   </View>;
   const rowIcon = (item: ActivityRow): SymbolName => item.type === 'expense' || item.type === 'income' ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
   const showUndo = !!(undo.record || undo.error);
@@ -224,7 +245,13 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: listBottom }}
       ItemSeparatorComponent={selecting ? RowGap : undefined}
-      renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.muted, paddingTop: 16, paddingBottom: 8 }}>{sectionLabel(section.date)}</Text>}
+      renderSectionHeader={({ section }) => {
+        const spent = daySpent(section.data);
+        return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 4 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.muted }}>{sectionLabel(section.date)}</Text>
+          {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
+        </View>;
+      }}
       ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
         <IconTile icon={filtering ? Icons.search : Icons.history} />
         <Text style={[ui.heading, { textAlign: 'center' }]}>{filtering ? 'No matching records' : 'No records yet'}</Text>
@@ -261,14 +288,14 @@ export function ActivityScreen({ standalone = false }: { standalone?: boolean })
           <IconTile icon={rowIcon(item)} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{item.title}</Text>
-            <Text style={{ fontSize: 14, lineHeight: 21, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel}</Text></Text>
+            <Text style={{ fontSize: 14, lineHeight: 21, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel.replace(/^Saved at /, '')}</Text></Text>
           </View>
           <ActivityAmount item={item} plain={selected} />
         </Pressable></View>;
       }}
     />}
     {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}
-      footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
+      footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); setCardMonth(''); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
         <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={setDraftMonth} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
         {wallet && !clearWallet && <View style={{ flexDirection: 'row' }}><Chip kind="value" icon={walletIcon(walletName)} label={walletName} trailingClose accessibilityLabel={`Remove filter ${walletName}`} onPress={() => setClearWallet(true)} /></View>}
     </CenteredPopup>}

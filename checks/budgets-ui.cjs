@@ -41,6 +41,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
  './bulsa-symbol':{BulsaSymbol:'Icon'},
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
+ './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',ChartColumn:'ChartColumn'},
  './centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({})},
 };
@@ -53,6 +54,7 @@ function module(path){
 function component(path,name,props){return module(path)[name](props);}
 function texts(tree){
  if(Array.isArray(tree)) return tree.map(texts).join('');
+ if(tree?.type?.name==='SpentLine') return texts(tree.type(tree.props)); // the shared line under a bar
  if(tree&&typeof tree==='object') return texts(tree.props?.children);
  return typeof tree==='string'||typeof tree==='number'?String(tree):'';
 }
@@ -63,7 +65,7 @@ assert(texts(notice()).includes('No monthly limit'));
 chip(notice(),'Set').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-12'}},'Set opens the Monthly Limit screen for that month, like Edit');
 assert.equal(chip(notice(),'Set').props.kind,'add','No limit yet: the month line offers one add chip');
-for(const [value,spent,expected] of [[500000,180000,'₱3,200.00 left'],[0,0,'At Your Limit'],[0,100,'₱1.00 Over Limit'],[500000,500000,'At Your Limit']]){
+for(const [value,spent,expected] of [[500000,180000,'₱3,200.00left to spend'],[0,0,'₱0.00at your limit'],[0,100,'₱1.00over limit'],[500000,500000,'₱0.00at your limit']]){
  limitState={...limitState,value};
  assert(texts(notice({spent})).includes(expected));
  assert(texts(notice({spent})).includes(`spent of ${load('src/lib/money.ts').formatCentavos(value)}`),'The month line shows spent of the limit');
@@ -178,7 +180,8 @@ componentMocks['../hooks/use-current-date']={useCurrentDate:()=> '2026-12-08'};
 componentMocks['../hooks/use-category-icons']={useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})};
 componentMocks['../lib/budget-periods']=load('src/lib/budget-periods.ts');
 componentMocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
-componentMocks['./monthly-limit-notice']={SoftButton:'SoftButton',SpendingProgress:'Progress'};
+const {SpentLine}=module('src/components/monthly-limit-notice.tsx');
+componentMocks['./monthly-limit-notice']={SoftButton:'SoftButton',SpendingProgress:'Progress',SpentLine};
 componentMocks['./budget-period-card']=module('src/components/budget-period-card.tsx');
 const panelModule=module('src/components/spending-limits-panel.tsx');
 const ledgerData={transactions:[],wallets:[],changes:[],transfers:[]};
@@ -246,7 +249,7 @@ ruleState={...ruleState,loaded:true,loading:false};
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
 componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}})};
 limitState={value:500000,loading:true,error:'',reload:async()=>{},resolvedMonth:'2026-12'};
-assert(texts(notice({spent:0})).includes('₱5,000.00 left'),'Same-month refresh keeps figures');
+assert(texts(notice({spent:0})).includes('₱5,000.00left to spend'),'Same-month refresh keeps figures');
 limitState={...limitState,resolvedMonth:'2026-11'};
 assert(texts(notice({spent:0})).includes('Reading monthly limit'),'Switching month shows Reading, never the old month');
 console.log('Spending limits row passed: popup list, new and custom shortcuts, active card and its category caps.');

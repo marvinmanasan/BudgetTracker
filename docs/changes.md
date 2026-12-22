@@ -4,6 +4,19 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-22 — Clearer, more interactive main screens
+
+- Why: after the system audit the owner asked for better visuals: clearer and interactive, not distracting, and still the Bulsa design. Colors, card shapes, icons and wording style are unchanged.
+- Overview: Week, Month and Year show a **spending chart** of days, weeks or months. It opens on the highest column. Tapping a column shows its dates and amount, and **Open day / week / month** opens it. A day, or a period with no spending, has no chart. The income and expense cards put the amount on its own full-width line, and zero has no plus or minus sign. The month pill drops the current year so **Budgets** stays beside it.
+- Spending bars (Overview, Budgets, category limits) show the share used, such as 87%. It rounds down, so it never says 100% early. The Budgets month line leads with what is left.
+- Activity: tapping a category in the Spending card lists only its records for that month; tapping it again undoes that. The filter chips moved below the card, next to the list, so the tapped row does not move. Each category shows its share, all bars have the same full width so their lengths compare, and only the five largest show when there are more than six. Each day header shows what was spent. Rows show the time without "Saved at"; the spoken label and the record page keep it.
+- Wallets: **Set balance** stays on the wallet's line when it fits.
+- Motion: the segment highlight slides, bars move to their new value (220 ms), wide buttons press in slightly, and the saved message fades. Nothing moves when a screen opens, and Reduce Motion turns the movement off. The moving parts are in `src/components/motion-views.tsx`.
+- Checked: all check scripts (new: `checks/spending-trend-ui.cjs`), lint and TypeScript. Looked at in the web preview with sample data at 390 px and 320 px wide, Light at both and Dark at 390 px.
+- Still open: a look on a real phone, including large text, because the web preview does not follow the phone font setting.
+
+---
+
 ## 2026-12-22 — Audit fixes: limits, backups, Android build and cleanup
 
 ### Why

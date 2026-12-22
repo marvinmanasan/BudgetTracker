@@ -3,13 +3,15 @@ import { useState, type ReactNode } from 'react';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
-import { formatCentavos, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
+import { formatCentavos, percentLabel, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons, type SymbolName } from './bulsa-ui';
 import { useUI } from './bulsa-form';
+import { ProgressFill } from './motion-views';
+import { localDate } from '../lib/validation';
 import { useResponsive } from '../hooks/use-responsive';
 
 export function SpendingProgress({ spent, limit }: { spent: number; limit: number }) {
@@ -20,7 +22,17 @@ export function SpendingProgress({ spent, limit }: { spent: number; limit: numbe
     accessibilityLabel={`Spending limit progress. ${formatCentavos(spent)} spent of ${formatCentavos(limit)}. ${progressStatus}.`}
     accessibilityValue={{ min: 0, max: 100, now: percent }}
     style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.track }}>
-    <View accessible={false} style={{ height: '100%', width: `${percent}%`, borderRadius: 4, backgroundColor: spent > limit ? colors.warning : colors.accent }} />
+    <ProgressFill ratio={percent / 100} height={8} color={spent > limit ? colors.warning : colors.accent} />
+  </View>;
+}
+
+/** The line under a spending bar: "₱8,774.50 spent of ₱10,000.00" and the share used at the right. */
+export function SpentLine({ spent, limit }: { spent: number; limit: number }) {
+  const ui = useUI();
+  const { colors: C } = useBulsaTheme();
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
+    <Text style={[ui.caption, { flexShrink: 1 }]}>{formatCentavos(spent)} spent of {formatCentavos(limit)}</Text>
+    <Text style={[ui.caption, { marginLeft: 'auto', fontWeight: '600', color: spent > limit ? C.warning : C.text }]}>{percentLabel(spent, limit)}</Text>
   </View>;
 }
 
@@ -77,7 +89,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, backgroundColor: C.soft, flexShrink: 1 }}>
           <BulsaSymbol name={Icons.repeat} size={16} tintColor={C.accent} accessible={false} />
-          <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>Monthly · {monthName(month)}</Text>
+          <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>Monthly · {monthName(month).replace(` ${localDate().slice(0, 4)}`, '')}</Text>
         </View>
         <TextLink title="Budgets" onPress={() => router.push('/budgets')}
           accessibilityLabel={!ready ? 'Open Budgets' : value === null ? 'No Monthly Limit Set. Open Budgets.' : `Monthly Spending Limit ${formatCentavos(value)}. ${status}. Open Budgets.`} />
@@ -96,7 +108,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
           </View>
           <View style={{ gap: 8 }}>
             <SpendingProgress spent={spent} limit={value} />
-            <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(value)}</Text>
+            <SpentLine spent={spent} limit={value} />
           </View>
         </>}
     </View>;
@@ -104,8 +116,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   // Only a new month shows "Reading…"; a refresh of the same month keeps the current figures.
   // Keep the last height while reading so the card does not jump.
   const reading = loading && resolvedMonth !== month;
-  const line = value === null ? `No monthly limit · ${formatCentavos(spent)} spent`
-    : `${value > spent ? `${formatCentavos(value - spent)} left` : spendingLimitStatus(value - spent)} · ${formatCentavos(spent)} spent of ${formatCentavos(value)}`;
+  const left = value === null ? 0 : value - spent;
   // Set and Edit both open this month's Monthly Limit screen (one action opens one screen).
   const action = reading || error ? null : value === null
     ? (hideSetup ? null : <Chip kind="add" label="Set" accessibilityLabel="Set a monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />)
@@ -119,12 +130,17 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
         <View style={{ paddingLeft: 12 }}>
           {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
             : error ? <Text style={ui.error}>{error}</Text>
-            : <Text accessibilityLiveRegion="polite" style={ui.caption}>{line}</Text>}
+            : value === null ? <Text accessibilityLiveRegion="polite" style={ui.caption}>No monthly limit · {formatCentavos(spent)} spent</Text>
+            // What is left leads, as on the other status cards, one size smaller than an active limit's figure.
+            : <View accessible accessibilityLabel={spendingLimitStatus(left)} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: left < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(left))}</Text>
+              <Text style={[ui.caption, left < 0 && { color: C.warning }]}>{left < 0 ? 'over limit' : left === 0 ? 'at your limit' : 'left to spend'}</Text>
+            </View>}
         </View>
       </View>
       {action && <View style={{ paddingLeft: stackAction ? 12 : 0 }}>{action}</View>}
     </View>
     {!!error && !reading && <View style={{ paddingLeft: 12 }}><BulsaButton secondary title="Try Again" onPress={() => void reload()} /></View>}
-    {!reading && !error && value !== null && <View style={{ paddingLeft: 12 }}><SpendingProgress spent={spent} limit={value} /></View>}
+    {!reading && !error && value !== null && <View style={{ paddingLeft: 12, gap: 8 }}><SpendingProgress spent={spent} limit={value} /><SpentLine spent={spent} limit={value} /></View>}
   </View>;
 }

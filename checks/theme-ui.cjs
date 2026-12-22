@@ -4,8 +4,8 @@ const palettes=createLoader()('src/constants/bulsa.ts');let colors=palettes.Ligh
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={
  react:{useEffect() {}},
- 'react-native-reanimated':{default:{View:'View'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},
- '../constants/motion':{Motion:{tabIndicator:{duration:160}}},
+ '@/constants/motion':{Motion:{pressWide:{look:{opacity:0.75}}}},
+ './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',ChartColumn:'ChartColumn'},
  '@/services/feedback':{interactionSound() {}},
  '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
@@ -42,10 +42,11 @@ for(const palette of [palettes.LightColors,palettes.DarkColors]){
  const selectedPrimary=button({title:'Selected',selected:true,onPress(){}});
  assert.equal(selectedPrimary.props.children.props.style[2].color,palette.text,'Selected buttons need readable text on their selected surface');
  const income=summary({label:'Income',tone:'income',amountCentavos:125});
- const amountText=card=>card.props.children[1].props.children[1].props.children;
- assert.equal(amountText(income),'+₱1.25');assert.equal(income.props.children[0].props.tone,'income','Income card shows its income-toned icon');
+ const amountText=card=>card.props.children[1].props.children.props.children;
+ assert.equal(amountText(income),'+₱1.25');assert.equal(income.props.children[0].props.children[0].props.tone,'income','Income card shows its income-toned icon');
  const expense=summary({label:'Expenses',tone:'expense',amountCentavos:125});
- assert.equal(amountText(expense),'-₱1.25');assert.equal(expense.props.children[0].props.tone,'warning');
+ assert.equal(amountText(expense),'-₱1.25');assert.equal(expense.props.children[0].props.children[0].props.tone,'warning');
+ assert.equal(amountText(summary({label:'Expenses',tone:'expense',amountCentavos:0})),'₱0.00','Zero has no sign');
  const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
  // The card passes its numbers to the shared bar; render that bar to read what it announces.
  const barNode=nodes(preview()).find(n=>n.type===savingsBar);
