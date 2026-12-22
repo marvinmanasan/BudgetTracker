@@ -7,7 +7,8 @@ Bulsa stores personal financial records: balances, spending, income and savings.
 - Records stay on the phone in SQLite. Bulsa has no server, no account, no analytics and no bank connection.
 - Backup files are plain, unencrypted JSON. Anyone with the file can read it. Keep backups private.
 - Restore checks the file against a strict list of tables and columns, shows a review, needs typed `RESTORE`, and saves a safety copy first. A failed restore changes nothing.
-- Uninstalling the app or clearing its data deletes all records. There is no cloud recovery.
+- Android's own cloud backup and device transfer are turned off in builds after 2.1.5 (`allowBackup` is false). In 2.1.1 and earlier, Android can copy app data to the phone owner's Google account if phone backup is on.
+- Uninstalling the app or clearing its data deletes all records. Bulsa has no cloud recovery, so save a backup file first.
 
 ## For contributors
 

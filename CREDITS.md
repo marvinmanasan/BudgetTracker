@@ -30,13 +30,6 @@ Main parts:
 
 **Apple platforms.** On iOS, `expo-symbols` draws Apple's SF Symbols, which Apple's own terms cover. No SF Symbols artwork is copied into this repository.
 
-## Not shipped
-
-These starter files from the official Expo template (`expo-template-default`, 0BSD) are still in the repository. No app code imports them, so they are not in the app bundle:
-
-- `src/components/app-tabs*.tsx`, `web-badge.tsx` and `animated-icon*.tsx`
-- `assets/images/expo-*`, `react-logo*`, `logo-glow.png`, `tabIcons/` and `android-icon-*`
-
 The pending SDK 58 package alignment was checked against a fresh Android source map. Expo, Expo UI, Expo Router and Worklets retain their MIT licences. Include the regenerated JavaScript notices when publishing the dependency update. The native list still reflects the previous Android dependency report.
 
 ## Keeping this up to date

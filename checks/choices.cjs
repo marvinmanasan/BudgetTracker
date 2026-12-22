@@ -63,7 +63,7 @@ async function main() {
     assert.equal((await store.getChoices('expense'))[0].name,"o'Brien's Food");
     const longName = 'my Custom Name '.repeat(5);
     await store.addChoice({id:'long',kind:'expense',name:longName});
-    assert.equal((await store.getChoices('expense')).find(choice=>choice.id==='long').name,longName);
+    assert.equal((await store.getChoices('expense')).find(choice=>choice.id==='long').name,longName.trim(),'Spaces around a new name are removed');
     await store.removeChoice('long','expense');
     const duplicates = await Promise.allSettled(['dupe-one','dupe-two'].map(id=>store.addChoice({id,kind:'income',name:'same new choice'})));
     assert.equal(duplicates.filter(result=>result.status==='fulfilled').length,1);

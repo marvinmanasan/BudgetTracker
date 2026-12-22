@@ -1,5 +1,8 @@
 import { withDatabase } from './database';
-import { validateChoice, type ChoiceKind, type CustomChoice } from '../lib/choices';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { previousNames, validateChoice, type ChoiceKind, type CustomChoice } from '../lib/choices';
+import { limitAllocations, type SpendingLimit } from '../lib/spending-limits';
+import { localDate } from '../lib/validation';
 import { isCategoryIconId } from '../lib/category-icons';
 
 function iconValue(icon: unknown): string | null {
@@ -10,7 +13,7 @@ function iconValue(icon: unknown): string | null {
 
 // Custom choices share the financial queue and backup transaction after schema5.
 export function getChoices(kind: ChoiceKind, name = 'bulsa.db'): Promise<CustomChoice[]> {
-  return withDatabase(name, db => db.getAllAsync<CustomChoice>('SELECT id,kind,name,icon FROM custom_choices WHERE kind=? ORDER BY nameKey,id', kind));
+  return withDatabase(name, db => db.getAllAsync<CustomChoice>('SELECT id,kind,name,icon,previousNames FROM custom_choices WHERE kind=? ORDER BY nameKey,id', kind));
 }
 
 function choiceError(error: unknown): never {
@@ -19,19 +22,64 @@ function choiceError(error: unknown): never {
 }
 
 export async function addChoice(choice: CustomChoice, name = 'bulsa.db'): Promise<void> {
-  choice = { ...choice };
+  choice = { ...choice, name: typeof choice.name === 'string' ? choice.name.trim() : choice.name };
   const key = validateChoice(choice.kind, choice.name);
   if (typeof choice.id !== 'string' || !choice.id.trim()) throw new Error('A choice ID is required.');
   const icon = iconValue(choice.icon);
-  try { await withDatabase(name, db => db.runAsync('INSERT INTO custom_choices(id,kind,name,nameKey,icon) VALUES(?,?,?,?,?)', choice.id, choice.kind, choice.name, key, icon), true); }
+  try { await withDatabase(name, async db => {
+    await db.runAsync('INSERT INTO custom_choices(id,kind,name,nameKey,icon) VALUES(?,?,?,?,?)', choice.id, choice.kind, choice.name, key, icon);
+    await releaseName(db, choice.id, choice.kind, choice.name);
+  }, true); }
   catch (error) { choiceError(error); }
 }
 
-export async function renameChoice(id: string, kind: ChoiceKind, name: string, databaseName = 'bulsa.db'): Promise<void> {
+// A name in use again belongs to the choice that has it now, not to one renamed away from it.
+async function releaseName(db: SQLiteDatabase, id: string, kind: ChoiceKind, name: string) {
+  const others = await db.getAllAsync<CustomChoice>('SELECT id,kind,name,previousNames FROM custom_choices WHERE kind=? AND id<>? AND previousNames IS NOT NULL', kind, id);
+  for (const other of others) {
+    const names = previousNames(other);
+    if (names.includes(name)) await savePreviousNames(db, other.id, names.filter(item => item !== name));
+  }
+}
+
+function savePreviousNames(db: SQLiteDatabase, id: string, names: string[]) {
+  return db.runAsync('UPDATE custom_choices SET previousNames=? WHERE id=?', names.length ? JSON.stringify(names) : null, id);
+}
+
+// Category limits for this month and later, and spending limits that have not ended, follow the
+// rename. Finished periods keep the old name. If the new name already has a limit there, the two
+// are added together, so the total never changes.
+async function renameLimits(db: SQLiteDatabase, from: string, to: string, today: string) {
+  const months = await db.getAllAsync<{ month: string; limitCentavos: number }>('SELECT month,limitCentavos FROM category_allocations WHERE category=? AND month>=?', from, today.slice(0, 7));
+  for (const { month, limitCentavos } of months) {
+    const existing = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM category_allocations WHERE month=? AND category=?', month, to);
+    if (existing) {
+      await db.runAsync('UPDATE category_allocations SET limitCentavos=? WHERE month=? AND category=?', existing.limitCentavos + limitCentavos, month, to);
+      await db.runAsync('DELETE FROM category_allocations WHERE month=? AND category=?', month, from);
+    } else await db.runAsync('UPDATE category_allocations SET category=? WHERE month=? AND category=?', to, month, from);
+  }
+  for (const limit of await db.getAllAsync<SpendingLimit>('SELECT * FROM spending_limits WHERE endDate IS NULL OR endDate>=?', today)) {
+    const rows = limitAllocations(limit);
+    const renamed = rows.find(row => row.category === from);
+    if (!renamed) continue;
+    const next = rows.some(row => row.category === to)
+      ? rows.filter(row => row !== renamed).map(row => row.category === to ? { ...row, limitCentavos: row.limitCentavos + renamed.limitCentavos } : row)
+      : rows.map(row => row === renamed ? { ...row, category: to } : row);
+    await db.runAsync('UPDATE spending_limits SET allocations=? WHERE id=?', JSON.stringify(next), limit.id);
+  }
+}
+
+export async function renameChoice(id: string, kind: ChoiceKind, name: string, databaseName = 'bulsa.db', today = localDate()): Promise<void> {
   const key = validateChoice(kind, name);
+  name = name.trim();
   try { await withDatabase(databaseName, async db => {
-    const result = await db.runAsync('UPDATE custom_choices SET name=?,nameKey=? WHERE id=? AND kind=?', name, key, id, kind);
-    if (!result.changes) throw new Error('This choice no longer exists.');
+    const current = await db.getFirstAsync<CustomChoice>('SELECT id,kind,name,previousNames FROM custom_choices WHERE id=? AND kind=?', id, kind);
+    if (!current) throw new Error('This choice no longer exists.');
+    if (current.name === name) return;
+    await db.runAsync('UPDATE custom_choices SET name=?,nameKey=? WHERE id=?', name, key, id);
+    await savePreviousNames(db, id, [...previousNames(current).filter(item => item !== name && item !== current.name), current.name]);
+    await releaseName(db, id, kind, name);
+    if (kind === 'expense') await renameLimits(db, current.name, name, today);
   }, true); } catch (error) { choiceError(error); }
 }
 

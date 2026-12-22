@@ -82,7 +82,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
-- Backup format version 5 includes spending timelines and deleted-month settings. Versions 1 through 4 still restore.
+- Backup format version 7 includes spending timelines, deleted-month settings, category icons and previous category names. Versions 1 through 6 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - All-or-nothing replace. Display settings are not included.

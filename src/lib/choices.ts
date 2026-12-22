@@ -1,6 +1,7 @@
 export type ChoiceKind = 'expense' | 'income';
 // icon: one of CUSTOM_CATEGORY_ICONS ids, or null/undefined for the tag icon.
-export type CustomChoice = { id: string; kind: ChoiceKind; name: string; icon?: string | null };
+// previousNames: JSON list of names this choice had before a rename, or null.
+export type CustomChoice = { id: string; kind: ChoiceKind; name: string; icon?: string | null; previousNames?: string | null };
 
 export const PRESET_CHOICES: Record<ChoiceKind, readonly string[]> = {
   expense: ['Food', 'Transport', 'Bills', 'Shopping', 'School', 'Other'],
@@ -9,6 +10,29 @@ export const PRESET_CHOICES: Record<ChoiceKind, readonly string[]> = {
 
 export function choiceKey(name: string): string {
   return name.trim().normalize('NFC').toLowerCase();
+}
+
+/** True for the stored form of previousNames: a JSON list of different, nonblank names. */
+export function isPreviousNames(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const names: unknown = JSON.parse(value);
+    return Array.isArray(names) && names.length > 0 && names.every(name => typeof name === 'string' && !!name.trim()) && new Set(names).size === names.length;
+  } catch { return false; }
+}
+
+export function previousNames(choice: { previousNames?: string | null }): string[] {
+  return isPreviousNames(choice.previousNames) ? JSON.parse(choice.previousNames) : [];
+}
+
+/** Earlier name → current name. Records keep the name they were saved with; limits follow the rename. */
+export function categoryRenames(choices: readonly CustomChoice[]): ReadonlyMap<string, string> {
+  return new Map(choices.flatMap(choice => previousNames(choice).map(name => [name, choice.name] as const)));
+}
+
+/** The category whose limit a record counts toward. A limit saved under the record's own name wins. */
+export function limitCategory(category: string, limited: { has: (name: string) => boolean }, renames?: ReadonlyMap<string, string>): string {
+  return limited.has(category) ? category : renames?.get(category) ?? category;
 }
 
 export function validateChoice(kind: ChoiceKind, name: string): string {

@@ -88,14 +88,15 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     if (!editor) return;
     const current = editor;
     const chosen = icon;
+    const name = draft.trim();
     await run(async () => {
       if (current === 'new') {
-        await addChoice({ id: newRecordId('choice'), kind, name: draft, icon: chosen });
-        onChange(draft);
+        await addChoice({ id: newRecordId('choice'), kind, name, icon: chosen });
+        onChange(name);
       } else {
-        if (draft !== current.name) await renameChoice(current.id, kind, draft);
+        if (name !== current.name) await renameChoice(current.id, kind, name);
         if (chosen !== (current.icon ?? null)) await setChoiceIcon(current.id, kind, chosen);
-        if (value === current.name) onChange(draft);
+        if (value === current.name) onChange(name);
       }
       setEditor(null);
     });
