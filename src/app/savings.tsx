@@ -15,7 +15,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSavings } from '../hooks/use-savings';
 import { useSaveAction } from '../hooks/use-ledger';
 import { savingsSummary } from '../lib/savings-summary';
-import { formatCentavos } from '../lib/money';
+import { formatCentavos, percentLabel } from '../lib/money';
 import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { useState } from 'react';
@@ -91,7 +91,7 @@ export default function SavingsScreen() {
         </View>
         <View style={{ gap: 2 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
-          <Text style={ui.caption}>saved of {formatCentavos(goal.targetCentavos)} · {Math.round(summary.progress * 100)}%</Text>
+          <Text style={ui.caption}>saved of {formatCentavos(goal.targetCentavos)} · {percentLabel(Math.min(summary.savedCentavos, goal.targetCentavos), goal.targetCentavos)}</Text>
         </View>
         <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: C.track }}>

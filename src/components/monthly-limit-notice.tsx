@@ -32,7 +32,7 @@ export function SpentLine({ spent, limit }: { spent: number; limit: number }) {
   const { colors: C } = useBulsaTheme();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
     <Text style={[ui.caption, { flexShrink: 1 }]}>{formatCentavos(spent)} spent of {formatCentavos(limit)}</Text>
-    <Text style={[ui.caption, { fontWeight: '600', color: spent > limit ? C.warning : C.text }]}>{percentLabel(spent, limit)}</Text>
+    <Text style={[ui.caption, { marginLeft: 'auto', fontWeight: '600', color: spent > limit ? C.warning : C.text }]}>{percentLabel(spent, limit)}</Text>
   </View>;
 }
 
