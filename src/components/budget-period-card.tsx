@@ -9,7 +9,7 @@ import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { displayDate, readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { SoftButton, SpendingProgress, TextLink } from './monthly-limit-notice';
+import { SoftButton, SpendingProgress, SpentLine, TextLink } from './monthly-limit-notice';
 
 /** "Dec 9–13" for a range in this year; the year stays when the range leaves it. */
 export function briefRange(start: string, end: string, today: string) {
@@ -69,7 +69,7 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
       </View>}
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>
   </View>;
   // Budgets status card (redesign): pill + Edit, big figure, bar, "spent of".
@@ -88,7 +88,7 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
       </View>}
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>
   </View>;
 }

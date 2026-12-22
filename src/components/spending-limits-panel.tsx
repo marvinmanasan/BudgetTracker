@@ -7,7 +7,7 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
 import { displayDate } from '../lib/display-date';
-import { formatCentavos, spendingLimitStatus } from '../lib/money';
+import { spendingLimitStatus } from '../lib/money';
 import { limitAllocations, resolveSpendingLimit, type SpendingLimit } from '../lib/spending-limits';
 import type { Ledger } from '../types/wallet';
 import { ReadState, useUI } from './bulsa-form';
@@ -15,7 +15,7 @@ import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
 import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
-import { SoftButton, SpendingProgress, TextLink } from './monthly-limit-notice';
+import { SoftButton, SpendingProgress, SpentLine, TextLink } from './monthly-limit-notice';
 
 export const ManageIcons = {
   limits: { ios: 'gauge', android: 'speed', web: 'speed' } as SymbolName,
@@ -130,10 +130,9 @@ function RuleCategories({ data, period, allocations }: { data: Ledger; period: B
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
             <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
-            <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
           </View>
           <SpendingProgress spent={spent} limit={row.limitCentavos} />
-          <Text style={ui.caption}>{formatCentavos(spent)} spent</Text>
+          <SpentLine spent={spent} limit={row.limitCentavos} />
         </View>
       </View>;
     })}
@@ -161,7 +160,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
       caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>
   </View>;
   return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
@@ -173,7 +172,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
       caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
     <View style={{ gap: 8 }}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
-      <Text style={ui.caption}>{formatCentavos(spent)} spent of {formatCentavos(period.limitCentavos)}</Text>
+      <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>
   </View>;
 }

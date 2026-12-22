@@ -4,13 +4,14 @@ import { Pressable, Text, View } from 'react-native';
 import { useResponsive } from '../hooks/use-responsive';
 import { estimateTextWidth, shouldStack } from '../lib/responsive';
 import type { Ledger } from '../types/wallet';
-import { spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
+import { spendingBuckets, spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
 import { readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useUI } from './bulsa-form';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
+import { SpendingTrend } from './spending-trend';
 import { SummaryCard } from './summary-card';
 
 const PERIODS: { value: SpendingPeriod; label: string }[] = [
@@ -28,17 +29,13 @@ export function PeriodSummary({ data }: { data: Ledger }) {
   // to stay on one line (see SummaryCard), so the fit uses 75% of the amount width plus card padding.
   const amountWidth = estimateTextWidth('-₱1,000.00', 20, fontScale, true);
   const stackCards = shouldStack({ available: contentWidth, gap: 12, itemWidths: [amountWidth * 0.75 + 32, amountWidth * 0.75 + 32] });
-  // The icon tile sits beside the text when the card still leaves room for a 60%-size amount; otherwise above it.
-  const cardWidth = stackCards ? contentWidth : (contentWidth - 12) / 2;
-  const iconBox = Math.ceil(40 * Math.min(1.5, Math.max(1, fontScale)));
-  const iconAbove = cardWidth - 32 - iconBox - 12 < amountWidth * 0.6;
   const [period, setPeriod] = useState<SpendingPeriod>('day');
   // null follows today across midnight/resume; historical navigation stays anchored.
   const [chosen, setChosen] = useState<string | null>(null);
   const anchor = chosen ?? today;
   const result = useMemo(() => {
-    try { return { value: spendingStatistics(data, anchor, period), error: '' }; }
-    catch (cause) { return { value: null, error: cause instanceof Error ? cause.message : 'Could not calculate spending.' }; }
+    try { return { value: spendingStatistics(data, anchor, period), buckets: spendingBuckets(data, anchor, period), error: '' }; }
+    catch (cause) { return { value: null, buckets: [], error: cause instanceof Error ? cause.message : 'Could not calculate spending.' }; }
   }, [data, anchor, period]);
   const range = spendingRange(anchor, period), current = spendingRange(today, period);
   const previous = shiftSpendingDate(anchor, period, -1), next = shiftSpendingDate(anchor, period, 1);
@@ -63,8 +60,10 @@ export function PeriodSummary({ data }: { data: Ledger }) {
       {arrow('Next', next)}
     </View>
     {result.value ? <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>
-      <SummaryCard label="Income" tone="income" amountCentavos={result.value.incomeCentavos} iconAbove={iconAbove} />
-      <SummaryCard label="Expenses" tone="expense" amountCentavos={result.value.totalCentavos} iconAbove={iconAbove} />
+      <SummaryCard label="Income" tone="income" amountCentavos={result.value.incomeCentavos} />
+      <SummaryCard label="Expenses" tone="expense" amountCentavos={result.value.totalCentavos} />
     </View> : <Text style={ui.error}>{result.error}</Text>}
+    {period !== 'day' && <SpendingTrend buckets={result.buckets} period={period} today={today}
+      onOpen={(step, start) => { setPeriod(step); setChosen(start); }} />}
   </View>;
 }

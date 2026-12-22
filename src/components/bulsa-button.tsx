@@ -1,5 +1,6 @@
 import { useBulsaStyles } from '@/hooks/use-bulsa-theme';
 import { interactionSound, type InteractionSound } from '@/services/feedback';
+import { Motion } from '@/constants/motion';
 import type { BulsaColors } from '@/constants/bulsa';
 import { Pressable, StyleSheet, Text } from "react-native";
 
@@ -38,7 +39,7 @@ export function BulsaButton({
         selected && styles.selected,
         destructive && styles.destructive,
         pressed && styles.pressed,
-        disabled && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       <Text style={[styles.label, secondary && styles.secondaryLabel, selected && styles.selectedLabel, destructive && styles.destructiveLabel]}>
@@ -62,7 +63,8 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   destructive: { backgroundColor: LightColors.soft, borderWidth: 1, borderColor: LightColors.warning },
   selectedLabel: { color: LightColors.text },
   destructiveLabel: { color: LightColors.warning },
-  pressed: { opacity: 0.75 },
+  pressed: Motion.pressWide.look,
+  disabled: { opacity: 0.75 },
   label: { fontSize: 16, fontWeight: "600", textAlign: "center", color: LightColors.onAccent },
   secondaryLabel: { color: LightColors.accent },
 });

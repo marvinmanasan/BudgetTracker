@@ -26,6 +26,7 @@ const mocks = {
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', TotalBudgetCard: 'TotalBudgetCard', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
   '../../storage/wallets': { setWalletFlags: async (...args) => { flagCalls.push(args); } },
+  '../../lib/responsive': load('src/lib/responsive.ts'),
   '../../lib/money': load('src/lib/money.ts'),
 };
 const mod = { exports: {} };

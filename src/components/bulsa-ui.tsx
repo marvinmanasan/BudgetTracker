@@ -12,6 +12,7 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { formatCentavos } from '../lib/money';
 import type { SymbolName } from '../lib/category-icons';
+import { SegmentHighlight } from './motion-views';
 import { feedback, interactionSound, typingSound } from '../services/feedback';
 
 export type { SymbolName };
@@ -197,6 +198,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const { colors: C } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
   const [measured, setMeasured] = useState(0);
+  const [measuredHeight, setMeasuredHeight] = useState(0);
   const row = (measured || contentWidth) - 8;
   // Layouts tried in order, so the switch stays one tidy row whenever possible:
   // 1. one row, icon beside label; 2. one row, icon above label (narrower); 3. a grid (2×2 for four).
@@ -209,15 +211,23 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const fit = inline || stacked ? options.length : fitColumns({ available: row, gap: 4, minItemWidth: longestLabel + iconWidth + 16, max: options.length });
   const columns = fit >= options.length ? options.length : Math.max(1, Math.min(fit, Math.ceil(options.length / 2)));
   const width = columnWidth(row, 4, columns);
+  // Once measured, one highlight slides behind the segments. Until then the active segment is filled itself.
+  const activeIndex = options.findIndex(option => option.value === value);
+  const rows = Math.ceil(options.length / columns);
+  const rowHeight = (measuredHeight - 8 - 4 * (rows - 1)) / rows;
+  const slides = measured > 0 && rowHeight > 0 && activeIndex >= 0;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={({ nativeEvent }) => {
-    const next = Math.floor(nativeEvent.layout.width);
+    const next = Math.floor(nativeEvent.layout.width), height = nativeEvent.layout.height;
     setMeasured(previous => (previous === next ? previous : next));
+    setMeasuredHeight(previous => (previous === height ? previous : height));
   }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.soft }}>
+    {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.accent} radius={12} width={width} height={rowHeight}
+      x={4 + (activeIndex % columns) * (width + 4)} y={4 + Math.floor(activeIndex / columns) * (rowHeight + 4)} />}
     {options.map(option => {
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
         disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
-        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={18} tintColor={active ? C.onAccent : C.accent} accessible={false} />}
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: active ? C.onAccent : C.text, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;

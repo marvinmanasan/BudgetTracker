@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useSavings } from '../hooks/use-savings';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { savingsSummary } from '../lib/savings-summary';
-import { formatCentavos } from '../lib/money';
+import { formatCentavos, percentLabel } from '../lib/money';
 import { ReadState, useUI } from './bulsa-form';
 import { IconTile, Icons, InfoHint, ListRow } from './bulsa-ui';
 import { TextLink } from './monthly-limit-notice';
@@ -43,6 +43,7 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
         <View accessible accessibilityLabel={`${goal.title}: ${amounts}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
           <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>of {formatCentavos(goal.targetCentavos)}</Text>
+          <Text style={{ marginLeft: 'auto', fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.text }}>{percentLabel(Math.min(summary.savedCentavos, goal.targetCentavos), goal.targetCentavos)}</Text>
         </View>
         <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />
       </View> : !calculationError && <Text style={ui.caption}>Set a goal and record what you have saved.</Text>}

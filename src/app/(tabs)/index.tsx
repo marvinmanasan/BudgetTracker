@@ -2,6 +2,7 @@ import { withInteractionSound } from '../../services/feedback';
 import { PeriodSummary } from '@/components/period-summary';
 import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { Motion } from '@/constants/motion';
 import { FirstUse } from '@/components/first-use';
 import { needsIntroduction } from '@/lib/preferences';
 import { useSafeRouter } from '@/hooks/use-safe-router';
@@ -56,7 +57,7 @@ export default function Index() {
         <View style={[styles.actions, stackActions && styles.stacked]}>
           {(['expense', 'income'] as const).map(type => (
             <Pressable key={type} accessibilityRole="button" onPress={withInteractionSound(() => router.push({ pathname: '/entry', params: { type } }), 'open')}
-              style={({ pressed }) => [styles.action, stackActions && styles.stackedAction, type === 'income' && styles.outline, pressed && styles.pressed]}>
+              style={({ pressed }) => [styles.action, stackActions && styles.stackedAction, type === 'income' && styles.outline, pressed && styles.pressedAction]}>
               <BulsaSymbol name={type === 'expense' ? Icons.expense : Icons.income} size={20} tintColor={type === 'income' ? colors.accent : colors.onAccent} accessible={false} />
               <Text style={[styles.actionText, type === 'income' && styles.outlineText]}>{type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
             </Pressable>
@@ -86,4 +87,5 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   actionText: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: C.onAccent, textAlign: 'center' },
   outlineText: { color: C.accent },
   pressed: { opacity: 0.75 },
+  pressedAction: Motion.pressWide.look,
 });

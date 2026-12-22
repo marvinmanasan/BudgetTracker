@@ -38,6 +38,14 @@ export function spendingLimitStatus(remaining: number): string {
     : `${formatCentavos(remaining)} Left to Spend`;
 }
 
+/** A part of a whole for reading, such as "88%". Rounds down, so it never says 100% early, and shows "<1%" for a tiny part. */
+export function percentLabel(part: number, whole: number): string {
+  if (!Number.isSafeInteger(part) || part < 0 || !Number.isSafeInteger(whole) || whole < 0) throw new Error('Expected nonnegative safe centavo values.');
+  if (whole === 0) return '';
+  const percent = BigInt(part) * 100n / BigInt(whole);
+  return percent === 0n && part > 0 ? '<1%' : `${percent}%`;
+}
+
 export function spendingLimitProgressPercent(spent: number, limit: number): number {
   if (!Number.isSafeInteger(spent) || spent < 0 || !Number.isSafeInteger(limit) || limit < 0) {
     throw new Error('Expected nonnegative safe centavo values.');
