@@ -18,7 +18,7 @@ import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancial
 import { findRestoreSafetyCopy, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
-const labels = { budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources' };
+const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources' };
 type Preview = { incoming: FinancialBackup; current: FinancialBackup; signature: string };
 // Icons for the Backup and Restore drafts (2026-12 redesign). Local because only this screen uses them.
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -156,7 +156,7 @@ export default function BackupScreen() {
         {note(BackupIcons.shield, 'A safety copy of your current records will be saved on this device before replacement. If that fails, nothing will be replaced.', true)}
         {note(BackupIcons.download, 'Export a separate copy before uninstalling Bulsa.', true)}
       </View>
-      <Text style={ui.caption}>Older backups contain no custom spending plans or savings deadlines. The counts below show the replacement.</Text>
+      <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans or savings deadlines. The counts below show the replacement.</Text>
       <View style={{ borderTopWidth: 1, borderColor: C.track }}>
         {backupCounts(preview.incoming).map(({ table, count }) => <View key={table} style={{ minHeight: 48, paddingVertical: 8, justifyContent: 'center', borderBottomWidth: 1, borderColor: C.track }}>
           <Text style={[ui.body, { fontSize: 15, lineHeight: 22, fontWeight: '500' }]}>{labels[table]}</Text>

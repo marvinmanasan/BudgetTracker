@@ -30,7 +30,7 @@ assert.equal(backup.validateBackup(v6).tables.custom_choices[0].icon, 'sports');
 const v5 = JSON.parse(JSON.stringify({ ...base, version: 5 }));
 v5.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton' }];
 const upgraded = backup.validateBackup(v5);
-assert.equal(upgraded.version, 6);
+assert.equal(upgraded.version, 7);
 assert.equal(upgraded.tables.custom_choices[0].icon, null, 'Older backups restore with the tag icon');
 const bad = JSON.parse(JSON.stringify(v6)); bad.tables.custom_choices[0].icon = 'rocket';
 assert.throws(() => backup.validateBackup(bad), /not a valid/);

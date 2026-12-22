@@ -55,7 +55,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 14) {
+    if (version > 15) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -265,6 +265,21 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       const columns = table ? await db.getAllAsync<{ name: string }>('PRAGMA table_info(custom_choices)') : [];
       if (table && !columns.some(column => column.name === 'icon')) await db.execAsync('ALTER TABLE custom_choices ADD COLUMN icon TEXT');
       await db.execAsync('PRAGMA user_version = 14');
+    });
+    // v15: earlier names of a renamed category, so its spending still counts toward its limit.
+    // Also repair recurring limits that overlapped after the phone's date moved back: the older
+    // one ends the day before the next starts, which is how the app already showed them.
+    if (version < 15) await db.withTransactionAsync(async () => {
+      const table = await db.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name='custom_choices'");
+      const columns = table ? await db.getAllAsync<{ name: string }>('PRAGMA table_info(custom_choices)') : [];
+      if (table && !columns.some(column => column.name === 'previousNames')) await db.execAsync('ALTER TABLE custom_choices ADD COLUMN previousNames TEXT');
+      await db.execAsync(`UPDATE spending_limits SET endDate=(
+          SELECT date(MIN(later.startDate),'-1 day') FROM spending_limits later
+          WHERE later.cadence<>'Custom' AND later.startDate>spending_limits.startDate)
+        WHERE cadence<>'Custom' AND EXISTS(
+          SELECT 1 FROM spending_limits later WHERE later.cadence<>'Custom' AND later.startDate>spending_limits.startDate
+          AND (spending_limits.endDate IS NULL OR later.startDate<=spending_limits.endDate));
+        PRAGMA user_version = 15;`);
     });
     return db;
   } catch (error) {

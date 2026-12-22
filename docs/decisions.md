@@ -2,6 +2,14 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## A renamed category keeps its limit (December 22, 2026)
+
+Records still keep the name they were saved with. The category now remembers its previous names, so a limit follows the rename and old spending still counts toward it. Rewriting old records was rejected because it changes history. Limits for finished periods keep the old name.
+
+## Android backup is off and APKs are ARM only (December 22, 2026)
+
+Bulsa promises that records stay on the phone, but Android could copy them to the owner's Google account. `allowBackup` is now false. The cost: a new phone needs a Bulsa backup file. x86 code was about half of the APK and only emulators use it, so it moved to a separate `emulator` build profile.
+
 ## Refined, non-melodic sound theme (December 19, 2026)
 
 Interaction cues are short, soft, mostly unpitched ticks, like a quality switch or a felt key. Only the outcomes carry tone: one gentle chime for success and two muted knocks for error. No cue plays a melody. Why: the owner found the previous pitched beeps and jingles game-like, and wanted Bulsa to sound classy and professional. Sounds stay generated from math in `scripts/generate-sounds.cjs`, with no recordings or sound packs, to keep them original and licence-clean. The original sounds stay available as the Classic sound style; Refined is the default for everyone, including upgrades.

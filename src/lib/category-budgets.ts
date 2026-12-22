@@ -1,7 +1,8 @@
 import type { Ledger } from '../types/wallet';
+import { limitCategory } from './choices';
 import type { CategoryAllocation } from '../storage/categories';
 
-export function categoryBudgetSummary(data: Ledger, month: string, limitCentavos: number, allocations: CategoryAllocation[]) {
+export function categoryBudgetSummary(data: Ledger, month: string, limitCentavos: number, allocations: CategoryAllocation[], renames?: ReadonlyMap<string, string>) {
   const exact = (value: number) => { if (!Number.isSafeInteger(value) || value < 0) throw new Error('Use safe nonnegative centavos.'); return BigInt(value); };
   const cap = exact(limitCentavos);
   let allocated = 0n, total = 0n;
@@ -15,7 +16,8 @@ export function categoryBudgetSummary(data: Ledger, month: string, limitCentavos
   for (const record of data.transactions) {
     if (record.type !== 'expense' || !record.date.startsWith(month + '-')) continue;
     const amount = exact(record.amountCentavos); total += amount;
-    if (names.has(record.category)) spending.set(record.category, (spending.get(record.category) ?? 0n) + amount);
+    const category = limitCategory(record.category, names, renames);
+    if (names.has(category)) spending.set(category, (spending.get(category) ?? 0n) + amount);
     else other += amount;
   }
   if (!Number.isSafeInteger(Number(total))) throw new Error('Monthly spending exceeds the safe range.');

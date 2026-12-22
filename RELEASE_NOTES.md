@@ -1,5 +1,43 @@
 # Bulsa Release Notes
 
+## Unreleased
+
+In the source, not in a published APK yet.
+
+- **Your data stays on the phone.** Android's automatic cloud backup is now off for Bulsa. Save a backup file before you change phones.
+- **Renaming a category keeps its limit.** Spending saved under the old name still counts toward it.
+- **Backups no longer fail after the phone's date moves back.** Recurring spending limits can no longer overlap, and overlaps already saved are repaired on update.
+- **Restore review shows spending limits** in its record counts.
+- **Category names are trimmed**, so spaces before or after a name are not saved.
+- **Smaller APK.** It contains code for phones only. Unused storage and overlay permissions are removed.
+
+## 2.1.5 — Android Build 22
+
+Source version only. No published APK.
+
+- **Refined sounds.** Short, quiet ticks replace the earlier tones. Settings has a **Sound style** choice: Refined or Classic.
+
+## 2.1.4 — Android Build 21
+
+Test build, December 18, 2026. Not published on GitHub.
+
+- **Interaction sounds and vibration.** Choose Minimal, Balanced or Immersive in Settings, with separate Sounds and Vibration switches.
+- Focus border on the amount field, and an animated savings progress bar.
+
+## 2.1.3 — Android Build 20
+
+Test build, December 16, 2026. Not published on GitHub.
+
+- Sounds follow the phone's ringer: Vibrate and Silent stay quiet.
+- The Credits screen lists the Android libraries in the app and their licences.
+
+## 2.1.2 — Android Build 19
+
+Test build, December 15, 2026. Not published on GitHub.
+
+- Sound and vibration when you save, and a Credits and Licenses screen.
+- Fewer screen redraws at startup.
+
 ## 2.1.1 — Android Build 18
 
 Released December 13, 2026. This update makes Bulsa feel instant and fixes how you move around the app.

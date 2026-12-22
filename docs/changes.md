@@ -17,6 +17,34 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-22 — Audit fixes: limits, backups, Android build and cleanup
+
+### Why
+
+A full audit of 2.1.5 found seven errors. The owner asked for all fixes and suggestions.
+
+### Changes
+
+- **Recurring limits never overlap.** Saving a limit after the phone's date moved back used to store two overlapping limits. Backup and restore then failed. `src/storage/spending-limits.ts` now starts the new limit no earlier than the newest saved one. Schema 15 repairs overlaps already saved.
+- **A renamed category keeps its limit.** Schema 15 adds `custom_choices.previousNames`. Current and future limits follow the rename, and spending saved under an old name still counts. Old records are not rewritten. Backup format 7 carries the names; formats 1 to 6 still restore.
+- **Category names are trimmed** when added or renamed.
+- **Restore review** counts spending limits.
+- **Android build.** `allowBackup` is false. `SYSTEM_ALERT_WINDOW` and the two external storage permissions are blocked. `app.config.js` limits APKs to ARM. The `emulator` profile in `eas.json` still builds every architecture. New dev dependency: `expo-build-properties`.
+- **Cleanup.** Removed the unused Expo template files, `manage-row.tsx` and the `reset-project` script, which would have moved or deleted the app's source.
+- **Checks.** New `checks/limit-safety.cjs`. `npm run lint` now covers `checks/` and `scripts/`. `npm run typecheck` works in a fresh clone. GitHub Actions runs tests, lint and types on every pull request.
+- **Docs.** Schema and backup versions, release notes for 2.1.2 to 2.1.5, and the privacy wording are up to date.
+
+### Checked
+
+- `npm test`, `npm run lint` and `npm run typecheck` pass. Expo Doctor passed 18 of 20 checks; the other two could not reach Expo's servers from the build machine.
+- `npx expo prebuild` in a temporary copy wrote `allowBackup="false"`, the three permission removals and `arm64-v8a,armeabi-v7a`. With `BULSA_ALL_ARCHS=1` it wrote all four architectures.
+
+### Still open
+
+- No APK was built, so the new size is not measured. Build one, install it over a phone that has data, and check the update, a backup and a restore.
+
+---
+
 ## 2026-12-19 — Premium sound theme
 
 - Why: the owner tested Android build 21 and said the sounds felt like a game. Every cue was a pitched sine beep, open, close and Undo were two-note melodies, and success was a rising two-note jingle.

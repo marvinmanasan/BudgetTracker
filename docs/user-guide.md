@@ -388,7 +388,7 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 - Savings goals, deadlines and savings records.
 - Not included: display name, appearance and intro status.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 5. Versions 1 through 4 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 7. Versions 1 through 6 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 
@@ -424,7 +424,7 @@ Install the new APK over the existing app and choose **Update**. Your records st
 
 **Why can't I transfer?** Pick two different visible wallets with starting balances. The source needs enough money for the amount plus fee.
 
-**Why do old records show an old category name?** Renaming a choice does not change past records.
+**Why do old records show an old category name?** Renaming a choice does not change past records. If the category has a limit, the limit takes the new name and still counts those old records.
 
 **What does a zero limit mean?** You plan to spend nothing. It differs from having no limit.
 

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const withoutNewIcon=rows=>rows.map(row=>{const {icon,...rest}=row;if(icon!==undefined&&icon!==null)throw new Error("Migrated custom choice must have no icon");return rest;});
+const withoutNewIcon=rows=>rows.map(row=>{const {icon,previousNames,...rest}=row;if((icon??previousNames??null)!==null)throw new Error("Migrated custom choice must have no icon or earlier names");return rest;});
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -247,7 +247,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {

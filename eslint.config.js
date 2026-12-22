@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Plain Node scripts, not app code.
+    files: ['checks/**/*.cjs', 'scripts/**/*.cjs'],
+    languageOptions: { globals: { Buffer: 'readonly', __dirname: 'readonly' } },
+  },
 ]);
