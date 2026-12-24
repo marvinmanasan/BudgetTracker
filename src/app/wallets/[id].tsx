@@ -16,8 +16,8 @@ import { useResponsive } from "../../hooks/use-responsive";
 import { useSafeRouter } from "../../hooks/use-safe-router";
 import { parseBalance } from "../../lib/form-money";
 import { formatCentavos } from "../../lib/money";
+import { cashWalletId } from "../../lib/wallet-order";
 import {
-  duplicateWalletName,
   removeWallet,
   renameWallet,
   setOpening,
@@ -50,12 +50,13 @@ export default function WalletDetails() {
 
   function startRename() {
     if (!wallet || busy) return;
+    clearError();
     setDraftName(wallet.name);
     setEditingName(true);
   }
   function closeRename() {
     setEditingName(false);
-    if (error === duplicateWalletName) clearError();
+    clearError();
   }
 
   async function saveName() {
@@ -128,10 +129,11 @@ export default function WalletDetails() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <IconTile icon={walletIdIcon(wallet.id)} size={48} />
             {stackHeader ? <View style={{ flex: 1 }} /> : <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
-            <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(startRename, 'open')}
+            {/* Cash is the default wallet and cannot be renamed. */}
+            {wallet.id !== cashWalletId && <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(startRename, 'open')}
               style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
               <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
-            </Pressable>
+            </Pressable>}
           </View>
           {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}
 
@@ -185,12 +187,12 @@ export default function WalletDetails() {
           </>}>
             <Text accessibilityRole="header" style={[ui.heading, { textAlign: "center" }]}>Rename Wallet</Text>
             <Field grouped label="Wallet Name" value={draftName} autoFocus editable={!busy} style={{ borderWidth: 2, borderColor: C.accent }}
-              onChangeText={value => { setDraftName(value); if (error === duplicateWalletName) clearError(); }}
-              issue={error === duplicateWalletName ? error : undefined} />
+              onChangeText={value => { setDraftName(value); if (error) clearError(); }}
+              issue={error || undefined} />
           </CenteredPopup>}
         </>
       )}
-      {!!error && error !== duplicateWalletName && (
+      {!!error && !editingName && (
         <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>
       )}
     </BulsaScreen>

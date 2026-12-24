@@ -4,6 +4,20 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Code review fixes: backups, App Lock, monthly limit, wallet names
+
+- Why: a code review of `main` and an emulator test of App Lock found these. The owner approved the fixes.
+- **Backups.** Saving over an older, longer file could leave that file's end behind, so Restore refused it. The file is now cleared first, then read back. Bulsa counts a backup only when the file matches.
+- **App Lock.** Records are covered as soon as Bulsa leaves the front, so no balance shows on return. The recent-apps preview is blank while App Lock is on. The same Android flag blocks screenshots. It is set by the new local module `modules/bulsa-privacy`, which needs no permission. `expo-screen-capture` was not used, because it adds photo and screenshot-detection permissions.
+- App Lock can be turned off after the phone's screen lock is removed. Bulsa already opened without asking in that case.
+- **Monthly limit.** A limit carries into a new month even if that month was looked at early, and after months when Bulsa was not opened. A deleted limit stays deleted. Budgets moves to the new month while open, unless you chose another month.
+- **Rename Wallet** shows every error inside the popup. Cash has no rename button.
+- **Removing a renamed category** is refused while it has a limit. Before, spending under its old name stopped counting toward that limit.
+- Checks: new `checks/app-lock-ui.cjs` and `checks/wallet-rename-ui.cjs`, and new cases in seven others.
+- Still open: a new APK. Expo Go cannot load the new module, so the blank preview needs an installed build. The backup fix was not tried on a phone.
+
+---
+
 ## 2026-12-24 — Backup reminder, commas, feedback and App Lock
 
 - Why: the owner chose these four small features after the full check.

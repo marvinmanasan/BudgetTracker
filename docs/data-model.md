@@ -44,6 +44,8 @@ Notes:
 - `activity_order` is kept by triggers. Deleting an expense or income keeps its slot for Undo.
 - Transactions store category names as text, so renaming a choice never rewrites history. `previousNames` lets a category limit still count spending saved under an old name.
 - Renaming a category also renames it in current and future limits. Limits for finished periods keep the old name.
+- A renamed category cannot be removed while a current or future limit uses it, because its earlier names would go with it.
+- A month without a limit takes the last limit set before it when Bulsa is opened that month, unless a limit was deleted since. Skipped months stay empty.
 - Recurring `spending_limits` never overlap. A new one starts no earlier than the newest saved one.
 
 ## Relationships

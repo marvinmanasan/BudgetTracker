@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo';
 import { StorageAccessFramework as SAF } from 'expo-file-system/legacy';
 import { displayDate } from '../lib/display-date';
@@ -26,8 +26,20 @@ export async function saveFinancialBackup(backup: FinancialBackup): Promise<bool
     if (!folder.granted) return false;
     uri = await SAF.createFileAsync(folder.directoryUri, name, 'application/json');
   }
-  await new File(uri).write(json);
+  await writeAndCheck(new File(uri), json);
   return true;
+}
+
+// The user may pick an older, longer backup to replace. A plain write can leave the old file's
+// end behind on Android, so clear the file first. Then read it back: a backup counts only when
+// the saved file is exactly what was written.
+async function writeAndCheck(file: File, json: string) {
+  const handle = file.open(FileMode.Truncate);
+  try { await handle.writeBytes(new TextEncoder().encode(json)); }
+  finally { handle.close(); }
+  let saved = '';
+  try { saved = await file.text(); } catch { /* Reported below. */ }
+  if (saved !== json) throw new Error('Could not check the saved backup. Do not rely on that file. Save again with a new file name.');
 }
 
 export async function shareFinancialBackup(backup: FinancialBackup) {

@@ -10,7 +10,7 @@ import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
 import { IconTile, InfoHint, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
 import { APP_VERSION, feedbackUrl } from '../constants/feedback';
-import { authenticate, canLock } from '../services/app-lock';
+import { authenticate, canLock, unlock } from '../services/app-lock';
 import { SOUND_PROFILES, SOUND_STYLES, type AppearanceChoice } from '../lib/preferences';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -64,7 +64,7 @@ export function SettingsForm() {
     // Turning the lock on or off needs the phone's own check, so nobody else can change it.
     if (appLock !== preferences.appLock) {
       if (appLock && !await canLock()) { setNotice('Set a fingerprint, PIN or pattern in your phone’s settings first. Then turn on App Lock.'); return; }
-      if (!await authenticate(appLock ? 'Turn on App Lock' : 'Turn off App Lock')) { setNotice('App Lock was not changed. Settings were not saved.'); return; }
+      if (!await (appLock ? authenticate('Turn on App Lock') : unlock('Turn off App Lock'))) { setNotice('App Lock was not changed. Settings were not saved.'); return; }
     }
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
     if (await save({ displayName: name.trim(), appearance, sounds, haptics, soundProfile, soundStyle, appLock })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }

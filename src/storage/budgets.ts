@@ -4,26 +4,30 @@ export type MonthlyLimit = { month: string; limitCentavos: number };
 
 // Only the current calendar month calls this automatically. Browsing past/future
 // months stays read-only, and an explicit zero always wins over copying.
+// The newest earlier limit, unless a limit was deleted after it: a deleted limit stays deleted.
+const CARRIED_LIMIT = `SELECT limitCentavos FROM monthly_limits
+  WHERE month=(SELECT MAX(month) FROM monthly_limits WHERE month<?)
+  AND NOT EXISTS (SELECT 1 FROM removed_monthly_limits WHERE month>monthly_limits.month AND month<=?)`;
+
+/** This month's limit. Without one, the last limit set carries over, even if Bulsa was not opened for months. */
 export async function ensureMonthlyLimit(month: string, name = 'bulsa.db'): Promise<number | null> {
   validateMonth(month);
-  const year = Number(month.slice(0, 4)), number = Number(month.slice(5));
-  const previous = number === 1 ? `${String(year - 1).padStart(4, '0')}-12` : `${month.slice(0, 4)}-${String(number - 1).padStart(2, '0')}`;
   // Most calls change nothing (this month already has a limit, or there is none to copy), so
   // check with a plain read first and open a write transaction only when a copy is needed.
   const needsCopy = await withDatabase(name, async db => {
     const existing = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
     if (existing) return { done: existing.limitCentavos };
-    const copyable = await db.getFirstAsync<{ found: number }>('SELECT 1 AS found FROM monthly_limits WHERE month=? AND NOT EXISTS (SELECT 1 FROM removed_monthly_limits WHERE month=?)', previous, month);
-    return copyable ? null : { done: null };
+    return await db.getFirstAsync(CARRIED_LIMIT, month, month) ? null : { done: null };
   });
   if (needsCopy) return needsCopy.done;
   // The write re-checks everything itself, so a change between the two steps stays safe.
   return withDatabase(name, async db => {
     const existing = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
     if (existing) return existing.limitCentavos;
-    await db.runAsync('INSERT OR IGNORE INTO monthly_limits(month,limitCentavos) SELECT ?,limitCentavos FROM monthly_limits WHERE month=? AND NOT EXISTS (SELECT 1 FROM removed_monthly_limits WHERE month=?)', month, previous, month);
-    const row = await db.getFirstAsync<{ limitCentavos: number }>('SELECT limitCentavos FROM monthly_limits WHERE month=?', month);
-    return row?.limitCentavos ?? null;
+    const carried = await db.getFirstAsync<{ limitCentavos: number }>(CARRIED_LIMIT, month, month);
+    if (!carried) return null;
+    await db.runAsync('INSERT INTO monthly_limits(month,limitCentavos) VALUES(?,?)', month, carried.limitCentavos);
+    return carried.limitCentavos;
   }, true);
 }
 

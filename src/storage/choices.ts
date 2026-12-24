@@ -92,6 +92,21 @@ export async function setChoiceIcon(id: string, kind: ChoiceKind, icon: string |
   }, true);
 }
 
-export async function removeChoice(id: string, kind: ChoiceKind, name = 'bulsa.db'): Promise<void> {
-  await withDatabase(name, db => db.runAsync('DELETE FROM custom_choices WHERE id=? AND kind=?', id, kind), true);
+// Whether a category limit for this month or later, or a spending limit that has not ended, uses the name.
+async function hasLimit(db: SQLiteDatabase, category: string, today: string) {
+  if (await db.getFirstAsync('SELECT 1 AS found FROM category_allocations WHERE category=? AND month>=? LIMIT 1', category, today.slice(0, 7))) return true;
+  const limits = await db.getAllAsync<SpendingLimit>('SELECT * FROM spending_limits WHERE endDate IS NULL OR endDate>=?', today);
+  return limits.some(limit => limitAllocations(limit).some(row => row.category === category));
+}
+
+// Removing a renamed category also removes its earlier names, and spending saved under those would
+// stop counting toward its limit. So its limit has to go first.
+export async function removeChoice(id: string, kind: ChoiceKind, name = 'bulsa.db', today = localDate()): Promise<void> {
+  await withDatabase(name, async db => {
+    const current = await db.getFirstAsync<CustomChoice>('SELECT id,kind,name,previousNames FROM custom_choices WHERE id=? AND kind=?', id, kind);
+    if (current && kind === 'expense' && previousNames(current).length && await hasLimit(db, current.name, today)) {
+      throw new Error(`${current.name} still has a limit, and spending under its old name counts toward it. Remove its limit first.`);
+    }
+    await db.runAsync('DELETE FROM custom_choices WHERE id=? AND kind=?', id, kind);
+  }, true);
 }

@@ -17,6 +17,7 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 | `src/storage/` | SQLite reads and writes, and schema migrations (`database.ts`). |
 | `src/services/` | File work for backups and restore safety copies. |
 | `src/constants/` | Colors, theme and fonts. |
+| `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on. Not in Expo Go. |
 | `modules/bulsa-backup/` | Small Kotlin Expo module that opens Android's "create file" picker for saving backups. |
 | `checks/` | Plain Node test scripts. |
 

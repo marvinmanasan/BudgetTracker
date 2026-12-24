@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 
@@ -14,11 +15,22 @@ export async function authenticate(promptMessage: string): Promise<boolean> {
   catch { return false; }
 }
 
-/** The check when opening Bulsa. A phone whose screen lock was removed has nothing left to
- *  check, so it opens: otherwise the owner could never reach their records again. */
-export async function unlock(): Promise<boolean> {
+/** The check when opening Bulsa or turning App Lock off. A phone whose screen lock was removed
+ *  has nothing left to check, so it passes: otherwise the owner could never reach their records
+ *  or turn App Lock off again. */
+export async function unlock(promptMessage = 'Unlock Bulsa'): Promise<boolean> {
   try {
     if (await LocalAuthentication.getEnrolledLevelAsync() === LocalAuthentication.SecurityLevel.NONE) return true;
   } catch { return false; }
-  return authenticate('Unlock Bulsa');
+  return authenticate(promptMessage);
+}
+
+// Expo Go cannot load local native modules, so there the preview stays visible.
+const privacy = Platform.OS === 'android'
+  ? requireOptionalNativeModule<{ setHidden(value: boolean): Promise<void> }>('BulsaPrivacy')
+  : null;
+
+/** Blanks the recent-apps preview. Android's flag for this also blocks screenshots. */
+export async function hideFromRecents(hidden: boolean): Promise<void> {
+  try { await privacy?.setHidden(hidden); } catch { /* The lock itself still works. */ }
 }

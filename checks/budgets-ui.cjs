@@ -1,12 +1,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const {createLoader}=require('./load-typescript.cjs'),load=createLoader();
 let state={data:{wallets:[],transactions:[],transfers:[],changes:[]},loading:false,error:'',reload:async()=>{}};
+let today='2026-11-12';
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'expo-router':{router:{push(){}}},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},'@/components/bulsa-form':{Field:'Field',ReadState:'ReadState',useUI:()=>({})},
  '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/savings-preview':{SavingsPreview:'Savings'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
  '@/components/spending-limits-panel':{ManageSection:'ManageSection'},
- '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/lib/validation':{localDate:()=> '2026-11-12'},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
+ '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>today},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
 };
 mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
 mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
@@ -18,6 +19,8 @@ const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
 assert.equal(render().find(n=>n.type==='CategoryPanel').props.title,'Category limits','The month row gets its title from the plan');
 assert(render().some(n=>n.type==='Limit'&&n.props.picker?.type==='MonthPicker'),'The month line holds the month picker');
+const shownMonth=()=>render().find(n=>n.type==='Limit').props.month;assert.equal(shownMonth(),'2026-11');
+today='2026-12-01';assert.equal(shownMonth(),'2026-12','Budgets follows into a new month while open');today='2026-11-12';
 state={...state,error:'Read failed'};assert(!render().some(n=>n.type==='CategoryPanel'),'Do not show category spending as current when source ledger refresh failed');assert(render().some(n=>n.type==='ReadState'&&n.props.error==='Read failed'));
 assert(render().some(n=>n.type==='Savings')&&render().some(n=>n.type==='History'),'A failed ledger read keeps Savings goals and History reachable');
 // User choice (2026-12-09): a refresh keeps the current screen so open rows stay open.

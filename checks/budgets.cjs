@@ -146,16 +146,20 @@ async function main() {
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),0);
     await budgets.setMonthlyLimit('2027-01',5000,0,'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','copy.db'),5000);
-    assert.equal(await budgets.ensureMonthlyLimit('2027-03','copy.db'),null);
     // Calls that change nothing never open a write transaction; a real copy opens exactly one.
     await budgets.setMonthlyLimit('2026-12', 5000, null, 'count.db');
     transactions = 0;
-    assert.equal(await budgets.ensureMonthlyLimit('2027-03','count.db'),null);
+    assert.equal(await budgets.ensureMonthlyLimit('2026-11','count.db'),null, 'A later limit is never copied back');
     assert.equal(transactions, 0, 'Nothing to copy is a plain read');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','count.db'),5000, 'The previous month is still copied');
     assert.equal(transactions, 1, 'Only a real copy writes');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01','count.db'),5000);
     assert.equal(transactions, 1, 'An existing limit is a plain read');
+    // Months in which Bulsa was not opened do not lose the limit, and stay empty themselves.
+    assert.equal(await budgets.ensureMonthlyLimit('2027-04','count.db'),5000, 'The last limit carries over skipped months');
+    assert.equal(await budgets.getMonthlyLimit('2027-03','count.db'),null);
+    await budgets.deleteMonthlyLimit('2027-04', 5000, 'count.db');
+    for (const month of ['2027-04','2027-05','2027-08']) assert.equal(await budgets.ensureMonthlyLimit(month,'count.db'),null, 'A limit deleted later than the last one set is not brought back');
     await assert.rejects(budgets.deleteMonthlyLimit('2027-01', 0, 'copy.db'), /changed/i);
     await budgets.deleteMonthlyLimit('2027-01', 5000, 'copy.db');
     assert.equal(await budgets.ensureMonthlyLimit('2027-01', 'copy.db'), null, 'A deleted limit stays deleted with a preceding limit');

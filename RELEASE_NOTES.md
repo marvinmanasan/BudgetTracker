@@ -4,6 +4,9 @@
 
 In the source, not in a published APK yet.
 
+- **Backups replace old files cleanly.** Saving over an older, longer backup no longer leaves a broken file, and Bulsa checks each saved backup.
+- **App Lock hides more.** No balance shows for a moment on return, and the recent-apps preview is blank. Screenshots are blocked while it is on.
+- **The monthly limit carries over** after months when Bulsa was not opened.
 - **Your data stays on the phone.** Android's automatic cloud backup is now off for Bulsa. Save a backup file before you change phones.
 - **Renaming a category keeps its limit.** Spending saved under the old name still counts toward it.
 - **Backups no longer fail after the phone's date moves back.** Recurring spending limits can no longer overlap, and overlaps already saved are repaired on update.

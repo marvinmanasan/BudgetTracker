@@ -127,6 +127,15 @@ async function renames() {
   for (const row of older.tables.custom_choices) delete row.previousNames;
   assert.equal(validateBackup(older).tables.custom_choices[0].previousNames, null);
 
+  // Removing a renamed category while its limit runs would drop the spending under its old name.
+  await assert.rejects(choices.removeChoice('gym', 'expense', name, today), /Fitness still has a limit/);
+  assert.equal((await choices.getChoices('expense', name)).length, 1, 'A refused removal changes nothing');
+  await assert.rejects(choices.removeChoice('gym', 'expense', name, '2027-02-01'), /still has a limit/, 'The weekly limit still runs');
+  await choices.addChoice({ id: 'pets', kind: 'expense', name: 'Pets' }, name);
+  await choices.renameChoice('pets', 'expense', 'Cats', name, today);
+  await choices.removeChoice('pets', 'expense', name, today);
+  assert.deepEqual((await choices.getChoices('expense', name)).map(row => row.name), ['Fitness'], 'Without a limit it can be removed');
+
   // Renaming back, reusing a name, and renaming onto a category that already has a limit.
   await choices.renameChoice('gym', 'expense', 'Gym', name, today);
   assert.deepEqual([...categoryRenames(await choices.getChoices('expense', name))], [['Fitness', 'Gym']]);

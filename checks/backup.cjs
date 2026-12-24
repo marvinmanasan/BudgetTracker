@@ -193,7 +193,9 @@ async function storageChecks() {
         constructor(parent, name) { this.uri = name ? `${parent}/${name}` : parent; this.size = 0; }
         create() {}
         async write(json) { exportedJson = json; this.size = Buffer.byteLength(json); }
-      }, Paths: { cache: 'test-cache' } },
+        open() { return { writeBytes: async bytes => { exportedJson = Buffer.from(bytes).toString(); }, close() {} }; }
+        async text() { return exportedJson; }
+      }, FileMode: { Truncate: 'wt' }, Paths: { cache: 'test-cache' } },
       'expo-sharing': { isAvailableAsync: async () => true, shareAsync: async (...args) => { shared = args; } },
       'react-native': { Platform: { OS: 'android' } },
     });
@@ -263,7 +265,7 @@ async function storageChecks() {
 storageChecks().catch(error => { console.error(error); process.exitCode = 1; });
 async function testDeviceExport() {
   const uri = 'content://test/doc/1';
-  let selected = uri, writes = [], failWrite = false;
+  let selected = uri, stored = '', writes = 0, closed = 0, failWrite = false, damage = text => text;
   const picker = { chooseFile: async name => {
     assert.match(name, /^Bulsa-Backup-\d{2}-\d{2}-\d{4}\.json$/);
     return selected;
@@ -272,13 +274,21 @@ async function testDeviceExport() {
     expo: { requireOptionalNativeModule: () => picker },
     'expo-file-system': { File: class {
       constructor(path) { assert.equal(path,uri); }
-      async write(json) { if (failWrite) throw Error('Disk full'); writes.push(json); }
-    }},
+      // Like Android: only 'wt' clears the file. Any other write keeps the old file's end.
+      put(bytes, clear) { const text = Buffer.from(bytes).toString(); stored = clear ? text : text + stored.slice(text.length); writes++; }
+      async write(json) { this.put(Buffer.from(json), false); }
+      open(mode) { return { writeBytes: async bytes => { if (failWrite) throw Error('Disk full'); this.put(bytes, mode === 'wt'); }, close() { closed++; } }; }
+      async text() { return damage(stored); }
+    }, FileMode: { Truncate: 'wt' }},
     'expo-file-system/legacy': {}, 'expo-sharing': {}, 'react-native': {Platform:{OS:'android'}},
   })('src/services/backup-files.ts');
-  selected=null;assert.equal(await service.saveFinancialBackup(fixture),false);assert.equal(writes.length,0);
-  selected=uri;failWrite=true;await assert.rejects(service.saveFinancialBackup(fixture),/Disk full/);
+  selected=null;assert.equal(await service.saveFinancialBackup(fixture),false);assert.equal(writes,0);
+  selected=uri;failWrite=true;await assert.rejects(service.saveFinancialBackup(fixture),/Disk full/);assert.equal(closed,1,'A failed write still closes the file');
   failWrite=false;assert.equal(await service.saveFinancialBackup(fixture),true);
-  assert.deepEqual(parseBackup(writes[0]),migratedFixture);
+  assert.deepEqual(parseBackup(stored),migratedFixture);
+  stored='x'.repeat(stored.length*2);assert.equal(await service.saveFinancialBackup(fixture),true);
+  assert.deepEqual(parseBackup(stored),migratedFixture,'Replacing a longer file leaves nothing of it behind');
+  damage=text=>text.slice(0,-1);await assert.rejects(service.saveFinancialBackup(fixture),/Could not check the saved backup/,'A backup that reads back differently is not reported as saved');
+  damage=()=>{throw Error('no read');};await assert.rejects(service.saveFinancialBackup(fixture),/Could not check the saved backup/);
 }
 testDeviceExport().catch(error=>{console.error(error);process.exitCode=1;});
