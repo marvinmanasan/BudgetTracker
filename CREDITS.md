@@ -29,11 +29,11 @@ Main parts:
 | Familjen Grotesk and Bitter fonts (titles and large amounts), via `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter` | SIL Open Font License 1.1 (fonts), MIT (package code) | The Familjen Grotesk Project Authors; The Bitter Project Authors (fonts); Expo (packages) |
 | React Native SVG | MIT | Horcrux |
 
-**Native Android libraries.** The APK also contains 239 Android libraries, taken from the release build's dependency list (`releaseRuntimeClasspath`, 2026-12-16), each with the licence its Maven POM declares: 173 Apache-2.0, 57 MIT, 6 Glide libraries under Apache-2.0 (dual-licensed with BSD-2-Clause), 2 BSD-3-Clause (Facebook Device Year Class, Bolts 1.4.0) and 1 BSD-2-Clause (libavif, which also bundles notices for dav1d, libyuv, the Independent JPEG Group code and others). The full list is in `src/constants/licenses.json` (`native`) and on the Credits screen. The three BSD licence files are copied verbatim from their source repositories into `licenses/native/` and shown in full in the app.
+**Native Android libraries.** The app lists 241 Android libraries: 239 from the release build's dependency list (`releaseRuntimeClasspath`, 2026-12-16), and two added by hand on 2026-12-24 for App Lock (`androidx.biometric` and Expo's local authentication module). Licences: 174 Apache-2.0, 58 MIT, 6 Glide libraries under Apache-2.0 (dual-licensed with BSD-2-Clause), 2 BSD-3-Clause (Facebook Device Year Class, Bolts 1.4.0) and 1 BSD-2-Clause (libavif, which also bundles notices for dav1d, libyuv, the Independent JPEG Group code and others). The full list is in `src/constants/licenses.json` (`native`) and on the Credits screen. The three BSD licence files are copied verbatim from their source repositories into `licenses/native/` and shown in full in the app.
 
 **Apple platforms.** On iOS, `expo-symbols` draws Apple's SF Symbols, which Apple's own terms cover. No SF Symbols artwork is copied into this repository.
 
-The pending SDK 58 package alignment was checked against a fresh Android source map. Expo, Expo UI, Expo Router and Worklets retain their MIT licences. Include the regenerated JavaScript notices when publishing the dependency update. The native list still reflects the previous Android dependency report.
+The JavaScript list includes the SDK 58 package updates and the Noto Emoji font. The native list has not been regenerated since 2026-12-16. Regenerate it with the steps below when an Android build environment is available.
 
 ## Keeping this up to date
 

@@ -12,7 +12,7 @@ function harness(){
  };
  const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
  const mocks={react,'react/jsx-runtime':jsx,'react-native':{Appearance:{setColorScheme:choice=>native.push(choice)},useColorScheme:()=>system,Pressable:'Button',Text:'Text',View:'View'},'react-native-safe-area-context':{SafeAreaView:'SafeArea'},
-  '../storage/preferences':{getPreferences:()=>read(),updatePreferences:patch=>{writes++;return write(patch);}},'../lib/preferences':lib,'../constants/bulsa':palettes,'../constants/type':load('src/constants/type.ts'),'../constants/fonts':{DISPLAY_FONT_FILES:{}},'expo-font':{useFonts:()=>[fonts,null]}};
+  '../storage/preferences':{getPreferences:()=>read(),updatePreferences:patch=>{writes++;return write(patch);}},'../lib/preferences':lib,'../constants/bulsa':palettes,'../constants/type':load('src/constants/type.ts'),'../constants/fonts':{DISPLAY_FONT_FILES:{}},'expo-font':{useFonts:()=>[fonts,null]},'./money-privacy':{startMoneyPrivacy(){}}};
  const result={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/hooks/use-bulsa-theme.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);
  return {render(){cursor=0;const tree=result.exports.BulsaThemeProvider({children:'App'});while(effects.length)effects.shift()();return tree;},unmount(){for(const slot of slots)slot?.cleanup?.();},get native(){return native;},get writes(){return writes;},get changes(){return changes;},setSystem:v=>{system=v;},setFonts:v=>{fonts=v;},setRead:v=>{read=v;},setWrite:v=>{write=v;},setReadError:v=>{readError=v;},get reads(){return reads;}};

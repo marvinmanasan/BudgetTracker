@@ -1,12 +1,13 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef, type ErrorBoundaryProps } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { AppLock } from '@/components/app-lock';
 import { CrashScreen } from '@/components/crash-screen';
 import { preloadEmojiFont } from '@/components/emoji-glyph';
 import { preloadDisplayFonts } from '@/constants/fonts';
+import { screenShown } from '@/hooks/money-moved';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
@@ -37,6 +38,9 @@ function Navigation() {
     return () => clearTimeout(limit);
   }, []);
   // A finished navigation frees the double-tap guard, so the new screen responds at once.
+  // The pocket plays "money moved" only on the screen the user lands on.
+  const path = usePathname();
+  useLayoutEffect(() => { screenShown(path); }, [path]);
   const navigationRef = useNavigationContainerRef();
   useEffect(() => navigationRef.addListener('state', releaseNavigationLock), [navigationRef]);
   const base = dark ? DarkTheme : DefaultTheme;

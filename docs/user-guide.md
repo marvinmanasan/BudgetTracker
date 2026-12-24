@@ -19,6 +19,7 @@ The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. 
 - [Activity](#activity)
 - [Budgets](#budgets)
 - [Savings](#savings)
+- [Moving around the app](#moving-around-the-app)
 - [Settings](#settings)
 - [Backup and restore](#backup-and-restore)
 - [Reset selected data](#reset-selected-data)
@@ -28,9 +29,9 @@ The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. 
 
 ## Quick start
 
-1. On **Welcome to Bulsa**, tap **Set Up Wallets**.
-2. Choose a wallet, such as Cash, and enter what is in it today. Tap **Save Starting Balance**.
-3. To track another account, tap **Add Another Wallet**, or **Skip for Now**.
+1. On **Where Do You Keep Your Money?**, tap a wallet, such as Cash. To use one that is not listed, tap **Add Another Wallet**. To set up later, tap **Skip for Now**.
+2. Enter what is in the wallet today and tap **Save Starting Balance**. Overview opens.
+3. To set up more wallets, open the **Wallets** tab.
 4. On **Overview**, tap **Add Expense**.
 5. Enter the **Amount**, tap a **Category** chip, and check the wallet chip and the date chip.
 6. Tap **Review Expense**, then **Confirm Expense**. The expense appears in **Activity**.
@@ -56,8 +57,10 @@ From top to bottom, Overview shows:
 2. **Total Budget** card: the total across your included wallets.
 3. **Add Expense** and **Add Income**, each with its own icon.
 4. **Income and expense summary.** Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
-5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, and how much you spent of the limit. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
-6. **Savings card.** Shows your goal, what you saved of the target, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
+5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
+6. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
+
+When a backup is due, **Back Up Your Records** shows above the summary. See [Backup and restore](#backup-and-restore).
 
 The summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
 
@@ -119,12 +122,12 @@ Open the wallet and tap **View Wallet Activity**.
 6. To change the wallet, tap the wallet chip. **Choose Wallet** lists visible wallets that have money. A wallet without enough shows **Not Enough for This Expense** and cannot be picked.
 7. Check the date chip. It shows **Today** to start. Tap it to pick another date.
 8. To add a note, tap **Add note**.
-9. Tap **Review Expense**. If the wallet does not have enough money, a message under the amount says so. Review shows the amount, the category, wallet and date, and the wallet and Total Budget before and after.
+9. Tap **Review Expense**. If the wallet does not have enough money, a message under the amount says so and Review does not open. Review shows the amount, the category, wallet and date, and the wallet and Total Budget before and after.
 10. Tap **Confirm Expense**. **Keep Editing** goes back.
 
-The wallet balance falls. Total Budget falls if the wallet is included. Activity opens with a short note, such as "Expense saved to Cash." Bulsa remembers the wallet for your next expense.
+The wallet balance falls. Total Budget falls if the wallet is included. Bulsa returns to the screen you came from and shows a short message, such as "Expense saved to Cash." It remembers the wallet for your next expense.
 
-If you leave with unsaved changes, Bulsa asks **Discard Entry?**. Tap **Keep Editing** to stay, or **Discard Entry** to leave.
+If you leave with unsaved changes, Bulsa asks **Discard changes?**. Tap **Keep Editing** to stay, or **Discard Changes** to leave.
 
 **Add income**
 
@@ -143,7 +146,7 @@ The wallet balance rises. Expense and income each remember their own wallet. A v
 - To make your own, tap **New** after the chips and enter a **Name**.
 - Under **Emoji**, you can add any emoji from your phone's keyboard. Tap the box, then the smiley key. Bulsa draws the emoji in its own color, so it matches the other icons. A new emoji replaces the old one, and **Clear** removes it. The emoji is optional. With none, the choice shows a tag icon. Icons picked in earlier versions stay until you change them.
 - Tap **Add Category** (or **Add Source**) to save. **Cancel** closes without saving.
-- Once you have your own choices, an **Edit** link appears next to **New**. Tap it, then tap **Edit** or **Remove** beside a choice. **Edit** changes the name and emoji; tap **Save Changes**. **Remove** asks first. Tap **Done** when finished.
+- Once you have your own choices, an **Edit** link appears next to **New**. Tap it, then tap **Edit** or **Remove** beside a choice. **Edit** changes the name and emoji; tap **Save Changes**. **Remove** asks first. A renamed category that a current or future limit uses cannot be removed until you remove that limit. Tap **Done** when finished.
 - Old records keep the name they were saved with.
 - **Everything Else** is reserved for category limits. Use another name.
 
@@ -157,7 +160,7 @@ The wallet balance rises. Expense and income each remember their own wallet. A v
 **Delete an entry**
 
 1. In **Activity**, tap the expense or income.
-2. Tap **Delete**. Check the balances, then tap **Delete** again. **Keep record** cancels.
+2. Tap **Delete**. Check the balances, then tap **Delete Record**. **Keep Record** cancels.
 3. To bring it back, tap **Undo** on the bar at the bottom of Activity.
 
 Undo lasts until you dismiss it or the app closes. Undo or dismiss one deletion before deleting another.
@@ -218,7 +221,7 @@ In Activity, each adjusted wallet has its own entry with the **Adjustment Amount
 
 ## Activity
 
-Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Days in another year show the year. Within a day, the most recently saved record is first. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
+Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Days in another year show the year. Within a day, the most recently saved record is first. The day's heading also shows what was spent among the listed records. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
 
 **Search**
 
@@ -233,11 +236,11 @@ Type in the **Search** box to find records by their details. Tap the **×** to c
 5. Under **Payment method**, pick one. This shows only when older records have a payment method.
 6. Tap **Show N results**. The button counts the matching records as you choose. **Clear all** resets the choices.
 
-Each filter in use shows as a chip under **Filters**. Tap a chip's **×** to remove just that filter. **View Wallet Activity** on a wallet adds a wallet chip the same way. If nothing matches, tap **Clear Filters**.
+Each filter in use shows as a chip above the list, below the **Spending** card. Tap a chip's **×** to remove just that filter. **View Wallet Activity** on a wallet adds a wallet chip the same way. If nothing matches, tap **Clear Filters**.
 
 **Spending by category**
 
-The **Spending** card shows expenses split by category, for the month in Filters, or this month when no month is chosen. Tap its heading to close or open it. Transfers and adjustments are not counted.
+The **Spending** card shows expenses split by category, for the month in Filters, or this month when no month is chosen. Each category shows its amount and its share of the month. Tap a category to list only its records. Tap it again to show all records. With more than six categories, the card shows the five largest first. Tap **Show all** to see the rest. Tap the card's heading to close or open it. Transfers and adjustments are not counted.
 
 **Record details**
 
@@ -253,18 +256,18 @@ Tap any record to see its details: the amount, the category and wallet, and rows
    - **Delete N** deletes the chosen records.
 4. Tap **Done** to leave select mode.
 
-Deleting one record this way works like deleting it from its details, with Undo. Deleting several shows a review first. Tap **Delete N** to confirm, **Refresh review** to check again, or **Keep records** to cancel. Deleting several has no Undo.
+Deleting shows a review first. Tap **Delete Record** (or **Delete N Records**) to confirm, **Refresh review** to start again with the latest records, or **Keep Record** (or **Keep Records**) to cancel. Deleting in select mode has no Undo, even for one record. To be able to undo, delete a single record from its details instead.
 
 **Undo bar**
 
-After you delete one expense or income, a bar at the bottom shows what was deleted, such as "Food deleted · ₱120.00". Tap **Undo** to bring it back, or **×** to dismiss the bar.
+After you delete an expense or income from its details, a bar at the bottom shows what was deleted, such as "Food deleted · ₱120.00". Tap **Undo** to bring it back, or **×** to dismiss the bar.
 
 ## Budgets
 
 Budgets answers one question: how much can you still spend? From top to bottom it shows:
 
-1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, and how much you spent of the limit. **Edit** opens the limit.
-2. **Month line.** Use the arrows, or tap the month name, to change the month. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a limit, or **Edit** to change the month's limit.
+1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. **Edit** opens the limit.
+2. **Month line.** Use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it.
 3. **Manage.** One card of rows. Tap a row to open it.
 4. **New limit** and **Custom dates.** Both start a new spending limit. **Custom dates** starts it with **Custom** picked.
 
@@ -279,7 +282,7 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 
 ### Set a spending limit
 
-1. Open **Budgets** and tap **New limit**. (**Set** on the month line opens the same screen.)
+1. Open **Budgets** and tap **New limit**. (**Set** on the month line opens **Monthly limit** instead, which is a limit for that month.)
 2. On **New limit**, enter the **Limit**. Zero is a valid limit.
 3. On the same screen, under **Repeats**, pick **Daily**, **Weekly**, **Monthly** or **Custom**. **Monthly** is picked to start. Daily, weekly and monthly limits show when they start, such as **Starts today · Dec 11**.
 4. For **Custom**, check the **Start** and **End** date chips, for example payday to payday. Start is today. End is the last day of this month unless you change it. Both dates count. Custom date limits cannot overlap.
@@ -287,7 +290,7 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 6. Tap **Review**. **Review limit** shows **Amount**, **Repeats** and **Categories**. Tap **Edit** beside one to change it, then tap **Review** again.
 7. Tap **Save Limit**.
 
-If something needs fixing, **Review** keeps you on **New limit** and shows the problem. Category limits must add up to no more than the spending limit. **Back** from an edit you started on **Review limit** drops that edit and returns to the review as it was.
+If something needs fixing, **Review** keeps you on **New limit** and shows the problem. Category limits must add up to no more than the spending limit. **Back** from an edit you started on **Review limit** returns to the review as it was. If you changed something, Bulsa asks **Discard Changes?** first.
 
 Recurring limits restart at the next day, Monday, or first of the month. A newly started recurring timeline begins today. A custom limit takes priority on its dates. The recurring limit resumes afterward and includes expenses recorded during the custom dates that fall within its period.
 
@@ -296,7 +299,7 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 - **Change a limit:** tap **Edit** on the status card, or pick the limit in the **Spending limits** row. **Review limit** opens. Tap **Edit** beside the part to change, then **Review** and **Save Limit**.
 - **Replace a limit:** a new recurring limit that starts the same day as your current one replaces it. Bulsa asks first. Tap **Replace Limit**, or **Keep Current Limit** to go back.
 - **Delete a limit:** on **Review limit**, tap the trash icon at the top. Read **Delete spending limit?**, then tap **Delete Limit**, or **Keep Limit** to cancel. This also removes the limit's category limits. Your expenses stay. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
-- **Monthly limit:** pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete Limit** (or **Keep Limit**). This also removes that month's category limits.
+- **Monthly limit:** it carries into the next months until you change or delete it. To change it, pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete Limit** (or **Keep Limit**). This also removes that month's category limits.
 - **Category limits for a month:** open the month's **Category limits** row in Manage. The screen shows how much of the monthly limit the categories use, then each category limit with a spending bar.
   - Tap **Add Category Limit**, pick a category, enter the **Limit**, and tap **Save**.
   - Tap **Edit** or **Remove** on a category to change or remove it. **Remove** acts at once. Tap **Undo** at the bottom to put the limit back. Undo goes away when you leave the screen.
@@ -392,7 +395,7 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 - Wallets, income, expenses, starting balances, adjustments and transfers.
 - Spending limits, category limits, saved timelines, deleted-month settings, and your custom categories and income sources.
 - Savings goals, deadlines and savings records.
-- Not included: display name, appearance and intro status.
+- Not included: your settings, such as display name, appearance, sounds, wallet order and App Lock.
 
 The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 7. Versions 1 through 6 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
@@ -408,7 +411,7 @@ This is permanent and has no Undo. Removing a transfer reverses both wallets. Wa
 
 ## Updating Bulsa
 
-Install the new APK over the existing app and choose **Update**. Your records stay. Save a backup first. If Android says the update is not compatible, stop. Do not uninstall the old app, because that deletes your records.
+Install the new APK over the existing app and choose **Update**. Your records stay. Save a backup first. After you update, do not go back to an older version, because it may not open your updated records. If Android says the update is not compatible, stop. Do not uninstall the old app, because that deletes your records.
 
 ## Tips
 
@@ -426,7 +429,7 @@ Install the new APK over the existing app and choose **Update**. Your records st
 
 **Why does spending include excluded wallets?** Spending tracks every expense, whatever the wallet.
 
-**Can I get back a deleted entry?** Yes, with **Undo**, until you dismiss it or close the app. Deleting several entries and Reset Selected Data have no Undo.
+**Can I get back a deleted entry?** Yes, if you deleted it from its details. Tap **Undo** before you dismiss it or close the app. Deleting in select mode and Reset Selected Data have no Undo.
 
 **Why can't I transfer?** Pick two different visible wallets with starting balances. The source needs enough money for the amount plus fee.
 

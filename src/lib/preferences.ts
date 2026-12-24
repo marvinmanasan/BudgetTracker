@@ -1,3 +1,4 @@
+import { POCKET_FABRICS, type PocketFabric } from '../types/daily';
 import type { Ledger } from '../types/wallet';
 import { validateDate } from './validation';
 
@@ -22,10 +23,16 @@ export type Preferences = {
   // Local dates (YYYY-MM-DD) for the backup reminder on Overview.
   lastBackupDate?: string; backupReminderAfter?: string;
   lastExpenseWalletId?: string; lastIncomeWalletId?: string; lastTransferFromId?: string; lastTransferToId?: string;
+  // Amounts on Overview and Wallets are hidden. Kept after a restart.
+  hideAmounts?: boolean;
+  // Each look remembers its own pocket fabric.
+  pocketFabrics?: Partial<Record<ThemeStyle, PocketFabric>>;
+  // The newest month wrap that was opened (YYYY-MM), and whether the 3.0.0 card was closed.
+  lastWrapOpened?: string; whatsNewSeen?: boolean;
 };
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
 export const BACKUP_DATE_KEYS = ['lastBackupDate', 'backupReminderAfter'] as const;
-export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS];
+export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS, 'hideAmounts', 'pocketFabrics', 'lastWrapOpened', 'whatsNewSeen'];
 export const DEFAULT_PREFERENCES: Preferences = { displayName: '', themeStyle: 'stitched', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
 
 export const isDate = (value: unknown): value is string => {
@@ -63,6 +70,10 @@ export function validatePreferences(value: Preferences): void {
   if (value.walletOrder !== undefined && (!Array.isArray(value.walletOrder) || value.walletOrder.some(id => typeof id !== 'string' || !id) || new Set(value.walletOrder).size !== value.walletOrder.length)) throw new Error('Invalid wallet order.');
   for (const key of REMEMBERED_WALLET_KEYS) if (value[key] !== undefined && (typeof value[key] !== 'string' || !value[key])) throw new Error('Invalid remembered wallet.');
   for (const key of BACKUP_DATE_KEYS) if (value[key] !== undefined && !isDate(value[key])) throw new Error('Invalid backup reminder date.');
+  for (const key of ['hideAmounts', 'whatsNewSeen'] as const) if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('Invalid display setting.');
+  if (value.lastWrapOpened !== undefined && !isDate(`${value.lastWrapOpened}-01`)) throw new Error('Invalid month wrap setting.');
+  if (value.pocketFabrics !== undefined && (!value.pocketFabrics || typeof value.pocketFabrics !== 'object' || Array.isArray(value.pocketFabrics)
+    || Object.entries(value.pocketFabrics).some(([style, fabric]) => !(THEME_STYLES as readonly string[]).includes(style) || !(POCKET_FABRICS as readonly unknown[]).includes(fabric)))) throw new Error('Invalid pocket fabric.');
   if (typeof value.appLock !== 'boolean') throw new Error('Invalid app lock setting.');
   if (typeof value.displayName !== 'string' || value.displayName.length > 60) throw new Error('Use a display name of 60 characters or fewer.');
   if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Stitched leather or Denim pocket.');

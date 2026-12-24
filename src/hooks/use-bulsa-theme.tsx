@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Appearance, Pressable, Text, useColorScheme, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { startMoneyPrivacy } from './money-privacy';
 import { getPreferences, updatePreferences } from '../storage/preferences';
 import { DEFAULT_PREFERENCES, resolveAppearance, samePreferences, type Preferences } from '../lib/preferences';
 import { LightColors, THEME_COLORS, type BulsaColors } from '../constants/bulsa';
@@ -10,6 +11,9 @@ import { LOOK_FONTS } from '../constants/type';
 
 type ThemeState = { colors: BulsaColors; dark: boolean; preferences: Preferences; saving: boolean; error: string; save: (patch: Partial<Preferences>) => Promise<boolean> };
 const ThemeContext = createContext<ThemeState>({ colors: LightColors, dark: false, preferences: DEFAULT_PREFERENCES, saving: false, error: '', save: async () => false });
+
+// Saved without going through the theme, so tapping the pocket never redraws the whole app.
+const startPrivacy = (saved: Preferences) => startMoneyPrivacy(!!saved.hideAmounts, async hideAmounts => { await updatePreferences({ hideAmounts }); });
 
 export function BulsaThemeProvider({ children }: PropsWithChildren) {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
@@ -21,7 +25,7 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
   const reload = useCallback(async () => {
     const version = ++request.current;
     setLoading(true); setError('');
-    try { const next = await getPreferences(); if (alive.current && request.current === version) { latest.current = next; setPreferences(next); } }
+    try { const next = await getPreferences(); if (alive.current && request.current === version) { latest.current = next; startPrivacy(next); setPreferences(next); } }
     catch (cause) { if (alive.current && request.current === version) setError(cause instanceof Error ? cause.message : 'Could not read settings.'); }
     finally { if (alive.current && request.current === version) setLoading(false); }
   }, []);
@@ -29,7 +33,7 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
     alive.current = true;
     let active = true;
     const version = ++request.current;
-    void getPreferences().then(next => { if (active && request.current === version) { latest.current = next; setPreferences(next); } })
+    void getPreferences().then(next => { if (active && request.current === version) { latest.current = next; startPrivacy(next); setPreferences(next); } })
       .catch(cause => { if (active && request.current === version) setError(cause instanceof Error ? cause.message : 'Could not read settings.'); })
       .finally(() => { if (active && request.current === version) setLoading(false); });
     return () => { active = false; alive.current = false; };

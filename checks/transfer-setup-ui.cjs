@@ -29,7 +29,7 @@ const entryMocks = {
   '../lib/category-icons': load('src/lib/category-icons.ts'),
   '../storage/transactions': { saveTransaction: async row => { if (entrySaveFailure) throw new Error(entrySaveFailure); written.push(row); return { ...ledger, transactions: [row] }; } },
   // The saved records reach every screen at once, this form included.
-  '../hooks/ledger-store': { showSavedLedger: next => { shownLedgers.push(next); ledger = next; } },
+  '../hooks/ledger-store': { showSavedLedger: next => { shownLedgers.push(next); ledger = next; }, showSavedEntry: (next, kind) => { shownLedgers.push(next); shownKinds.push(kind); ledger = next; } },
   // After a save the form allows leaving, shows the saved message and goes back (no new Activity tab).
   '../hooks/use-safe-router': { useSafeRouter: () => ({ push: r => routes.push(r), replace: r => routes.push(r), back: () => { entryExits.push('back'); routes.push('back'); }, canGoBack: () => true }) },
   '../hooks/use-discard-guard': { useDiscardGuard: () => ({ discardPopup: null, allowLeave: () => entryExits.push('allowLeave') }) },
@@ -37,7 +37,7 @@ const entryMocks = {
 };
 // Like the real action: a failed save is reported as not saved.
 entryMocks['../hooks/use-ledger'] = { ...mocks['../hooks/use-ledger'], useSaveAction: () => ({ ...mocks['../hooks/use-ledger'].useSaveAction(), run: async work => { try { await work(); return true; } catch { return false; } } }) };
-let entryExits = [], shownLedgers = [], entrySaveFailure = '';
+let entryExits = [], shownKinds = [], shownLedgers = [], entrySaveFailure = '';
 for (const name of ['expense-wallets', 'editing', 'ledger']) entryMocks['../lib/'+name] = load('src/lib/'+name+'.ts');
 entryMocks['../lib/validation']={...load('src/lib/validation.ts'),localDate:()=> '2026-11-13'};
 let monthlyScans=0;
@@ -194,6 +194,7 @@ async function checkIncomeSetup() {
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(written.length,1,'Confirm writes exactly one expense');
   assert.deepEqual(shownLedgers.map(next => next.transactions),[written],'The saved records are shown at once, once');
+  assert.equal(shownKinds.at(-1),'expense','and the pocket is told an expense moved');
   const leaving = nodes(nodes(expense()).find(n => n.type === 'Popup')).filter(n => n.type === 'Change').map(n => `${n.props.before} → ${n.props.after}`);
   assert(leaving.includes('₱80.00 → ₱69.75'),'The closing review keeps its amounts and never counts the entry twice');
   assert.equal(written[0].amountCentavos,1025);

@@ -31,6 +31,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Documentation brought up to date
+
+- Why: the owner asked for it. Several docs still described older versions. No app code changed.
+- **Release notes** list 2.2.0 (Android build 23), with the features and fixes since 2.1.5. No APK is published yet.
+- **User guide**: first setup, where a save returns to, Undo in select mode, the Spending card, monthly limits and going back to an older version.
+- **Features**: the Budgets section described the 1.2.5 layout. It now matches the app.
+- **README, security, contributing, architecture, data model, decisions, credits and emulator guide**: App Lock, emojis, local Android modules, saved settings and library counts.
+- Checks: each changed statement was compared with the source. The app was not run.
+
+---
+
 ## 2026-12-24 — Layout fixes from the emulator test
 
 - Why: an emulator test of the full review found one failed layout check and two results that were easy to miss.

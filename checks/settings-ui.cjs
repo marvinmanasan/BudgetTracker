@@ -17,7 +17,7 @@ const mocks={
  './theme-picker':{ThemePicker:'ThemePicker'},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
-function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);return result.exports;}
+function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??(name==='../types/daily'?{POCKET_FABRICS:['theme','canvas','black-denim','banig']}:require(name)),result,result.exports);return result.exports;}
 mocks['./validation'] = read('src/lib/validation.ts');
 mocks['../lib/preferences'] = read('src/lib/preferences.ts');
 const form=read('src/components/settings-form.tsx').SettingsForm;

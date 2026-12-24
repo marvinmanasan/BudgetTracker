@@ -1,5 +1,7 @@
+import { deriveBalances } from '../lib/ledger';
 import { getLedger } from '../storage/wallets';
 import type { Ledger } from '../types/wallet';
+import { moneyMoved, type MoneyMoveKind } from './money-moved';
 import { createSharedResource, refreshAllSharedData } from './shared-store';
 
 // The whole ledger, shared and preloaded (see shared-store.ts).
@@ -11,4 +13,11 @@ export const ledgerResource = createSharedResource<Ledger>(getLedger, 'Could not
 export function showSavedLedger(saved: Ledger, all = false) {
   ledgerResource.put(saved);
   requestIdleCallback(() => { void (all ? refreshAllSharedData() : ledgerResource.refreshIfStale()); }, { timeout: 1000 });
+}
+
+// After a confirmed new expense or income: the same, and the pocket plays its bill once.
+export function showSavedEntry(saved: Ledger, kind: MoneyMoveKind) {
+  const shown = ledgerResource.get().data;
+  if (shown) moneyMoved(kind, deriveBalances(shown).totalCentavos, deriveBalances(saved).totalCentavos);
+  showSavedLedger(saved);
 }

@@ -15,7 +15,7 @@ import { BulsaScreen } from './bulsa-screen';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { showSavedLedger } from '../hooks/ledger-store';
+import { showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { formatCentavos, parseAmountToCentavos } from '../lib/money';
@@ -152,7 +152,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
-      showSavedLedger(await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }));
+      showSavedEntry(await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }), type);
     });
     if (!saved) { setHeld(null); return; }
     // Saved: go back to where the user came from and say so there (no discard question).
