@@ -119,7 +119,7 @@ Open the wallet and tap **View Wallet Activity**.
 6. To change the wallet, tap the wallet chip. **Choose Wallet** lists visible wallets that have money. A wallet without enough shows **Not Enough for This Expense** and cannot be picked.
 7. Check the date chip. It shows **Today** to start. Tap it to pick another date.
 8. To add a note, tap **Add note**.
-9. Tap **Review Expense**. Review shows the amount, the category, wallet and date, and the wallet and Total Budget before and after.
+9. Tap **Review Expense**. If the wallet does not have enough money, a message under the amount says so. Review shows the amount, the category, wallet and date, and the wallet and Total Budget before and after.
 10. Tap **Confirm Expense**. **Keep Editing** goes back.
 
 The wallet balance falls. Total Budget falls if the wallet is included. Activity opens with a short note, such as "Expense saved to Cash." Bulsa remembers the wallet for your next expense.
@@ -358,6 +358,7 @@ Open Settings with the settings icon button at the top right of Overview.
 - Text size follows your phone's setting.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
 - **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
+- **Privacy Policy:** what Bulsa stores and when data leaves your phone.
 - **Credits and Licenses:** the open-source software, font and sounds in Bulsa, with their licences.
 - **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.
 

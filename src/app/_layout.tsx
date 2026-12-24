@@ -1,8 +1,9 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { CrashScreen } from '@/components/crash-screen';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
@@ -59,3 +60,6 @@ function Navigation() {
 }
 
 export default function RootLayout() { return <BulsaThemeProvider><Navigation /></BulsaThemeProvider>; }
+
+// Without this, an unexpected drawing error closes the released app with no explanation.
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) { return <CrashScreen retry={() => void retry()} />; }

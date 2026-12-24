@@ -30,6 +30,8 @@ const ENTRY_TYPES: Segment<Transaction['type']>[] = [
   { value: 'income', label: 'Income', icon: Icons.income },
 ];
 
+const NOT_ENOUGH = 'Not enough money in this wallet. Choose another wallet or lower the expense.';
+
 export function EntryForm({ original, initialType }: { original?: Transaction; initialType?: Transaction['type'] }) {
   const ledger = useLedger();
   return <EntryFields original={original} ledger={ledger} initialType={initialType} />;
@@ -58,7 +60,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const [noteOpen, setNoteOpen] = useState(!!initial?.note);
   const [customIcons, setCustomIcons] = useState<ReadonlyMap<string, string | null>>(new Map());
   const { data, balances, loading, error: readError, reload } = ledger;
-  const { busy, error, run } = useSaveAction();
+  const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || choicesBusy;
   const { dark, colors, preferences, save: savePreferences } = useBulsaTheme();
   const cashWalletId = balances?.wallets.find(wallet => wallet.name.toLocaleLowerCase() === 'cash')?.id ?? null;
@@ -95,6 +97,8 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     }
     try { parseDisplayDate(date); }
     catch (cause) { report('date', cause instanceof Error ? cause.message : 'Check the date.'); return false; }
+    // Say it before Review, instead of showing a negative balance that cannot be saved. An edit has its own check.
+    if (!original && type === 'expense' && selected && selected.balanceCentavos < (parseAmountToCentavos(amount) ?? 0)) { report('amount', NOT_ENOUGH); return false; }
     setIssue(null);
     return true;
   }
@@ -142,7 +146,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       const storedDate = parseDisplayDate(date);
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
-      if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
+      if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
       await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
     });
     if (!saved) return;
@@ -164,7 +168,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
         return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: dark ? colors.surface : '#FCFAF8' }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={withInteractionSound(() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
           setSetupWallet({ id: w.id, previous: data });
           router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
-        } else { setWalletId(w.id); setPicker(false); } }, 'open')}>
+        } else { setWalletId(w.id); setPicker(false); setIssue(null); } }, 'open')}>
           <Text style={ui.heading}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}{insufficient ? '' : '  ›'}</Text><Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text><Text style={[ui.caption, insufficient && { color: dark ? colors.muted : '#5E4B43' }]}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
         </Pressable>;
       })}
@@ -180,6 +184,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     : type === 'income' && !selected.configured ? 'Starts this wallet at ₱0'
       : !selected.included ? 'Not in Total Budget' : '';
   function openReview() {
+    clearError();
     if (!validateFields()) return;
     if (original && data) {
       try { editPreview(data, editedTransaction(original, draft)); setPreviewError(''); setReviewing(true); }
@@ -205,7 +210,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   </> : undefined}>
     <Text style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
     {!original && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
-      onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); }} />}
+      onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); setIssue(null); }} />}
     {!loaded ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
       <View onLayout={e => { positions.current.amount = e.nativeEvent.layout.y; }}>
         <AmountCard label="Amount" inputRef={amountRef} emphasis tone={type === 'income' ? 'income' : undefined} value={amount} editable={!blocked}

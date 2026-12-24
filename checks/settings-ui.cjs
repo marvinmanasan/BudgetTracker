@@ -70,11 +70,11 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  theme.preferences={...theme.preferences,soundStyle:'classic'};tree=render();assert.equal(guard.dirty,false);
  // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
  row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
- for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,4);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,5);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
  assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;

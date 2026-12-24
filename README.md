@@ -62,6 +62,7 @@ For users:
 - [User guide](docs/user-guide.md)
 - [Features and limits](docs/features.md)
 - [Release notes](RELEASE_NOTES.md)
+- [Privacy policy](PRIVACY.md)
 
 For contributors:
 
