@@ -54,7 +54,7 @@ export default function AddWallet() {
     </View>
     <Field label="Wallet Name" value={name} onChangeText={value => { setName(value); if (error === duplicateWalletName) clearError(); }} maxLength={60} editable={!busy} placeholder="My Bank"
       issue={error === duplicateWalletName ? error : undefined} />
-    <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numbers-and-punctuation" />
+    <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
     {setup === 'intro' && <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />}
     <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>Include in Total Budget</Text>

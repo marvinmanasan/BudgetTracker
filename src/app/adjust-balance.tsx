@@ -106,7 +106,7 @@ export default function AdjustBalance() {
         </View>
       </View>
 
-      <AmountCard label="Actual balance" emphasis value={target} editable={!busy} keyboardType="numbers-and-punctuation"
+      <AmountCard label="Actual balance" emphasis value={target} editable={!busy} keyboardType="numeric"
         onChangeText={value => { setTarget(value); if (issue?.field === 'amount') setIssue(null); }}
         issue={issue?.field === 'amount' ? issue.message : undefined} footer={differenceLine} />
 

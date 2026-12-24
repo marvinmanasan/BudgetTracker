@@ -99,6 +99,12 @@ const HUGE = '90071992547409.91'; // The largest amount a field accepts.
   find(draw(), 'BulsaButton', p => p.title === 'Review Change').props.onPress();
   assert(nodes(draw()).some(node => /range/.test(node.props?.issue ?? '')), 'Total Budget: Review says why');
 
+  // Android shows letters for an iPhone-only keyboard type, and decimal-pad has no minus sign.
+  for (const file of ['adjust-balance', 'edit-total-budget', 'wallets/add', 'wallets/[id]']) {
+    const source = fs.readFileSync(`src/app/${file}.tsx`, 'utf8');
+    assert(!source.includes('numbers-and-punctuation') && /keyboardType=(?:"numeric"|\{mode === 'exact' \? 'numeric')/.test(source), `${file}: a balance opens numbers with a minus sign`);
+  }
+
   // 2. A snooze that is not saved says so, and a later success clears it.
   draw = mount(screen('src/components/backup-reminder.tsx').BackupReminder, { records: 20, today: '2026-12-24' });
   const settle = () => new Promise(resolve => setImmediate(resolve));
