@@ -15,7 +15,8 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - New packages: `react-native-svg` (native code, so an installed app needs a new build), `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter`. The two font files add about 250 KB.
 - The native Android licence list did not change: the Android libraries `react-native-svg` asks for were already in it. It was not regenerated from a new Gradle report.
 - Checks: `appearance`, `theme-ui` and `wallets-clarity-ui` cover all four color sets, with label contrast of at least 4.5:1. New cases in `preferences`, `theme-lifecycle`, `settings-ui` and `upgrade-preservation`.
-- Still open: a phone or emulator test of the four looks. The leather and denim pocket, stitches, shadows and grain on the screens come in part 3.
+- Looked at in a web preview: Settings in Stitched light and dark and Denim dark, Overview in Denim light and dark and Stitched dark, and Add Expense in Denim dark, at 411 px. Settings also at 360 px (two cards) and 320 px (stacked cards).
+- Still open: a phone or emulator test of the four looks, and large phone text. The leather and denim pocket, stitches, shadows and grain on the screens come in part 3.
 
 ---
 
