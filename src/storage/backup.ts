@@ -38,8 +38,13 @@ export function restoreFinancialBackup(input: FinancialBackup, expectedSignature
     const insertionOrder: BackupTable[] = ['spending_limits', 'removed_monthly_limits', 'budget_periods', 'activity_order', 'wallets', 'monthly_limits', 'savings_goals', 'balance_changes', 'transactions', 'transfers', 'category_allocations', 'savings_contributions', 'custom_choices'];
     for (const table of insertionOrder) {
       const columns = backupColumns[table];
-      for (const row of backup.tables[table]) {
-        await db.runAsync(`INSERT INTO ${table}(${columns.join(',')}) VALUES(${columns.map(() => '?').join(',')})`, ...columns.map(column => row[column]));
+      const rows = backup.tables[table];
+      const values = `(${columns.map(() => '?').join(',')})`;
+      // Many rows per statement, in the same order. Batches stay below SQLite's variable limit on mobile.
+      const size = Math.floor(900 / columns.length);
+      for (let offset = 0; offset < rows.length; offset += size) {
+        const batch = rows.slice(offset, offset + size);
+        await db.runAsync(`INSERT INTO ${table}(${columns.join(',')}) VALUES${batch.map(() => values).join(',')}`, ...batch.flatMap(row => columns.map(column => row[column])));
       }
     }
     if (!canRestore()) throw new Error('Undo changed during restore. Nothing was replaced.');

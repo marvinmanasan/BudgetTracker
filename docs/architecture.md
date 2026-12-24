@@ -83,7 +83,7 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 1. Export: read all financial tables, write version 7 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
 2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 7 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
-4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced.
+4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
 
 ## Screen sizes and text scale
@@ -116,6 +116,7 @@ Rules for new UI:
 | Saved message | `src/components/saved-toast.tsx` | `showSavedMessage()`; host in the root layout, above the tab bar. |
 | Discard guard | `src/hooks/use-discard-guard.tsx` | `usePreventRemove` + "Discard changes?" on any exit; `allowLeave()` after a save. |
 | Confirm popup | `src/components/confirm-popup.tsx` | The one confirmation style (no native alerts). |
+| Work behind the lock | `src/services/app-lock.ts`, `src/components/app-lock.tsx` | A popup is its own Android window and would sit above the lock. Code that opens one after leaving Bulsa (such as the file picker) first awaits `whenRecordsShown()`. |
 | Ledger balances | `src/hooks/use-ledger.ts` | Balances are worked out once per shared ledger copy (WeakMap cache) and shared by every screen, instead of once per screen. |
 | Feedback | `src/services/feedback.ts`, `assets/sounds/`, `scripts/generate-sounds.cjs` | The root layout supplies the saved sound profile and the independent Sounds and Vibration switches. Shared controls and text inputs request short sound cues. Confirmed saves and errors request outcome feedback. One active sound limits overlap, and an outcome can interrupt an interaction cue. The app warms up to three common players while JavaScript is idle. Other players load on demand, and all are reused. Sound mixes with music and follows the installed app’s ringer and silent-mode rules. |
 | Credits | `src/app/credits.tsx`, `src/constants/licenses.json`, `scripts/generate-licenses.cjs`, `CREDITS.md` | Lists the packages found in the Android bundle source map with licence, copyright lines and full licence texts. Regenerate after dependency changes. |

@@ -4,6 +4,24 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Full review: correctness fixes, faster saves and Activity
+
+- Why: the owner asked for a full review so Bulsa feels fast, light and polished. No screen was redesigned, and no schema or backup version changed.
+- **Large amounts.** Transfer, Adjust Balance, Edit Total Budget and a spending limit with a long range no longer crash when a typed or summed amount passes the largest amount Bulsa supports (about ₱90 trillion).
+- **Spending limits.** Renaming a category while its limit is open keeps the limit on Save. A limit that replaces another one with the same timeline shows its real start date. Category Limits no longer shows ₱0.00 spent when spending could not be read.
+- **Settings.** One unreadable saved setting falls back to its default instead of blocking all of them. An unreadable App Lock setting counts as on.
+- **App Lock.** Changing App Lock asks once, not twice. The restore review waits until the lock is gone. A popup is its own Android window, so it could open above the lock before.
+- **Dates.** Activity, date buttons and month names follow midnight and the new year while Bulsa is open. A date in another year shows its year.
+- **Smaller fixes.** Restore says plainly when a file is damaged. A failed **Remind Me in a Week** shows an error. Balances that can be negative open a number keyboard with a minus sign (`numeric`). The earlier type, `numbers-and-punctuation`, is for iPhone only, so Android showed the letter keyboard. Back on the savings correction review keeps what you typed. Screen titles are marked as headings for screen readers, and small buttons have a 48 dp touch area.
+- **Speed.** A save reads the ledger once instead of two or three times. Restore inserts records in batches. Activity remembers its search text and redraws only the rows that changed. The New Category form no longer redraws every chip for each letter. Credits draws 40 rows at a time. See the pull request for the measurements.
+- **Restore safety copies** (owner's decision). After a restore that worked, Bulsa keeps the newest 3 readable copies and deletes older ones. A failed restore deletes nothing. The privacy policy, the restore review and the Recovery Copy card say so.
+- **Replacing a limit** (owner's decision). A new recurring limit that starts the same day as a saved one deletes it. Bulsa now asks first and names the old limit. Storage refuses the save if the saved limits changed after the question.
+- **Removing a category limit** (owner's decision) still acts at once, and now shows **Undo**. Undo lasts until it is dismissed or the screen closes.
+- Checks: new `data-speed`, `money-screens-ui` and `savings-correction-popup-ui`, and new cases in many others. `wallet-storage` now expects 5 ledger reads, not 10.
+- Still open: a real phone, large phone text, and start time and APK size on a release build.
+
+---
+
 ## 2026-12-24 — Keyboard emojis for categories
 
 - Why: the owner wanted people to use emojis from their own keyboard, matched to the Bulsa design, instead of a list of ready-made icons.

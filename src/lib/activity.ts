@@ -67,15 +67,28 @@ export function filterActivitySections(data: Ledger, filters: ActivityFilters): 
   return filterActivityList(activitySections(data, filters.wallet), filters);
 }
 
+// A row's searchable text, built on the first search and kept with the row for the next keystrokes.
+const searchTexts = new WeakMap<ActivityRow, string>();
+function searchText(row: ActivityRow): string {
+  let text = searchTexts.get(row);
+  if (text === undefined) {
+    text = [row.title, row.detail, ...row.fields.map(f => f.value)].join(' ').toLocaleLowerCase();
+    searchTexts.set(row, text);
+  }
+  return text;
+}
+
 // Reuse the displayed record list while search text or non-wallet filters change.
 export function filterActivityList(sections: ActivitySection[], filters: Omit<ActivityFilters, 'wallet'>): ActivitySection[] {
   const query = filters.query?.trim().toLocaleLowerCase();
+  // Nothing to filter by: keep the same list, so the screen has nothing to redraw.
+  if (!query && !filters.month && !filters.type && !filters.category && !filters.payment) return sections;
   return sections.map(section => ({ ...section, data: section.data.filter(row => {
     if (filters.month && row.date.slice(0, 7) !== filters.month) return false;
     if (filters.type && row.type !== filters.type) return false;
     if (filters.category && (!['expense', 'income'].includes(row.type) || row.title !== filters.category)) return false;
     if (filters.payment && !row.fields.some(f => f.label === 'Payment Method' && f.value === filters.payment)) return false;
-    return !query || [row.title, row.detail, ...row.fields.map(f => f.value)].join(' ').toLocaleLowerCase().includes(query);
+    return !query || searchText(row).includes(query);
   }) })).filter(section => section.data.length > 0);
 }
 
@@ -127,9 +140,12 @@ export function activitySections(ledger: Ledger, wallet?: string): ActivitySecti
     });
   }
   const savedOrder = new Map(ledger.activityOrder?.map(row => [`${row.recordType}-${row.recordId}`, row.sequence]));
-  rows.sort((a, b) => b.date.localeCompare(a.date) || (savedOrder.get(b.key) ?? 0) - (savedOrder.get(a.key) ?? 0) || a.key.localeCompare(b.key));
+  // Stored dates are YYYY-MM-DD, so plain text comparison is date order. localeCompare gives the
+  // same order but is slow on Android, so it only breaks a tie between rows without a saved order.
+  const ordered = rows.map(row => ({ row, sequence: savedOrder.get(row.key) ?? 0 }));
+  ordered.sort((a, b) => a.row.date < b.row.date ? 1 : a.row.date > b.row.date ? -1 : b.sequence - a.sequence || a.row.key.localeCompare(b.row.key));
   const sections: ActivitySection[] = [];
-  for (const row of rows) {
+  for (const { row } of ordered) {
     const previous = sections[sections.length - 1];
     if (previous?.date === row.date) previous.data.push(row);
     else sections.push({ date: row.date, data: [row] });

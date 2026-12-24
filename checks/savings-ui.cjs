@@ -2,18 +2,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader();
-let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, order = [];
+let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, order = [], canGoBack = true, replaced = [], saveError = '';
 const jsx = { jsx: (type, props) => ({type, props}), jsxs: (type, props) => ({type, props}) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
   'react/jsx-runtime': jsx,
   'react-native': { Text:'Text', View:'View', BackHandler: {addEventListener: () => ({remove(){}})} },
-  'expo-router': {useRouter:()=>({back(){backs++;order.push('back');}, dismissTo(href){dismissed.push(href);order.push('dismissTo');}}), useFocusEffect(){}},
+  'expo-router': {useCanGoBack:()=>canGoBack,useRouter:()=>({replace(href){replaced.push(href);}, back(){backs++;order.push('back');}, dismissTo(href){dismissed.push(href);order.push('dismissTo');}}), useFocusEffect(){}},
   '../hooks/use-discard-guard': {useDiscardGuard:(dirty,options)=>{guard={dirty,options};return {discardPopup:dirty?'DiscardPopup':null,allowLeave(){order.push('allowLeave');}};}},
   './saved-toast': {showSavedMessage:text=>toasts.push(text)},
   './bulsa-screen': {BulsaScreen:'Screen'}, './bulsa-button':{BulsaButton:'Button'},
   './budget-calendar':{BudgetCalendar:'Calendar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',Icons:{}},'./bulsa-form': {BackButton:'Back', Field:'Field', ReadState:'ReadState', useUI:()=>({})},
-  '../hooks/use-ledger': {useSaveAction: () => ({busy, error:'', run: async work => { try { await work(); return true; } catch { return false; } }})},
+  '../hooks/use-ledger': {useSaveAction: () => ({busy, error:saveError, clearError(){saveError='';}, run: async work => { try { await work(); return true; } catch { return false; } }})},
   '../storage/savings': {saveSavingsGoal: async record => {if(fail) throw Error('write failed'); writes.push(record);}, recordSavingsContribution: async record => {if(fail) throw Error('write failed'); writes.push(record);}},
 };
 for(const name of ['form-money','money','editing','display-date','validation']) mocks[`../lib/${name}`] = load(`src/lib/${name}.ts`);
@@ -33,7 +33,9 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(guard.dirty,false,'An untouched form leaves without asking');
   nodes(tree).find(n => n.type === 'Chip' && n.props.label === 'Add note').props.onPress(); tree = render(); assert(field(tree,'Note'),'Add note reveals the note field');
   save(tree).props.onPress(); await tick(); assert.equal(writes.length,0);
+  assert(JSON.stringify(render()).includes('Enter an amount above zero'));saveError='Old failure';
   field(tree,'Amount saved').props.onChangeText('12.34');
+  assert(!JSON.stringify(render()).includes('Enter an amount above zero')&&!saveError,'A corrected amount clears the old messages');
   assert(JSON.stringify(render()).includes('DiscardPopup'),'The form renders the discard popup');assert.equal(guard.dirty,true,'A typed amount asks before leaving');
   field(tree,'Date').props.onChangeText('02-29-2026');
   tree=render(); save(tree).props.onPress(); await tick(); assert.equal(writes.length,0);
@@ -64,5 +66,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(writes[3],{id:newGoalId,title:'Trip Fund',targetCentavos:10000});
   assert.deepEqual(dismissed,[{pathname:'/savings',params:{goalId:newGoalId}}],'A new goal returns to Savings showing it');
   assert.equal(backs,before);assert.deepEqual(order,['allowLeave','dismissTo']);assert.equal(toasts.at(-1),'Goal saved.');
+  // Opened from a link there is no screen behind the form: a saved form must still close.
+  slots=[];canGoBack=false;props={...props,initial:goal,contribution:true};tree=render();field(tree,'Amount saved').props.onChangeText('1');
+  save(render()).props.onPress();await tick();assert.equal(backs,before);assert.deepEqual(replaced,['/savings']);
   console.log('Savings form checks passed: amount/date validation, draft preservation, failed-save retry with stable ID, goal ID preservation and blocked controls. Native rendering not covered.');
 })().catch(error => {console.error(error);process.exitCode=1;});

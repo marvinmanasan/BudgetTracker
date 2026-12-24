@@ -107,7 +107,7 @@ export default function WalletDetails() {
         {!stackHeader && <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
       </View>
       {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}
-      <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numbers-and-punctuation" />
+      <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
       <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />
     </BulsaScreen>;
   }
@@ -154,7 +154,7 @@ export default function WalletDetails() {
           </View>
 
           {!wallet.configured && <>
-            <AmountCard label="Starting Balance" value={amount} onChangeText={setAmount} editable={!busy} />
+            <AmountCard label="Starting Balance" value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
             <InfoHint text="Your money before any records. Not income." />
             <BulsaButton title={busy ? "Saving…" : "Save Starting Balance"} disabled={busy} onPress={() => void opening()} />
           </>}

@@ -19,6 +19,8 @@ import { BackButton, useUI } from './bulsa-form';
 import { AmountCard, Chip, ChipGrid, IconTile, Icons } from './bulsa-ui';
 import { SoftButton, SpendingProgress } from './monthly-limit-notice';
 import { showSavedMessage } from './saved-toast';
+import { UndoBar } from './undo-notice';
+import { feedback } from '../services/feedback';
 
 // Category limits (Budgets-CategoryLimits draft): how much of the monthly limit the categories use,
 // one row per category limit with its spending bar, an "Add limit" chip for categories spent on
@@ -40,9 +42,11 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   const [editing, setEditing] = useState(false);
   // What the sheet opened with, so an untouched sheet can be left without asking.
   const [editStart, setEditStart] = useState({ category: '', amount: '' });
+  // Limits removed on this visit, newest last. Undo puts back one at a time.
+  const [removed, setRemoved] = useState<{ category: string; amount: string }[]>([]);
   const mounted = useRef(false);
-  const { data } = useLedger();
-  const { busy, error, run } = useSaveAction();
+  const { data, error: readError, reload } = useLedger();
+  const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || sourceLoading || !!sourceError;
   // Only a typed draft in the open sheet can be lost by leaving.
   const { discardPopup } = useDiscardGuard(editing && (category !== editStart.category || amount !== editStart.amount), { busy });
@@ -86,14 +90,22 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   const cap = original.limitCentavos;
   const allocated = rows.reduce((sum, row) => sum + BigInt(parseBalance(row.amount) ?? 0), 0n);
   // Saving or removing stays here: the sheet closes, the plan is read again and a short message shows.
-  async function save(nextRows: typeof rows, message: string) {
+  async function save(nextRows: typeof rows, message?: string) {
     const saved = await run(async () => {
       await saveCategoryAllocations(month, nextRows.map(row => ({ category: row.category, limitCentavos: parseBalance(row.amount)! })), 'bulsa.db', original.signature);
       await retry();
     });
-    if (!saved) return;
+    if (!saved) return false;
     setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null);
-    showSavedMessage(message);
+    // A category that has a limit again no longer needs its Undo.
+    setRemoved(list => list.filter(item => !nextRows.some(row => row.category === item.category)));
+    if (message) showSavedMessage(message);
+    return true;
+  }
+  async function remove(row: typeof rows[number]) {
+    if (!await save(rows.filter(r => r.category !== row.category))) return;
+    setRemoved(list => [...list, row]);
+    feedback('success');
   }
   function saveCategory() {
     const cents = parseBalance(amount);
@@ -104,14 +116,19 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     setDraftError('');
     void save(next, 'Category limit saved.');
   }
-  function openEditor(name = '', value = '') { setOpened(original); setEditStart({ category: name, amount: value }); setCategory(name); setAmount(value); setDraftError(''); setEditing(true); }
+  function openEditor(name = '', value = '') { clearError(); setOpened(original); setEditStart({ category: name, amount: value }); setCategory(name); setAmount(value); setDraftError(''); setEditing(true); }
   function closeEditor() { if (busy) return; setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null); }
   const limited = new Set(rows.map(row => row.category));
   const unlimited = [...spending.keys()].filter(name => !limited.has(name) && name.trim().toLowerCase() !== 'everything else');
   const share = cap === null ? 0 : spendingLimitProgressPercent(Number(allocated <= BigInt(cap) ? allocated : BigInt(cap)), cap);
+  const last = removed.at(-1);
   const footer = cap === null ? null : editing
     ? <BulsaButton title={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save Category Limit" disabled={blocked} onPress={saveCategory} />
-    : <BulsaButton title="Add Category Limit" disabled={blocked} onPress={() => openEditor()} />;
+    : <>
+      {last && <UndoBar message={`${last.category} limit removed · ${formatCentavos(parseBalance(last.amount) ?? 0)}`} error={error} busy={blocked}
+        onUndo={() => void save([...rows, last], 'Category limit restored.')} onDismiss={() => { clearError(); setRemoved([]); }} />}
+      <BulsaButton title="Add Category Limit" disabled={blocked} onPress={() => openEditor()} />
+    </>;
   return <BulsaScreen header={<BackButton disabled={busy} />} footer={footer}>
     <View style={{ gap: 4 }}>
       <Text style={ui.caption}>{monthName(month)}</Text>
@@ -141,11 +158,11 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
                 <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
                 <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(limit)}</Text>
               </View>
-              <SpendingProgress spent={spent} limit={limit} />
+              {!!data && <SpendingProgress spent={spent} limit={limit} />}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-                <Text style={[ui.caption, { flexGrow: 1 }]}>{formatCentavos(spent)} spent</Text>
+                <Text style={[ui.caption, { flexGrow: 1 }]}>{data ? `${formatCentavos(spent)} spent` : ''}</Text>
                 <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={blocked} onPress={() => openEditor(row.category, row.amount)} />
-                <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void save(rows.filter(r => r.category !== row.category), 'Category limit removed.')} />
+                <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void remove(row)} />
               </View>
             </View>
           </View>;
@@ -156,7 +173,9 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
           <Chip kind="add" label="Add limit" accessibilityLabel={'Add limit for ' + name} disabled={blocked} onPress={() => openEditor(name)} />
         </View>)}
       </View>}
-      {!!error && !editing && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+      {/* Without the records, a row shows no spending instead of a wrong ₱0.00. */}
+      {!!readError && <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>}
+      {!!error && !editing && !last && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {editing && <>
         <SoftButton icon={Icons.plus} title="Add category limit" expanded disabled={busy} onPress={closeEditor} accessibilityLabel="Close Add Category Limit" />
         <View style={[ui.card, { gap: 16 }]}>
@@ -164,10 +183,10 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
           {sections.filter(section => section.options.length > 0).map((section, index) => <View key={section.title ?? `choices-${index}`} accessibilityRole="radiogroup" accessibilityLabel={section.title ?? 'Category Limit Categories'} style={{ gap: 8 }}>
             {!!section.title && <Text accessibilityRole="header" style={ui.caption}>{section.title}</Text>}
             <ChipGrid max={3}>{section.options.map(option => <Chip key={option.id} stacked label={option.name} icon={symbolFor(option.name)}
-              selected={category === option.name} disabled={blocked} onPress={() => { setCategory(option.name); setDraftError(''); }} />)}</ChipGrid>
+              selected={category === option.name} disabled={blocked} onPress={() => { setCategory(option.name); setDraftError(''); clearError(); }} />)}</ChipGrid>
           </View>)}
           {!!choicesError && <><Text style={ui.error}>{choicesError}</Text><BulsaButton secondary title="Reload Choices" disabled={blocked} onPress={() => void readChoices()} /></>}
-          <AmountCard label="Limit" value={amount} onChangeText={setAmount} editable={!blocked} />
+          <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); setDraftError(''); clearError(); }} editable={!blocked} />
           {!!draftError && <Text accessibilityLiveRegion="polite" style={ui.error}>{draftError}</Text>}{!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
         </View>
       </>}

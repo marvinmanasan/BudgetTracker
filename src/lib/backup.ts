@@ -283,7 +283,10 @@ export function serializeBackup(backup: FinancialBackup) {
 
 export function parseBackup(json: string) {
   checkBackupSize(json);
-  try { return assignLegacyTransactionsToCash(validateBackup(JSON.parse(json))); }
+  let value: unknown;
+  // A damaged or cut-off file: say so plainly instead of showing the parser's technical message.
+  try { value = JSON.parse(json); } catch { fail(); }
+  try { return assignLegacyTransactionsToCash(validateBackup(value)); }
   catch (cause) { throw new Error(cause instanceof Error ? cause.message : 'Could not read this backup.'); }
 }
 

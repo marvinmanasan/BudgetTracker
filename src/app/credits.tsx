@@ -1,5 +1,5 @@
 import { withInteractionSound } from '../services/feedback';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { BackButton, useUI } from '@/components/bulsa-form';
@@ -23,6 +23,24 @@ function ExpandRow({ title, expanded, onPress }: { title: string; expanded: bool
     <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{title}</Text>
     <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
   </Pressable>;
+}
+
+// Drawing over 200 rows at once would freeze the tap that opens the list, so they arrive in groups,
+// one group per frame. The first group already fills the screen.
+const ROWS_PER_FRAME = 40;
+function NativeLibraries() {
+  const ui = useUI();
+  const { colors: C } = useBulsaTheme();
+  const [count, setCount] = useState(ROWS_PER_FRAME);
+  useEffect(() => {
+    if (count >= licenses.native.length) return;
+    const frame = requestAnimationFrame(() => setCount(count + ROWS_PER_FRAME));
+    return () => cancelAnimationFrame(frame);
+  }, [count]);
+  return licenses.native.slice(0, count).map(item => <View key={item.name} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: C.track }}>
+    <Text style={[ui.caption, { color: C.text }]}>{item.name} <Text style={ui.caption}>{item.version}</Text></Text>
+    <Text style={ui.caption}>{item.license}</Text>
+  </View>);
 }
 
 // Credits and open-source notices. The package list comes from the real Android bundle
@@ -57,10 +75,7 @@ export default function CreditsScreen() {
       <Text style={ui.caption}>The Android app also contains these {licenses.native.length} libraries, as listed by its release build, with the license each one publishes.</Text>
       <View style={card}>
         <ExpandRow title={open === 'native' ? 'Hide the list' : `Show all ${licenses.native.length} libraries`} expanded={open === 'native'} onPress={() => setOpen(open === 'native' ? null : 'native')} />
-        {open === 'native' && licenses.native.map(item => <View key={item.name} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: C.track }}>
-          <Text style={[ui.caption, { color: C.text }]}>{item.name} <Text style={ui.caption}>{item.version}</Text></Text>
-          <Text style={ui.caption}>{item.license}</Text>
-        </View>)}
+        {open === 'native' && <NativeLibraries />}
       </View>
     </View>
 

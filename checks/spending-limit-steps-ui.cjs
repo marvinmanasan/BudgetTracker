@@ -8,7 +8,7 @@ const load=require('./load-typescript.cjs').createLoader();
 let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionError='',toasts=[],guard=null,leaves=0,preferenceWrites=[],deletes=[];
 const preferences={showMonthlyLimitOnExpense:false};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
-let params={};
+let params={},renames=new Map(),saved;
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
@@ -21,11 +21,11 @@ const mocks = {
  '../components/bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},'../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences,saving:false,save:async patch=>{preferenceWrites.push(patch);Object.assign(preferences,patch);return true;}})},
- '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
+ '../hooks/use-category-icons':{useCategoryIcons:()=>({renames,symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
  '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:actionError,clearError:()=>{actionError='';},run:async work=>{actionError='';try{await work();return true;}catch(cause){actionError=cause.message;return false;}}})},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-12-08'},
- '../storage/spending-limits':{saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async(...x)=>deletes.push(x)},
+ '../storage/spending-limits':{limitReplacedBy:async()=>saved,saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async(...x)=>deletes.push(x)},
 };
 for(const file of ['editing','display-date','form-money','money','spending-limits'])mocks['../lib/'+file]=load('src/lib/'+file+'.ts');
 const m={exports:{}};
@@ -120,6 +120,20 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(writes[0][0].startDate,'2026-12-08');assert.equal(writes[0][0].endDate,null);
  assert.deepEqual(dismissed,['/budgets']);
  assert.equal(leaves,1,'A successful save allows leaving first');assert.deepEqual(toasts.splice(0),['Spending limit saved.']);
+ assert.equal(writes[0][3],null,'Nothing to replace: storage refuses if that changed');
+ // Replacing a limit from the same day asks before anything is written.
+ saved={id:'old',cadence:'Monthly',limitCentavos:100000,startDate:'2026-12-01',endDate:null,allocations:'[]'};
+ const ask=()=>nodes(render()).find(n=>n.type==='ConfirmPopup');
+ tree=start();field(tree,'Limit').props.onChangeText('900');tree=render();button(tree,'Review').props.onPress();
+ await nodes(render()).find(n=>n.type==='Switch').props.onValueChange(true);
+ button(render(),'Save Limit').props.onPress();await tick();
+ assert.equal(ask().props.title,'Replace your current limit?');assert(ask().props.message.includes('Monthly · ₱1,000.00, started Dec 1'),'The popup names the limit that goes');
+ assert.deepEqual([writes.length,preferenceWrites.length,dismissed.length],[1,0,1],'Nothing is saved before the answer');
+ assert.equal(hardware(),true);assert(!ask()&&button(render(),'Save Limit'),'Back keeps the current limit and the review');
+ button(render(),'Save Limit').props.onPress();await tick();ask().props.onKeep();assert(!ask());assert.equal(writes.length,1);
+ button(render(),'Save Limit').props.onPress();await tick();ask().props.onConfirm();await tick();
+ assert.equal(writes.length,2);assert.equal(writes[1][3],'old','The agreed limit is passed to storage');
+ saved=undefined;writes.pop();preferenceWrites.length=0;preferences.showMonthlyLimitOnExpense=false;dismissed.pop();toasts.length=0;leaves=1;
  // Custom dates: Start today, End defaults to the end of this month (user decision, 2026-12).
  params={cadence:'Custom'};tree=start();
  assert.equal(repeats(tree).props.value,'Custom','Custom dates opens with Custom picked');
@@ -225,5 +239,27 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(hardware(),true);tree=render();
  assert(button(tree,'Save Limit'),'Back from there shows Review, not Budgets');
  assert.equal(review(tree,'Categories').props.value,'Food · ₱400.00');
+ // The category picker can rename a category while the form is open: storage renames the saved limit,
+ // and the draft must follow, or saving would bring back a name that new spending no longer uses.
+ rules=[{id:'saved',cadence:'Monthly',limitCentavos:50000,startDate:'2026-12-01',endDate:null,allocations:'[{"category":"Snacks","limitCentavos":10000}]'}];params={id:'saved'};tree=start();
+ review(tree,'Categories').props.onEdit();tree=render();
+ renames=new Map([['Snacks','Treats']]);
+ rules=[{...rules[0],allocations:'[{"category":"Treats","limitCentavos":10000}]'}];form=m.exports.default();tree=render();
+ assert(byLabel(tree,'Edit limit for Treats')&&!byLabel(tree,'Edit limit for Snacks'),'A renamed category shows its new name in the draft');
+ assert.equal(guard.dirty,false,'The rename is already saved, so it is not an unsaved change');
+ back(tree);tree=render();assert(!popup(tree),'Back after only a rename does not ask');
+ assert.equal(review(tree,'Categories').props.value,'Treats · ₱100.00');
+ await button(tree,'Save Limit').props.onPress();await tick();
+ assert.equal(writes.at(-1)[0].allocations,'[{"category":"Treats","limitCentavos":10000}]','Save keeps the new name');
+ // A finished limit keeps the name it had.
+ rules=[{id:'ended',cadence:'Monthly',limitCentavos:50000,startDate:'2026-10-01',endDate:'2026-10-31',allocations:'[{"category":"Snacks","limitCentavos":10000}]'}];params={id:'ended'};tree=start();
+ assert.equal(review(tree,'Categories').props.value,'Snacks · ₱100.00');renames=new Map();
+ // A new limit with the running limit's timeline replaces it from the start of that window, so the form says so.
+ rules=[{id:'r1',cadence:'Monthly',limitCentavos:100000,startDate:'2026-11-10',endDate:null,allocations:'[]'}];params={};tree=start();
+ assert(text(tree).includes('Starts Dec 1'),'A new Monthly limit counts from Dec 1, like storage saves it');
+ field(tree,'Limit').props.onChangeText('10');tree=render();button(tree,'Review').props.onPress();tree=render();
+ assert.equal(review(tree,'Repeats').props.value,'Monthly · started Dec 1');
+ back(tree);tree=render();repeats(tree).props.onChange('Weekly');tree=render();
+ assert(text(tree).includes('Starts today · Dec 8'),'Another timeline starts today');
  console.log('Spending limit form passed: amount check, repeats and custom dates, category caps, review edits, Back and unchanged save.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

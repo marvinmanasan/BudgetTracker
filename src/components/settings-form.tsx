@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Linking, Switch, Text, TextInput, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
@@ -43,7 +43,7 @@ const icons = {
 export function SettingsForm() {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C, preferences, saving, error, save } = useBulsaTheme();
+  const { colors: C, preferences, saving: writing, error, save } = useBulsaTheme();
   const [name, setName] = useState(preferences.displayName);
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [sounds, setSounds] = useState(preferences.sounds);
@@ -53,6 +53,11 @@ export function SettingsForm() {
   const [message, setMessage] = useState('');
   const [appLock, setAppLock] = useState(preferences.appLock);
   const [notice, setNotice] = useState('');
+  // The phone's check runs before the save starts. The ref also stops a second tap that lands
+  // before the button is redrawn, so the fingerprint is asked for once.
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
+  const saving = writing || submitting;
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
   const dirty = name.trim() !== preferences.displayName || appearance !== preferences.appearance
@@ -60,6 +65,12 @@ export function SettingsForm() {
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
   async function submit() {
+    if (pending.current) return;
+    pending.current = true; setSubmitting(true);
+    await saveSettings();
+    pending.current = false; setSubmitting(false);
+  }
+  async function saveSettings() {
     setMessage(''); setNotice('');
     // Turning the lock on or off needs the phone's own check, so nobody else can change it.
     if (appLock !== preferences.appLock) {
@@ -83,12 +94,12 @@ export function SettingsForm() {
   return <BulsaScreen header={<BackButton disabled={saving} />} footer={footer}>
     <Text accessibilityRole="header" style={ui.title}>Settings</Text>
 
-    <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12, paddingLeft: 16, paddingRight: 18 }]}>
+    <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 8, paddingLeft: 16, paddingRight: 18 }]}>
       <IconTile icon={icons.person} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={ui.caption}>{NAME_LABEL}</Text>
         <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
-          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 40, borderBottomWidth: 1, borderBottomColor: C.track, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
+          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.track, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
       </View>
     </View>
 

@@ -2,25 +2,25 @@ import type { Transaction } from "../types/transaction";
 import { validateTransaction } from "../lib/validation";
 import { balanceEffectsSignature, deletionPreview, editPreview } from '../lib/editing';
 import { withDatabase } from "./database";
-import { ensureIncomeWalletConfigured, readLedger, requireWallet, requireWalletInLedger } from "./wallets";
+import { checkLedger, ensureIncomeWalletConfigured, readLedger, requireWalletInLedger } from "./wallets";
 export { validateTransaction } from "../lib/validation";
 
 export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<void> {
   record = { ...record, createdAt: record.createdAt ?? new Date().toISOString() };
   validateTransaction(record);
   await withDatabase(databaseName, async db => {
+    // One read of the records per save: the checks before and after the write share it.
+    let data = await readLedger(db);
     if (record.walletId != null) {
-      const wallet = record.type === 'income'
-        ? await ensureIncomeWalletConfigured(db, record.walletId)
-        : await requireWallet(db, record.walletId);
-      if (record.type === 'expense' && wallet.balanceCentavos < record.amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
+      if (record.type === 'income') data = await ensureIncomeWalletConfigured(db, data, record.walletId);
+      else if (requireWalletInLedger(data, record.walletId).balanceCentavos < record.amountCentavos) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
     }
     await db.runAsync(
       "INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)",
       record.id, record.type, record.amountCentavos, record.category,
       record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null,
     );
-    await readLedger(db);
+    checkLedger({ ...data, transactions: [...data.transactions, record] });
   }, true);
 }
 
@@ -49,7 +49,7 @@ export async function updateTransaction(record: Transaction, databaseName = "bul
       record.type, record.amountCentavos, record.category, record.date,
       record.paymentMethod, record.note ?? null, record.walletId ?? null, record.id);
     // Recalculate rather than replaying or rewriting transfers/corrections.
-    await readLedger(db);
+    checkLedger({ ...data, transactions: data.transactions.map(item => item.id === record.id ? record : item) });
   }, true);
 }
 
@@ -63,7 +63,7 @@ export function deleteTransaction(id: string, databaseName = "bulsa.db", expecte
     if (expectedPreviewSignature !== undefined && balanceEffectsSignature(deletionPreview(data, id)) !== expectedPreviewSignature) throw new Error('Your balances changed. Refresh and review this deletion again.');
     const result = await db.runAsync("DELETE FROM transactions WHERE id=?", id);
     if (!result.changes) throw new Error("Transaction not found.");
-    await readLedger(db);
+    checkLedger({ ...data, transactions: data.transactions.filter(item => item.id !== id) });
     return old;
   }, true);
 }
@@ -73,18 +73,18 @@ export function deleteTransaction(id: string, databaseName = "bulsa.db", expecte
 export async function restoreTransaction(record: Transaction, databaseName = 'bulsa.db'): Promise<void> {
   record = { ...record };
   await withDatabase(databaseName, async db => {
+    const data = await readLedger(db);
     if (record.walletId == null) {
       // Undo snapshots can outlive a schema upgrade in a running app. Keep a
       // legacy unassigned entry recoverable by attaching it to Cash.
-      const ledger = await readLedger(db);
-      const cash = ledger.wallets.find(wallet => wallet.name.toLowerCase() === 'cash');
+      const cash = data.wallets.find(wallet => wallet.name.toLowerCase() === 'cash');
       if (!cash) throw new Error('Cash wallet is unavailable. Reopen the app and try again.');
       record.walletId = cash.id;
     } else {
-      await requireWallet(db, record.walletId, true);
+      requireWalletInLedger(data, record.walletId, true);
     }
     validateTransaction(record);
     await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null);
-    await readLedger(db);
+    checkLedger({ ...data, transactions: [...data.transactions, record] });
   }, true);
 }

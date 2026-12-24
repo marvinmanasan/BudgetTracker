@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { BACKUP_DATE_KEYS, DEFAULT_PREFERENCES, isDate, OPTIONAL_KEYS, REMEMBERED_WALLET_KEYS, validatePreferences, type Preferences } from '../lib/preferences';
+import { DEFAULT_PREFERENCES, OPTIONAL_KEYS, repairPreferences, validatePreferences, type Preferences } from '../lib/preferences';
 
 // Preferences stay separate from money, migrations and financial resets.
 const databases = new Map<string, Promise<SQLite.SQLiteDatabase>>();
@@ -35,11 +35,7 @@ async function read(db: SQLite.SQLiteDatabase): Promise<Preferences> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Could not read saved settings.');
   const merged = { ...DEFAULT_PREFERENCES, ...value };
   if (value.soundProfile === undefined && merged.sounds) merged.soundProfile = 'immersive';
-  // A bad remembered wallet is only a convenience: drop it rather than block loading every setting.
-  for (const key of REMEMBERED_WALLET_KEYS) if (merged[key] !== undefined && (typeof merged[key] !== 'string' || !merged[key])) delete merged[key];
-  for (const key of BACKUP_DATE_KEYS) if (merged[key] !== undefined && !isDate(merged[key])) delete merged[key];
-  validatePreferences(merged);
-  return merged;
+  return repairPreferences(merged);
 }
 export function getPreferences(name = 'bulsa-settings.db') { return queued(name, read); }
 

@@ -89,6 +89,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Backup format version 7 includes spending timelines, deleted-month settings, category icons and previous category names. Versions 1 through 6 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
+- After a restore, the newest 3 safety copies stay and older ones are deleted.
 - All-or-nothing replace. Display settings are not included.
 - Backup reminder on Overview: from 10 records, when the last saved backup is 30 days old or missing.
 - Limits: 10 MB and 50,000 financial rows.
@@ -97,7 +98,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 
 - Remove expenses, income, transfers and adjustments for one wallet or all wallets.
 - Reset starting balances when all four kinds are selected.
-- Preview counts and balance effects, then typed `RESET` to confirm. No Undo.
+- Preview counts and balance effects, then **Delete Selected Records** or **Keep Records**. No Undo.
 
 ## Display
 

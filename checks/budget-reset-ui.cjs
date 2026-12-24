@@ -25,7 +25,7 @@ const common = {
  '../lib/selective-reset':load('src/lib/selective-reset.ts'),
  '../storage/selective-reset':{applyReset:async()=>{commits++;}},
  '../lib/money':load('src/lib/money.ts'),'../lib/display-date':load('src/lib/display-date.ts'),
- '../lib/validation':{localDate:()=> '2026-11-20'},'./motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},'../constants/bulsa':{LightColors:{}},'./bulsa-symbol':{BulsaSymbol:'Icon'},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',Icons:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+ '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-20'},'./motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},'../constants/bulsa':{LightColors:{}},'./bulsa-symbol':{BulsaSymbol:'Icon'},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',Icons:{}}, '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
 };
 function component(path){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>common[name]??require(name),module,module.exports);return module.exports;}
 function nodes(tree){if(!tree)return[];if(Array.isArray(tree))return tree.flatMap(nodes);if(typeof tree!=='object')return[];return[tree,...nodes(tree.props?.children)];}
@@ -41,7 +41,12 @@ const chip=(tree,label)=>all(tree).find(n=>n.type==='Chip'&&n.props.label===labe
 const kindChips=tree=>all(tree).filter(n=>typeof n.type==='function'&&n.type.name==='CheckChip');
 tree=render();assert(!button(tree,'Delete Selected Records'));assert(!chip(tree,'General'),'General is removed from reset scopes');
 button(tree,'Manage Wallet Balances').props.onPress();assert.deepEqual(nav,[['tab','/wallets']],'Manage Wallet Balances returns to the Wallets tab without a second tab bar');nav=[];
-chip(tree,'All Wallets').props.onPress();tree=render();
+// The message shows beside the pinned button, where the tap was, and goes away with the next choice.
+const says=(part,text)=>nodes(part).some(n=>n.type==='Text'&&n.props.children===text&&n.props.accessibilityLiveRegion==='polite');
+button(tree,'Preview Selection').props.onPress();tree=render();assert(says(tree.props.footer,'Choose a wallet or All Wallets.'),'A refused preview explains itself in the footer');
+chip(tree,'All Wallets').props.onPress();tree=render();assert(!says(tree.props.footer,'Choose a wallet or All Wallets.'));
+button(tree,'Preview Selection').props.onPress();tree=render();assert(nodes(tree.props.footer).some(n=>n.type==='Text'));
+kindChips(tree)[0].props.onPress();tree=render();assert(!nodes(tree.props.footer).some(n=>n.type==='Text'),'Choosing a record type clears the message');kindChips(tree)[0].props.onPress();tree=render();
 assert.equal(chip(tree,'All Wallets').props.selected,true,'Selected reset scope must be announced');
 assert.equal(chip(tree,'One Wallet').props.selected,false);
 chip(tree,'All Wallets').props.onPress();tree=render();

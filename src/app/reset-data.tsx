@@ -32,7 +32,7 @@ const stepEntrance = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
  */
 function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabel }: { label: string; icon: SymbolName; selected: boolean; disabled: boolean; onPress: () => void; accessibilityLabel: string }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
+  return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} hitSlop={2} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
       minHeight: 44, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       backgroundColor: selected ? C.selected : C.surface, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
@@ -97,7 +97,11 @@ export default function ResetSelectedData() {
     }
   }
   return <BulsaScreen header={<BackButton disabled={blocked} />}
-    footer={data && !readError ? <BulsaButton title="Preview Selection" disabled={blocked || !!undo.record} onPress={prepare} /> : undefined}>
+    footer={data && !readError ? <>
+      {/* Beside the button: at the end of the page it was below the fold, so a tap seemed to do nothing. */}
+      {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
+      <BulsaButton title="Preview Selection" disabled={blocked || !!undo.record} onPress={prepare} />
+    </> : undefined}>
     <Animated.View entering={stepEntrance} style={{ gap: 16 }}>
     <Text accessibilityRole="header" style={ui.title}>Reset Selected Data</Text>
     <UndoNotice onRestored={() => void reload(true)} />
@@ -151,7 +155,7 @@ export default function ResetSelectedData() {
       {scope === 'wallet' && !!balances?.wallets.length && <ChipGrid max={2} minItemWidth={140}>
         {balances.wallets.map(w => <Chip key={w.id} icon={walletIdIcon(w.id)} selected={walletId === w.id}
           label={w.name + (w.hidden ? ' · Hidden' : '') + (!w.included ? ' · Excluded' : '')} disabled={blocked}
-          onPress={() => { setWalletId(previous => previous === w.id ? '' : w.id); setKinds(emptyKinds()); setStarting(false); }} />)}
+          onPress={() => { setWalletId(previous => previous === w.id ? '' : w.id); setKinds(emptyKinds()); setStarting(false); setValidation(''); }} />)}
       </ChipGrid>}
       {scope === 'all' && <Text style={ui.body}>Includes every hidden or excluded wallet.</Text>}
     </View>
@@ -159,7 +163,7 @@ export default function ResetSelectedData() {
       <Text accessibilityRole="header" style={ui.heading}>Choose What to Remove</Text>
       <ChipGrid max={2} minItemWidth={140}>
         {(['expenses', 'income', 'transfers', 'adjustments'] as const).map(kind => <CheckChip key={kind} label={kindLabels[kind]} icon={kindIcons[kind]} selected={kinds[kind]}
-          accessibilityLabel={`Remove ${kind}`} disabled={blocked} onPress={() => { setKinds(previous => ({ ...previous, [kind]: !previous[kind] })); setStarting(false); }} />)}
+          accessibilityLabel={`Remove ${kind}`} disabled={blocked} onPress={() => { setKinds(previous => ({ ...previous, [kind]: !previous[kind] })); setStarting(false); setValidation(''); }} />)}
       </ChipGrid>
       <View style={[ui.card, { gap: 12, padding: 16 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -168,7 +172,7 @@ export default function ResetSelectedData() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
           <Text style={[ui.body, { flex: 1, minWidth: 0, color: C.muted }]}>Reset Starting Balances</Text>
-          <Switch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
+          <Switch hitSlop={12} accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
         </View>
         <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.</Text>
       </View>
@@ -178,7 +182,6 @@ export default function ResetSelectedData() {
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22 }]}>After choosing where and what to remove, tap Preview Selection to review the affected records and balances. Nothing is deleted until you confirm.</Text>
     </View>
     </>}
-    {!!validation && <Text style={ui.error}>{validation}</Text>}
     {!!error && !review && <><Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={blocked} onPress={() => { setReview(null); void reload(); }} /></>}
     </Animated.View>
   </BulsaScreen>;

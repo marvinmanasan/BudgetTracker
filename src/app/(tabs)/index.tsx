@@ -50,7 +50,7 @@ export default function Index() {
     <RefreshError error={staleError} retry={() => void reload()} />
     {loading || error || !balances || !totals ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <View style={{ gap: 4, marginTop: -12 }}>
-        <Text style={ui.title}>{preferences.displayName ? `Hello, ${preferences.displayName}.` : 'Welcome to Bulsa'}</Text>
+        <Text accessibilityRole="header" style={ui.title}>{preferences.displayName ? `Hello, ${preferences.displayName}.` : 'Welcome to Bulsa'}</Text>
         <Text style={ui.caption}>A little room for what matters.</Text>
       </View>
       <View style={{ gap: 12 }}>

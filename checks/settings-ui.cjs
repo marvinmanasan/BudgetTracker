@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
-let links=[],prompts=[],lockable=true,passes=true,feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
+let checkWait=null,links=[],prompts=[],lockable=true,passes=true,feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
- 'react':{useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
+ 'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
@@ -12,7 +12,7 @@ const mocks={
  '../services/feedback':{typingSound() {}, interactionSound() {}, previewSoundProfile() {}, feedback:kind=>feedbacks.push(kind),setFeedbackSettings:value=>feedbacks.push(value)},
  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?{type:'DiscardPopup',props:{}}:null,allowLeave(){}};}},
  '../constants/feedback':{APP_VERSION:'9.9.9',feedbackUrl:()=>'https://feedback'},
- '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
+ '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);await checkWait;return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
@@ -83,8 +83,14 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  lockable=false;await trySave();assert.equal(writes.length,count);assert.equal(prompts.length,0);assert(texts(tree).some(t=>t.startsWith('Set a fingerprint, PIN')),'No screen lock: explain, save nothing');
  lockable=true;passes=false;await trySave();assert.equal(writes.length,count,'A failed check saves nothing');assert.deepEqual(prompts,['Turn on App Lock']);
  passes=true;await trySave();assert.equal(writes.at(-1).appLock,true);
+ theme.preferences={...theme.preferences,appLock:false};tree=render();
+ // Two quick taps, both before the screen is redrawn: one fingerprint question, one save. Everything waits meanwhile.
+ {let finish;checkWait=new Promise(resolve=>{finish=resolve;});const asked=prompts.length,saves=writes.length,save=button(tree,'Save Settings').props.onPress;
+  save();save();await tick();await tick();assert.equal(prompts.length,asked+1,'A double tap asks for the fingerprint once');
+  tree=render();assert.equal(button(tree,'Saving…')?.props.disabled,true,'The button is blocked during the check');assert.equal(tree.props.header.props.disabled,true);assert.equal(guard.options.busy,true);assert.equal(lock(tree).props.disabled,true);
+  finish();checkWait=null;await tick();await tick();tree=render();assert.equal(writes.length,saves+1,'One save');assert.equal(button(tree,'Save Settings').props.disabled,false);}
  theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();
- passes=false;await trySave();assert.equal(writes.length,count+1,'Turning it off needs the check too');assert.equal(prompts.at(-1),'Turn off App Lock');
+ passes=false;await trySave();assert.equal(writes.length,count+2,'Turning it off needs the check too');assert.equal(prompts.at(-1),'Turn off App Lock');
  passes=true;await trySave();assert.equal(writes.at(-1).appLock,false);theme.preferences={...theme.preferences,appLock:false};tree=render();
  // The phone's screen lock was removed while App Lock was on: it can still be turned off.
  theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();const asked=prompts.length;

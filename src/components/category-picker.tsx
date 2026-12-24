@@ -24,6 +24,13 @@ type Props = {
   onChoicesChange?: (choices: CustomChoice[]) => void;
 };
 
+// Outside the component: React Compiler skips a component with this error handling in it, and then
+// every key typed in the name box redraws every category chip.
+async function changeAndRead(work: () => Promise<void>, kind: ChoiceKind): Promise<{ choices: CustomChoice[] | null; error: string }> {
+  try { await work(); return { choices: await getChoices(kind), error: '' }; }
+  catch (cause) { return { choices: null, error: cause instanceof Error ? cause.message : 'Could not save your choices. Try again.' }; }
+}
+
 export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, retainedValue, onChoicesChange }: Props) {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
@@ -51,8 +58,8 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     const cached = resource.get().data;
     // The chips already start from this copy (initial state); just tell the form about it.
     if (cached) notify.current?.(cached);
-    // Refresh quietly; the chips already show the shared copy.
-    void resource.refresh().then(() => {
+    // Read again only if the records changed since this copy was read.
+    void resource.refreshIfStale().then(() => {
       const { data, error: readError } = resource.get();
       if (!mounted.current) return;
       if (data) { setCustom(data); notify.current?.(data); } else if (readError) setError(readError);
@@ -63,18 +70,14 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   async function run(work: () => Promise<void>) {
     if (pending.current || disabled) return;
     pending.current = true; setBusy(true); onBusyChange(true); setError('');
-    try {
-      await work();
-      const choices = await getChoices(kind);
-      // A rename or removal can change records and limits too: refresh every shared copy.
-      void refreshAllSharedData();
-      if (mounted.current) { setCustom(choices); notify.current?.(choices); }
-    } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message : 'Could not save your choices. Try again.');
-    } finally {
-      pending.current = false;
-      if (mounted.current) { setBusy(false); onBusyChange(false); }
+    const { choices, error: failure } = await changeAndRead(work, kind);
+    // A rename or removal can change records and limits too: refresh every shared copy.
+    if (choices) void refreshAllSharedData();
+    if (mounted.current) {
+      if (choices) { setCustom(choices); notify.current?.(choices); } else setError(failure);
     }
+    pending.current = false;
+    if (mounted.current) { setBusy(false); onBusyChange(false); }
   }
 
   function edit(choice: CustomChoice | 'new') {
@@ -127,7 +130,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     <View style={styles.divider} />
     <Chip kind="add" label="New" accessibilityLabel={expense ? 'New category' : 'New income source'} disabled={blocked} onPress={() => edit('new')} />
     {custom.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={managing ? 'Done editing' : expense ? 'Edit your categories' : 'Edit your income sources'}
-      accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} onPress={withInteractionSound(() => { setManaging(!managing); setEditor(null); }, 'toggle')}
+      accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} hitSlop={2} onPress={withInteractionSound(() => { setManaging(!managing); setEditor(null); }, 'toggle')}
       style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
       <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
     </Pressable>}
@@ -144,10 +147,10 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     {managing && custom.map(choice => <View key={choice.id} style={styles.manageRow}>
       <IconTile icon={categorySymbol(choice.name, icons)} />
       <Text style={[ui.body, styles.manageName]}>{choice.name}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${choice.name}`} disabled={blocked} onPress={withInteractionSound(() => edit(choice))} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${choice.name}`} disabled={blocked} hitSlop={2} onPress={withInteractionSound(() => edit(choice))} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
         <Text style={styles.linkText}>Edit</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${choice.name}`} disabled={blocked} onPress={withInteractionSound(() => confirmRemove(choice), 'open')} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${choice.name}`} disabled={blocked} hitSlop={2} onPress={withInteractionSound(() => confirmRemove(choice), 'open')} style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
         <Text style={[styles.linkText, styles.remove]}>Remove</Text>
       </Pressable>
     </View>)}
@@ -172,7 +175,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
         <View style={styles.emojiRow}>
           <TextInput ref={emojiInput} accessibilityLabel="Emoji, optional" value={isEmoji(icon) ? icon : ''} onChangeText={typeEmoji} editable={!disabled && !busy}
             autoCapitalize="none" autoCorrect={false} placeholder="Tap to add" placeholderTextColor={C.muted} style={[styles.nameInput, styles.emojiInput]} />
-          {icon !== null && <Pressable accessibilityRole="button" accessibilityLabel="Clear icon" disabled={disabled || busy} onPress={withInteractionSound(() => { setIcon(null); setNotEmoji(false); })}
+          {icon !== null && <Pressable accessibilityRole="button" accessibilityLabel="Clear icon" disabled={disabled || busy} hitSlop={2} onPress={withInteractionSound(() => { setIcon(null); setNotEmoji(false); })}
             style={({ pressed }) => [styles.link, (pressed || disabled || busy) && styles.dim]}>
             <Text style={styles.linkText}>Clear</Text>
           </Pressable>}

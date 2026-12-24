@@ -63,7 +63,7 @@ export function ExpenseLimitPreview(props: LimitProps) {
   const summary = spendingLimitStatus(limit - projected) + (props.amount === null ? '' : ' after this expense');
   const percent = spendingLimitProgressPercent(projected, limit);
   return <Pressable accessibilityRole="button" accessibilityLabel={summary} accessibilityHint={expanded ? undefined : 'Shows the limit details'} accessibilityState={{ expanded }}
-    style={{ minHeight: 44, justifyContent: 'center', gap: 6, paddingHorizontal: 4 }} onPress={withInteractionSound(() => setExpanded(value => !value), 'toggle')}>
+    style={{ minHeight: 48, justifyContent: 'center', gap: 6, paddingHorizontal: 4 }} onPress={withInteractionSound(() => setExpanded(value => !value), 'toggle')}>
     <Text style={ui.caption}>{summary}</Text>
     <View accessible={false} style={{ height: 6, borderRadius: 3, backgroundColor: C.track, overflow: 'hidden' }}>
       <View style={{ width: `${percent}%`, height: 6, backgroundColor: projected > limit ? C.warning : C.accent }} />

@@ -23,7 +23,7 @@ const mocks = {
   '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' },
   '../components/header-delete-button': { HeaderDeleteButton: 'DeleteButton' }, '../components/savings-progress': { SavingsProgress: 'SavingsProgress' },
   '../components/savings-deadline': { SavingsDeadline: 'Deadline' }, '../components/savings-correction-popup': { SavingsCorrectionPopup: 'Correction' },
-  '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../lib/validation': { localDate: () => '2026-12-10' },
+  '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../hooks/use-current-date': { useCurrentDate: () => '2026-12-10' },
   '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
 };
 const mod = { exports: {} };
@@ -52,6 +52,10 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   assert.equal(render().props.footer.props.title, 'Record Savings');
   assert(nodes(render()).some(n => n.type === 'Correction' && n.props.mode === 'delete'));
   slots = [];
+  for (const label of ['Edit Nov 28 savings', 'Delete Nov 28 savings']) {
+    const { minWidth, minHeight } = nodes(tree).find(n => n.props?.accessibilityLabel === label).props.style({ pressed: false });
+    assert(minWidth >= 48 && minHeight >= 48, `${label} keeps a 48 dp target`);
+  }
   edit(tree).props.onPress();
   assert.deepEqual(routes.pop(), { pathname: '/savings-goal', params: { goalId: 'main' } }, 'Card Edit opens the goal editor');
 

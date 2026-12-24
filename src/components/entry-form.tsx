@@ -160,7 +160,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>
-    <Text style={ui.title}>Choose Wallet</Text>
+    <Text accessibilityRole="header" style={ui.title}>Choose Wallet</Text>
     {loading || readError || !balances ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
       {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
         const available = expenseAvailable(w, original);
@@ -208,7 +208,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
     <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Review Income'} disabled={blocked} onPress={openReview} />
     {original && <BulsaButton secondary title="Cancel" disabled={blocked} onPress={leave} />}
   </> : undefined}>
-    <Text style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
+    <Text accessibilityRole="header" style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
     {!original && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
       onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); setIssue(null); }} />}
     {!loaded ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>

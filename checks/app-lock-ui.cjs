@@ -8,6 +8,8 @@ const effect = (run, deps) => {
   if (slot.deps && deps.every((dep, index) => Object.is(dep, slot.deps[index]))) return;
   slot.stop?.(); slot.deps = deps; slot.stop = run();
 };
+// The real gate that popups wait on.
+const gate = createLoader({ expo: { requireOptionalNativeModule: () => null }, 'expo-local-authentication': {}, 'react-native': { Platform: { OS: 'android' } } })('src/services/app-lock.ts');
 const mocks = {
   react: {
     useState(value) { const at = cursor++; slots[at] ??= { value: typeof value === 'function' ? value() : value }; return [slots[at].value, next => { slots[at].value = next; }]; },
@@ -22,7 +24,7 @@ const mocks = {
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, 'expo-splash-screen': {},
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: { background: '#fff' }, preferences: { appLock } }) },
   '../lib/app-lock': createLoader()('src/lib/app-lock.ts'),
-  '../services/app-lock': { hideFromRecents: async value => { hidden.push(value); }, unlock: async () => true },
+  '../services/app-lock': { setRecordsCovered: gate.setRecordsCovered, hideFromRecents: async value => { hidden.push(value); }, unlock: async () => true },
   './bulsa-button': {}, './bulsa-form': {}, './bulsa-ui': {},
 };
 const mod = { exports: {} };
@@ -58,4 +60,35 @@ lockScreen(tree).props.onUnlock(); tree = render(); assert(!modal(tree));
 // Off: no cover, no listener, preview shown again.
 appLock = false; tree = render(); assert.equal(listener, null); assert.equal(hidden.at(-1), false); assert(!modal(tree));
 Date.now = realNow;
-console.log('App Lock screen checks passed: cover on leaving, short trips, lock after 30 seconds, PIN screen and off.');
+
+// A popup is its own Android window, so one opened over the lock would show records without a check.
+// Work that opens one after a trip out of Bulsa waits until the lock is gone.
+(async () => {
+  const settled = () => new Promise(resolve => setImmediate(resolve));
+  const wait = () => { const state = { open: false }; void gate.whenRecordsShown().then(() => { state.open = true; }); return state; };
+  let popup = wait(); await settled(); assert(popup.open, 'App Lock off: nothing waits');
+  appLock = true; tree = render(); now = Date.now(); Date.now = () => now;
+  listener('background'); popup = wait(); tree = render(); await settled(); assert(!popup.open, 'Covered: the popup waits');
+  now += 5_000; listener('active'); await settled(); assert(!popup.open, 'It waits until the cover is really gone');
+  tree = render(); await settled(); assert(popup.open, 'A short trip then opens it');
+  listener('background'); popup = wait(); tree = render(); now += 35_000; listener('active'); tree = render(); await settled(); assert(!popup.open, 'Locked: the popup waits');
+  // The phone's PIN screen is another short trip. It must not open the popup before the check passes.
+  listener('background'); tree = render(); now += 2_000; listener('active'); tree = render(); await settled(); assert(!popup.open, 'Still locked after the PIN screen');
+  lockScreen(tree).props.onUnlock(); tree = render(); await settled(); assert(popup.open, 'Unlocking opens it');
+  // Android can report leaving and returning before React draws. The popup must not wait forever.
+  listener('background'); popup = wait(); now += 1_000; listener('active'); tree = render(); await settled(); assert(popup.open, 'A trip drawn as one change still releases the popup');
+  Date.now = realNow;
+
+  // The status bar follows Bulsa's appearance on a locked start too, when no screen is drawn yet.
+  const layout = { exports: {} };
+  const fake = new Proxy({}, { get: (_, key) => key === 'then' ? undefined : function () { return { catch() {} }; } });
+  const js = ts.transpileModule(fs.readFileSync('src/app/_layout.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  vm.runInThisContext('(function(require,module,exports,setTimeout){' + js + '})')(name => ({
+    'react/jsx-runtime': { jsx, jsxs: jsx }, 'expo-status-bar': { StatusBar: 'StatusBar' }, '@/components/app-lock': { AppLock: 'AppLock' },
+    '@/hooks/use-bulsa-theme': { BulsaThemeProvider: 'Theme', useBulsaTheme: () => ({ dark: true }) },
+  })[name] ?? fake, layout, layout.exports, () => 0);
+  const outside = nodes({ ...layout.exports.default(), props: { children: [layout.exports.default().props.children].flat().filter(node => node.type !== 'AppLock') } });
+  const bar = outside.filter(node => typeof node.type === 'function').map(node => node.type({})).find(node => node?.type === 'StatusBar');
+  assert.equal(bar?.props.style, 'light', 'Dark Bulsa shows light status icons while locked');
+console.log('App Lock screen checks passed: cover on leaving, short trips, lock after 30 seconds, PIN screen, waiting popups, status bar and off.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

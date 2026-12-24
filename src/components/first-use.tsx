@@ -13,7 +13,7 @@ export function FirstUse({ wallets }: { wallets: Wallet[] }) {
   const { saving, error, save } = useBulsaTheme();
   const visible = wallets.filter(wallet => !wallet.hidden);
   return <BulsaScreen>
-    <Text style={ui.title}>Where Do You Keep Your Money?</Text>
+    <Text accessibilityRole="header" style={ui.title}>Where Do You Keep Your Money?</Text>
     <Text style={ui.body}>Choose a wallet and enter what’s in it today.</Text>
     <View style={ui.card}>
       {visible.map(wallet => <BulsaButton key={wallet.id} secondary title={wallet.name} disabled={saving}

@@ -21,15 +21,17 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
   const [note, setNote] = useState(original.note);
   const [validation, setValidation] = useState('');
   const [review, setReview] = useState<SavingsContribution | null>(null);
-  const { busy, error, run } = useSaveAction();
+  const { busy, error, run, clearError } = useSaveAction();
   const deleting = mode === 'delete';
+  // An edit or a new review clears the messages about the earlier values.
+  function clearMessages() { setValidation(''); clearError(); }
   function prepareReview() {
+    clearMessages();
     const amountCentavos = parseAmountToCentavos(amount);
     if (amountCentavos === null) { setValidation('Enter an amount above zero with up to two decimal places.'); return; }
     try {
       const iso = parseDisplayDate(date);
       setReview({ ...original, amountCentavos, date: iso, note });
-      setValidation('');
     } catch (cause) { setValidation((cause as Error).message); }
   }
   async function confirm() {
@@ -54,7 +56,8 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
       : <BulsaButton secondary title="Keep Record" disabled={busy} onPress={onClose} />}
   </> : <BulsaButton title="Review Correction" onPress={prepareReview} disabled={busy} />;
   const editing = !deleting && !review;
-  return <CenteredPopup busy={busy} onClose={onClose} stepKey={deleting ? 'delete' : review ? 'review' : 'edit'} plain footer={footer}>
+  // The phone's Back on the review returns to the typed values, like Keep Editing.
+  return <CenteredPopup busy={busy} onClose={review ? () => setReview(null) : onClose} stepKey={deleting ? 'delete' : review ? 'review' : 'edit'} plain footer={footer}>
     {editing ? <View style={{ gap: 4, marginTop: -12 }}>
       <BackButton disabled={busy} onPress={onClose} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -66,8 +69,8 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
       <Text style={ui.caption}>Before</Text>{details(original)}
       <Text style={ui.caption}>After</Text>{details(review)}
     </> : <>
-      <AmountCard label="Amount saved" emphasis value={amount} onChangeText={setAmount} editable={!busy} />
-      <DateChip label="Date" value={date} disabled={busy} onChange={setDate} />
+      <AmountCard label="Amount saved" emphasis value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} />
+      <DateChip label="Date" value={date} disabled={busy} onChange={value => { setDate(value); clearMessages(); }} />
       <Field label="Note (Optional)" value={note} onChangeText={setNote} multiline editable={!busy} />
     </>}
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}

@@ -23,9 +23,18 @@ export type SharedResource<T> = {
 const everyResource = new Set<SharedResource<unknown>>();
 
 // Cheap "did anything change?" test for read results (plain JSON data from SQLite).
-function same(a: unknown, b: unknown) {
-  if (a === b) return true;
-  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+// Stops at the first difference, so a save never compares two whole copies. A missing field
+// and an undefined one count as the same.
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => same(item, b[index]));
+  }
+  const left = a as Record<string, unknown>, right = b as Record<string, unknown>;
+  for (const key in left) if (!same(left[key], right[key])) return false;
+  for (const key in right) if (right[key] !== undefined && !(key in left)) return false;
+  return true;
 }
 
 // stamp: anything besides the database that a read depends on, such as the current month.

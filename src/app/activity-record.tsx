@@ -106,7 +106,7 @@ export default function ActivityRecord() {
       <DeleteButton title={undo.busy ? 'Deleting…' : 'Delete Record'} disabled={undo.busy || !preview || !!undo.record} onPress={() => void confirmDelete()} />
       <BulsaButton secondary title="Keep Record" disabled={undo.busy} onPress={() => setDeleting(null)} />
     </>}>
-      <Text style={ui.title}>Delete {deleting.type === 'expense' ? 'expense' : 'income'}?</Text>
+      <Text accessibilityRole="header" style={ui.title}>Delete {deleting.type === 'expense' ? 'expense' : 'income'}?</Text>
       <Text style={ui.body}>{deleting.category} · {displayDate(deleting.date)}</Text>
       {preview ? <MoneyReview {...preview} walletIds={[deleting.walletId]} /> : <Text style={ui.error}>Couldn’t preview this. Go back and try again.</Text>}
       <Text style={ui.caption}>You can undo this in Activity.</Text>

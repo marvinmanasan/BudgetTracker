@@ -24,7 +24,7 @@ Records are kept in the app’s private storage, which Android protects from oth
 
 ## Keeping and Deleting Data
 
-Records stay until you delete them. You can delete single records, use Reset Selected Data in Settings, clear the app’s data, or uninstall Bulsa. Delete backup files yourself from the places where you saved them.
+Records stay until you delete them. Before a restore, Bulsa saves a safety copy of your current records in the app’s private storage. After a restore, it keeps the newest three copies and deletes older ones. You can delete single records, use Reset Selected Data in Settings, clear the app’s data, or uninstall Bulsa. Delete backup files yourself from the places where you saved them.
 
 ## Changes
 

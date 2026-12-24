@@ -66,6 +66,13 @@ async function main() {
     await prefs.updatePreferences({appLock:true,lastBackupDate:'2026-12-01'},name);
     const locked=await fresh()('src/storage/preferences.ts').getPreferences(name);
     assert.equal(locked.appLock,true,'App Lock persists after restart');assert.equal(locked.lastBackupDate,'2026-12-01');
+    // One unreadable setting falls back to its default; the others stay, and App Lock stays locked.
+    const damage=async value=>{const raw=new DatabaseSync(path.join(folder,name));raw.prepare('UPDATE preferences SET value=? WHERE id=1').run(value);raw.close();return fresh()('src/storage/preferences.ts').getPreferences(name);};
+    const repaired=await damage(JSON.stringify({displayName:'Ana',appearance:'blue',onboardingComplete:true,showMonthlyLimitOnExpense:'yes',sounds:1,haptics:false,soundProfile:'loud',soundStyle:7,appLock:'on',walletOrder:['a','a'],lastExpenseWalletId:5,lastBackupDate:'soon'}));
+    assert.deepEqual(repaired,{displayName:'Ana',appearance:'light',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:false,soundProfile:'balanced',soundStyle:'refined',appLock:true});
+    assert.equal((await damage(JSON.stringify({displayName:'x'.repeat(61),appearance:'dark'}))).displayName,'');
+    assert.equal((await damage(JSON.stringify({appLock:null}))).appLock,true,'An unreadable App Lock never opens the records');
+    await assert.rejects(damage('{broken'));await assert.rejects(damage('[]'),/Could not read saved settings/);
     console.log('Preferences SQLite checks passed: defaults, legacy JSON compatibility, independent database, validation, bound values, concurrent patches, rollback/read errors and reopen.');
   } finally {for(const db of opened)db.close();fs.rmSync(folder,{recursive:true,force:true});}
 }

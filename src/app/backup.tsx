@@ -17,7 +17,8 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { backupCounts, type FinancialBackup } from '../lib/backup';
 import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancialBackup } from '../services/backup-files';
-import { findRestoreSafetyCopy, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
+import { whenRecordsShown } from '../services/app-lock';
+import { deleteOldSafetyCopies, findRestoreSafetyCopy, KEPT_SAFETY_COPIES, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
 const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources' };
@@ -112,6 +113,8 @@ export default function BackupScreen() {
         const incoming = await pickFinancialBackup();
         if (!incoming) return;
         const current = await createFinancialBackup();
+        // The file picker leaves Bulsa, so App Lock may be up: the review must not open over it.
+        await whenRecordsShown();
         setPreview({ incoming, current, signature: financialSignature(current) });
       })} />
     </View>
@@ -119,7 +122,7 @@ export default function BackupScreen() {
     {pendingUndo && <View style={ui.card}><Text style={ui.body}>Finish or dismiss the pending Undo before restoring a backup.</Text><BulsaButton secondary title="Dismiss Undo" disabled={busy || undo.busy} onPress={undo.dismiss} /></View>}
     {safetyCopy && <View style={[ui.card, { gap: 12 }]}>
       {cardHeader(Icons.history, 'Recovery Copy', <Text style={ui.caption}>Copy Created · {displayDate(safetyCopy.createdAt.slice(0, 10))} · {safetyCopy.createdAt.slice(11, 19)} UTC</Text>)}
-      <Text style={ui.body}>Saved before a restore attempt. Export the selected copy to keep it or restore those records.</Text>
+      <Text style={ui.body}>Saved before a restore attempt. Export the selected copy to keep it or restore those records. Bulsa keeps the newest {KEPT_SAFETY_COPIES}.</Text>
       <BulsaButton secondary title="Export Previous Records" disabled={busy} onPress={() => void run(async () => { await shareFinancialBackup(await readRestoreSafetyCopy(safetyCopy.uri)); setMessage('Share sheet closed. Check your chosen destination to confirm the previous records were saved.'); })} />
       {/* Side by side when they fit; each takes the full width on a narrow phone or large text. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -146,6 +149,9 @@ export default function BackupScreen() {
         const savedCopy = await saveRestoreSafetyCopy(preview.current);
         setSafetyCopy({ uri: savedCopy, createdAt: preview.current.createdAt });
         await restoreFinancialBackup(preview.incoming, preview.signature, () => { const state = undo.snapshot(); return !state.record && !state.busy; });
+        // Only after the restore worked, so failed attempts never push out an older copy.
+        // The restore is already saved, so a problem here must not look like a failed restore.
+        try { await deleteOldSafetyCopies(); } catch { /* Tried again after the next restore. */ }
         // Every record changed: refresh every screen's shared copy.
         await refreshAllSharedData();
         setPreview(null); setConfirmation('');
@@ -161,6 +167,7 @@ export default function BackupScreen() {
       <View style={{ gap: 10 }}>
         {note(Icons.transfer, 'This replaces all current financial records. It does not merge them.', true, C.warning)}
         {note(BackupIcons.shield, 'A safety copy of your current records will be saved on this device before replacement. If that fails, nothing will be replaced.', true)}
+        {note(Icons.history, `After a restore, Bulsa keeps the newest ${KEPT_SAFETY_COPIES} safety copies and deletes older ones.`, true)}
         {note(BackupIcons.download, 'Export a separate copy before uninstalling Bulsa.', true)}
       </View>
       <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans or savings deadlines. The counts below show the replacement.</Text>

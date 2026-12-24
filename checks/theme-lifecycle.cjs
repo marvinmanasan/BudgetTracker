@@ -24,6 +24,12 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...no
  let release;h.setWrite(patch=>new Promise(resolve=>{release=()=>resolve({...lib.DEFAULT_PREFERENCES,...patch});}));
  const saved=tree.props.value.save({appearance:'dark'});assert.equal(await tree.props.value.save({appearance:'light'}),false);assert.equal(h.writes,1);release();assert.equal(await saved,true);tree=h.render();assert.equal(tree.props.value.colors,palettes.DarkColors);assert.equal(h.native.at(-1),'dark');
  h.setWrite(async patch=>({...lib.DEFAULT_PREFERENCES,...patch}));await tree.props.value.save({appearance:'system'});tree=h.render();assert.equal(h.native.at(-1),'auto');assert.equal(tree.props.value.dark,true);h.setSystem('light');assert.equal(h.render().props.value.dark,false);
+ // Saving what is already set writes nothing and redraws nothing, even from a screen drawn before the last save.
+ const old=tree.props.value;tree=h.render();const writes=h.writes;assert.equal(await tree.props.value.save({appearance:'system',displayName:''}),true);assert.equal(h.writes,writes);
+ h.setWrite(async patch=>({...lib.DEFAULT_PREFERENCES,walletOrder:['a','b'],...patch}));await old.save({appearance:'light'});assert.equal(h.writes,writes+1);
+ await old.save({walletOrder:['a','b']});assert.equal(h.writes,writes+1,'The same wallet order is no change');await old.save({walletOrder:['b','a']});assert.equal(h.writes,writes+2);
+ await old.save({appearance:'system'});assert.equal(h.writes,writes+3,'Compared with the newest settings, not the ones on an older screen');
+ h.setSystem('light');h.render();
  h.setWrite(async()=>{throw Error('write interrupted');});assert.equal(await h.render().props.value.save({appearance:'dark'}),false);tree=h.render();assert.equal(tree.props.value.preferences.appearance,'system');assert.equal(tree.props.value.error,'write interrupted');h.unmount();
  const failed=harness();failed.setReadError(true);failed.render();await tick();tree=failed.render();assert.equal(tree.type,'SafeArea');assert(nodes(tree).some(n=>n.props?.children==='settings read failed'));failed.setReadError(false);nodes(tree).find(n=>n.type==='Button').props.onPress();await tick();assert.equal(failed.render().type,'Provider');failed.unmount();
  const stale=harness();let finish;stale.setRead(()=>new Promise(resolve=>{finish=resolve;}));stale.render();stale.unmount();const before=stale.changes;finish({...lib.DEFAULT_PREFERENCES});await tick();assert.equal(stale.changes,before,'Unmounted initial read must not update state');

@@ -1,4 +1,4 @@
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useCanGoBack, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
@@ -19,6 +19,7 @@ import { recordSavingsContribution, saveSavingsGoal, type SavingsGoal } from '..
 // The goal form uses the same minimal style: name, target amount, optional target date.
 export function SavingsForm({ initial, contribution = false, loading, readError, retry }: { initial?: SavingsGoal; contribution?: boolean; loading: boolean; readError: string; retry: () => void }) {
   const router = useRouter();
+  const canGoBack = useCanGoBack();
   const ui = useUI();
   const [original] = useState(initial);
   const [title, setTitle] = useState(original?.title ?? '');
@@ -32,11 +33,13 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
   const [showDeadline, setShowDeadline] = useState(!!original?.deadline);
   // The form as it opened. Leaving with anything typed asks "Discard changes?" first.
   const [baseline] = useState(() => ({ title, amount, date, note, deadline }));
-  const { busy, error, run } = useSaveAction();
+  const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || loading || !!readError;
   const dirty = title !== baseline.title || amount !== baseline.amount || date !== baseline.date || note !== baseline.note || deadline !== baseline.deadline;
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => busy); return () => sub.remove(); }, [busy]));
+  // An edit clears the messages about the earlier values.
+  function clearMessages() { setValidation(''); clearError(); }
   async function save() {
     const cents = parseAmountToCentavos(amount);
     if (cents === null) { setValidation('Enter an amount above zero with up to two decimal places.'); return; }
@@ -57,7 +60,8 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     // A new goal opens on Savings with that goal selected: back to Savings when it is below this
     // screen, otherwise (from Overview or Budgets) Savings replaces this form.
     if (!contribution && !original) router.dismissTo({ pathname: '/savings', params: { goalId: newGoalId } });
-    else router.back();
+    else if (canGoBack) router.back();
+    else router.replace('/savings');
   }
   const missingGoal = contribution && !original;
   return <BulsaScreen header={<BackButton disabled={busy} />}
@@ -68,14 +72,14 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     </View>
     {(loading || !!readError) && <ReadState loading={loading} error={readError} retry={retry} />}
     {missingGoal ? <Text style={ui.body}>Set a savings goal first.</Text> : <>
-      {!contribution && <Field label="Goal name" value={title} onChangeText={setTitle} editable={!blocked} />}
-      <AmountCard label={contribution ? 'Amount saved' : 'Target amount'} value={amount} onChangeText={setAmount} editable={!blocked} />
+      {!contribution && <Field label="Goal name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!blocked} />}
+      <AmountCard label={contribution ? 'Amount saved' : 'Target amount'} value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!blocked} />
       {contribution ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
-        <DateChip label="Date" value={date} disabled={blocked} onChange={setDate} />
+        <DateChip label="Date" value={date} disabled={blocked} onChange={value => { setDate(value); clearMessages(); }} />
         {!showNote && <Chip kind="add" label="Add note" disabled={blocked} onPress={() => setShowNote(true)} />}
       </View> : showDeadline ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
-        <DateChip label="Target date" prefix="Target" value={deadline} disabled={blocked} onChange={setDeadline} />
-        <Chip kind="value" icon={Icons.close} label="No target date" disabled={blocked} onPress={() => { setDeadline(''); setShowDeadline(false); }} />
+        <DateChip label="Target date" prefix="Target" value={deadline} disabled={blocked} onChange={value => { setDeadline(value); clearMessages(); }} />
+        <Chip kind="value" icon={Icons.close} label="No target date" disabled={blocked} onPress={() => { setDeadline(''); setShowDeadline(false); clearMessages(); }} />
       </View> : <View style={{ alignItems: 'flex-start' }}>
         <Chip kind="add" label="Target date (optional)" disabled={blocked} onPress={() => { setDeadline(displayDate(localDate())); setShowDeadline(true); }} />
       </View>}

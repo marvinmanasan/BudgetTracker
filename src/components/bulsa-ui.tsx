@@ -6,6 +6,7 @@ import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextIn
 import { BulsaSymbol } from './bulsa-symbol';
 import { BudgetCalendar } from './budget-calendar';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
 import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
 import { displayDate } from '../lib/display-date';
@@ -148,6 +149,7 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     accessibilityState={isChoice ? { checked: on, disabled } : { disabled }}
     accessibilityLabel={accessibilityLabel ?? label}
     disabled={disabled || !onPress}
+    hitSlop={2}
     onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
     style={({ pressed }) => [{
       minHeight: stacked ? 64 : 44, paddingHorizontal: pad, paddingVertical: stacked ? pad : 6, borderRadius: 14,
@@ -288,12 +290,13 @@ export function InfoHint({ text }: { text: string }) {
   </View>;
 }
 
-/** Short label for a MM-DD-YYYY date: "Today" or "Dec 10". */
-export function friendlyDate(display: string) {
-  if (display === displayDate(localDate())) return 'Today';
-  const [m, d] = display.split('-').map(Number);
+/** Short label for a MM-DD-YYYY date: "Today", "Dec 10", or "Dec 10, 2025" for another year. */
+export function friendlyDate(display: string, today = localDate()) {
+  if (display === displayDate(today)) return 'Today';
+  const [m, d, y] = display.split('-').map(Number);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return m >= 1 && m <= 12 && d ? `${months[m - 1]} ${d}` : display;
+  if (!(m >= 1 && m <= 12 && d)) return display;
+  return y && y !== Number(today.slice(0, 4)) ? `${months[m - 1]} ${d}, ${y}` : `${months[m - 1]} ${d}`;
 }
 
 /**
@@ -305,7 +308,9 @@ export function DateChip({ label, value, onChange, disabled = false, issue, pref
 }) {
   const { colors: C } = useBulsaTheme();
   const typing = Platform.OS !== 'android';
-  const shown = `${prefix ? `${prefix} · ` : ''}${friendlyDate(value)}`;
+  // Follows midnight, so a form left open never calls yesterday "Today".
+  const today = useCurrentDate();
+  const shown = `${prefix ? `${prefix} · ` : ''}${friendlyDate(value, today)}`;
   return <View style={{ gap: 6 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
       <BudgetCalendar label={`${label}, ${shown}`} value={value} onChange={onChange} disabled={disabled}

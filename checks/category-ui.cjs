@@ -23,7 +23,7 @@ state={...state,loading:false,error:'Read failed'};assert.equal(screen().type,'E
 assert.equal(screen().props.sourceError,'Read failed');
 console.log('Category route checks passed: no-limit setup return and draft-preserving refresh/error. Native rendering not covered.');
 async function categorySaveChecks(){
- let slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null;
+ let slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null,ledgerFailure='',reloads=0;
  const nativeMocks={
   'react/jsx-runtime':jsx,
   react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
@@ -34,11 +34,12 @@ async function categorySaveChecks(){
   './saved-toast':{showSavedMessage:text=>toasts.push(text)},
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
-  '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}})},
+  '../hooks/use-ledger':{useLedger:()=>ledgerFailure?{data:null,error:ledgerFailure,reload:async()=>{reloads++;}}:({error:'',data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async fn=>{await fn();return true;}})},
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
   '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
   './bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},
+  './undo-notice':{UndoBar:'UndoBar'},'../services/feedback':{feedback(){}},
   './monthly-limit-notice':{SoftButton:'SoftButton',SpendingProgress:'Progress'},
  };
  const load=require('./load-typescript.cjs').createLoader();
@@ -98,13 +99,30 @@ async function categorySaveChecks(){
  chip(t,'Transport').props.onPress();t=render([{category:'Food',limitCentavos:7000}]);nodes(t).find(n=>n.type==='AmountCard').props.onChangeText('31');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));assert.equal(writes.length,1,'Over-allocation creates no write');
  assert(nodes(render()).some(n=>n.type==='Text'&&n.props.children==='Category limits cannot exceed the monthly limit.'));
- nodes(render()).find(n=>n.type==='AmountCard').props.onChangeText('30');button(render(),'Save Category Limit').props.onPress();
+ nodes(render()).find(n=>n.type==='AmountCard').props.onChangeText('30');
+ assert(!text(render()).includes('Category limits cannot exceed'),'A corrected amount clears the old message');button(render(),'Save Category Limit').props.onPress();
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[1][1],[{category:'Food',limitCentavos:7000},{category:'Transport',limitCentavos:3000}],'A total equal to the monthly limit saves');
  slots=[];slots[3]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
  chip(t,'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[2],['2026-11',[],'bulsa.db','original'],'Remove saves without that category');
- assert.equal(back,0,'Removing stays on Category limits');assert.deepEqual(toasts.at(-1),'Category limit removed.');
+ assert.equal(back,0,'Removing stays on Category limits');
+ const undo=(rows=[])=>nodes(render(rows)).find(n=>n.type==='UndoBar');
+ assert.equal(undo().props.message,'Food limit removed · ₱70.00','Undo names the limit');
+ // Undo adds the limit back to the rows of now, so a limit saved in between stays.
+ undo([{category:'Bills',limitCentavos:1000}]).props.onUndo();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(writes[3][1],[{category:'Bills',limitCentavos:1000},{category:'Food',limitCentavos:7000}]);
+ assert(!undo(),'After Undo the bar closes');assert.equal(toasts.at(-1),'Category limit restored.');
+ const two=[{category:'Bills',limitCentavos:1000},{category:'Food',limitCentavos:7000}];
+ chip(render(two),'Remove limit for Bills').props.onPress();await new Promise(r=>setImmediate(r));
+ chip(render([two[1]]),'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
+ undo().props.onUndo();await new Promise(r=>setImmediate(r));
+ assert.equal(undo([two[1]]).props.message,'Bills limit removed · ₱10.00','Two removals can both be undone');
+ undo([two[1]]).props.onDismiss();assert(!undo([two[1]]));
+ // Records that could not be read are never shown as ₱0.00 spent.
+ ledgerFailure='Could not read your records.';t=render([{category:'Food',limitCentavos:7000}]);
+ assert(!text(t).includes('₱0.00 spent')&&!nodes(t).some(n=>n.type==='Progress'),'No false spending without records');
+ assert(text(t).includes(ledgerFailure));button(t,'Refresh Spending').props.onPress();assert.equal(reloads,1);ledgerFailure='';
  // With the sheet closed, the screen shows the latest plan (for example, after its refresh).
  t=render([{category:'Bills',limitCentavos:1000}]);assert(chip(t,'Remove limit for Bills')&&!chip(t,'Remove limit for Food'),'A refreshed plan replaces the rows in place');
  // An open sheet keeps the plan it opened on, so its save is still checked against what the user saw.

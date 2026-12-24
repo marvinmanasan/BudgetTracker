@@ -15,7 +15,9 @@ export function useCategoryIcons() {
   const { data: expense } = useSharedResource(choicesResource('expense'));
   const { data: income } = useSharedResource(choicesResource('income'));
   const icons = useMemo<ReadonlyMap<string, string | null>>(() =>
-    new Map([...(expense ?? []), ...(income ?? [])].map(choice => [choice.name.trim().toLowerCase(), choice.icon ?? null])), [expense, income]);
+    // A name used in both lists: the choice without an icon comes first, so it never hides the other's.
+    new Map([...(expense ?? []), ...(income ?? [])].sort((a, b) => Number(!!a.icon) - Number(!!b.icon))
+      .map(choice => [choice.name.trim().toLowerCase(), choice.icon ?? null])), [expense, income]);
   const symbolFor = useCallback((name: string) => categorySymbol(name, icons), [icons]);
   const renames = useMemo(() => categoryRenames(expense ?? []), [expense]);
   return { icons, symbolFor, renames };

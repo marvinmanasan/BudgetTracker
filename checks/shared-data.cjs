@@ -90,5 +90,12 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   broken.subscribe(() => firstNotices++);
   await broken.preload();
   assert.equal(firstNotices, 1, 'A first failed read redraws once'); assert.equal(broken.get().loading, false); assert.equal(broken.get().error, 'Disk busy');
+
+  // Which reads count as changed: any value, added or removed field, order or length.
+  let answer; const compared = createSharedResource(async () => answer, 'x');
+  const changed = async (from, to) => { answer = from; await compared.refresh(); const shown = compared.get().data; answer = to; await compared.refresh(); return compared.get().data !== shown; };
+  const row = { id: 'a', amount: 1, note: undefined };
+  assert.equal(await changed([{ rows: [row] }], [{ rows: [{ id: 'a', amount: 1 }] }]), false, 'A missing field and an undefined one are the same');
+  for (const [from, to] of [[[row], [{ ...row, amount: 2 }]], [[row], [row, row]], [[row, row], [row]], [{ a: 1 }, { a: 1, b: null }], [{ a: 1, b: null }, { a: 1 }], [[1, 2], [2, 1]], [null, []], [[], {}], [0, null], [{ a: '1' }, { a: 1 }]]) assert.equal(await changed(from, to), true, JSON.stringify([from, to]));
   console.log('Shared data checks passed: preload once, quiet refresh keeps the copy, failed refresh keeps it with an error, newest read wins, per-month copies, refresh-all after big changes, re-read only after real database changes, no redraw for unchanged data.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
