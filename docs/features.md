@@ -1,14 +1,15 @@
 # Bulsa features
 
-What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
 - Total Budget across included wallets.
 - Add Expense and Add Income buttons.
 - Income and expense summary by Day, Week, Month or Year, starting with Today. Date arrows and written date ranges.
-- Active spending plan and savings goal previews.
-- Profile button opens Settings.
+- Cards for the active spending limit and the first savings goal, with a bar and the share used or saved.
+- Backup reminder when a backup is due.
+- Settings icon button at the top right.
 
 ## Wallets
 
@@ -25,10 +26,12 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 ## Expenses and income
 
 - Amount, category or income source, wallet, date and optional note.
-- Review screen before saving a new expense or income.
+- Review screen before saving a new expense or income. An expense the wallet cannot cover is refused before Review.
+- Bulsa remembers the last wallet used for expenses and for income.
 - Expense wallet list shows only wallets that can cover the amount.
 - Income can go into a wallet with no starting balance. Bulsa starts it at ₱0.00.
-- Preset and custom categories and income sources, with rename and remove.
+- Preset and custom categories and income sources, with rename and remove. A custom one can have an emoji from the phone's keyboard, drawn in Bulsa's color.
+- A renamed category keeps its limit, and spending saved under the old name still counts toward it.
 - Edit any expense or income, including its wallet, with a before/after review.
 - Delete with Undo, until dismissed or the app closes.
 - Android calendar date picker, or typed MM-DD-YYYY dates.
@@ -49,18 +52,21 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Filters: month, record type, category or source, and past payment method when useful.
 - Spending by Category for the chosen month (expenses only), with each category's share. Tap a category to list only its records; tap it again to undo.
 - Each day shows how much was spent among the listed records.
-- Select and delete several expenses or income at once, with a review. No Undo.
+- Select mode deletes one or more expenses or income, with a review. No Undo.
 
 ## Budgets
 
-- The Budgets tab opens on one status card (what is left to spend, with one main button) and a short **Manage** list for category limits, plans, saved limits, savings and monthly history. The Spending Limits row opens on its own when saved limits exist.
-- Returning to Budgets refreshes quietly. Figures and open rows stay until new figures arrive. A failed refresh hides them behind an error.
-- Setting a spending limit is a four-step flow: Amount, Timeline (Daily, Weekly, Monthly or Custom Dates), optional Category Limits, then Review. Editing opens on Review. **New Plan for Custom Dates** starts with Custom Dates picked. It is in the Spending Plans row, or in the Spending Limits row before any custom plan exists.
-- Daily, weekly, and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
+- With an active spending limit, Budgets opens on its status card: what is left to spend, a bar and the share used. The month line below it shows the chosen month's limit.
+- A **Manage** list holds spending limits, category limits, savings goals and monthly history. **Spending plans** shows there only when named plans from earlier versions exist.
+- Returning to Budgets refreshes quietly. If a refresh fails, the figures stay and an error line offers **Try Again**.
+- **New limit** is one form: amount, Daily, Weekly, Monthly or Custom, and optional category limits. Review comes before saving. **Custom dates** opens the same form with Custom picked. Editing a saved limit opens on Review.
+- Daily, weekly and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
 - Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
-- Optional category limits can be set with the spending limit. Their total must fit within the overall limit. Bulsa checks this on the Category Limits step, when you add a category limit or leave the step, and again if you lower the overall limit. The message clears once you correct the amount. Save uses the category limits shown on Review.
+- A new recurring limit that starts the same day as the current one replaces it. Bulsa asks first.
+- Category limits must fit within the overall limit. Bulsa checks this when you add one and again at Review. Save uses the category limits shown on Review.
+- A month can also have its own monthly limit with its own category limits. It carries into later months, including after months when Bulsa was not opened, unless you delete it.
+- Removing a monthly category limit acts at once and shows Undo.
 - Budgets and Overview show the applicable limit and recorded spending. The optional expense preview follows the expense date and accounts for edits.
-- Saved limits can be reviewed, edited, or deleted. Existing monthly limits and custom plans remain accessible.
 
 ## Savings
 
@@ -76,12 +82,12 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Optional display name for the greeting.
 - Light, Dark or System appearance.
 - Text size follows the phone.
-- Links to wallets, Reset Selected Data, and Backup and Restore.
+- Links to Manage Wallets, Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
 - App Lock: the phone's fingerprint, face or PIN at start and after 30 seconds away. Off by default. Not in backups. While on, the recent-apps preview is blank and screenshots are blocked.
 - Send Feedback: opens a new public GitHub issue in the browser with the app version filled in.
-- Privacy Policy: the full policy, readable offline. [PRIVACY.md](../PRIVACY.md) has the same text for Google Play.
-- Credits and Licenses: the open-source packages in the app bundle, the Material Symbols font and the original sounds, with full licence texts.
+- Privacy Policy: the full policy, readable offline. [PRIVACY.md](../PRIVACY.md) has the same text.
+- Credits and Licenses: the open-source packages in the app bundle, the Android libraries, the Material Symbols and Noto Emoji fonts, and the original sounds, with full licence texts.
 
 ## Backup and restore
 
@@ -105,6 +111,9 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Peso amounts with two decimals. Typed amounts may have thousands commas.
 - Typed dates use MM-DD-YYYY. Summary ranges use month names.
 - Accessible labels, selected states and 48-unit touch targets.
+- Layouts adapt to small phones and large text.
+- Short motion when a value changes. Reduce Motion turns it off.
+- If a screen fails to draw, Bulsa shows **Something Went Wrong** with **Try Again**. Saved records are not affected.
 
 ## Limitations
 
@@ -112,4 +121,4 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Pesos only.
 - Manual entry only. No bank connection, sync or cloud backup.
 - Records live only on the phone. Uninstalling or clearing app data deletes them unless you have a backup.
-- Undo covers single deletions only, and ends when the app closes.
+- Undo covers an expense or income deleted from its details, until the app closes, and a removed monthly category limit, until you leave that screen.

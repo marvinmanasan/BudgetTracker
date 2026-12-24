@@ -15,11 +15,14 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 | `src/hooks/` | React state over storage: `use-ledger`, `use-monthly-limit`, `use-savings`, `use-transaction-undo`, `use-bulsa-theme`. |
 | `src/lib/` | Pure logic: money parsing, balances, activity order, budgets, backup parsing, validation. No React and no SQLite. |
 | `src/storage/` | SQLite reads and writes, and schema migrations (`database.ts`). |
-| `src/services/` | File work for backups and restore safety copies. |
-| `src/constants/` | Colors, theme and fonts. |
+| `src/services/` | Phone features: backup files, restore safety copies, App Lock, sounds and vibration. |
+| `src/constants/` | Colors, motion timings, sound settings, the privacy policy text and the licence list. |
+| `src/types/` | Shared TypeScript types for wallets and records. |
 | `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on. Not in Expo Go. |
 | `modules/bulsa-backup/` | Small Kotlin Expo module that opens Android's "create file" picker for saving backups. |
+| `modules/bulsa-sound/` | Small Kotlin Expo module that reads the ringer mode, so sounds stay quiet in Vibrate and Silent. |
 | `checks/` | Plain Node test scripts. |
+| `scripts/` | Emulator commands for Windows, and generators for the sounds and the licence list. |
 
 ## Layers
 
@@ -46,7 +49,7 @@ Rules:
 
 - Two SQLite files:
   - `bulsa.db` holds financial records.
-  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, limit-card toggle, sound profile, sound and vibration switches). Kept apart so resets and restores never touch them.
+  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 15).
 
@@ -120,6 +123,7 @@ Rules for new UI:
 | Ledger balances | `src/hooks/use-ledger.ts` | Balances are worked out once per shared ledger copy (WeakMap cache) and shared by every screen, instead of once per screen. |
 | Feedback | `src/services/feedback.ts`, `assets/sounds/`, `scripts/generate-sounds.cjs` | The root layout supplies the saved sound profile and the independent Sounds and Vibration switches. Shared controls and text inputs request short sound cues. Confirmed saves and errors request outcome feedback. One active sound limits overlap, and an outcome can interrupt an interaction cue. The app warms up to three common players while JavaScript is idle. Other players load on demand, and all are reused. Sound mixes with music and follows the installed app’s ringer and silent-mode rules. |
 | Credits | `src/app/credits.tsx`, `src/constants/licenses.json`, `scripts/generate-licenses.cjs`, `CREDITS.md` | Lists the packages found in the Android bundle source map with licence, copyright lines and full licence texts. Regenerate after dependency changes. |
+| Crash and bad links | `src/components/crash-screen.tsx`, `src/app/+not-found.tsx` | A screen that fails to draw shows Try Again instead of closing the app. A bad link into the app shows Page Not Found. |
 | Motion | `src/constants/motion.ts`, `src/components/bulsa-tabs.tsx` | Shared timings. Tabs show a pressed look on touch and fade in the selected highlight (160 ms, UI thread); Reanimated skips it when Reduce Motion is on. |
 | Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
 

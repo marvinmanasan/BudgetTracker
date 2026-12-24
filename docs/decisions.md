@@ -2,6 +2,24 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Three safety copies, and questions before losing a limit (December 24, 2026)
+
+- After a restore that worked, Bulsa keeps the newest 3 readable safety copies and deletes older ones. The privacy policy says so.
+- A new recurring limit that starts the same day as the saved one replaces it. Bulsa asks first.
+- **Remove** on a monthly category limit acts at once and shows Undo, instead of asking first.
+
+## Keyboard emojis replace the icon list (December 24, 2026)
+
+Custom categories take any emoji from the phone's keyboard instead of one of 20 ready-made icons. Emojis are drawn in one color with the bundled Noto Emoji font, so they match the other icons in Light and Dark. Icons picked earlier stay.
+
+## App Lock uses the phone's own check (December 24, 2026)
+
+Bulsa stores no password, so there is nothing to forget. If the phone's screen lock is removed, Bulsa opens without asking, because the owner could otherwise never reach the records. The recent-apps preview is hidden by a small local module. `expo-screen-capture` was not used, because it adds permissions Bulsa does not need.
+
+## No spending chart on Overview (December 24, 2026)
+
+A chart for Week, Month and Year was tried and removed. The owner found that it did not fit the app. Category spending stays on Activity.
+
 ## A renamed category keeps its limit (December 22, 2026)
 
 Records still keep the name they were saved with. The category now remembers its previous names, so a limit follows the rename and old spending still counts toward it. Rewriting old records was rejected because it changes history. Limits for finished periods keep the old name.
