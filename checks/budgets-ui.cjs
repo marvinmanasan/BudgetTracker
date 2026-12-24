@@ -41,7 +41,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
  './bulsa-symbol':{BulsaSymbol:'Icon'},
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
- './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',ChartColumn:'ChartColumn'},
+ './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},
  './centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({})},
 };
