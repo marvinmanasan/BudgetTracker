@@ -5,7 +5,7 @@ import { validateSpendingLimit, type SpendingLimit } from './spending-limits';
 import { validateDate } from './validation';
 import { legacyActivityOrder } from './activity';
 import type { Ledger } from '../types/wallet';
-import { isCategoryIconId } from './category-icons';
+import { isCategoryIcon } from './category-icons';
 import { isPreviousNames } from './choices';
 
 export const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
@@ -126,7 +126,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       for (const column of backupColumns[table]) {
         const value = raw[column];
         if ((column === 'deadline' || table === 'spending_limits' && column === 'endDate') && value === null) { /* no deadline */ }
-        else if (table === 'custom_choices' && column === 'icon') { if (value !== null && !isCategoryIconId(value)) fail(); }
+        else if (table === 'custom_choices' && column === 'icon') { if (value !== null && !isCategoryIcon(value)) fail(); }
         else if (table === 'custom_choices' && column === 'previousNames') { if (value !== null && !isPreviousNames(value)) fail(); }
         else if (table === 'activity_order' && column === 'sequence') money(value, 1);
         else if (column === 'included' || column === 'hidden') {

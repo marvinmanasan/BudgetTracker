@@ -3,11 +3,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { previousNames, validateChoice, type ChoiceKind, type CustomChoice } from '../lib/choices';
 import { limitAllocations, type SpendingLimit } from '../lib/spending-limits';
 import { localDate } from '../lib/validation';
-import { isCategoryIconId } from '../lib/category-icons';
+import { isCategoryIcon } from '../lib/category-icons';
 
 function iconValue(icon: unknown): string | null {
   if (icon === undefined || icon === null) return null;
-  if (!isCategoryIconId(icon)) throw new Error('Choose one of the listed icons.');
+  if (!isCategoryIcon(icon)) throw new Error('Use one emoji as the icon.');
   return icon;
 }
 

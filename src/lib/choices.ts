@@ -1,5 +1,5 @@
 export type ChoiceKind = 'expense' | 'income';
-// icon: one of CUSTOM_CATEGORY_ICONS ids, or null/undefined for the tag icon.
+// icon: an emoji or an earlier ready-made icon's id (see isCategoryIcon), or null/undefined for the tag icon.
 // previousNames: JSON list of names this choice had before a rename, or null.
 export type CustomChoice = { id: string; kind: ChoiceKind; name: string; icon?: string | null; previousNames?: string | null };
 

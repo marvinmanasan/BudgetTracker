@@ -1,21 +1,19 @@
 import { typingSound, withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { useResponsive } from '../hooks/use-responsive';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PRESET_CHOICES, type ChoiceKind, type CustomChoice } from '../lib/choices';
-import { CUSTOM_CATEGORY_ICONS, categorySymbol, TAG_SYMBOL } from '../lib/category-icons';
+import { categorySymbol, isEmoji, pickEmoji, savedIconSymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
-import { estimateTextWidth } from '../lib/responsive';
 import { addChoice, getChoices, removeChoice, renameChoice, setChoiceIcon } from '../storage/choices';
 import { choicesResource } from '../hooks/use-choices';
 import { refreshAllSharedData } from '../hooks/shared-store';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
-import { Chip, ChipGrid, IconTile } from './bulsa-ui';
+import { Chip, IconTile } from './bulsa-ui';
 import { CenteredPopup } from './centered-popup';
 import { ConfirmPopup } from './confirm-popup';
 import { ChoiceChipGroups } from './choice-chip-groups';
@@ -26,13 +24,10 @@ type Props = {
   onChoicesChange?: (choices: CustomChoice[]) => void;
 };
 
-const longestIconLabel = CUSTOM_CATEGORY_ICONS.reduce((longest, icon) => icon.label.length > longest.length ? icon.label : longest, '');
-
 export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, retainedValue, onChoicesChange }: Props) {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
   const { colors: C } = useBulsaTheme();
-  const { fontScale } = useResponsive();
   // Start from the shared copy (preloaded at app start) so the chips show at once.
   const [custom, setCustom] = useState<CustomChoice[]>(() => choicesResource(kind).get().data ?? []);
   const [loading, setLoading] = useState(() => choicesResource(kind).get().data === null);
@@ -41,7 +36,8 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   const [editor, setEditor] = useState<CustomChoice | 'new' | null>(null);
   const [draft, setDraft] = useState('');
   const [icon, setIcon] = useState<string | null>(null);
-  const [labelWidth, setLabelWidth] = useState({ scale: 0, width: 0 });
+  const [notEmoji, setNotEmoji] = useState(false);
+  const emojiInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<CustomChoice | null>(null);
   const pending = useRef(false);
@@ -82,7 +78,15 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   }
 
   function edit(choice: CustomChoice | 'new') {
-    setEditor(choice); setDraft(choice === 'new' ? '' : choice.name); setIcon(choice === 'new' ? null : choice.icon ?? null); setError('');
+    setEditor(choice); setDraft(choice === 'new' ? '' : choice.name); setIcon(choice === 'new' ? null : choice.icon ?? null); setNotEmoji(false); setError('');
+  }
+  function typeEmoji(text: string) {
+    const shown = isEmoji(icon) ? icon : null;
+    const { emoji, rejected } = pickEmoji(text, shown);
+    typingSound(shown ?? '', text);
+    // An earlier ready-made icon is not in the box, so only a new emoji or Clear replaces it.
+    if (emoji !== shown) setIcon(emoji);
+    setNotEmoji(rejected && emoji === shown);
   }
   async function save() {
     if (!editor) return;
@@ -128,9 +132,6 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
       <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
     </Pressable>}
   </View>;
-  // Icon chips: the most columns (up to 5) where the longest icon name fits on one line.
-  const iconWord = labelWidth.scale === fontScale ? labelWidth.width : estimateTextWidth(longestIconLabel, 11, fontScale);
-  const previewSymbol = CUSTOM_CATEGORY_ICONS.find(item => item.id === icon)?.symbol ?? TAG_SYMBOL;
   const noun = expense ? 'category' : 'source';
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={ui.heading}>{expense ? 'Category' : 'Source'}</Text>
@@ -157,34 +158,27 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
     </>}>
       <Text accessibilityRole="header" style={ui.heading}>{editor === 'new' ? `New ${noun}` : `Edit ${noun}`}</Text>
       <View style={styles.nameRow}>
-        <View style={styles.preview}><BulsaSymbol name={previewSymbol} size={26} tintColor={C.accent} accessible={false} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose an emoji" disabled={disabled || busy} onPress={() => emojiInput.current?.focus()} style={styles.preview}>
+          <BulsaSymbol name={savedIconSymbol(icon)} size={26} tintColor={C.accent} accessible={false} />
+        </Pressable>
         <View style={styles.nameField}>
           <Text style={ui.caption}>Name</Text>
           <TextInput accessibilityLabel="Name" value={draft} onChangeText={text => { typingSound(draft, text); setDraft(text); }} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
             placeholderTextColor={C.muted} style={styles.nameInput} />
         </View>
       </View>
-      <View style={styles.iconSection}>
-        <Text style={ui.caption}>Icon</Text>
-        <Text key={fontScale} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" numberOfLines={1}
-          style={[styles.iconLabel, styles.selectedIconLabel, styles.measure]} onLayout={({ nativeEvent }) => {
-            const width = Math.ceil(nativeEvent.layout.width);
-            setLabelWidth(previous => previous.scale === fontScale && previous.width === width ? previous : { scale: fontScale, width });
-          }}>{longestIconLabel}</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Icon">
-          {/* ChipGrid grows minItemWidth with the font setting; the label width already includes it. */}
-          <ChipGrid max={5} gap={6} minItemWidth={(iconWord + 10) / Math.max(1, fontScale)}>
-            {CUSTOM_CATEGORY_ICONS.map(item => {
-              const on = icon === item.id;
-              return <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ checked: on, disabled: disabled || busy }} disabled={disabled || busy}
-                onPress={withInteractionSound(() => setIcon(on ? null : item.id), 'selection')} style={({ pressed }) => [styles.iconChip, on && styles.iconChipOn, pressed && styles.dim]}>
-                <BulsaSymbol name={item.symbol} size={20} tintColor={C.accent} accessible={false} />
-                <Text numberOfLines={1} style={[styles.iconLabel, on && styles.selectedIconLabel]}>{item.label}</Text>
-              </Pressable>;
-            })}
-          </ChipGrid>
+      <View>
+        <Text style={ui.caption}>Emoji</Text>
+        <View style={styles.emojiRow}>
+          <TextInput ref={emojiInput} accessibilityLabel="Emoji, optional" value={isEmoji(icon) ? icon : ''} onChangeText={typeEmoji} editable={!disabled && !busy}
+            autoCapitalize="none" autoCorrect={false} placeholder="Tap to add" placeholderTextColor={C.muted} style={[styles.nameInput, styles.emojiInput]} />
+          {icon !== null && <Pressable accessibilityRole="button" accessibilityLabel="Clear icon" disabled={disabled || busy} onPress={withInteractionSound(() => { setIcon(null); setNotEmoji(false); })}
+            style={({ pressed }) => [styles.link, (pressed || disabled || busy) && styles.dim]}>
+            <Text style={styles.linkText}>Clear</Text>
+          </Pressable>}
         </View>
-        <Text style={ui.caption}>Optional. Tag icon if none.</Text>
+        {notEmoji ? <Text style={[ui.caption, styles.remove]} accessibilityLiveRegion="polite">Only an emoji works here. Tap the smiley key on your keyboard.</Text>
+          : <Text style={ui.caption}>Optional. Tap the smiley key on your keyboard. Bulsa matches its color.</Text>}
       </View>
       {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
     </CenteredPopup>}
@@ -207,11 +201,6 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   preview: { width: 52, height: 52, borderRadius: 14, backgroundColor: C.selected, borderWidth: 2, borderColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   nameField: { flex: 1, minWidth: 0, gap: 4 },
   nameInput: { borderBottomWidth: 1, borderBottomColor: C.track, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 44, paddingVertical: 6, paddingHorizontal: 0 },
-  iconSection: { gap: 8 },
-  measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
-  iconChip: { minHeight: 58, paddingVertical: 6, paddingHorizontal: 3, borderRadius: 14, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  // 1px less padding with the 2px border so selecting never changes the chip's size.
-  iconChipOn: { borderWidth: 2, borderColor: C.accent, backgroundColor: C.selected, paddingVertical: 5, paddingHorizontal: 2 },
-  iconLabel: { color: C.text, fontSize: 11, lineHeight: 14, fontWeight: '500' },
-  selectedIconLabel: { fontWeight: '600' },
+  emojiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  emojiInput: { flex: 1, minWidth: 0 },
 });
