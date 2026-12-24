@@ -7,6 +7,10 @@ export type SoundProfile = typeof SOUND_PROFILES[number];
 export const SOUND_STYLES = ['refined', 'classic'] as const;
 export type SoundStyle = typeof SOUND_STYLES[number];
 
+// The two looks: Stitched leather (default) and Denim pocket.
+export const THEME_STYLES = ['stitched', 'denim'] as const;
+export type ThemeStyle = typeof THEME_STYLES[number];
+
 export type AppearanceChoice = 'light' | 'dark' | 'system';
 // last*WalletId: the wallet last used for that kind of entry, offered first next time (fewer taps).
 export type Preferences = {
