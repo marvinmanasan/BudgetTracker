@@ -1,10 +1,10 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { AppState, BackHandler, Modal, Text, View } from 'react-native';
+import { AppState, BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { shouldLock } from '../lib/app-lock';
-import { unlock } from '../services/app-lock';
+import { hideFromRecents, unlock } from '../services/app-lock';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 import { IconTile } from './bulsa-ui';
@@ -42,18 +42,23 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
 // Locks Bulsa at start and after 30 seconds away, when App Lock is on.
 export function AppLock({ children }: PropsWithChildren) {
-  const { preferences: { appLock } } = useBulsaTheme();
+  const { preferences: { appLock }, colors: C } = useBulsaTheme();
   // Nothing behind the lock is drawn until the first unlock.
   const [opened, setOpened] = useState(!appLock);
   const [locked, setLocked] = useState(false);
+  // Covers the records from the moment Bulsa leaves the front, so none show on return while
+  // the time away is checked.
+  const [covered, setCovered] = useState(false);
   const leftAt = useRef<number | null>(null);
+  useEffect(() => { void hideFromRecents(appLock); }, [appLock]);
   useEffect(() => {
     leftAt.current = null;
     if (!appLock) return;
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'background') leftAt.current = Date.now();
+      if (state === 'background') { leftAt.current = Date.now(); setCovered(true); }
       if (state !== 'active') return;
       if (shouldLock(leftAt.current, Date.now())) setLocked(true);
+      setCovered(false);
       leftAt.current = null;
     });
     return () => subscription.remove();
@@ -63,7 +68,13 @@ export function AppLock({ children }: PropsWithChildren) {
   if (!opened) return <LockScreen onUnlock={open} />;
   return <>
     {children}
-    {/* A Modal, so it also covers an open popup. What was typed underneath stays. */}
-    {locked && <Modal visible animationType="none" onRequestClose={() => BackHandler.exitApp()}><LockScreen onUnlock={open} /></Modal>}
+    {/* The plain view is drawn in the first frame after a return. The Modal opens a moment later
+        and also covers an open popup. What was typed underneath stays. */}
+    {appLock && (covered || locked) && <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: C.background }]} />
+      <Modal visible animationType="none" onRequestClose={() => { if (locked) BackHandler.exitApp(); }}>
+        {locked ? <LockScreen onUnlock={open} /> : <View style={{ flex: 1, backgroundColor: C.background }} />}
+      </Modal>
+    </>}
   </>;
 }

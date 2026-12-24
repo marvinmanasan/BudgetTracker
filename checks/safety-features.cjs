@@ -23,16 +23,20 @@ assert.equal(shouldLock(1_000, 31_000), true);
 assert.equal(shouldLock(1_000, 500), true, 'Clock moved back');
 
 (async () => {
-  let level = 1, answer = { success: true }, prompts = 0;
+  let level = 1, answer = { success: true }, prompts = 0, asked = '';
+  const hidden = [];
   const lock = createLoader({
+    expo: { requireOptionalNativeModule: () => ({ setHidden: async value => { hidden.push(value); if (value === 'fail') throw Error('native'); } }) },
     'react-native': { Platform: { OS: 'android' } },
     'expo-local-authentication': {
       SecurityLevel: { NONE: 0 },
       getEnrolledLevelAsync: async () => { if (level instanceof Error) throw level; return level; },
-      authenticateAsync: async () => { prompts++; if (answer instanceof Error) throw answer; return answer; },
+      authenticateAsync: async options => { prompts++; asked = options.promptMessage; if (answer instanceof Error) throw answer; return answer; },
     },
   })('src/services/app-lock.ts');
-  assert.equal(await lock.unlock(), true);
+  assert.equal(await lock.unlock(), true); assert.equal(asked, 'Unlock Bulsa');
+  assert.equal(await lock.unlock('Turn off App Lock'), true); assert.equal(asked, 'Turn off App Lock');
+  await lock.hideFromRecents(true); await lock.hideFromRecents(false); await lock.hideFromRecents('fail'); assert.deepEqual(hidden, [true, false, 'fail'], 'A native failure never stops the app');
   answer = { success: false, error: 'user_cancel' }; assert.equal(await lock.unlock(), false, 'Cancel stays locked');
   answer = Error('native'); assert.equal(await lock.unlock(), false, 'An error stays locked');
   level = Error('native'); assert.equal(await lock.unlock(), false, 'An unreadable level stays locked');

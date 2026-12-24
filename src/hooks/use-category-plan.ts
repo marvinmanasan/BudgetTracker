@@ -2,6 +2,7 @@ import { getCategoryPlan } from '../storage/categories';
 import { ensureMonthlyLimit } from '../storage/budgets';
 import { localDate } from '../lib/validation';
 import { createSharedFamily, useSharedResource } from './shared-data';
+import { useRefreshOnNewMonth } from './use-refresh-on-new-month';
 
 type CategoryPlan = Awaited<ReturnType<typeof getCategoryPlan>>;
 
@@ -13,9 +14,11 @@ export const categoryPlanResource = createSharedFamily<CategoryPlan>(async month
     next = await getCategoryPlan(month);
   }
   return next;
-}, 'Could not read category limits.');
+}, 'Could not read category limits.', () => localDate().slice(0, 7));
 
 export function useCategoryPlan(month: string) {
-  const { data, loaded, loading, error, staleError, reload } = useSharedResource(categoryPlanResource(month));
+  const resource = categoryPlanResource(month);
+  const { data, loaded, loading, error, staleError, reload } = useSharedResource(resource);
+  useRefreshOnNewMonth(resource);
   return { plan: data, loading, error, staleError, reload, resolved: loaded ? month : '' };
 }

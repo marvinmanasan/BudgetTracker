@@ -12,7 +12,7 @@ const mocks={
  '../services/feedback':{typingSound() {}, interactionSound() {}, previewSoundProfile() {}, feedback:kind=>feedbacks.push(kind),setFeedbackSettings:value=>feedbacks.push(value)},
  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?{type:'DiscardPopup',props:{}}:null,allowLeave(){}};}},
  '../constants/feedback':{APP_VERSION:'9.9.9',feedbackUrl:()=>'https://feedback'},
- '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);return passes;}},
+ '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
@@ -86,6 +86,9 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();
  passes=false;await trySave();assert.equal(writes.length,count+1,'Turning it off needs the check too');assert.equal(prompts.at(-1),'Turn off App Lock');
  passes=true;await trySave();assert.equal(writes.at(-1).appLock,false);theme.preferences={...theme.preferences,appLock:false};tree=render();
+ // The phone's screen lock was removed while App Lock was on: it can still be turned off.
+ theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();const asked=prompts.length;
+ lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
  const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,6);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
