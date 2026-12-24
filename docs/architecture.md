@@ -109,6 +109,7 @@ Rules for new UI:
 | Piece | File | What it does |
 |---|---|---|
 | Shared store | `src/hooks/shared-store.ts` | One copy per data type (ledger, savings, limits, plans, monthly limits, category plan, choices). `loaded` is tracked apart from `data` (a read can be null). `refreshAllSharedData()` after restore, reset, undo and category changes. |
+| Instant updates | `src/hooks/ledger-store.ts`, `put` in `shared-store.ts` | After a committed add, edit, delete or Undo of an income or expense, `showSavedLedger` shows the ledger the save returned. It is built from the snapshot the save already read and equals a fresh `getLedger()`. `put` ignores older reads still running and leaves the copy stale, so an idle read checks it against the database. |
 | Change counter | `src/storage/data-version.ts`, `withDatabase` in `database.ts` | Goes up only when SQLite's `total_changes()` moves (a real row change). |
 | Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once; on focus, after the next frame, re-reads only if the counter moved since the copy was read (`refreshIfStale`). Identical results never notify screens. `loading` only on the first read; `staleError` for a failed quiet refresh. |
 | Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). Tabs use `lazy: false` (all drawn at start) and `freezeOnBlur` (hidden tabs never redraw). |
