@@ -2,14 +2,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useBulsaTheme } from './use-bulsa-theme';
 import { orderWallets } from '../lib/wallet-order';
-import { getLedger } from '../storage/wallets';
-import { createSharedResource, useSharedResource } from './shared-data';
+import { ledgerResource } from './ledger-store';
+import { useSharedResource } from './shared-data';
 import { deriveBalances } from '../lib/ledger';
 import { feedback } from '../services/feedback';
 import type { Ledger } from '../types/wallet';
-
-// The whole ledger, shared and preloaded (see shared-data.ts).
-export const ledgerResource = createSharedResource<Ledger>(getLedger, 'Could not read your records.');
 
 // Balances worked out once per ledger copy and shared by every screen showing it, instead of
 // once per screen. The shared copy is a new object only when its records change, so a cached

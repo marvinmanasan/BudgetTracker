@@ -1,7 +1,7 @@
 import { localDate } from '../lib/validation';
 import { budgetPeriodsResource } from './use-budget-periods';
 import { choicesResource } from './use-choices';
-import { ledgerResource } from './use-ledger';
+import { ledgerResource } from './ledger-store';
 import { monthlyLimitResource, monthlyLimitsResource } from './use-monthly-limit';
 import { savingsResource } from './use-savings';
 import { spendingLimitsResource } from './use-spending-limits';

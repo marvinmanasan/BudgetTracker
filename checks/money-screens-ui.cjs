@@ -32,7 +32,7 @@ const mocks = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
   'react-native': named({ Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) } }),
   'react-native-reanimated': { useReducedMotion: () => false }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
-  'expo-router': { useFocusEffect() {}, useRouter: () => router, useLocalSearchParams: () => params, useNavigation: () => ({ setParams() {} }) },
+  'expo-router': { useFocusEffect() {}, useRouter: () => router, useCanGoBack: () => true, useLocalSearchParams: () => params, useNavigation: () => ({ setParams() {} }) },
   'services/feedback': { withInteractionSound: action => action, interactionSound() {}, typingSound() {}, feedback() {} },
   'hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {}, saving: false, save: async patch => { saves.push(patch); return saveWorks; } }) },
   'hooks/use-current-date': { useCurrentDate: () => today },
@@ -69,6 +69,28 @@ const wallets = [{ id: 'cash', name: 'Cash', included: true, hidden: false }, { 
 const HUGE = '90071992547409.91'; // The largest amount a field accepts.
 
 (async () => {
+  // 0. A delete reaches every screen at once. The closing record screen keeps what it showed.
+  {
+    ledger = { wallets, transactions: [{ id: 'gone', type: 'expense', amountCentavos: 100, category: 'Food', date: '2026-12-31', paymentMethod: 'Cash', walletId: 'cash' }], transfers: [], changes: [opening('cash', 5000)] };
+    const full = ledger; let deletes = false;
+    params.record = 'transaction-gone';
+    const removing = { useTransactionUndo: () => ({ ...undo, remove: async () => { if (deletes) ledger = { ...ledger, transactions: [] }; return deletes; } }) };
+    const saving = { ...mocks['hooks/use-ledger'], useSaveAction: () => ({ busy: false, error: '', clearError() {}, run: work => work() }) };
+    const kept = [mocks['hooks/use-transaction-undo'], mocks['hooks/use-ledger']];
+    [mocks['hooks/use-transaction-undo'], mocks['hooks/use-ledger']] = [removing, saving];
+    const draw = mount(screen('src/app/activity-record.tsx').default);
+    [mocks['hooks/use-transaction-undo'], mocks['hooks/use-ledger']] = kept;
+    const press = async title => { const node = nodes(draw()).filter(item => item.props?.title === title).at(-1); assert(node, title); node.props.onPress(); await new Promise(resolve => setImmediate(resolve)); };
+    await press('Delete'); assert(find(draw(), 'MoneyReview'), 'The delete is previewed');
+    await press('Delete Record');
+    ledger = { ...full, transactions: [] };
+    assert.match(text(draw()), /Record not found/, 'After a failed delete the screen follows the latest records again');
+    ledger = full; deletes = true; await press('Delete Record');
+    assert.equal(ledger.transactions.length, 0);
+    assert(find(draw(), 'MoneyReview'), 'The closing popup keeps its preview'); assert.doesNotMatch(text(draw()), /Record not found/);
+    delete params.record;
+  }
+
   // 1. Huge amounts: the live preview leaves the impossible figure out instead of crashing.
   ledger = { wallets, transactions: [], transfers: [], changes: [opening('cash', -100000), opening('bank', 500)] };
   let draw = mount(screen('src/app/transfer.tsx').default);

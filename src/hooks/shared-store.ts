@@ -18,6 +18,8 @@ export type SharedResource<T> = {
   /** Re-read only if the database (or the resource's stamp) changed since this copy was read, or there is no good copy. */
   refreshIfStale: () => Promise<void>;
   preload: () => Promise<void>;
+  /** Show a copy a finished save returned, at once. The next refreshIfStale still checks it against the database. */
+  put(data: T): void;
 };
 
 const everyResource = new Set<SharedResource<unknown>>();
@@ -53,6 +55,8 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
     snapshot = { ...snapshot, ...next };
     listeners.forEach(listener => listener());
   };
+  // Keeps the old object when nothing changed, so screens redraw only for new data.
+  const show = (data: T) => set(snapshot.loaded && same(snapshot.data, data) ? { error: '', loading: false } : { data, loaded: true, error: '', loading: false });
   function refresh(): Promise<void> {
     const current = ++request;
     // The copy counts as read at the version when the read started: a save that lands while it
@@ -67,7 +71,7 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
         readAt = startedAt;
         // The result and "loading finished" go out in one notice: two notices redrew every
         // subscribed screen twice per read (Activity redrew 3 extra times at startup).
-        set(snapshot.loaded && same(snapshot.data, data) ? { error: '', loading: false } : { data, loaded: true, error: '', loading: false });
+        show(data);
       })
       .catch(cause => { if (current === request) set({ error: cause instanceof Error ? cause.message : fallbackError, loading: false }); })
       .finally(() => { if (current === request) inflight = null; });
@@ -84,6 +88,12 @@ export function createSharedResource<T>(load: () => Promise<T>, fallbackError: s
     },
     // Start a read only when there is no copy and none is running (used at app start).
     preload: () => inflight ?? (!snapshot.loaded ? refresh() : Promise.resolve()),
+    put: data => {
+      request++; // a read already running may have started before the save: ignore its result
+      inflight = null;
+      readAt = ''; // matches no version, so the next look re-reads
+      show(data);
+    },
   };
   everyResource.add(resource as SharedResource<unknown>);
   return resource;

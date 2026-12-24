@@ -27,13 +27,17 @@ const entryMocks = {
   './money-review': mocks['../components/money-review'],
   './bulsa-ui': { ...mocks['../components/bulsa-ui'], SegmentedControl: 'Segments', InfoHint: 'Hint' },
   '../lib/category-icons': load('src/lib/category-icons.ts'),
-  '../storage/transactions': { saveTransaction: async row => written.push(row) },
+  '../storage/transactions': { saveTransaction: async row => { if (entrySaveFailure) throw new Error(entrySaveFailure); written.push(row); return { ...ledger, transactions: [row] }; } },
+  // The saved records reach every screen at once, this form included.
+  '../hooks/ledger-store': { showSavedLedger: next => { shownLedgers.push(next); ledger = next; } },
   // After a save the form allows leaving, shows the saved message and goes back (no new Activity tab).
   '../hooks/use-safe-router': { useSafeRouter: () => ({ push: r => routes.push(r), replace: r => routes.push(r), back: () => { entryExits.push('back'); routes.push('back'); }, canGoBack: () => true }) },
   '../hooks/use-discard-guard': { useDiscardGuard: () => ({ discardPopup: null, allowLeave: () => entryExits.push('allowLeave') }) },
   './saved-toast': { showSavedMessage: text => entryExits.push('toast:' + text) },
 };
-let entryExits = [];
+// Like the real action: a failed save is reported as not saved.
+entryMocks['../hooks/use-ledger'] = { ...mocks['../hooks/use-ledger'], useSaveAction: () => ({ ...mocks['../hooks/use-ledger'].useSaveAction(), run: async work => { try { await work(); return true; } catch { return false; } } }) };
+let entryExits = [], shownLedgers = [], entrySaveFailure = '';
 for (const name of ['expense-wallets', 'editing', 'ledger']) entryMocks['../lib/'+name] = load('src/lib/'+name+'.ts');
 entryMocks['../lib/validation']={...load('src/lib/validation.ts'),localDate:()=> '2026-11-13'};
 let monthlyScans=0;
@@ -178,9 +182,20 @@ async function checkIncomeSetup() {
   button(reviewed,'Keep Editing').props.onPress();
   assert.equal(amountCard(expense()).props.value,'10.25');
   button(expense(),'Review Expense').props.onPress();
+  shownLedgers = []; entrySaveFailure = 'Disk full';
+  button(expense(),'Confirm Expense').props.onPress();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(shownLedgers,[],'A failed save shows no new records');
+  assert.deepEqual(entryExits,[],'and stays on the form');
+  ledger = { ...ledger, wallets: ledger.wallets.map(wallet => ({ ...wallet, name: wallet.name + ' 2' })) };
+  assert.equal(walletLabel(expense()),'Bank 2','After a failed save the form follows the latest records again');
+  ledger = funded(); entrySaveFailure = '';
   button(expense(),'Confirm Expense').props.onPress();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(written.length,1,'Confirm writes exactly one expense');
+  assert.deepEqual(shownLedgers.map(next => next.transactions),[written],'The saved records are shown at once, once');
+  const leaving = nodes(nodes(expense()).find(n => n.type === 'Popup')).filter(n => n.type === 'Change').map(n => `${n.props.before} → ${n.props.after}`);
+  assert(leaving.includes('₱80.00 → ₱69.75'),'The closing review keeps its amounts and never counts the entry twice');
   assert.equal(written[0].amountCentavos,1025);
   assert.equal(written[0].walletId,'bank','The remembered wallet is saved');
   assert.deepEqual(savedPrefs,[{lastExpenseWalletId:'bank'}],'A saved expense remembers its wallet');

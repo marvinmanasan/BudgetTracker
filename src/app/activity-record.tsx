@@ -39,7 +39,10 @@ export default function ActivityRecord() {
   const { colors: C } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
   const { record } = useLocalSearchParams<{ record?: string | string[] }>();
-  const { data, loading, error, reload } = useLedger();
+  const ledger = useLedger();
+  // Held while deleting: the deletion shows everywhere at once, and this screen keeps its record until it closes.
+  const [held, setHeld] = useState<typeof ledger | null>(null);
+  const { data, loading, error, reload } = held ?? ledger;
   const item = useMemo(() => {
     if (!data || typeof record !== 'string') return undefined;
     return activityRecord(data, record);
@@ -64,10 +67,11 @@ export default function ActivityRecord() {
   }, [deleting, undo.busy]));
   async function confirmDelete() {
     if (!deleting || !preview) return;
+    setHeld(ledger);
     if (await run(() => undo.remove(deleting, balanceEffectsSignature(preview)))) {
       // Back to the list it came from; with nothing to go back to, show the existing Activity tab.
       if (canGoBack) router.back(); else router.goToTab('/activity');
-    }
+    } else setHeld(null);
   }
 
   const icon = (row: ActivityRow): SymbolName => row.type === 'expense' || row.type === 'income' ? symbolFor(row.title) : row.type === 'transfer' ? Icons.transfer : row.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;

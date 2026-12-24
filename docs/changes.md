@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — Instant updates after a save (3.0.0, part 1)
+
+- Why: Bulsa 3.0.0 should feel instant. Before, a new total waited for a full re-read of all records.
+- Adding, editing, deleting and Undo of an income or expense now show the new records as soon as the save is committed. A read then checks them against the database when the app is idle. The database stays the truth. A failed save shows nothing new.
+- The entry form and the record screen keep the figures they showed while they close, so a review never counts an entry twice.
+- No screen, version number, database version or dependency changed.
+- Checks: new `instant-updates` and `speed-baseline` (prints times for 1,000 and 10,000 records), and new cases in `transfer-setup-ui` and `money-screens-ui`.
+- Still open: a phone or emulator test. Deleting several records at once, transfers and balance changes still re-read first.
+
+---
+
 ## 2026-12-24 — Layout fixes from the emulator test
 
 - Why: an emulator test of the full review found one failed layout check and two results that were easy to miss.
