@@ -14,7 +14,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | File | Holds |
 |---|---|
 | `bulsa.db` | All financial records (tables below). Schema version 15. |
-| `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, show limit on expense form. Not in backups. |
+| `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, last used wallets, show limit on expense form, sounds, vibration, App Lock and backup reminder dates. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
 ## Tables in `bulsa.db`

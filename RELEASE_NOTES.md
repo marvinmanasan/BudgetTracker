@@ -1,17 +1,44 @@
 # Bulsa Release Notes
 
-## Unreleased
+## 2.2.0 — Android Build 23
 
-In the source, not in a published APK yet.
+Source version only. No published APK yet.
 
-- **Backups replace old files cleanly.** Saving over an older, longer backup no longer leaves a broken file, and Bulsa checks each saved backup.
-- **App Lock hides more.** No balance shows for a moment on return, and the recent-apps preview is blank. Screenshots are blocked while it is on.
-- **The monthly limit carries over** after months when Bulsa was not opened.
-- **Your data stays on the phone.** Android's automatic cloud backup is now off for Bulsa. Save a backup file before you change phones.
+If you update from 2.1.1, you also get the sounds, vibration and Credits screen listed under 2.1.2 to 2.1.5 below.
+
+**Save a backup before you update.** This version changes how records are stored. Older versions cannot open them afterwards, and cannot restore a backup made with 2.2.0.
+
+### New
+
+- **App Lock.** Bulsa can ask for your fingerprint, face or phone PIN when it opens and after 30 seconds away. While it is on, the recent-apps preview is blank and screenshots are blocked.
+- **Emojis for your categories.** Pick any emoji from your keyboard for a custom category or income source.
+- **Backup reminder.** Overview suggests a backup when your last one is 30 days old or missing.
+- **Commas in amounts.** You can type `1,000.50`.
+- **Clearer main screens.** Limits show the share used, and each day in Activity shows what was spent. Tap a category in Activity's Spending card to list only its records.
+- **Send Feedback and Privacy Policy** in Settings.
+
+### Limits and categories
+
 - **Renaming a category keeps its limit.** Spending saved under the old name still counts toward it.
+- **The monthly limit carries over** after months when Bulsa was not opened.
+- **Bulsa asks before a new limit replaces your current one.** Removing a monthly category limit now shows Undo.
+- **Category names are trimmed**, so spaces before or after a name are not saved.
+
+### Backups and privacy
+
+- **Your data stays on the phone.** Android's automatic cloud backup is now off for Bulsa. Save a backup file before you change phones.
+- **Backups replace old files cleanly.** Saving over an older, longer backup no longer leaves a broken file, and Bulsa checks each saved backup.
 - **Backups no longer fail after the phone's date moves back.** Recurring spending limits can no longer overlap, and overlaps already saved are repaired on update.
 - **Restore review shows spending limits** in its record counts.
-- **Category names are trimmed**, so spaces before or after a name are not saved.
+- **Bulsa keeps the newest 3 safety copies** after a restore and deletes older ones.
+
+### Fixes and speed
+
+- **Faster saves, restores and Activity search.**
+- **Not enough money** in a wallet is shown before the expense review opens.
+- **Very large amounts** no longer crash the app while you type.
+- **Large text** no longer splits words in Activity.
+- **A screen that fails to draw** shows Try Again instead of closing the app.
 - **Smaller APK.** It contains code for phones only. Unused storage and overlay permissions are removed.
 
 ## 2.1.5 — Android Build 22

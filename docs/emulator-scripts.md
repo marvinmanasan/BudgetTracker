@@ -13,4 +13,4 @@ Both commands accept `-- -Avd <name> -Port <port>` for a different emulator or p
 
 The close script requests a normal shutdown and checks that Android Debug Bridge (ADB) no longer lists the emulator. Quick Boot saves a snapshot when enabled. If ADB stops responding ("ADB did not respond to 'devices'"), the script restarts only the ADB server once and tries again; the emulator keeps running and reconnects. If ADB still fails, the script reports the problem. It never force-closes the emulator. The script stops Expo only when the listener matches the Expo start command in this checkout.
 
-These commands preview the app in Expo Go. Use a development build to test Bulsa's custom Android backup file picker. See [contributor setup](../CONTRIBUTING.md) for checks and release steps.
+These commands preview the app in Expo Go. Expo Go cannot load Bulsa's own Android modules, so use a development build to test the backup file picker, sounds that follow the ringer, and the blank recent-apps preview of App Lock. See [contributor setup](../CONTRIBUTING.md) for checks and release steps.

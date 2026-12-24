@@ -9,17 +9,19 @@ Bulsa is an offline budget tracker for Android. You record money by hand, plan s
 This list describes the current source. Check [release notes](RELEASE_NOTES.md) for what is in the downloadable APK.
 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
+- Your own categories and income sources, each with an emoji from your keyboard.
 - Activity history with search, filters and spending by category.
 - Daily, weekly, monthly and custom-date spending limits with optional category limits.
 - Multiple savings goals with optional target dates and separate contribution histories.
-- Backup and restore with a review step and a safety copy.
-- Light, dark and system appearance.
+- Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
+- App Lock with your phone's fingerprint, face or PIN.
+- Light, dark and system appearance, with optional sounds and vibration.
 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
 ## Download
 
-Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The source is at 2.1.5, which has no published APK yet.
+Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The next version is 2.2.0. Its APK is not published yet, so the newest features in the list above, such as App Lock and emojis, are not in the download.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
@@ -36,7 +38,7 @@ npx expo start
 
 On Windows, use `npm run emulator` to preview Bulsa in Expo Go. Use `npm run emulator:close` when you finish. See the [emulator guide](docs/emulator-scripts.md) for setup and options.
 
-Use an Android development build to test Bulsa's custom backup file picker. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
+Expo Go cannot load Bulsa's own Android modules. Use an Android development build to test the backup file picker, sounds that follow the ringer, and the blank recent-apps preview. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Checks
 
@@ -71,6 +73,7 @@ For contributors:
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data-model.md)
 - [Decision log](docs/decisions.md)
+- [Change log](docs/changes.md): what changed, why and how it was checked.
 - [Security](SECURITY.md)
 
 ## License

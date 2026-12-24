@@ -11,7 +11,7 @@ npm ci
 npx expo start
 ```
 
-- On Windows, use the [emulator guide](docs/emulator-scripts.md) to start or close the Expo Go preview. Testing the custom Android backup file picker requires a development build.
+- On Windows, use the [emulator guide](docs/emulator-scripts.md) to start or close the Expo Go preview. Expo Go cannot load the local modules in `modules/`. Testing the backup file picker, ringer-aware sounds or the blank recent-apps preview requires a development build.
 
 ## Checks
 
@@ -39,7 +39,7 @@ About `npm test`:
 - Branch from `main` with a descriptive name, such as `fix/backup-size-check` or `claude/readme-doc-links`. Avoid generic names.
 - Keep one topic per pull request.
 - Say what changed, why, and how you checked it.
-- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the data model for schema changes. Add an entry at the top of the [change log](docs/changes.md): what changed, why, checks and what is still open.
+- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the [data model](docs/data-model.md) for schema changes. The privacy policy is in both `PRIVACY.md` and `src/constants/privacy.ts`. Change both, because `checks/privacy.cjs` compares them. Add an entry at the top of the [change log](docs/changes.md): what changed, why, checks and what is still open.
 
 ## Code rules
 
