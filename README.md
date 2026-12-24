@@ -19,7 +19,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The source is at 2.1.5, which has no published APK yet.
+Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The source is at 2.2.0, which has no published APK yet.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

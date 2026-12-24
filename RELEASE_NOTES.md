@@ -1,8 +1,8 @@
 # Bulsa Release Notes
 
-## Unreleased
+## 2.2.0 — Android Build 23
 
-In the source, not in a published APK yet.
+Source version only. No published APK yet.
 
 - **Backups replace old files cleanly.** Saving over an older, longer backup no longer leaves a broken file, and Bulsa checks each saved backup.
 - **App Lock hides more.** No balance shows for a moment on return, and the recent-apps preview is blank. Screenshots are blocked while it is on.

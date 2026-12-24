@@ -1,6 +1,6 @@
 {
   "name": "budgettracker",
-  "version": "2.1.5",
+  "version": "2.2.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/noto-emoji": "^0.4.8",
