@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Platform, Text, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { BackHandler, Platform, Text, View, type ScrollView } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BackButton, Field, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
@@ -43,6 +43,9 @@ export default function BackupScreen() {
   const { colors: C, save: savePreferences } = useBulsaTheme();
   const undo = useTransactionUndo();
   const lock = useRef(false);
+  // Results and errors sit at the end of the screen, so it scrolls to a new one.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const showResult = () => scroll.current?.scrollToEnd({ animated: true });
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [confirmation, setConfirmation] = useState('');
@@ -81,7 +84,7 @@ export default function BackupScreen() {
   const divider = <View style={{ height: 1, backgroundColor: C.track }} />;
   const errorText = !!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>;
 
-  return <BulsaScreen header={<BackButton disabled={busy} />}
+  return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={busy} />}
     footer={Platform.OS === 'android' ? <>
       {savesToFolder && folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
       <BulsaButton title="Save Backup to Device" disabled={busy} onPress={() => void run(async () => {
@@ -180,8 +183,8 @@ export default function BackupScreen() {
       <Field label="Type RESTORE to Confirm" value={confirmation} onChangeText={setConfirmation} editable={!busy} autoCapitalize="characters" autoCorrect={false} />
       {errorText}
     </CenteredPopup>}
-    {!preview && errorText}
-    {!!message && <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track }}>
+    {!preview && !!error && <View onLayout={showResult}>{errorText}</View>}
+    {!!message && <View onLayout={showResult} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track }}>
       <BulsaSymbol name={Icons.check} size={18} tintColor={C.income} accessible={false} style={{ marginTop: 2 }} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22 }]}>{message}</Text>
     </View>}

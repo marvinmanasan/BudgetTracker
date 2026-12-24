@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, Text, View, type ScrollView } from 'react-native';
 import { getChoices } from '../storage/choices';
 import { saveCategoryAllocations, type CategoryPlan } from '../storage/categories';
 import { PRESET_CHOICES, limitCategory } from '../lib/choices';
@@ -45,6 +45,12 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   // Limits removed on this visit, newest last. Undo puts back one at a time.
   const [removed, setRemoved] = useState<{ category: string; amount: string }[]>([]);
   const mounted = useRef(false);
+  // Opening the sheet brings it into view: its top to pick a category, or its amount once one is picked.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null), sheetTop = useRef<number | null>(null);
+  function showSheet(picked: boolean) {
+    if (picked) scroll.current?.scrollToEnd({ animated: true });
+    else scroll.current?.scrollTo({ y: Math.max(0, (sheetTop.current ?? 0) - 12), animated: true });
+  }
   const { data, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || sourceLoading || !!sourceError;
@@ -116,7 +122,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     setDraftError('');
     void save(next, 'Category limit saved.');
   }
-  function openEditor(name = '', value = '') { clearError(); setOpened(original); setEditStart({ category: name, amount: value }); setCategory(name); setAmount(value); setDraftError(''); setEditing(true); }
+  function openEditor(name = '', value = '') { clearError(); setOpened(original); setEditStart({ category: name, amount: value }); setCategory(name); setAmount(value); setDraftError(''); setEditing(true); if (editing) showSheet(!!name); else sheetTop.current = null; }
   function closeEditor() { if (busy) return; setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null); }
   const limited = new Set(rows.map(row => row.category));
   const unlimited = [...spending.keys()].filter(name => !limited.has(name) && name.trim().toLowerCase() !== 'everything else');
@@ -129,7 +135,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
         onUndo={() => void save([...rows, last], 'Category limit restored.')} onDismiss={() => { clearError(); setRemoved([]); }} />}
       <BulsaButton title="Add Category Limit" disabled={blocked} onPress={() => openEditor()} />
     </>;
-  return <BulsaScreen header={<BackButton disabled={busy} />} footer={footer}>
+  return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={busy} />} footer={footer}>
     <View style={{ gap: 4 }}>
       <Text style={ui.caption}>{monthName(month)}</Text>
       <Text accessibilityRole="header" style={ui.title}>Category limits</Text>
@@ -178,12 +184,12 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
       {!!error && !editing && !last && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {editing && <>
         <SoftButton icon={Icons.plus} title="Add category limit" expanded disabled={busy} onPress={closeEditor} accessibilityLabel="Close Add Category Limit" />
-        <View style={[ui.card, { gap: 16 }]}>
+        <View style={[ui.card, { gap: 16 }]} onLayout={event => { const opening = sheetTop.current === null; sheetTop.current = event.nativeEvent.layout.y; if (opening) showSheet(!!category); }}>
           <Text accessibilityRole="header" style={ui.heading}>{rows.some(row => row.category === category) ? `Edit ${category}` : 'Add category limit'}</Text>
           {sections.filter(section => section.options.length > 0).map((section, index) => <View key={section.title ?? `choices-${index}`} accessibilityRole="radiogroup" accessibilityLabel={section.title ?? 'Category Limit Categories'} style={{ gap: 8 }}>
             {!!section.title && <Text accessibilityRole="header" style={ui.caption}>{section.title}</Text>}
             <ChipGrid max={3}>{section.options.map(option => <Chip key={option.id} stacked label={option.name} icon={symbolFor(option.name)}
-              selected={category === option.name} disabled={blocked} onPress={() => { setCategory(option.name); setDraftError(''); clearError(); }} />)}</ChipGrid>
+              selected={category === option.name} disabled={blocked} onPress={() => { setCategory(option.name); setDraftError(''); clearError(); showSheet(true); }} />)}</ChipGrid>
           </View>)}
           {!!choicesError && <><Text style={ui.error}>{choicesError}</Text><BulsaButton secondary title="Reload Choices" disabled={blocked} onPress={() => void readChoices()} /></>}
           <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); setDraftError(''); clearError(); }} editable={!blocked} />

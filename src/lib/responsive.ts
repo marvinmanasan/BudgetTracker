@@ -65,6 +65,19 @@ export function chipIconSize(fontScale = 1) {
   return Math.ceil(18 * Math.max(1, fontScale || 1));
 }
 
+/**
+ * True when a record row must put its amount above the text: with large text, a long word such as
+ * "Entertainment" and an amount no longer fit side by side. Normal text keeps one
+ * line, except while selecting on a very narrow phone, where the checkbox takes the room.
+ */
+export function stackRecordRow(windowWidth: number, fontScale = 1, selecting = false) {
+  const usualUpTo = selecting ? (windowWidth < 340 ? 0 : 1.15) : windowWidth < COMPACT_WIDTH ? 1.15 : 1.3;
+  if (fontScale <= usualUpTo) return false;
+  // The row's side padding (and checkbox), the icon tile (it grows up to 1.5 times) and its gap.
+  const available = contentWidth(windowWidth) - (selecting ? 24 + 36 : 32) - 40 * Math.min(1.5, fontScale) - 12;
+  return shouldStack({ available, gap: 12, itemWidths: [estimateTextWidth('Entertainment', 16, fontScale, true), estimateTextWidth('−₱1,234.56', 16, fontScale, true)] });
+}
+
 /** True when two items of the given content widths cannot sit side by side in the available width. */
 export function shouldStack({ available, gap, itemWidths }: { available: number; gap: number; itemWidths: readonly number[] }) {
   const needed = itemWidths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, itemWidths.length - 1);
