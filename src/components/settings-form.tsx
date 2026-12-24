@@ -32,6 +32,7 @@ const icons = {
   lock: sym('lock', 'lock'),
   sound: sym('speaker.wave.2', 'volume_up'),
   vibration: sym('iphone.radiowaves.left.and.right', 'vibration'),
+  privacy: sym('hand.raised', 'policy'),
   credits: sym('doc.text', 'description'),
 };
 
@@ -116,7 +117,8 @@ export function SettingsForm() {
     </View>
 
     <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
-      <ListRow icon={icons.credits} title="Credits and Licenses" disabled={saving} onPress={() => router.push('/credits')} last />
+      <ListRow icon={icons.credits} title="Credits and Licenses" disabled={saving} onPress={() => router.push('/credits')} />
+      <ListRow icon={icons.privacy} title="Privacy Policy" disabled={saving} onPress={() => router.push('/privacy')} last />
     </View>
 
     <View style={[card, { padding: 16, gap: 10 }]}>

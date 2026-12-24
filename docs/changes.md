@@ -4,6 +4,15 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Google Play preparation
+
+- Why: Google Play needs a privacy policy at a public address and inside the app. A full check of the app also found three rough edges.
+- **Privacy Policy** in Settings, with the same text in `PRIVACY.md`. The text lives in `src/constants/privacy.ts`, and `checks/privacy.cjs` fails if the two differ.
+- Add Expense says **Not enough money in this wallet** when you tap Review. Before, Review showed a negative balance and only Confirm refused it. An old save error no longer shows on the next review.
+- A crash while drawing a screen shows **Something Went Wrong** with **Try Again**, instead of closing the app.
+- A bad link into the app shows **Page Not Found**. The router's developer sitemap is off.
+- Checks: all check scripts, lint, types and a browser preview. Still open: a real phone, and a release build.
+
 ## 2026-12-22 — Clearer, more interactive main screens
 
 - Why: after the system audit the owner asked for better visuals: clearer and interactive, not distracting, and still the Bulsa design. Colors, card shapes, icons and wording style are unchanged.
