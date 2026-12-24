@@ -53,31 +53,3 @@ export function spendingStatistics(data: Ledger, anchor: string, period: Spendin
   if (total > BigInt(Number.MAX_SAFE_INTEGER) || income > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Totals exceed the safe money range.');
   return { ...range, totalCentavos: Number(total), incomeCentavos: Number(income), count, categories: Array.from(categories, ([category, amount]) => ({ category, amountCentavos: Number(amount) })).sort((a, b) => b.amountCentavos - a.amountCentavos || a.category.localeCompare(b.category)) };
 }
-
-export type SpendingBucket = { start: string; end: string; amountCentavos: number };
-/**
- * Expenses inside a period, split into the next smaller step so they can be drawn as columns:
- * a week into its 7 days, a month into its Monday–Sunday weeks (cut at the month's edges), and
- * a year into its 12 months. A day has no smaller step.
- */
-export function spendingBuckets(data: Ledger, anchor: string, period: SpendingPeriod): SpendingBucket[] {
-  if (period === 'day') return [];
-  const range = spendingRange(anchor, period), step = period === 'week' ? 'day' : period === 'month' ? 'week' : 'month';
-  const buckets: (SpendingBucket & { total: bigint })[] = [];
-  for (let next: string | null = range.start; next && next <= range.end;) {
-    const part = spendingRange(next, step);
-    buckets.push({ start: next, end: part.end < range.end ? part.end : range.end, amountCentavos: 0, total: 0n });
-    next = shiftSpendingDate(part.end, 'day', 1);
-  }
-  for (const row of data.transactions) {
-    if (row.type !== 'expense') continue;
-    const bucket = buckets.find(item => row.date >= item.start && row.date <= item.end);
-    if (!bucket) continue;
-    validateCentavos(row.amountCentavos, true);
-    bucket.total += BigInt(row.amountCentavos);
-  }
-  return buckets.map(({ start, end, total }) => {
-    if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Totals exceed the safe money range.');
-    return { start, end, amountCentavos: Number(total) };
-  });
-}

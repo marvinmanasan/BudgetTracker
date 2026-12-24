@@ -4,6 +4,7 @@ const {
   parseAmountToCentavos,
   formatCentavos,
   spendingLimitProgressPercent,
+  percentLabel,
 } = require("../src/lib/money.ts");
 
 assert.equal(parseAmountToCentavos("180.50"), 18050);
@@ -40,4 +41,7 @@ assert.equal(spendingLimitProgressPercent(301, 300), 100);
 assert.equal(spendingLimitProgressPercent(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER), 100);
 assert.throws(() => spendingLimitProgressPercent(-1, 300));
 assert.throws(() => spendingLimitProgressPercent(1, Number.MAX_SAFE_INTEGER + 1));
+// Shares round down and never claim 100% early.
+assert.deepEqual([[8774, 10000], [9999, 10000], [10000, 10000], [12000, 10000], [1, 100000], [0, 100], [5, 0]].map(([part, whole]) => percentLabel(part, whole)), ["87%", "99%", "100%", "120%", "<1%", "0%", ""]);
+assert.throws(() => percentLabel(-1, 100));
 console.log("Money boundary checks passed");

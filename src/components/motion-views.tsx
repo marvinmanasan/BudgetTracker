@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import type { ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '../constants/motion';
 
@@ -20,12 +19,4 @@ export function SegmentHighlight({ x, y, width, height, color, radius }: { x: nu
   useEffect(() => { left.set(withTiming(x, Motion.value)); top.set(withTiming(y, Motion.value)); }, [left, top, x, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: left.get() }, { translateY: top.get() }] }));
   return <Animated.View pointerEvents="none" accessible={false} style={[{ position: 'absolute', left: 0, top: 0, width, height, borderRadius: radius, backgroundColor: color }, slide]} />;
-}
-
-/** A chart column that grows or shrinks to its height. */
-export function ChartColumn({ height, style }: { height: number; style: ViewStyle }) {
-  const value = useSharedValue(height);
-  useEffect(() => { value.set(withTiming(height, Motion.value)); }, [height, value]);
-  const grow = useAnimatedStyle(() => ({ height: value.get() }));
-  return <Animated.View accessible={false} style={[style, grow]} />;
 }

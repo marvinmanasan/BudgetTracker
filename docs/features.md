@@ -7,7 +7,6 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Total Budget across included wallets.
 - Add Expense and Add Income buttons.
 - Income and expense summary by Day, Week, Month or Year, starting with Today. Date arrows and written date ranges.
-- Spending chart for Week, Month and Year. Tap a column to see its amount, then open that day, week or month.
 - Active spending plan and savings goal previews.
 - Profile button opens Settings.
 

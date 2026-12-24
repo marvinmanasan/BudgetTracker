@@ -4,14 +4,13 @@ import { Pressable, Text, View } from 'react-native';
 import { useResponsive } from '../hooks/use-responsive';
 import { estimateTextWidth, shouldStack } from '../lib/responsive';
 import type { Ledger } from '../types/wallet';
-import { spendingBuckets, spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
+import { spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
 import { readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useUI } from './bulsa-form';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
-import { SpendingTrend } from './spending-trend';
 import { SummaryCard } from './summary-card';
 
 const PERIODS: { value: SpendingPeriod; label: string }[] = [
@@ -34,8 +33,8 @@ export function PeriodSummary({ data }: { data: Ledger }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const anchor = chosen ?? today;
   const result = useMemo(() => {
-    try { return { value: spendingStatistics(data, anchor, period), buckets: spendingBuckets(data, anchor, period), error: '' }; }
-    catch (cause) { return { value: null, buckets: [], error: cause instanceof Error ? cause.message : 'Could not calculate spending.' }; }
+    try { return { value: spendingStatistics(data, anchor, period), error: '' }; }
+    catch (cause) { return { value: null, error: cause instanceof Error ? cause.message : 'Could not calculate spending.' }; }
   }, [data, anchor, period]);
   const range = spendingRange(anchor, period), current = spendingRange(today, period);
   const previous = shiftSpendingDate(anchor, period, -1), next = shiftSpendingDate(anchor, period, 1);
@@ -63,7 +62,5 @@ export function PeriodSummary({ data }: { data: Ledger }) {
       <SummaryCard label="Income" tone="income" amountCentavos={result.value.incomeCentavos} />
       <SummaryCard label="Expenses" tone="expense" amountCentavos={result.value.totalCentavos} />
     </View> : <Text style={ui.error}>{result.error}</Text>}
-    {period !== 'day' && <SpendingTrend buckets={result.buckets} period={period} today={today}
-      onOpen={(step, start) => { setPeriod(step); setChosen(start); }} />}
   </View>;
 }
