@@ -19,9 +19,16 @@ export async function readLedger(db: SQLiteDatabase): Promise<Ledger> {
     (recordType='transfer' AND EXISTS(SELECT 1 FROM transfers t WHERE t.id=o.recordId)) OR
     (recordType='change' AND EXISTS(SELECT 1 FROM balance_changes c WHERE c.id=o.recordId)) ORDER BY sequence`);
   const data: Ledger = { wallets: rows.map(w => ({ ...w, included: w.included === 1, hidden: w.hidden === 1 })), transactions, changes, transfers, activityOrder };
+  checkLedger(data);
+  return data;
+}
+
+// The checks every read makes: each balance, the total and each month stay in the safe range.
+// A write that changes one known, validated row runs them on the snapshot it already read plus
+// that row, inside the same transaction. Reading everything again would check the same figures.
+export function checkLedger(data: Ledger): void {
   deriveBalances(data);
   monthlyTotalsByMonth(data);
-  return data;
 }
 
 export function getLedger(name = 'bulsa.db'): Promise<Ledger> {
@@ -40,10 +47,6 @@ function walletName(name: string) {
 
 function validId(id: string) {
   if (typeof id !== 'string' || !id.trim()) throw new Error('A record ID is required.');
-}
-
-export async function requireWallet(db: SQLiteDatabase, id: string, allowHidden = false) {
-  return requireWalletInLedger(await readLedger(db), id, allowHidden);
 }
 
 // Reuse only a snapshot read inside the same queued write transaction.
@@ -67,20 +70,23 @@ export function createWallet(input: { id: string; name: string; openingCentavos:
   }, true);
 }
 
-async function insertOpening(db: SQLiteDatabase, id: string, amount: number) {
+async function insertOpening(db: SQLiteDatabase, id: string, amount: number): Promise<BalanceChange> {
   validateCentavos(amount);
-  await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'opening',?,?,?,NULL)", 'opening-' + id, id, amount, localDate(), 'Starting balance');
+  const change: BalanceChange = { id: 'opening-' + id, walletId: id, kind: 'opening', deltaCentavos: amount, date: localDate(), reason: 'Starting balance', targetCentavos: null };
+  await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'opening',?,?,?,NULL)", change.id, id, amount, change.date, change.reason);
+  return change;
 }
 
-export async function ensureIncomeWalletConfigured(db: SQLiteDatabase, id: string) {
-  const data = await readLedger(db);
+// Income may start a wallet at zero. Returns the snapshot, with that starting balance if one was added.
+export async function ensureIncomeWalletConfigured(db: SQLiteDatabase, data: Ledger, id: string): Promise<Ledger> {
   const wallet = data.wallets.find(item => item.id === id);
   if (!wallet) throw new Error('Wallet not found.');
   if (wallet.hidden) throw new Error('Restore this wallet before using it for a new entry.');
   if (!data.changes.some(change => change.walletId === id && change.kind === 'opening')) {
-    await insertOpening(db, id, 0);
+    data = { ...data, changes: [...data.changes, await insertOpening(db, id, 0)] };
   }
-  return requireWalletInLedger(await readLedger(db), id);
+  requireWalletInLedger(data, id);
+  return data;
 }
 
 export function setOpening(id: string, amount: number, name = 'bulsa.db') {
@@ -105,11 +111,13 @@ export function renameWallet(id: string, value: string, name = 'bulsa.db') {
 export function setWalletFlags(id: string, flags: { included?: boolean; hidden?: boolean }, name = 'bulsa.db') {
   flags = { ...flags };
   return withDatabase(name, async db => {
-    const current = (await readLedger(db)).wallets.find(w => w.id === id);
+    const data = await readLedger(db);
+    const current = data.wallets.find(w => w.id === id);
     if (!current) throw new Error('Wallet not found.');
     if ([flags.included, flags.hidden].some(v => v !== undefined && typeof v !== 'boolean')) throw new Error('Use true or false for wallet settings.');
-    await db.runAsync('UPDATE wallets SET included=?,hidden=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?', (flags.included ?? current.included) ? 1 : 0, (flags.hidden ?? current.hidden) ? 1 : 0, id);
-    await readLedger(db);
+    const next = { ...current, included: flags.included ?? current.included, hidden: flags.hidden ?? current.hidden };
+    await db.runAsync('UPDATE wallets SET included=?,hidden=?,updatedAt=CURRENT_TIMESTAMP WHERE id=?', next.included ? 1 : 0, next.hidden ? 1 : 0, id);
+    checkLedger({ ...data, wallets: data.wallets.map(wallet => wallet.id === id ? next : wallet) });
   }, true);
 }
 
@@ -147,7 +155,7 @@ export function recordTransfer(record: Transfer, name = 'bulsa.db', expectedSign
     if (fee) await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', fee.id, fee.type, fee.amountCentavos, fee.category, fee.date, fee.paymentMethod, fee.note ?? null, fee.walletId!, savedAt!);
     if (savedAt) await db.runAsync('INSERT INTO transfers(id,fromWalletId,toWalletId,amountCentavos,date,note,createdAt) VALUES(?,?,?,?,?,?,?)', record.id, record.fromWalletId, record.toWalletId, record.amountCentavos, record.date, record.note, savedAt);
     else await db.runAsync('INSERT INTO transfers(id,fromWalletId,toWalletId,amountCentavos,date,note) VALUES(?,?,?,?,?,?)', record.id, record.fromWalletId, record.toWalletId, record.amountCentavos, record.date, record.note);
-    await readLedger(db);
+    checkLedger({ ...data, transactions: fee ? [...data.transactions, fee] : data.transactions, transfers: [...data.transfers, record] });
   }, true);
 }
 
@@ -164,6 +172,6 @@ export function adjustWallet(input: { id: string; walletId: string; targetCentav
     validateCentavos(delta);
     if (!delta) return;
     await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'adjustment',?,?,?,?)", input.id, input.walletId, delta, input.date, input.reason.trim(), input.targetCentavos);
-    await readLedger(db);
+    checkLedger({ ...data, changes: [...data.changes, { id: input.id, walletId: input.walletId, kind: 'adjustment', deltaCentavos: delta, date: input.date, reason: input.reason.trim(), targetCentavos: input.targetCentavos }] });
   }, true);
 }

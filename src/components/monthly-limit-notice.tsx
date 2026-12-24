@@ -11,7 +11,7 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons, type SymbolName } from './bulsa-ui';
 import { useUI } from './bulsa-form';
 import { ProgressFill } from './motion-views';
-import { localDate } from '../lib/validation';
+import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
 
 export function SpendingProgress({ spent, limit }: { spent: number; limit: number }) {
@@ -47,7 +47,7 @@ export function SoftButton({ title, icon, onPress, disabled = false, small = fal
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
     accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => [{
-      minHeight: small ? 44 : 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: C.accent, backgroundColor: C.soft,
+      minHeight: 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: C.accent, backgroundColor: C.soft,
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     }, style]}>
     {icon && <BulsaSymbol name={icon} size={18} tintColor={C.accent} accessible={false} />}
@@ -57,12 +57,12 @@ export function SoftButton({ title, icon, onPress, disabled = false, small = fal
 
 /**
  * Small accent text link with a trailing chevron ("Budgets ›", "Savings ›") used on the Overview
- * cards in place of full-width buttons. 44 dp tall so it stays an easy tap target.
+ * cards in place of full-width buttons. 48 dp tall so it stays an easy tap target.
  */
 export function TextLink({ title, onPress, accessibilityLabel }: { title: string; onPress: () => void; accessibilityLabel?: string }) {
   const { colors: C } = useBulsaTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress)} hitSlop={4}
-    style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8, opacity: pressed ? 0.75 : 1 })}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress)}
+    style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8, opacity: pressed ? 0.75 : 1 })}>
     <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.accent} accessible={false} />
   </Pressable>;
@@ -79,6 +79,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
+  const today = useCurrentDate();
   const { value, loading, error, reload, resolvedMonth } = useMonthlyLimit(month);
   if (compact) {
     const ready = !loading && !error;
@@ -89,7 +90,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, backgroundColor: C.soft, flexShrink: 1 }}>
           <BulsaSymbol name={Icons.repeat} size={16} tintColor={C.accent} accessible={false} />
-          <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>Monthly · {monthName(month).replace(` ${localDate().slice(0, 4)}`, '')}</Text>
+          <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>Monthly · {monthName(month).replace(` ${today.slice(0, 4)}`, '')}</Text>
         </View>
         <TextLink title="Budgets" onPress={() => router.push('/budgets')}
           accessibilityLabel={!ready ? 'Open Budgets' : value === null ? 'No Monthly Limit Set. Open Budgets.' : `Monthly Spending Limit ${formatCentavos(value)}. ${status}. Open Budgets.`} />

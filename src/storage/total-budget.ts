@@ -1,5 +1,5 @@
 import { withDatabase } from './database';
-import { readLedger } from './wallets';
+import { checkLedger, readLedger } from './wallets';
 import { staleTotalBudgetReview, totalBudgetPreview, type AdjustmentSplit } from '../lib/total-budget';
 import { validateDate } from '../lib/validation';
 
@@ -17,13 +17,15 @@ export async function setTotalBudget(input: TotalBudgetInput, signature: string,
     const preview = totalBudgetPreview(data, selection, input.targetCentavos);
     if (!preview.deltaCentavos) return;
     const reason = input.reason.trim();
+    const changes = [...data.changes];
     for (const [index, adjustment] of preview.adjustments.entries()) {
       const id = preview.adjustments.length === 1 ? input.id : `${input.id}:${index + 1}`;
       await db.runAsync(
         "INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'adjustment',?,?,?,?)",
         id, adjustment.walletId, adjustment.deltaCentavos, input.date, reason, adjustment.targetCentavos,
       );
+      changes.push({ id, ...adjustment, kind: 'adjustment', date: input.date, reason });
     }
-    await readLedger(db);
+    checkLedger({ ...data, changes });
   }, true);
 }

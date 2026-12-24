@@ -10,7 +10,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={'../services/feedback':{withInteractionSound:action=>action,interactionSound() {},typingSound() {}},
  '@/components/centered-popup':{CenteredPopup:'Popup'},
  '@/components/money-review':{MoneyReview:'MoneyReview'},'@/lib/selected-deletion':load('src/lib/selected-deletion.ts'),'@/storage/selected-deletion':{deleteSelectedTransactions:async()=>{}},
- react:{useRef:()=>({current:null}),useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
+ react:{createContext:value=>{const context={value};context.Provider=props=>{context.value=props.value;return props.children;};return context;},useContext:context=>context.value,useRef:()=>({current:null}),memo:component=>component,useDeferredValue:value=>value,useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
  'expo-image':{Image:'Image'},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',Modal:'Modal'},
  'expo-router':{useFocusEffect(fn){focusEffects.push(fn);},useLocalSearchParams:()=>params,useNavigation:()=>({setParams:p=>Object.assign(params,p)})},
  '@/hooks/use-safe-router':{useSafeRouter:()=>({push:r=>routes.push(r),back:()=>routes.push('back')})},
@@ -21,7 +21,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,interac
  '@/components/activity-filters':{ActivityFilterPanel:'Filters',ADJUSTMENT_ICON:{ios:'plusminus',android:'exposure',web:'exposure'},RECORD_TYPES:[{value:'expense',label:'Expense',icon:{}},{value:'income',label:'Income',icon:{}}]},
  '@/components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',walletIcon:name=>({ios:'wallet-'+name,android:'wallet-'+name,web:'wallet-'+name}),Icons:new Proxy({},{get:(_,name)=>({ios:String(name),android:String(name),web:String(name)})})},'@/components/bulsa-symbol':{BulsaSymbol:'Symbol'},
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
- '@/lib/activity':load('src/lib/activity.ts'),'@/lib/validation':{localDate:()=> '2026-11-12'},'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
+ '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
 const moduleObject={exports:{}};
 // The Activity tab and the stacked Wallet Activity route both render the shared ActivityScreen.
@@ -30,9 +30,9 @@ assert(tabSource.includes('<ActivityScreen />'),'The Activity tab renders the sh
 assert(walletSource.includes('<ActivityScreen standalone />'),'Wallet Activity is its own stacked screen, so Back returns to the wallet');
 const code=ts.transpileModule(fs.readFileSync('src/components/activity-screen.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(n=>n.endsWith('.svg')?n:mocks[n]??require(n),moduleObject,moduleObject.exports);
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.header),...nodes(t.props?.footer)]:[];
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...(t.type?.name==='SearchField'?nodes(t.type(t.props)):[]),...nodes(t.props?.children),...nodes(t.props?.header),...nodes(t.props?.footer)]:[];
 let standalone=false;
-const render=()=>{focusEffects=[];cursor=0;return moduleObject.exports.ActivityScreen({standalone});};
+const render=()=>{focusEffects=[];cursor=0;const outer=moduleObject.exports.ActivityScreen({standalone}),content=outer.type(outer.props);return content.type(content.props);};
 const find=(t,type)=>nodes(t).find(n=>n.type===type);
 // Buttons are BulsaButton mocks or the screen's own ActionButton (icon/badge buttons).
 const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title));
@@ -51,7 +51,8 @@ button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters'
 button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onClear();tree=render();assert.equal(params.wallet,'cash','Clear remains a draft until Apply');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();assert.equal(params.wallet,undefined);
 const list=find(tree,'List');
 assert(button(header(tree),'Select'),'Visible Select makes the gesture discoverable');
-let row=list.props.renderItem({item:list.props.sections[0].data[0],index:0,section:list.props.sections[0]});
+const rowElement=list.props.renderItem({item:list.props.sections[0].data[0],index:0,section:list.props.sections[0]});
+let row=rowElement.type(rowElement.props);
 assert(find(row,'IconTile'),'Rows lead with an icon tile');assert(nodes(row).some(n=>n.type==='Text'&&[].concat(n.props.children).includes('Cash')),'Row detail shows the wallet');
 assert.equal(find(row,'Pressable').props.accessibilityLabel.includes('Time not saved'),true,'The record time is included in its accessible row label when legacy data has no saved timestamp');
 assert(nodes(row).some(node=>node.type==='Text'&&node.props.children==='Time not saved'),'Activity clearly marks historical transactions whose time was never saved');

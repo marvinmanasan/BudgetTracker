@@ -30,6 +30,22 @@ const privacy = Platform.OS === 'android'
   ? requireOptionalNativeModule<{ setHidden(value: boolean): Promise<void> }>('BulsaPrivacy')
   : null;
 
+// Android draws a popup as its own window, so one that opens while the lock is up would sit on
+// top of it. Work that ends in a popup after a trip out of Bulsa waits here first.
+let covered = false;
+let waiting: (() => void)[] = [];
+export function setRecordsCovered(value: boolean) {
+  covered = value;
+  if (covered) return;
+  const ready = waiting;
+  waiting = [];
+  ready.forEach(resume => resume());
+}
+/** Resolves when App Lock is not covering the records. */
+export function whenRecordsShown(): Promise<void> {
+  return covered ? new Promise(resolve => { waiting.push(resolve); }) : Promise.resolve();
+}
+
 /** Blanks the recent-apps preview. Android's flag for this also blocks screenshots. */
 export async function hideFromRecents(hidden: boolean): Promise<void> {
   try { await privacy?.setHidden(hidden); } catch { /* The lock itself still works. */ }

@@ -18,7 +18,7 @@ const mocks = {
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useLocalSearchParams:()=>params,useRouter:()=>({push:x=>pushes.push(x),replace:x=>pushes.push(x),setParams:x=>params={...params,...x},back:()=>backs++}),useCanGoBack:()=>true,useFocusEffect(){}},
  '../hooks/use-budget-periods':{useBudgetPeriods:()=>periodState},
- '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload(){}}),useSaveAction:()=>({busy:false,error:'',run:async f=>{await f();return true;}})},
+ '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload(){}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},
  '../storage/budget-periods':{saveBudgetPeriod:async(...x)=>writes.push(x)},
  '../lib/budget-periods':load('src/lib/budget-periods.ts'),
  '../lib/validation':{localDate:()=> '2026-11-20'},
@@ -48,7 +48,7 @@ const card=read('src/components/budget-period-card.tsx').BudgetPeriodCard;
 assert(text(card({period,data:ledger})).includes('₱2,150.00'));
 {const link=nodes(card({period,data:ledger,compact:true})).find(n=>n.type==='TextLink');assert.equal(link.props.title,'Budgets');assert.equal(link.props.accessibilityLabel,'View Spending Plan');link.props.onPress();}
 assert(text(card({period,data:ledger,compact:true})).includes('₱2,150.00left in this plan'),'Overview plan card matches the Budgets status card');
-assert.deepEqual(pushes.pop(),{pathname:'/budgets',params:{period:'p'}});
+assert.deepEqual(pushes.pop(),{pathname:'/budgets',params:{period:'auto'}},'The Overview link asks for the plan of the day');
 mocks['../hooks/use-spending-limits']={useSpendingLimits:()=>({rules:[],loading:false,error:''})};
 mocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
 mocks['./spending-limits-panel']={SpendingLimitsPanel:'Panel',SpendingLimitCard:'RuleCard'};
@@ -117,6 +117,9 @@ assert(!button(tree,'New Plan for Custom Dates'),'The plans popup only chooses a
 params={period:'deleted-plan'};tree=renderPlans();
 assert(nodes(tree).some(n=>n.type==='Period'),'A missing plan falls back to the plan for today');
 assert(!text(tree).includes('gone'),'No "This plan is gone" note after a delete');
+// Opened from Overview, then left open past the plan's last day: Budgets returns to the month by itself.
+params={period:'auto'};assert(nodes(renderPlans()).some(n=>n.type==='Period'));
+today='2026-12-01';assert(text(renderPlans()).includes('monthly content'));today='2026-11-20';
 params={};const route=read('src/app/budget-period.tsx').default;
 // Only Edit (with a plan) opens the plan editor; there is no new-plan editor left.
 assert(text(route()).includes('no longer available'),'Without a plan the editor shows the unavailable message');

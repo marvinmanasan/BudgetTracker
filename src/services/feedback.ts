@@ -49,12 +49,14 @@ const CLASSIC = {
   backspace: { source: require('../../assets/sounds/classic/backspace.wav'), duration: 50 },
 } satisfies Record<SoundKind, { source: number; duration: number }>;
 const SOUNDS: Record<SoundStyle, typeof REFINED> = { refined: REFINED, classic: CLASSIC };
+// Not Date.now(): moving the phone's clock back would keep sounds and vibration quiet until it caught up.
+const clock = () => performance.now();
 const HAPTIC_GAP_MS = 40;
 const VOLUME = 0.6;
 
 let settings: { sounds: boolean; haptics: boolean; soundProfile?: SoundProfile; soundStyle?: SoundStyle } = { sounds: true, haptics: true };
 let active: { outcome: boolean; until: number; player?: AudioPlayer } | undefined;
-let lastHaptic = 0;
+let lastHaptic = -HAPTIC_GAP_MS;
 let audioMode: Promise<unknown> | null = null;
 const players: Partial<Record<`${SoundStyle}:${SoundKind}`, AudioPlayer>> = {};
 const ringer = Platform.OS === 'android' ? requireOptionalNativeModule<{ isRingerNormal(): boolean }>('BulsaSound') : null;
@@ -73,7 +75,7 @@ export function setFeedbackSettings(next: typeof settings) {
 
 function vibrate(kind: FeedbackKind) {
   if (!settings.haptics || Platform.OS === 'web') return;
-  const now = Date.now();
+  const now = clock();
   if (now - lastHaptic < HAPTIC_GAP_MS) return;
   lastHaptic = now;
   try {
@@ -112,7 +114,7 @@ export function preloadFeedback() {
 function play(kind: SoundKind, previewEnabled?: boolean, style: SoundStyle = settings.soundStyle ?? 'refined') {
   if (!soundAllowed(previewEnabled)) return;
   const outcome = previewEnabled === undefined && (kind === 'success' || kind === 'error');
-  if (active && Date.now() < active.until && (!outcome || active.outcome)) return;
+  if (active && clock() < active.until && (!outcome || active.outcome)) return;
 
   const previous = active?.player;
   const cue = SOUNDS[style][kind];
@@ -131,7 +133,7 @@ function play(kind: SoundKind, previewEnabled?: boolean, style: SoundStyle = set
       if (request !== active || !soundAllowed(previewEnabled)) return;
       player.play();
     } catch { /* audio unavailable */ }
-    finally { request.until = Date.now() + cue.duration; }
+    finally { request.until = clock() + cue.duration; }
   })();
 }
 

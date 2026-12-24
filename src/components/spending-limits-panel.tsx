@@ -117,6 +117,9 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
 function RuleCategories({ data, period, allocations }: { data: Ledger; period: BudgetPeriod; allocations: { category: string; limitCentavos: number }[] }) {
   const ui = useUI();
   const { symbolFor, renames } = useCategoryIcons();
+  // A long custom range can hold more spending than a safe amount; formatting that would crash.
+  try { periodSpending(data, period); }
+  catch { return <Text style={ui.error}>Could not calculate spending.</Text>; }
   const limited = new Set(allocations.map(row => row.category));
   const totals = new Map<string, number>();
   for (const entry of data.transactions) {

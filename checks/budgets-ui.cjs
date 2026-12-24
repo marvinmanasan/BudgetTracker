@@ -36,6 +36,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  'expo-router':{useRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
+ '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-15'},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
  '../lib/choices':load('src/lib/choices.ts'),'../lib/money':load('src/lib/money.ts'),
  '../lib/display-date':load('src/lib/display-date.ts'),
@@ -73,6 +74,8 @@ for(const [value,spent,expected] of [[500000,180000,'₱3,200.00left to spend'],
  assert(texts(notice({spent})).includes(expected));
  assert(texts(notice({spent})).includes(`spent of ${load('src/lib/money.ts').formatCentavos(value)}`),'The month line shows spent of the limit');
 }
+{const kit=module('src/components/monthly-limit-notice.tsx'),height=tree=>[tree.props.style({pressed:false})].flat()[0].minHeight;
+ assert(height(kit.SoftButton({title:'Edit',small:true,onPress(){}}))>=48&&height(kit.TextLink({title:'Budgets',onPress(){}}))>=48,'Small Budgets controls keep a 48 dp target');}
 chip(notice(),'Edit').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-12'}});
 limitState={...limitState,loading:true};
@@ -230,6 +233,8 @@ tree.find(n=>n.type==='ListRow'&&n.props.title==='Category limits').props.onPres
 tree=panel([],spentData);
 const foodBar=tree.find(n=>n.type==='Popup');assert(foodBar,'Caps open in a popup with their bars');
 const rule=nodes(foodBar.props.children).find(n=>n.props?.allocations);
+{const half=Math.floor(Number.MAX_SAFE_INTEGER*0.6),huge=['2026-12-07','2026-12-08'].map((date,i)=>({id:'h'+i,type:'expense',category:'Food',amountCentavos:half,date}));
+ assert(texts(rule.type({...rule.props,data:{...ledgerData,transactions:huge}})).includes('Could not calculate spending.'),'Spending past the safe range shows a message instead of a crash');}
 const bars=nodes(rule.type(rule.props)).filter(n=>n.type==='Progress');
 assert.deepEqual(bars.map(b=>[b.props.spent,b.props.limit]),[[12000,20000]],'Only this week counts toward a category cap');
 nodes(foodBar.props.footer).find(n=>n.props?.title==='Edit Category Limits').props.onPress();

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
+import { useCurrentDate } from '../hooks/use-current-date';
 import { monthName, shiftMonth } from '../lib/display-date';
-import { localDate } from '../lib/validation';
 import { Chip, ChipGrid, Icons, walletIcon, type SymbolName } from './bulsa-ui';
 import type { ActivityFilters } from '../lib/activity';
 
@@ -26,7 +26,8 @@ function SectionTitle({ label }: { label: string }) {
 // "‹ December 2026 ›" stepper with an "All months" chip. Tapping the month opens a month grid for long jumps.
 function MonthStepper({ value, onChange }: { value: string; onChange: (month: string) => void }) {
   const { colors: C } = useBulsaTheme();
-  const base = value || localDate().slice(0, 7);
+  const today = useCurrentDate();
+  const base = value || today.slice(0, 7);
   const [choosing, setChoosing] = useState(false);
   const [year, setYear] = useState(Number(base.slice(0, 4)));
   const arrow = (label: string, glyph: string, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}

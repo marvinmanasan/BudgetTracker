@@ -73,7 +73,9 @@ export default function AdjustBalance() {
 
   // Live difference under the amount: "₱12.00 less than recorded" / "₱5.00 more than recorded".
   const typed = parseBalance(target);
-  const difference = wallet && typed !== null ? typed - wallet.balanceCentavos : null;
+  const gap = wallet && typed !== null ? typed - wallet.balanceCentavos : null;
+  // Past the largest amount Bulsa supports there is no difference to show; Review explains it.
+  const difference = gap !== null && Number.isSafeInteger(gap) ? gap : null;
   const differenceLine = difference === null ? null : difference === 0
     ? <Text style={ui.caption}>Same as recorded</Text>
     : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -90,7 +92,7 @@ export default function AdjustBalance() {
 
   return <BulsaScreen header={<BackButton disabled={busy} />}
     footer={ready ? <BulsaButton title="Review Adjustment" disabled={busy} onPress={prepare} /> : undefined}>
-    <Text style={ui.title}>Adjust Balance</Text>
+    <Text accessibilityRole="header" style={ui.title}>Adjust Balance</Text>
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !wallet?.configured ? <Text style={ui.body}>Set this wallet’s starting balance first.</Text> : <>
       {/* Wallet row: the recorded amount sits right, and drops under the name when space runs out. */}
       <View style={{ backgroundColor: C.surface, borderRadius: 20, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

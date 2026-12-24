@@ -102,7 +102,7 @@ const badCases = [
   b => b.tables.wallets[0].createdAt = '2026-11-13 25:00:00',
 ];
 for (const change of badCases) { const bad = clone(fixture); change(bad); assert.throws(() => validateBackup(bad)); }
-assert.throws(() => parseBackup('{invalid'));
+for (const damaged of ['{invalid', 'undefined', '', JSON.stringify(fixture).slice(0, -20)]) assert.throws(() => parseBackup(damaged), { message: 'This file is not a valid supported Bulsa financial backup.' }, 'A damaged file gets a plain message');
 assert.throws(() => parseBackup(' '.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
 console.log('Backup validation passed: strict schema, copies, dates, names, duplicates, references and safe totals.');
 

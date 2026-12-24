@@ -21,11 +21,12 @@ import { showSavedMessage } from '../components/saved-toast';
 
 export default function BudgetPeriodScreen() {
   const { period } = useLocalSearchParams<{ period?: string }>();
+  const ui = useUI();
   const state = useBudgetPeriods();
   if (!state.loaded) return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} /></BulsaScreen>;
   // Only Edit (with `period`) opens this screen; new plans start in the spending limit form.
   const original = period ? state.periods.find(row => row.id === period) : undefined;
-  if (!original) return <BulsaScreen header={<BackButton />}><Text>That spending plan is no longer available.</Text></BulsaScreen>;
+  if (!original) return <BulsaScreen header={<BackButton />}><Text style={ui.body}>That spending plan is no longer available.</Text></BulsaScreen>;
   return <PeriodForm key={original.id} original={original} periods={state.periods} sourceLoading={state.loading} sourceError={state.error} retry={() => void state.reload()} />;
 }
 
@@ -51,7 +52,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const writing = useRef(false);
   const ledger = useLedger();
-  const { busy, error, run } = useSaveAction();
+  const { busy, error, run, clearError } = useSaveAction();
   const dirty = title !== baseline.title || amount !== baseline.amount || start !== baseline.start || end !== baseline.end;
   const exit = () => { if (!writing.current && !busy) { if (canGoBack) router.back(); else router.replace('/budgets'); } };
   const leave = useCallback(() => {
@@ -93,7 +94,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       }
     }
     setDateIssues(issues);
-    setValidation('');
+    setValidation(''); clearError();
     if (issues.start || issues.end) return;
     try {
       const limitCentavos = parseBalance(amount);
@@ -112,13 +113,15 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       else router.replace({ pathname: '/budgets', params: { period: id } });
     });
   }
-  function changeStart(value: string) { setStart(value); setDateIssues({}); }
-  function changeEnd(value: string) { setEnd(value); setDateIssues({}); }
+  // An edit clears the messages about the earlier values.
+  function clearMessages() { setDateIssues({}); setValidation(''); clearError(); }
+  function changeStart(value: string) { setStart(value); clearMessages(); }
+  function changeEnd(value: string) { setEnd(value); clearMessages(); }
   // Edit Spending Plan draft (2026-12 redesign): Back with a round Delete in the header, the name card,
   // a big limit amount, date chips, then Cancel and Review pinned at the bottom.
   const header = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
     <BackButton disabled={busy} onPress={leave} />
-    {!review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => setConfirmDelete(true)} />}
+    {!review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => { clearError(); setConfirmDelete(true); }} />}
   </View>;
   return <BulsaScreen header={header}
     footer={review
@@ -149,11 +152,11 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
       <View style={{ backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.track, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 4 }}>
-        <Field grouped label="Plan Name" value={title} onChangeText={setTitle} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original.title.length)}
-          style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 44, fontSize: 18, fontWeight: '600' }} />
+        <Field grouped label="Plan Name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original.title.length)}
+          style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 48, fontSize: 18, fontWeight: '600' }} />
         {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}
       </View>
-      <AmountCard label="Spending Limit (PHP)" value={amount} onChangeText={setAmount} editable={!busy} placeholder="0.00" />
+      <AmountCard label="Spending Limit (PHP)" value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} placeholder="0.00" />
       {/* Start and End sit side by side, and stack on a narrow phone or large text. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 6 }}>

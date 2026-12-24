@@ -4,7 +4,7 @@ import { AppState, BackHandler, Modal, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { shouldLock } from '../lib/app-lock';
-import { hideFromRecents, unlock } from '../services/app-lock';
+import { hideFromRecents, setRecordsCovered, unlock } from '../services/app-lock';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 import { IconTile } from './bulsa-ui';
@@ -50,19 +50,24 @@ export function AppLock({ children }: PropsWithChildren) {
   // the time away is checked.
   const [covered, setCovered] = useState(false);
   const leftAt = useRef<number | null>(null);
+  // Counts returns, so waiting popups are released even if leaving and returning are drawn as one change.
+  const [returns, setReturns] = useState(0);
   useEffect(() => { void hideFromRecents(appLock); }, [appLock]);
   useEffect(() => {
     leftAt.current = null;
     if (!appLock) return;
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'background') { leftAt.current = Date.now(); setCovered(true); }
+      if (state === 'background') { leftAt.current = Date.now(); setCovered(true); setRecordsCovered(true); }
       if (state !== 'active') return;
       if (shouldLock(leftAt.current, Date.now())) setLocked(true);
       setCovered(false);
+      setReturns(count => count + 1);
       leftAt.current = null;
     });
     return () => subscription.remove();
   }, [appLock]);
+  // Popups that were waiting may open once the cover and the lock are gone.
+  useEffect(() => { setRecordsCovered(appLock && (covered || locked)); }, [appLock, covered, locked, returns]);
   // Time spent typing the phone PIN is not time away.
   const open = useCallback(() => { leftAt.current = null; setOpened(true); setLocked(false); }, []);
   if (!opened) return <LockScreen onUnlock={open} />;

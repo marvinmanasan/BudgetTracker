@@ -122,5 +122,12 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   await wait(80); calls.length = 0;
   previewSoundProfile('balanced', true, 'refined'); await tick(); await tick();
   assert.deepEqual(calls, ['seek', 'play'], 'Preview plays the unsaved style (refined tap player already warm)');
+
+  // The phone's clock is moved back an hour after a sound: the next save is still heard and felt.
+  await wait(450); setFeedbackSettings({ sounds: true, haptics: true, soundProfile: 'balanced' });
+  feedback('success'); await tick(); await tick(); await wait(450); calls.length = 0;
+  const realNow = Date.now; Date.now = () => realNow() - 3_600_000;
+  failHaptics = false; feedback('success'); await tick(); await tick(); Date.now = realNow;
+  assert.deepEqual(calls, ['haptic:confirm', 'seek', 'play'], 'Moving the clock back silences nothing');
   console.log('Feedback checks passed: selection vibrates only, success/error sound and vibration, music mixing, no overlap, independent settings, ringer silent mode, failures ignored.');
 })().catch(error => { console.error(error); process.exit(1); });

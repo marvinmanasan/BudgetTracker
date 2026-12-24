@@ -17,7 +17,7 @@ import { useSaveAction } from '../hooks/use-ledger';
 import { savingsSummary } from '../lib/savings-summary';
 import { formatCentavos, percentLabel } from '../lib/money';
 import { displayDate } from '../lib/display-date';
-import { localDate } from '../lib/validation';
+import { useCurrentDate } from '../hooks/use-current-date';
 import { useState } from 'react';
 import { SavingsCorrectionPopup } from '../components/savings-correction-popup';
 import { SavingsProgress } from '../components/savings-progress';
@@ -46,7 +46,7 @@ export default function SavingsScreen() {
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
   catch (cause) { calculationError = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   const canManage = !!goal && !!summary && !loading && !error;
-  const year = localDate().slice(0, 4);
+  const year = useCurrentDate().slice(0, 4);
 
   // Same confirmation popup as the other deletes. The goal and its records are copied when it
   // opens, so the delete matches what the popup described.
@@ -65,7 +65,7 @@ export default function SavingsScreen() {
     ? <BulsaButton title="Set Savings Goal" onPress={() => router.push('/savings-goal')} />
     : summary ? <BulsaButton title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} /> : null;
   const iconButton = (label: string, icon: typeof Icons.edit, tint: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label}
-    disabled={busy} onPress={withInteractionSound(onPress)} style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.65 : 1 })}>
+    disabled={busy} onPress={withInteractionSound(onPress)} style={({ pressed }) => ({ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed || busy ? 0.65 : 1 })}>
     <BulsaSymbol name={icon} size={20} tintColor={tint} accessible={false} />
   </Pressable>;
 
@@ -107,7 +107,7 @@ export default function SavingsScreen() {
         {!summary.history.length && <Text style={ui.caption}>No savings recorded yet.</Text>}
         {summary.history.map(record => {
           const day = recordDate(record.date, year);
-          return <View key={record.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingRight: 6 }]}>
+          return <View key={record.id} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 0, paddingVertical: 4, paddingRight: 6 }]}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={ui.body}><Text style={{ color: C.muted }}>{day} · </Text><Text style={{ fontWeight: '600' }}>{formatCentavos(record.amountCentavos)}</Text></Text>
               {!!record.note && <Text style={ui.caption}>{record.note}</Text>}

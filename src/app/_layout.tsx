@@ -52,7 +52,6 @@ function Navigation() {
   };
   return (
     <ThemeProvider value={navigationTheme}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
@@ -61,7 +60,11 @@ function Navigation() {
   );
 }
 
-export default function RootLayout() { return <BulsaThemeProvider><AppLock><Navigation /></AppLock></BulsaThemeProvider>; }
+// Outside the lock: a locked start draws no Navigation, and its clock and battery icons must still
+// be readable when Bulsa and the phone use different appearances.
+function ThemedStatusBar() { return <StatusBar style={useBulsaTheme().dark ? 'light' : 'dark'} />; }
+
+export default function RootLayout() { return <BulsaThemeProvider><ThemedStatusBar /><AppLock><Navigation /></AppLock></BulsaThemeProvider>; }
 
 // Without this, an unexpected drawing error closes the released app with no explanation.
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) { return <CrashScreen retry={() => void retry()} />; }

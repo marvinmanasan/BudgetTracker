@@ -56,10 +56,11 @@ export function BudgetPeriodCard({ period, data, compact = false }: { period: Bu
   const dateRange = period.startDate === period.endDate ? displayDate(period.startDate)
     : `${displayDate(period.startDate)} – ${displayDate(period.endDate)}`;
   // Overview: the same status card as Budgets, with a "Budgets ›" link in place of Edit.
+  // The link asks for today's plan, not this plan by id, so Budgets moves on once the plan ends.
   if (compact) return <View style={[ui.card, { gap: 14 }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <CadencePill icon={Icons.calendar} label={`${period.title} · ${briefRange(period.startDate, period.endDate, today)}`} />
-      <TextLink title="Budgets" accessibilityLabel="View Spending Plan" onPress={() => router.push({ pathname: '/budgets', params: { period: period.id } })} />
+      <TextLink title="Budgets" accessibilityLabel="View Spending Plan" onPress={() => router.push({ pathname: '/budgets', params: { period: 'auto' } })} />
     </View>
     {!upcoming && !ended && remaining > 0
       ? <StatusAmount remaining={remaining} caption="left in this plan" accessibilityLabel={result} />

@@ -50,6 +50,14 @@ const button = (tree, title) => find(tree, node => node.type === 'Button' && nod
 const pressable = (tree, label) => find(tree, node => node.type === 'Pressable' && node.props.accessibilityLabel === label);
 
 async function main() {
+ // React Compiler must cover the picker. When it skips the file, every key typed in the name box redraws every chip.
+ {const events=[];const babel=require('@babel/core');
+  babel.transformSync(fs.readFileSync('src/components/category-picker.tsx','utf8'),{filename:'category-picker.tsx',configFile:false,babelrc:false,parserOpts:{plugins:['typescript','jsx']},plugins:[['babel-plugin-react-compiler',{logger:{logEvent:(_,event)=>events.push(event)}}]]});
+  assert.deepEqual(events.filter(event=>event.kind!=='CompileSuccess').map(event=>event.detail?.reason??event.kind),[],'React Compiler skipped part of the category picker');assert(events.length>0);}
+ // One name in both lists: the choice without an icon never hides the other one's emoji.
+ {const lists={expense:[{id:'a',kind:'expense',name:'Side Job',icon:'🎨'}],income:[{id:'b',kind:'income',name:'Side Job',icon:null}]};
+  const hook=require('./load-typescript.cjs').createLoader({react:{useMemo:make=>make(),useCallback:fn=>fn},'./use-choices':{choicesResource:kind=>kind},'./shared-data':{useSharedResource:kind=>({data:lists[kind]})}})('src/hooks/use-category-icons.ts');
+  assert.equal(hook.useCategoryIcons().symbolFor('Side Job').emoji,'🎨','The saved emoji shows');}
  let tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:null}]);
  const groups = find(tree, node => node.type === 'ChoiceChipGroups');
  assert.deepEqual(groups.props.sections.map(section => section.title), [undefined, undefined, 'Previously Used']);

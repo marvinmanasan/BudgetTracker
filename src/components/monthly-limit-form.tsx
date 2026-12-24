@@ -87,7 +87,7 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     </View>
     {!!sourceError && <><Text style={ui.error}>{sourceError}</Text><BulsaButton secondary disabled={busy} title="Try Again" onPress={retry} /></>}
     {sourceLoading && <Text style={ui.caption}>Refreshing monthly limit…</Text>}
-    <AmountCard label="Limit" value={amount} onChangeText={setAmount} editable={!busy}
+    <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); clearError(); }} editable={!busy}
       footer={readError ? null : spent !== null ? <Text style={ui.caption}>{formatCentavos(spent)} spent{draftLimit !== null && draftLimit >= 0 ? ` · ${formatCentavos(draftLimit - spent)} left` : ''}</Text> : null} />
     {!!readError && <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>}
     <View style={[ui.card, { gap: 4, paddingVertical: 12 }]}>

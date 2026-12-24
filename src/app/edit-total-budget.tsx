@@ -255,7 +255,9 @@ export default function EditTotalBudget() {
           const draft = index < 0 ? undefined : drafts[index];
           const multi = drafts.length > 1;
           const portion = !draft || delta === null || delta === 0 ? null : multi ? portions[index] : magnitude;
-          const after = portion === null || portion <= 0 || delta === null ? null : wallet.balanceCentavos + (delta < 0 ? -portion : portion);
+          const changed = portion === null || portion <= 0 || delta === null ? null : wallet.balanceCentavos + (delta < 0 ? -portion : portion);
+          // Past the largest amount Bulsa supports, keep showing the current balance; Review explains it.
+          const after = changed !== null && Number.isSafeInteger(changed) ? changed : null;
           return <View key={wallet.id} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: draft ? C.selected : C.surface,
               borderWidth: draft ? 2 : 1, borderColor: draft ? C.accent : C.track, paddingVertical: draft ? 12 : 13, paddingHorizontal: draft ? 14 : 15 }}>

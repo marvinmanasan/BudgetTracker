@@ -22,7 +22,7 @@ import { centavosInput } from '../lib/editing';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { newRecordId, parseBalance } from '../lib/form-money';
 import { formatCentavos } from '../lib/money';
-import { limitAllocations, limitWindow, validateLimitAllocations, type LimitAllocation, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
+import { limitAllocations, limitWindow, recurringLimit, validateLimitAllocations, type LimitAllocation, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
 import { deleteSpendingLimit, saveSpendingLimit } from '../storage/spending-limits';
 
 export default function SpendingLimitScreen() {
@@ -35,7 +35,7 @@ export default function SpendingLimitScreen() {
     return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading}
       error={state.error || (!state.loading ? 'This limit is no longer available.' : '')} retry={state.reload} /></BulsaScreen>;
   }
-  return <LimitForm key={id ?? 'new'} initial={initial} startingAmount={startingAmount} startCustom={startingCadence === 'Custom'} editCategories={!!initial && edit === 'categories'} />;
+  return <LimitForm key={id ?? 'new'} initial={initial} rules={state.rules} startingAmount={startingAmount} startCustom={startingCadence === 'Custom'} editCategories={!!initial && edit === 'categories'} />;
 }
 
 const CADENCES: Segment<LimitCadence>[] = [
@@ -59,18 +59,29 @@ function sameDraft(a: Draft, b: Draft) {
     && a.allocations.every((row, i) => row.category === b.allocations[i].category && row.limitCentavos === b.allocations[i].limitCentavos);
 }
 
+/** Rows under their categories' current names. Storage already renamed the saved limit, so a draft must follow. */
+function followRenames(rows: LimitAllocation[], renames?: ReadonlyMap<string, string>) {
+  if (!rows.some(row => renames?.has(row.category))) return rows;
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const category = renames!.get(row.category) ?? row.category;
+    totals.set(category, (totals.get(category) ?? 0) + row.limitCentavos);
+  }
+  return [...totals].map(([category, limitCentavos]) => ({ category, limitCentavos }));
+}
+
 // Two screens (2026-12 redesign, Budgets-NewLimit / CustomDates / Review drafts):
 // edit = amount, how it repeats (or custom dates) and optional category limits; then Review.
 // Existing limits open on Review; each Edit link opens the edit screen and Review returns.
 // Back from an edit that started on Review: unchanged returns to Review silently; changed asks
 // "Discard Changes?" first (Keep Editing stays; Discard Changes restores Review as it was).
-function LimitForm({ initial, startingAmount, startCustom = false, editCategories = false }: { initial?: SpendingLimit; startingAmount?: string; startCustom?: boolean; editCategories?: boolean }) {
+function LimitForm({ initial, rules, startingAmount, startCustom = false, editCategories = false }: { initial?: SpendingLimit; rules: SpendingLimit[]; startingAmount?: string; startCustom?: boolean; editCategories?: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const today = useCurrentDate();
   const { colors, preferences, saving, save } = useBulsaTheme();
-  const { symbolFor } = useCategoryIcons();
+  const { symbolFor, renames: allRenames } = useCategoryIcons();
   const { busy, error, run, clearError } = useSaveAction();
   const [id] = useState(() => newRecordId('limit'));
   const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? (startCustom ? 'Custom' : 'Monthly'));
@@ -78,7 +89,10 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
   const [start, setStart] = useState(displayDate(initial?.startDate ?? today));
   // User decision (2026-12): a new custom range ends at the end of this month by default.
   const [end, setEnd] = useState(displayDate(initial?.endDate ?? limitWindow('Monthly', today).endDate));
-  const [allocations, setAllocations] = useState(() => initial ? limitAllocations(initial) : []);
+  const [typedAllocations, setAllocations] = useState(() => initial ? limitAllocations(initial) : []);
+  // The category picker can rename a category while this form is open. Finished limits keep the old name.
+  const renames = initial?.endDate && initial.endDate < today ? undefined : allRenames;
+  const allocations = followRenames(typedAllocations, renames);
   const [category, setCategory] = useState('');
   const [categoryAmount, setCategoryAmount] = useState('');
   const [categoryBusy, setCategoryBusy] = useState(false);
@@ -97,14 +111,16 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
   const [showOnExpense, setShowOnExpense] = useState(preferences.showMonthlyLimitOnExpense);
   // The form as it opened. Leaving the screen with anything changed asks "Discard changes?" first.
   const [baseline] = useState<Draft>(() => ({ amount, cadence, start, end, allocations }));
-  const dirty = !sameDraft(baseline, { amount, cadence, start, end, allocations }) || !!category || !!categoryAmount
+  const dirty = !sameDraft({ ...baseline, allocations: followRenames(baseline.allocations, renames) }, { amount, cadence, start, end, allocations }) || !!category || !!categoryAmount
     || showOnExpense !== preferences.showMonthlyLimitOnExpense;
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   const pastRecurring = !!initial && initial.cadence !== 'Custom' && !!initial.endDate && initial.endDate < today;
   const cadences = initial && (initial.cadence === 'Custom' || pastRecurring) ? CADENCES.filter(item => item.value === initial.cadence) : CADENCES;
   const window = cadence === 'Custom' ? null : limitWindow(cadence, today);
-  const starts = initial?.cadence === cadence && window
-    ? (initial.startDate > window.startDate ? initial.startDate : window.startDate)
+  // Same rule as storage: a limit that replaces one with the same timeline counts from that window's start.
+  const replaced = initial && initial.cadence !== 'Custom' ? initial : recurringLimit(rules, today);
+  const starts = replaced?.cadence === cadence && window
+    ? (replaced.startDate > window.startDate ? replaced.startDate : window.startDate)
     : today;
   const startsText = starts === today ? `Starts today · ${monthDay(today, today)}` : `Starts ${monthDay(starts, today)}`;
   let customText = `${start} – ${end}`;
@@ -175,14 +191,14 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
     if (confirmDelete) { setConfirmDelete(false); return true; }
     if (confirmDiscard) { setConfirmDiscard(false); return true; }
     if (step === 'edit' && returnToReview) {
-      if (snapshot && !sameDraft(snapshot, { amount, cadence, start, end, allocations })) setConfirmDiscard(true);
+      if (snapshot && !sameDraft({ ...snapshot, allocations: followRenames(snapshot.allocations, renames) }, { amount, cadence, start, end, allocations })) setConfirmDiscard(true);
       else discardEdits();
       return true;
     }
     setIssue('');
     if (step === 'review' && !initial) { setStep('edit'); return true; }
     return false;
-  }, [busy, categoryBusy, confirmDelete, confirmDiscard, returnToReview, step, initial, snapshot, amount, cadence, start, end, allocations, discardEdits]);
+  }, [busy, categoryBusy, confirmDelete, confirmDiscard, returnToReview, step, initial, snapshot, renames, amount, cadence, start, end, allocations, discardEdits]);
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
@@ -290,17 +306,17 @@ function LimitForm({ initial, startingAmount, startCustom = false, editCategorie
       <Chip kind="add" label="Limit a category (optional)" disabled={busy} onPress={() => { setShowCategories(true); setAdding(true); }} />
     </View> : <View style={{ gap: 8 }}>
       <Text style={[ui.body, { fontWeight: '600' }]}>Categories</Text>
-      {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingRight: 4 }]}>
+      {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: 4 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
           onPress={withInteractionSound(() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); })}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
           <IconTile icon={symbolFor(row.category)} />
           <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{row.category}</Text>
           <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Remove limit for ' + row.category} disabled={busy}
           onPress={withInteractionSound(() => { setAllocations(allocations.filter(item => item !== row)); if (category === row.category) { setCategory(''); setCategoryAmount(''); } clearMessages(); })}
-          style={({ pressed }) => ({ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
+          style={({ pressed }) => ({ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
           <BulsaSymbol name={Icons.close} size={20} tintColor={colors.muted} accessible={false} />
         </Pressable>
       </View>)}

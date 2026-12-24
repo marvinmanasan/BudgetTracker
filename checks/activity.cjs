@@ -70,6 +70,13 @@ for(const wallet of [undefined,'cash','missing']){
     assert.equal(JSON.stringify(cached),saved,'Searching must preserve the reusable list');
   }
 }
+// Typing more letters reuses each row's searchable text instead of building it again.
+const typedList=activitySections(ledger);let fieldReads=0;
+for(const row of typedList.flatMap(section=>section.data)){const fields=row.fields;Object.defineProperty(row,'fields',{get(){fieldReads++;return fields;}});}
+const typedRows=typedList.flatMap(section=>section.data).length;
+for(const query of ['s','sa','sal','missing'])filterActivityList(typedList,{query});
+assert.equal(fieldReads,typedRows,'Each row is prepared for searching once');
+assert.equal(filterActivityList(typedList,{query:'  '}),typedList,'With no filters the same list is shown');
 let orderReads=0;
 Object.defineProperty(large,'activityOrder',{get(){orderReads++;return [];}});
 activityRecord(large,'transaction-999');

@@ -90,7 +90,9 @@ export default function TransferScreen() {
   const names = new Map(balances?.wallets.map(w => [w.id, w.name]));
   const balanceOf = (walletId: string) => balances?.wallets.find(wallet => wallet.id === walletId)?.balanceCentavos;
   const feePreview = parseFeeToCentavos(fee);
-  const totalPreview = feePreview ? (parseAmountToCentavos(amount) ?? 0) + feePreview : null;
+  // Two typed amounts can add up past the largest amount Bulsa supports; then there is no total to show.
+  const typedTotal = (parseAmountToCentavos(amount) ?? 0) + (feePreview ?? 0);
+  const totalPreview = feePreview && Number.isSafeInteger(typedTotal) ? typedTotal : null;
   // Anything typed or chosen asks "Discard changes?" before leaving; a saved transfer leaves without asking.
   const dirty = amount !== '' || fee !== '' || note !== '' || date !== startDate || (!!pair && (from !== defaults.from || to !== defaults.to));
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
@@ -227,13 +229,13 @@ export default function TransferScreen() {
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
     <BulsaButton title="Review Transfer" disabled={busy} onPress={prepare} />
   </> : undefined}>
-    <Text style={ui.title}>Transfer</Text>
+    <Text accessibilityRole="header" style={ui.title}>Transfer</Text>
     {!ready ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
     {review && <CenteredPopup plain onClose={() => setReview(null)} busy={busy} footer={<>
       <BulsaButton title={busy ? 'Saving…' : 'Confirm Transfer'} disabled={busy} onPress={() => void confirm()} />
       {textLink('Keep Editing', () => setReview(null))}
     </>}>
-      <Text style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
+      <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}><IconTile icon={walletIdIcon(from)} /><Text style={[ui.body, { fontWeight: '600', flexShrink: 1 }]}>{names.get(from)}</Text></View>
         <View accessible accessibilityLabel="to"><BulsaSymbol name={arrowSymbol} size={20} tintColor={C.muted} accessible={false} /></View>

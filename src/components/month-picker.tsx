@@ -2,12 +2,12 @@ import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { monthName, shiftMonth } from '../lib/display-date';
-import { localDate } from '../lib/validation';
+import { useCurrentDate } from '../hooks/use-current-date';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 
 export function MonthPicker({ value, onChange, allowAll = false, compact = false, bare = false }: {value:string; onChange:(month:string)=>void; allowAll?:boolean; compact?:boolean; bare?:boolean}) {
-  const ui = useUI(), current = localDate().slice(0,7), selected = value || current;
+  const ui = useUI(), current = useCurrentDate().slice(0,7), selected = value || current;
   const [choosing, setChoosing] = useState(false);
   const [year, setYear] = useState(Number(selected.slice(0,4)));
   const showThisMonth = !compact || value !== current;

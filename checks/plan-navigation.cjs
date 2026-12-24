@@ -1,15 +1,15 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-let slots=[],cursor=0,backs=0,hardware,busy=false,writes=0,saveWork=async()=>{},toasts=[],params={period:'draft'};
+let slots=[],cursor=0,backs=0,hardware,busy=false,writes=0,saveWork=async()=>{},saveError='',toasts=[],params={period:'draft'};
 // Only Edit opens the plan editor, so every form here edits a saved plan.
 const saved={id:'draft',title:'Spending Plan',startDate:'2026-11-27',endDate:'2026-11-27',limitCentavos:0};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef(v){const i=cursor++;if(!(i in slots))slots[i]={current:v};return slots[i];},useCallback:f=>f};
 const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
  'react-native':{Text:'Text',View:'View',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}}}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>params,useRouter:()=>({back:()=>backs++,replace:()=>backs++}),useFocusEffect:f=>f()},
- '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-form':{useUI:()=>({}),BackButton:'Back',Field:'Field',ReadState:'ReadState'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-ui':{InfoHint:'InfoHint',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:{}},'../components/header-delete-button':{HeaderDeleteButton:'HeaderDelete'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+ '../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-form':{useUI:()=>({body:{color:'theme'}}),BackButton:'Back',Field:'Field',ReadState:'ReadState'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-ui':{InfoHint:'InfoHint',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:{}},'../components/header-delete-button':{HeaderDeleteButton:'HeaderDelete'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-27'},'../hooks/use-budget-periods':{useBudgetPeriods:()=>({loaded:true,periods:[saved],loading:false,error:''})},'../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
- '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[]},loading:false,error:''}),useSaveAction:()=>({busy,error:'',run:async work=>{await saveWork();await work();return true;}})},
+ '../hooks/use-ledger':{useLedger:()=>({data:{transactions:[]},loading:false,error:''}),useSaveAction:()=>({busy,error:saveError,clearError(){saveError='';},run:async work=>{await saveWork();await work();return true;}})},
  '../storage/budget-periods':{saveBudgetPeriod:async()=>writes++,deleteBudgetPeriod:async()=>writes++},
 };
 for(const file of ['budget-periods','validation','display-date','money','form-money','editing'])mocks['../lib/'+file]=load('src/lib/'+file+'.ts');
@@ -34,6 +34,13 @@ function start(original){slots=[];form=moduleResult.exports.default();if(origina
  assert.equal(field(tree,'Spending Limit (PHP)').props.value,'100');
  back(tree).props.onPress();tree=render();button(tree,'Keep Editing').props.onPress();tree=render();
  button(tree,'Cancel').props.onPress();tree=render();button(tree,'Discard Changes').props.onPress();assert.equal(backs,2);
+ // A failed save must not show again on the next review or in the delete confirmation.
+ const shown=t=>nodes(t).some(n=>n.type==='Text'&&n.props.children===saveError&&saveError);
+ tree=start();button(tree,'Review Spending Plan').props.onPress();saveError='Another custom limit covers these dates.';tree=render();assert(shown(tree));
+ button(tree,'Change Details').props.onPress();tree=render();assert(shown(tree),'The reason stays while going back to fix it');
+ field(tree,'End Date').props.onChange('11-28-2026');assert.equal(saveError,'','A corrected date clears the old reason');
+ saveError='Old failure';tree=render();nodes(tree).find(n=>n.type==='HeaderDelete').props.onPress();assert.equal(saveError,'','Delete opens without an old save error');hardware();
+ params={period:'gone'};{const missing=nodes(moduleResult.exports.default()).find(n=>n.type==='Text'&&String(n.props.children).includes('no longer available'));assert.deepEqual(missing.props.style,{color:'theme'},'The unavailable message uses a theme color, readable in Dark');}params={period:'draft'};
  tree=start();field(tree,'Plan Name').props.onChangeText('x'.repeat(81));field(tree,'Spending Limit (PHP)').props.onChangeText('1');tree=render();button(tree,'Review Spending Plan').props.onPress();tree=render();assert(!button(tree,'Save Spending Plan'),'Overlong pasted draft cannot reach save');
  tree=start({id:'old',title:'Old plan',startDate:'2026-11-27',endDate:'2026-11-28',limitCentavos:100});
  params={};assert.equal(moduleResult.exports.default().type,'Screen','Without a plan there is no editor (no new-plan branch)');params={period:'draft'};

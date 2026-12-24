@@ -97,7 +97,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 
 - Remove expenses, income, transfers and adjustments for one wallet or all wallets.
 - Reset starting balances when all four kinds are selected.
-- Preview counts and balance effects, then typed `RESET` to confirm. No Undo.
+- Preview counts and balance effects, then **Delete Selected Records** or **Keep Records**. No Undo.
 
 ## Display
 

@@ -36,6 +36,25 @@ export function needsIntroduction(complete: boolean, data: Ledger): boolean {
   return !complete && data.transactions.length === 0 && data.changes.length === 0 && data.transfers.length === 0;
 }
 
+/** Saved settings with every unreadable one replaced, so a single bad value never stops Bulsa from opening. */
+export function repairPreferences(saved: Preferences): Preferences {
+  const repaired = { ...saved };
+  const readable = (key: keyof Preferences) => {
+    try { validatePreferences({ ...DEFAULT_PREFERENCES, [key]: saved[key] }); return true; } catch { return false; }
+  };
+  for (const key of OPTIONAL_KEYS as (keyof Preferences)[]) if (saved[key] !== undefined && !readable(key)) delete repaired[key];
+  for (const key of Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[]) {
+    // An unreadable App Lock stays locked: a damaged setting must never open the records.
+    if (!readable(key)) Object.assign(repaired, { [key]: key === 'appLock' ? true : DEFAULT_PREFERENCES[key] });
+  }
+  return repaired;
+}
+
+/** True when saving the patch would change nothing. */
+export function samePreferences(current: Preferences, patch: Partial<Preferences>): boolean {
+  return (Object.keys(patch) as (keyof Preferences)[]).every(key => JSON.stringify(patch[key]) === JSON.stringify(current[key]));
+}
+
 export function validatePreferences(value: Preferences): void {
   if (value.walletOrder !== undefined && (!Array.isArray(value.walletOrder) || value.walletOrder.some(id => typeof id !== 'string' || !id) || new Set(value.walletOrder).size !== value.walletOrder.length)) throw new Error('Invalid wallet order.');
   for (const key of REMEMBERED_WALLET_KEYS) if (value[key] !== undefined && (typeof value[key] !== 'string' || !value[key])) throw new Error('Invalid remembered wallet.');

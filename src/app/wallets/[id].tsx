@@ -154,7 +154,7 @@ export default function WalletDetails() {
           </View>
 
           {!wallet.configured && <>
-            <AmountCard label="Starting Balance" value={amount} onChangeText={setAmount} editable={!busy} />
+            <AmountCard label="Starting Balance" value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numbers-and-punctuation" />
             <InfoHint text="Your money before any records. Not income." />
             <BulsaButton title={busy ? "Saving…" : "Save Starting Balance"} disabled={busy} onPress={() => void opening()} />
           </>}

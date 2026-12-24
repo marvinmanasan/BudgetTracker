@@ -218,7 +218,7 @@ In Activity, each adjusted wallet has its own entry with the **Adjustment Amount
 
 ## Activity
 
-Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Within a day, the most recently saved record is first. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
+Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Days in another year show the year. Within a day, the most recently saved record is first. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
 
 **Search**
 

@@ -17,6 +17,7 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { backupCounts, type FinancialBackup } from '../lib/backup';
 import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancialBackup } from '../services/backup-files';
+import { whenRecordsShown } from '../services/app-lock';
 import { findRestoreSafetyCopy, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
@@ -112,6 +113,8 @@ export default function BackupScreen() {
         const incoming = await pickFinancialBackup();
         if (!incoming) return;
         const current = await createFinancialBackup();
+        // The file picker leaves Bulsa, so App Lock may be up: the review must not open over it.
+        await whenRecordsShown();
         setPreview({ incoming, current, signature: financialSignature(current) });
       })} />
     </View>
