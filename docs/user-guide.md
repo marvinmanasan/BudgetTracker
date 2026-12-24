@@ -2,7 +2,7 @@
 
 Bulsa helps you record money by hand, plan spending and track savings. Everything stays on your phone. Bulsa does not connect to your bank and does not move real money.
 
-- Amounts are in pesos (PHP). Type `1000.50`, without commas or a peso sign.
+- Amounts are in pesos (PHP). Type `1000.50` or `1,000.50`, without a peso sign.
 - Dates show on a chip, such as **Today** or **Dec 10**. On Android, tap the chip to open a calendar. Where there is no calendar, type the date as MM-DD-YYYY.
 - Most money changes show a review screen first. Nothing is saved until you confirm.
 
@@ -358,6 +358,8 @@ Open Settings with the settings icon button at the top right of Overview.
 - Text size follows your phone's setting.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
 - **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
+- **App Lock:** asks for your fingerprint, face or phone PIN when Bulsa opens, and again after 30 seconds away. Set a screen lock on your phone first. Turning it on or off needs the same check. If you remove the phone's screen lock, Bulsa opens without asking. The recent-apps preview can still show your last screen.
+- **Send Feedback:** opens a public GitHub page in your browser. You need a GitHub account to post. Leave out balances and other private details.
 - **Privacy Policy:** what Bulsa stores and when data leaves your phone.
 - **Credits and Licenses:** the open-source software, font and sounds in Bulsa, with their licences.
 - **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.
@@ -367,6 +369,8 @@ Tap **Save Settings** at the bottom to save your name, appearance, sound and vib
 ## Backup and restore
 
 Your records live only on this phone. Removing the app or clearing its data deletes them. Keep a backup.
+
+Once you have 10 records, Overview suggests a backup when your last one is 30 days old or you have none. **Remind Me in a Week** hides it for 7 days. Sharing a backup also hides it for 7 days, because Bulsa cannot tell if the share finished.
 
 **Save a backup**
 

@@ -16,6 +16,10 @@ assert.equal(parseAmountToCentavos(" "), null);
 assert.equal(parseAmountToCentavos("0"), null);
 assert.equal(parseAmountToCentavos("-1"), null);
 assert.equal(parseAmountToCentavos("hello"), null);
+// Thousands separators, in the right places only.
+assert.equal(parseAmountToCentavos("1,250.50"), 125050);
+assert.equal(parseAmountToCentavos("12,345,678"), 1234567800);
+for (const wrong of ["1,5", "1,25", "12,34.50", "1,2500", ",250", "1,,250", "1250,000", "1.250,50", "1,250.505"]) assert.equal(parseAmountToCentavos(wrong), null, wrong);
 assert.equal(parseAmountToCentavos(" 1.25 "), 125);
 console.log("Money checks passed");
 

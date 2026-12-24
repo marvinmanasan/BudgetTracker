@@ -60,7 +60,8 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-local-authentication"
     ],
     "experiments": {
       "typedRoutes": true,

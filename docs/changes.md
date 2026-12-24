@@ -4,6 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Backup reminder, commas, feedback and App Lock
+
+- Why: the owner chose these four small features after the full check.
+- **Backup reminder** on Overview. A saved backup file resets it for 30 days. A share only delays it for 7 days, because Android does not report if the share finished. Dates that a moved-back phone clock leaves in the future are ignored.
+- **Commas**: amounts accept thousands commas in the right places. `1,5` is still refused, so a decimal comma is never guessed.
+- **Send Feedback** opens a new GitHub issue. The app itself still sends nothing.
+- **App Lock** uses `expo-local-authentication`, so Bulsa stores no password. It adds the `USE_BIOMETRIC` and `USE_FINGERPRINT` permissions. The lock is a Modal, so it also covers open popups and keeps typed text. It opens without asking if the phone has no screen lock left, so the owner is never locked out.
+- The two new native entries in `licenses.json` were added by hand. The next run of `scripts/generate-native-licenses.cjs` replaces them.
+- Still open: App Lock and the reminder on a real phone. The recent-apps preview is not hidden.
+
+---
+
 ## 2026-12-24 — Google Play preparation
 
 - Why: Google Play needs a privacy policy at a public address and inside the app. A full check of the app also found three rough edges.

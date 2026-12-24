@@ -1,20 +1,23 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
-let feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
+let links=[],prompts=[],lockable=true,passes=true,feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
+const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
  'react':{useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
  // Guarded router: push opens a screen; goToTab returns to the existing tab bar.
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>navigation.push(route),goToTab:route=>tabSwitches.push(route)})},
  '../services/feedback':{typingSound() {}, interactionSound() {}, previewSoundProfile() {}, feedback:kind=>feedbacks.push(kind),setFeedbackSettings:value=>feedbacks.push(value)},
  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?{type:'DiscardPopup',props:{}}:null,allowLeave(){}};}},
+ '../constants/feedback':{APP_VERSION:'9.9.9',feedbackUrl:()=>'https://feedback'},
+ '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);return result.exports;}
+mocks['./validation'] = read('src/lib/validation.ts');
 mocks['../lib/preferences'] = read('src/lib/preferences.ts');
 const form=read('src/components/settings-form.tsx').SettingsForm;
 const intro=read('src/components/first-use.tsx').FirstUse;
@@ -45,12 +48,12 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
  tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');
- saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'Name is trimmed on save');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},'Name is trimmed on save');
  tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');assert.deepEqual(feedbacks,[],'No success sound after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
  assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
  // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
- saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'});
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
  theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
  assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');assert.deepEqual(feedbacks,[{sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'success'],'A confirmed save applies the saved sound choice, then gives success feedback');
  assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
@@ -58,9 +61,9 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  segmented(tree).props.onChange('dark');tree=render();assert.equal(guard.dirty,false,'Choosing the saved appearance again is not a change');
  // Sound and vibration: on by default, a change is a draft until Save, and both are saved.
  const switches=t=>nodes(t).filter(n=>n.type==='Switch');
- assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Sounds',true],['Vibration',true]]);
+ assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Sounds',true],['Vibration',true],['App Lock',false]]);
  switches(tree)[0].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
- button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'Sound choice is saved with the form');
+ button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},'Sound choice is saved with the form');
  theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
  // Sound style: Refined by default, Classic is a draft until Save, then saved and applied.
  const styleControl=t=>nodes(t).find(n=>n.type==='Segmented'&&n.props.label==='Sound style');
@@ -72,9 +75,20 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
  for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
+ row(tree,'Send Feedback').props.onPress();await tick();assert.deepEqual(links,['https://feedback']);
+ // App Lock: the phone's own check must pass before the setting is saved, on and off.
+ const lock=t=>switches(t).find(n=>n.props.accessibilityLabel==='App Lock'),count=writes.length;
+ const trySave=async()=>{button(tree,'Save Settings').props.onPress();await tick();await tick();await tick();tree=render();};
+ lock(tree).props.onValueChange(true);tree=render();assert.equal(guard.dirty,true);
+ lockable=false;await trySave();assert.equal(writes.length,count);assert.equal(prompts.length,0);assert(texts(tree).some(t=>t.startsWith('Set a fingerprint, PIN')),'No screen lock: explain, save nothing');
+ lockable=true;passes=false;await trySave();assert.equal(writes.length,count,'A failed check saves nothing');assert.deepEqual(prompts,['Turn on App Lock']);
+ passes=true;await trySave();assert.equal(writes.at(-1).appLock,true);
+ theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();
+ passes=false;await trySave();assert.equal(writes.length,count+1,'Turning it off needs the check too');assert.equal(prompts.at(-1),'Turn off App Lock');
+ passes=true;await trySave();assert.equal(writes.at(-1).appLock,false);theme.preferences={...theme.preferences,appLock:false};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,5);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,6);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
  assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;

@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { DEFAULT_PREFERENCES, REMEMBERED_WALLET_KEYS, validatePreferences, type Preferences } from '../lib/preferences';
+import { BACKUP_DATE_KEYS, DEFAULT_PREFERENCES, isDate, OPTIONAL_KEYS, REMEMBERED_WALLET_KEYS, validatePreferences, type Preferences } from '../lib/preferences';
 
 // Preferences stay separate from money, migrations and financial resets.
 const databases = new Map<string, Promise<SQLite.SQLiteDatabase>>();
@@ -37,13 +37,14 @@ async function read(db: SQLite.SQLiteDatabase): Promise<Preferences> {
   if (value.soundProfile === undefined && merged.sounds) merged.soundProfile = 'immersive';
   // A bad remembered wallet is only a convenience: drop it rather than block loading every setting.
   for (const key of REMEMBERED_WALLET_KEYS) if (merged[key] !== undefined && (typeof merged[key] !== 'string' || !merged[key])) delete merged[key];
+  for (const key of BACKUP_DATE_KEYS) if (merged[key] !== undefined && !isDate(merged[key])) delete merged[key];
   validatePreferences(merged);
   return merged;
 }
 export function getPreferences(name = 'bulsa-settings.db') { return queued(name, read); }
 
 export async function updatePreferences(patch: Partial<Preferences>, name = 'bulsa-settings.db'): Promise<Preferences> {
-  if (!patch || typeof patch !== 'object' || Object.keys(patch).some(key => key !== 'walletOrder' && !(REMEMBERED_WALLET_KEYS as readonly string[]).includes(key) && !Object.hasOwn(DEFAULT_PREFERENCES, key))) throw new Error('Invalid settings update.');
+  if (!patch || typeof patch !== 'object' || Object.keys(patch).some(key => !OPTIONAL_KEYS.includes(key) && !Object.hasOwn(DEFAULT_PREFERENCES, key))) throw new Error('Invalid settings update.');
   patch = { ...patch };
   return queued(name, async db => {
     let next!: Preferences;

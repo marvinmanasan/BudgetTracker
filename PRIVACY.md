@@ -12,11 +12,11 @@ Bulsa stores what you type: wallets, balances, income, expenses, transfers, note
 
 ## When Data Leaves Your Phone
 
-Only when you save or share a backup file. You choose where it goes, and that app or service has its own privacy policy. Backup files are not encrypted, so anyone with the file can read it.
+Your records leave only when you save or share a backup file. You choose where it goes, and that app or service has its own privacy policy. Backup files are not encrypted, so anyone with the file can read it. Send Feedback opens a public GitHub page in your browser with the app version filled in. Nothing is posted until you post it there.
 
 ## Permissions
 
-Bulsa uses vibration and audio settings for feedback. The internet permission comes from the framework Bulsa is built with. Bulsa does not send your records over the internet. It does not ask for your location, contacts, camera or microphone. It reads a file only when you choose a backup to restore.
+Bulsa uses vibration and audio settings for feedback. The internet permission comes from the framework Bulsa is built with. Bulsa does not send your records over the internet. If you turn on App Lock, your phone checks your fingerprint, face or PIN. Bulsa only learns whether the check passed. Bulsa does not ask for your location, contacts, camera or microphone. It reads a file only when you choose a backup to restore.
 
 ## Security
 

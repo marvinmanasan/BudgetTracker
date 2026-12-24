@@ -78,6 +78,8 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Text size follows the phone.
 - Links to wallets, Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
+- App Lock: the phone's fingerprint, face or PIN at start and after 30 seconds away. Off by default. Not in backups.
+- Send Feedback: opens a new public GitHub issue in the browser with the app version filled in.
 - Privacy Policy: the full policy, readable offline. [PRIVACY.md](../PRIVACY.md) has the same text for Google Play.
 - Credits and Licenses: the open-source packages in the app bundle, the Material Symbols font and the original sounds, with full licence texts.
 
@@ -88,6 +90,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - All-or-nothing replace. Display settings are not included.
+- Backup reminder on Overview: from 10 records, when the last saved backup is 30 days old or missing.
 - Limits: 10 MB and 50,000 financial rows.
 
 ## Reset selected data
@@ -98,7 +101,7 @@ What Bulsa 1.2.5 does today, and its limits. For how to use each feature, see th
 
 ## Display
 
-- Peso amounts with two decimals.
+- Peso amounts with two decimals. Typed amounts may have thousands commas.
 - Typed dates use MM-DD-YYYY. Summary ranges use month names.
 - Accessible labels, selected states and 48-unit touch targets.
 

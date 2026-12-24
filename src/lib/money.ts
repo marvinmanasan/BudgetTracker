@@ -1,8 +1,10 @@
 export function parseAmountToCentavos(input: string): number | null {
-  const trimmed = input.trim();
-  if (trimmed === "") {
+  const typed = input.trim();
+  if (typed === "") {
     return null;
   }
+  // Commas are accepted only as thousands separators, so "1,5" is refused instead of guessed.
+  const trimmed = /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(typed) ? typed.replaceAll(",", "") : typed;
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
     return null;
   }
