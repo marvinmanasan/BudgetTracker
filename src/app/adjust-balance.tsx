@@ -131,7 +131,7 @@ export default function AdjustBalance() {
           <IconTile icon={Icons.scale} size={48} />
           <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Adjustment</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-            style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }}>
+            style={[ui.amount, { color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }]}>
             {`${review.deltaCentavos < 0 ? '−' : review.deltaCentavos > 0 ? '+' : ''}${formatCentavos(Math.abs(review.deltaCentavos))}`}
           </Text>
           <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · ${wallet.name} · Today`}</Text>

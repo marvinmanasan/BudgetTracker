@@ -1,4 +1,5 @@
 import type { BulsaColors } from '@/constants/bulsa';
+import { displayText } from '../constants/type';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 
 import { StyleSheet, Text, View } from "react-native";
@@ -35,5 +36,5 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   card: { flex: 1, minWidth: 0, backgroundColor: LightColors.surface, borderRadius: 20, padding: 16, gap: 8 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   label: { flexShrink: 1, color: LightColors.muted, fontSize: 14, lineHeight: 21 },
-  amount: { color: LightColors.text, fontSize: 20, lineHeight: 28, fontWeight: "700", flexShrink: 1 },
+  amount: { color: LightColors.text, ...displayText(LightColors, 20, 28), flexShrink: 1 },
 });

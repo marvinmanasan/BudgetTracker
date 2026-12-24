@@ -8,6 +8,7 @@ const ledger={wallets:[],changes:[],transfers:[],transactions:[{id:'e',type:'exp
 let periodState={loaded:true,periods:[period],loading:false,error:'',reload:async()=>{}};
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action, interactionSound() {}},
+ '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
  '../components/budget-calendar':{BudgetCalendar:'Calendar'},
  '../components/centered-popup':{CenteredPopup:'Popup'},

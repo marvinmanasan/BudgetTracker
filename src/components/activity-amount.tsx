@@ -1,5 +1,6 @@
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { Text } from 'react-native';
+import { displayText } from '../constants/type';
 
 import type { ActivityRow } from '../lib/activity';
 import { formatCentavos } from '../lib/money';
@@ -15,7 +16,7 @@ export function ActivityAmount({ item, hero = false, plain = false, wide = false
   const { colors: C } = useBulsaTheme();
   const color = plain ? C.text : item.type === 'income' ? C.income : item.type === 'expense' ? C.warning : C.text;
   return <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-    style={{ color, fontSize: hero ? 36 : 16, lineHeight: hero ? 44 : 24, fontWeight: hero ? '700' : '600', textAlign: hero ? 'center' : 'right', ...(hero ? { alignSelf: 'stretch' as const } : { flexShrink: 1, maxWidth: wide ? '100%' as const : '55%' as const }) }}>
+    style={{ color, ...(hero ? displayText(C, 36, 44) : { fontSize: 16, lineHeight: 24, fontWeight: '600' as const }), textAlign: hero ? 'center' : 'right', ...(hero ? { alignSelf: 'stretch' as const } : { flexShrink: 1, maxWidth: wide ? '100%' as const : '55%' as const }) }}>
     {activityAmountText(item)}
   </Text>;
 }

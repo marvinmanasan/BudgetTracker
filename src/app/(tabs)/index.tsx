@@ -59,7 +59,7 @@ export default function Index() {
           {(['expense', 'income'] as const).map(type => (
             <Pressable key={type} accessibilityRole="button" onPress={withInteractionSound(() => router.push({ pathname: '/entry', params: { type } }), 'open')}
               style={({ pressed }) => [styles.action, stackActions && styles.stackedAction, type === 'income' && styles.outline, pressed && styles.pressedAction]}>
-              <BulsaSymbol name={type === 'expense' ? Icons.expense : Icons.income} size={20} tintColor={type === 'income' ? colors.accent : colors.onAccent} accessible={false} />
+              <BulsaSymbol name={type === 'expense' ? Icons.expense : Icons.income} size={20} tintColor={type === 'income' ? colors.accent : colors.onPrimary} accessible={false} />
               <Text style={[styles.actionText, type === 'income' && styles.outlineText]}>{type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
             </Pressable>
           ))}
@@ -83,10 +83,10 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   settings: { minWidth: 48, minHeight: 48, marginRight: -10, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 12 },
   stacked: { flexDirection: 'column' },
-  action: { flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderColor: C.accent, borderWidth: 1, borderRadius: 16, backgroundColor: C.accent },
+  action: { flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderColor: C.primary, borderWidth: 1, borderRadius: 16, backgroundColor: C.primary },
   stackedAction: { flexBasis: 'auto' },
-  outline: { backgroundColor: C.soft },
-  actionText: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: C.onAccent, textAlign: 'center' },
+  outline: { backgroundColor: C.soft, borderColor: C.accent },
+  actionText: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: C.onPrimary, textAlign: 'center' },
   outlineText: { color: C.accent },
   pressed: { opacity: 0.75 },
   pressedAction: Motion.pressWide.look,

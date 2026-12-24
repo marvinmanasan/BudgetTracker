@@ -18,16 +18,16 @@ async function main() {
   try {
     let load=fresh(), prefs=load('src/storage/preferences.ts');
     const name='settings-test.db';
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'',themeStyle:'stitched',appearance:'light',onboardingComplete:false,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
     await prefs.updatePreferences({displayName:"A'; DROP TABLE preferences;--",appearance:'dark'},name);
     await Promise.all([prefs.updatePreferences({onboardingComplete:true},name),prefs.updatePreferences({displayName:'Ana'},name)]);
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
-    for(const invalid of [{appearance:'blue'},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{appLock:1},{lastBackupDate:'soon'},{backupReminderAfter:'2026-02-30'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
+    for(const invalid of [{appearance:'blue'},{themeStyle:'og'},{themeStyle:1},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{appLock:1},{lastBackupDate:'soon'},{backupReminderAfter:'2026-02-30'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
     failWrite=true;await assert.rejects(prefs.updatePreferences({displayName:'Lost',appearance:'light'},name),/write failed/);failWrite=false;
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
     failRead=true;await assert.rejects(prefs.getPreferences(name),/read failed/);failRead=false;
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
     const savedOrder = ['wallet-maya', 'wallet-gcash', 'missing'];
     await prefs.updatePreferences({walletOrder:savedOrder},name);
     for(const db of opened)db.close();opened.clear();load=fresh();prefs=load('src/storage/preferences.ts');
@@ -43,7 +43,7 @@ async function main() {
     const legacyDb=new DatabaseSync(path.join(folder,name));
     legacyDb.prepare('UPDATE preferences SET value=? WHERE id=1').run(JSON.stringify({displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder}));
     legacyDb.close();load=fresh();prefs=load('src/storage/preferences.ts');
-    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'immersive',soundStyle:'refined',appLock:false},'Old preference JSON defaults the new switch off, sound and vibration on, and preserves existing fields');
+    assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'system',onboardingComplete:true,walletOrder:savedOrder,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'immersive',soundStyle:'refined',appLock:false},'Old preference JSON defaults the new switch off, sound and vibration on, and preserves existing fields');
     const mutedLegacyDb = new DatabaseSync(path.join(folder, name));
     mutedLegacyDb.prepare('UPDATE preferences SET value=? WHERE id=1')
       .run(JSON.stringify({ displayName: 'Ana', appearance: 'system', sounds: false, haptics: false }));
@@ -56,6 +56,10 @@ async function main() {
     await prefs.updatePreferences({ soundStyle: 'classic' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).soundStyle, 'classic', 'Classic persists after restart');
     await assert.rejects(prefs.updatePreferences({ soundStyle: 'loud' }, name), /Invalid sound style/);
+    assert.equal(muted.themeStyle, 'stitched', 'Settings saved before the looks start on Stitched leather');
+    await prefs.updatePreferences({ themeStyle: 'denim' }, name);
+    assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).themeStyle, 'denim', 'Denim persists after restart');
+    await assert.rejects(prefs.updatePreferences({ themeStyle: 'silk' }, name), { message: 'Choose Stitched leather or Denim pocket.' });
     await prefs.updatePreferences({ soundProfile: 'minimal' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).soundProfile, 'minimal');
     await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);
@@ -69,7 +73,9 @@ async function main() {
     // One unreadable setting falls back to its default; the others stay, and App Lock stays locked.
     const damage=async value=>{const raw=new DatabaseSync(path.join(folder,name));raw.prepare('UPDATE preferences SET value=? WHERE id=1').run(value);raw.close();return fresh()('src/storage/preferences.ts').getPreferences(name);};
     const repaired=await damage(JSON.stringify({displayName:'Ana',appearance:'blue',onboardingComplete:true,showMonthlyLimitOnExpense:'yes',sounds:1,haptics:false,soundProfile:'loud',soundStyle:7,appLock:'on',walletOrder:['a','a'],lastExpenseWalletId:5,lastBackupDate:'soon'}));
-    assert.deepEqual(repaired,{displayName:'Ana',appearance:'light',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:false,soundProfile:'balanced',soundStyle:'refined',appLock:true});
+    assert.deepEqual(repaired,{displayName:'Ana',themeStyle:'stitched',appearance:'light',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:false,soundProfile:'balanced',soundStyle:'refined',appLock:true});
+    const badLook=await damage(JSON.stringify({displayName:'Ana',appearance:'dark',themeStyle:'og'}));
+    assert.deepEqual([badLook.themeStyle,badLook.appearance,badLook.displayName],['stitched','dark','Ana'],'An unknown look falls back alone');
     assert.equal((await damage(JSON.stringify({displayName:'x'.repeat(61),appearance:'dark'}))).displayName,'');
     assert.equal((await damage(JSON.stringify({appLock:null}))).appLock,true,'An unreadable App Lock never opens the records');
     await assert.rejects(damage('{broken'));await assert.rejects(damage('[]'),/Could not read saved settings/);

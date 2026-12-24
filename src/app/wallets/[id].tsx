@@ -140,7 +140,7 @@ export default function WalletDetails() {
           <View style={ui.card}>
             <Text style={ui.caption}>Recorded Balance</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-              style={{ fontSize: 36, lineHeight: 44, fontWeight: "700", color: wallet.balanceCentavos < 0 ? C.warning : C.text }}>
+              style={[ui.amount, wallet.balanceCentavos < 0 && { color: C.warning }]}>
               {wallet.configured ? formatCentavos(wallet.balanceCentavos) : "Not Set"}
             </Text>
             {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}

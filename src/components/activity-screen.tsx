@@ -244,7 +244,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   // Keep (or the phone's Back) closes the review only: select mode and the selection stay.
   const keepRecords = () => { if (!blocked) setDeleteReview(null); };
   const selectionBar = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48 }}>
-    <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: '600', color: C.text }}>{chosenIds.length} selected</Text>
+    <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[ui.heading, { flexShrink: 1 }]}>{chosenIds.length} selected</Text>
     <ActionButton tone="text" title="Done" disabled={blocked} onPress={finishSelection} />
   </View>;
   const selectionActions = <View style={{ gap: 8 }}>

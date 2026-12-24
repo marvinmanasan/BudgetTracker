@@ -37,6 +37,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-15'},
+ '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
  '../lib/choices':load('src/lib/choices.ts'),'../lib/money':load('src/lib/money.ts'),
  '../lib/display-date':load('src/lib/display-date.ts'),

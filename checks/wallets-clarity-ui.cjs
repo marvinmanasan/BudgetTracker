@@ -36,7 +36,7 @@ const text = tree => Array.isArray(tree) ? tree.map(text).join('') : tree && typ
 const render = () => { cursor = 0; return mod.exports.default(); };
 const named = (tree, label) => nodes(tree).find(node => node.props?.accessibilityLabel === label || (label.startsWith('Open ') && node.props?.accessibilityLabel?.startsWith(label + '.')));
 const original = JSON.stringify(ledger);
-for (const palette of [palettes.LightColors, palettes.DarkColors]) {
+for (const palette of Object.values(palettes.THEME_COLORS).flatMap(look => [look.light, look.dark])) {
   colors = palette; slots = []; routes = [];
   let tree = render(); const list = nodes(tree);
   const total = list.find(node => node.type === 'TotalBudgetCard');

@@ -11,6 +11,7 @@ const mocks={
  './savings-deadline':{SavingsDeadline:'Deadline'},
  'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s}},
  '@/constants/bulsa':palettes,
+ '../constants/type':createLoader()('src/constants/type.ts'),
  '../lib/money':createLoader()('src/lib/money.ts'),
  'expo-router':{useRouter:()=>({push(){}})},
  '../hooks/use-safe-router':{useSafeRouter:()=>({push(){}})},
@@ -27,14 +28,15 @@ const summary=component('src/components/summary-card.tsx').SummaryCard;
 const savingsBar=component('src/components/savings-progress.tsx').SavingsProgress;
 mocks['./savings-progress']={SavingsProgress:savingsBar};
 const preview=component('src/components/savings-preview.tsx').SavingsPreview;
-for(const palette of [palettes.LightColors,palettes.DarkColors]){
+const everyPalette=Object.values(palettes.THEME_COLORS).flatMap(look=>[look.light,look.dark]);
+for(const palette of everyPalette){
  colors=palette;
  const formStyles=component('src/components/bulsa-form.tsx').useUI();
  assert.equal(formStyles.selected.borderColor,palette.accent);
  assert.notEqual(formStyles.selected.borderColor,formStyles.choice.borderColor,'Selection remains distinguishable even when dark fills match');
  const primary=button({title:'Save',onPress(){}});
- assert.equal(primary.props.style({pressed:false})[0].backgroundColor,palette.accent);
- assert.equal(primary.props.children.props.style[0].color,palette.onAccent);
+ assert.equal(primary.props.style({pressed:false})[0].backgroundColor,palette.primary);
+ assert.equal(primary.props.children.props.style[0].color,palette.onPrimary);
  const secondary=button({title:'Cancel',secondary:true,disabled:true,selected:true,onPress(){}});
  assert.equal(secondary.props.style({pressed:false})[1].backgroundColor,palette.soft);
  assert.equal(secondary.props.children.props.style[1].color,palette.accent);
@@ -58,4 +60,4 @@ for(const palette of [palettes.LightColors,palettes.DarkColors]){
 console.log('Theme button checks passed: light/dark surfaces, foregrounds and disabled semantics. Native rendering not covered.');
 
 function luminance(hex){const rgb=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;}
-for(const palette of [palettes.LightColors,palettes.DarkColors]) for(const [foreground,background] of [[palette.accent,palette.soft],[palette.text,palette.selected],[palette.warning,palette.soft],[palette.onAccent,palette.accent]]){const a=luminance(foreground),b=luminance(background);assert((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,'Button label contrast must meet 4.5:1');}
+for(const palette of everyPalette) for(const [foreground,background] of [[palette.accent,palette.soft],[palette.text,palette.selected],[palette.warning,palette.soft],[palette.onAccent,palette.accent],[palette.onPrimary,palette.primary]]){const a=luminance(foreground),b=luminance(background);assert((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,'Button label contrast must meet 4.5:1');}

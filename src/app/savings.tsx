@@ -90,7 +90,7 @@ export default function SavingsScreen() {
             onPress={() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } })} />
         </View>
         <View style={{ gap: 2 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={ui.amountMedium}>{formatCentavos(summary.savedCentavos)}</Text>
           <Text style={ui.caption}>saved of {formatCentavos(goal.targetCentavos)} · {percentLabel(Math.min(summary.savedCentavos, goal.targetCentavos), goal.targetCentavos)}</Text>
         </View>
         <SavingsProgress title={goal.title} savedCentavos={summary.savedCentavos} targetCentavos={goal.targetCentavos} progress={summary.progress} />

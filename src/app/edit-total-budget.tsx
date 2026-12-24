@@ -218,7 +218,7 @@ export default function EditTotalBudget() {
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-          style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }}>
+          style={[ui.amount, { color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }]}>
           {signed(review.deltaCentavos)}
         </Text>
         <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · Today`}</Text>
@@ -232,9 +232,9 @@ export default function EditTotalBudget() {
       style={{ backgroundColor: C.summary, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 32, lineHeight: 40, fontWeight: '700', color: C.onSummary }}>{money(balances.totalCentavos)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amountMedium, { color: C.onSummary }]}>{money(balances.totalCentavos)}</Text>
       </View>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(248,237,228,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
         <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.summaryMuted} accessible={false} />
       </View>
     </View>

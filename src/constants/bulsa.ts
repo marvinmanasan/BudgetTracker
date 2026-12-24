@@ -1,6 +1,7 @@
 // Bulsa's two looks, each with a light and a dark color set. Every set has the same names, so
 // screens ask for a color by its job and never check which look is on.
 import type { ThemeStyle } from '../lib/preferences';
+import type { DisplayFont } from './type';
 
 const StitchedLight = {
   background: '#F3EADD', surface: '#FFFCF7', text: '#26150E', muted: '#5F493E', accent: '#8A3C1B',
@@ -10,7 +11,8 @@ const StitchedLight = {
   switchThumb: '#FFFFFF',
 };
 
-export type BulsaColors = typeof StitchedLight;
+// font: the look's title font, once it is loaded (see type.ts).
+export type BulsaColors = typeof StitchedLight & { font?: DisplayFont };
 const StitchedDark: BulsaColors = {
   background: '#170E0A', surface: '#281A14', text: '#FBF0E5', muted: '#D2BAAA', accent: '#F2AE7C',
   onAccent: '#2A1409', warning: '#FF9F8D', income: '#93D3A6', summary: '#74311B', onSummary: '#FFF8EF',

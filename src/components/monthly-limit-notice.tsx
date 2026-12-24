@@ -104,7 +104,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
         : <>
           <View accessible accessibilityLabel={status} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-              style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(remaining))}</Text>
+              style={[ui.amount, remaining < 0 && { color: C.warning }]}>{formatCentavos(Math.abs(remaining))}</Text>
             <Text style={{ fontSize: 14, lineHeight: 21, color: remaining < 0 ? C.warning : C.muted }}>{remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'}</Text>
           </View>
           <View style={{ gap: 8 }}>
@@ -134,7 +134,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
             : value === null ? <Text accessibilityLiveRegion="polite" style={ui.caption}>No monthly limit · {formatCentavos(spent)} spent</Text>
             // What is left leads, as on the other status cards, one size smaller than an active limit's figure.
             : <View accessible accessibilityLabel={spendingLimitStatus(left)} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: left < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(left))}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amountSmall, { flexShrink: 1 }, left < 0 && { color: C.warning }]}>{formatCentavos(Math.abs(left))}</Text>
               <Text style={[ui.caption, left < 0 && { color: C.warning }]}>{left < 0 ? 'over limit' : left === 0 ? 'at your limit' : 'left to spend'}</Text>
             </View>}
         </View>
