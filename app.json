@@ -38,11 +38,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8F5EF",
+          "backgroundColor": "#F3EADD",
           "image": "./assets/images/bulsa-adaptive-foreground.png",
           "imageWidth": 200,
           "dark": {
-            "backgroundColor": "#211B18",
+            "backgroundColor": "#170E0A",
             "image": "./assets/images/bulsa-monochrome.png"
           }
         }
