@@ -83,7 +83,7 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 1. Export: read all financial tables, write version 7 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
 2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 7 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
-4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced.
+4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
 
 ## Screen sizes and text scale

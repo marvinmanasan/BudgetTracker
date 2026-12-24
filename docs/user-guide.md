@@ -294,11 +294,12 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 ### Manage spending and category limits
 
 - **Change a limit:** tap **Edit** on the status card, or pick the limit in the **Spending limits** row. **Review limit** opens. Tap **Edit** beside the part to change, then **Review** and **Save Limit**.
+- **Replace a limit:** a new recurring limit that starts the same day as your current one replaces it. Bulsa asks first. Tap **Replace Limit**, or **Keep Current Limit** to go back.
 - **Delete a limit:** on **Review limit**, tap the trash icon at the top. Read **Delete spending limit?**, then tap **Delete Limit**, or **Keep Limit** to cancel. This also removes the limit's category limits. Your expenses stay. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
 - **Monthly limit:** pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete Limit** (or **Keep Limit**). This also removes that month's category limits.
 - **Category limits for a month:** open the month's **Category limits** row in Manage. The screen shows how much of the monthly limit the categories use, then each category limit with a spending bar.
   - Tap **Add Category Limit**, pick a category, enter the **Limit**, and tap **Save**.
-  - Tap **Edit** or **Remove** on a category to change or remove it.
+  - Tap **Edit** or **Remove** on a category to change or remove it. **Remove** acts at once. Tap **Undo** at the bottom to put the limit back. Undo goes away when you leave the screen.
   - A category you spent on without a limit shows **Add limit**.
   - Each save takes effect right away and you stay on **Category limits**, with a short "Category limit saved." message. Category limits cannot add up to more than the monthly limit.
 - **Show on expense form:** turn this on to see the limit on the expense form. It is on **Review limit** and on **Monthly limit**, and it is saved when you tap **Save Limit**. The preview uses the expense date and shows how much would remain after saving. Expenses can still be recorded after reaching the limit.
@@ -384,7 +385,7 @@ Once you have 10 records, Overview suggests a backup when your last one is 30 da
 2. Read **Review Replacement**. It compares current and incoming record counts.
 3. Type `RESTORE` and tap **Replace Financial Records**. **Cancel Restore** keeps your records.
 
-Restore replaces all financial records. It does not merge. Before replacing, Bulsa saves a safety copy of your current records on the phone. You can export it later from **Recovery Copy**. Finish or dismiss any pending Undo first.
+Restore replaces all financial records. It does not merge. Before replacing, Bulsa saves a safety copy of your current records on the phone. You can export it later from **Recovery Copy**. After a restore, Bulsa keeps the newest 3 safety copies and deletes older ones. Finish or dismiss any pending Undo first.
 
 **What a backup holds**
 

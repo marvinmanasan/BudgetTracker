@@ -14,6 +14,30 @@ function safetyFiles() {
     .sort((a, b) => sequence(b) - sequence(a));
 }
 
+/** How many safety copies Bulsa keeps. */
+export const KEPT_SAFETY_COPIES = 3;
+// The full name Bulsa gives a finished copy. Nothing else is ever deleted.
+const finishedCopy = /^Bulsa-Before-Restore-\d+-[a-z0-9]+\.json$/;
+
+/**
+ * Deletes safety copies older than the newest three readable ones. Deleted copies cannot be
+ * recovered, so a damaged file never counts as one of the three, and any doubt keeps every file.
+ */
+export async function deleteOldSafetyCopies() {
+  let kept = 0, oldestKept = -1;
+  const files = safetyFiles();
+  for (const file of files) {
+    try { await readRestoreSafetyCopy(file.uri); } catch { continue; }
+    oldestKept = sequence(file);
+    if (++kept === KEPT_SAFETY_COPIES) break;
+  }
+  if (kept < KEPT_SAFETY_COPIES) return;
+  for (const file of files) {
+    if (sequence(file) >= oldestKept || !finishedCopy.test(file.name)) continue;
+    try { file.delete(); } catch { /* Tried again after the next restore. */ }
+  }
+}
+
 export async function readRestoreSafetyCopy(uri: string) {
   return parseBackup(await new File(uri).text());
 }

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {createLoader}=require('./load-typescript.cjs');
-const files=new Map();let failWrite=false,corrupt=false,failMove=false,failList=false;
+const files=new Map();let failWrite=false,corrupt=false,failMove=false,failList=false,failDelete=false;
 const reads=new Map();
 class File{
  constructor(parent,name){this.uri=name?parent+'/'+name:parent;this.name=this.uri.split('/').pop();}
@@ -9,7 +9,7 @@ class File{
  async text(){reads.set(this.uri,(reads.get(this.uri)??0)+1);return files.get(this.uri);}
  async move(destination){if(failMove)throw Error('rename failed');files.set(destination.uri,files.get(this.uri));files.delete(this.uri);this.uri=destination.uri;this.name=destination.name;}
  get exists(){return files.has(this.uri);}
- delete(){files.delete(this.uri);}
+ delete(){if(failDelete)throw Error('locked');files.delete(this.uri);}
 }
 class Directory{constructor(p){this.uri=p;}list(){if(failList)throw Error('directory unavailable');return [...files.keys()].filter(p=>p.startsWith(this.uri+'/')).map(p=>new File(p));}}
 const backup={format:'bulsa-financial-backup',version:1,createdAt:'2026-11-13T00:00:00.000Z',tables:{}};
@@ -54,5 +54,17 @@ const load=createLoader({'expo-file-system':{File,Directory,Paths:{document:'pri
  assert.deepEqual(await strictService.findRestoreSafetyCopy(),{uri:'private-documents/Bulsa-Before-Restore-1-valid.json',createdAt:valid.createdAt},'Real backup validation rejects schema-invalid JSON and returns metadata without a second read');
  assert.equal(reads.get('private-documents/Bulsa-Before-Restore-1-valid.json'),1,'Metadata reuses the already validated backup');
  failList=true;await assert.rejects(()=>strictService.latestRestoreSafetyCopy(),/directory unavailable/);failList=false;
+ // Only copies older than the newest three readable ones are ever deleted.
+ const at=name=>'private-documents/'+name,copy=n=>at('Bulsa-Before-Restore-'+n+'-abc.json'),good=codec.serializeBackup(valid);
+ const cleaned=async(entries)=>{files.clear();for(const [uri,text] of entries)files.set(uri,text);const before=[...files.keys()];await strictService.deleteOldSafetyCopies();return before.filter(uri=>!files.has(uri)).sort();};
+ for(const count of [0,1,2,3])assert.deepEqual(await cleaned(Array.from({length:count},(_,i)=>[copy(i+1),good])),[],count+' copies: nothing is deleted');
+ assert.deepEqual(await cleaned([5,1,4,2,3].map(n=>[copy(n),good])),[copy(1),copy(2)],'Five copies: the oldest two go, whatever the list order');
+ assert.deepEqual(await cleaned([100,99,9,10].map(n=>[copy(n),good])),[copy(9)],'Age is the number, not the text order');
+ assert.deepEqual(await cleaned([[copy(6),'{}'],[copy(5),''],[copy(4),good],[copy(3),good],[copy(2),good],[copy(1),good]]),[copy(1)],'Damaged newer files never push out a readable copy');
+ assert.deepEqual(await cleaned([[copy(6),'{}'],[copy(5),'{}'],[copy(4),'{}'],[copy(3),good],[copy(2),good],[copy(1),'{}']]),[],'Fewer than three readable copies: every file stays');
+ assert.deepEqual(await cleaned([[copy(4),good],[copy(3),good],[copy(2),good],[at('Bulsa-Before-Restore-2-xyz.json'),good]]),[],'A copy as old as the third one stays');
+ const others=[at('bulsa.db'),at('Bulsa-Backup-1.json'),at('Bulsa-Before-Restore-1-abc.pending'),at('Bulsa-Before-Restore-notes.json'),at('Bulsa-Before-Restore-1-my copy.json'),at('My-Bulsa-Before-Restore-1-abc.json')];
+ assert.deepEqual(await cleaned([...[4,3,2,1].map(n=>[copy(n),good]),...others.map(uri=>[uri,good])]),[copy(1)],'Every other file stays');
+ failDelete=true;assert.deepEqual(await cleaned([4,3,2,1].map(n=>[copy(n),good])),[],'A file that cannot be deleted is left for next time');failDelete=false;
  console.log('Restore safety copy passed: verified private copy, restart discovery, disk failure and corrupt-write cleanup preserve previous copy.');
 })().catch(e=>{console.error(e);process.exitCode=1});

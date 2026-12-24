@@ -14,6 +14,9 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - **Dates.** Activity, date buttons and month names follow midnight and the new year while Bulsa is open. A date in another year shows its year.
 - **Smaller fixes.** Restore says plainly when a file is damaged. A failed **Remind Me in a Week** shows an error. Balances that can be negative open a number keyboard with a minus sign (`numeric`). The earlier type, `numbers-and-punctuation`, is for iPhone only, so Android showed the letter keyboard. Back on the savings correction review keeps what you typed. Screen titles are marked as headings for screen readers, and small buttons have a 48 dp touch area.
 - **Speed.** A save reads the ledger once instead of two or three times. Restore inserts records in batches. Activity remembers its search text and redraws only the rows that changed. The New Category form no longer redraws every chip for each letter. Credits draws 40 rows at a time. See the pull request for the measurements.
+- **Restore safety copies** (owner's decision). After a restore that worked, Bulsa keeps the newest 3 readable copies and deletes older ones. A failed restore deletes nothing. The privacy policy, the restore review and the Recovery Copy card say so.
+- **Replacing a limit** (owner's decision). A new recurring limit that starts the same day as a saved one deletes it. Bulsa now asks first and names the old limit. Storage refuses the save if the saved limits changed after the question.
+- **Removing a category limit** (owner's decision) still acts at once, and now shows **Undo**. Undo lasts until it is dismissed or the screen closes.
 - Checks: new `data-speed`, `money-screens-ui` and `savings-correction-popup-ui`, and new cases in many others. `wallet-storage` now expects 5 ledger reads, not 10.
 - Still open: a real phone, large phone text, and start time and APK size on a release build.
 

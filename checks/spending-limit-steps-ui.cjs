@@ -8,7 +8,7 @@ const load=require('./load-typescript.cjs').createLoader();
 let slots=[],cursor=0,writes=[],backs=0,dismissed=[],hardware,rules=[],actionError='',toasts=[],guard=null,leaves=0,preferenceWrites=[],deletes=[];
 const preferences={showMonthlyLimitOnExpense:false};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
-let params={},renames=new Map();
+let params={},renames=new Map(),saved;
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
@@ -25,7 +25,7 @@ const mocks = {
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
  '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:actionError,clearError:()=>{actionError='';},run:async work=>{actionError='';try{await work();return true;}catch(cause){actionError=cause.message;return false;}}})},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-12-08'},
- '../storage/spending-limits':{saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async(...x)=>deletes.push(x)},
+ '../storage/spending-limits':{limitReplacedBy:async()=>saved,saveSpendingLimit:async(...x)=>writes.push(x),deleteSpendingLimit:async(...x)=>deletes.push(x)},
 };
 for(const file of ['editing','display-date','form-money','money','spending-limits'])mocks['../lib/'+file]=load('src/lib/'+file+'.ts');
 const m={exports:{}};
@@ -120,6 +120,20 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(writes[0][0].startDate,'2026-12-08');assert.equal(writes[0][0].endDate,null);
  assert.deepEqual(dismissed,['/budgets']);
  assert.equal(leaves,1,'A successful save allows leaving first');assert.deepEqual(toasts.splice(0),['Spending limit saved.']);
+ assert.equal(writes[0][3],null,'Nothing to replace: storage refuses if that changed');
+ // Replacing a limit from the same day asks before anything is written.
+ saved={id:'old',cadence:'Monthly',limitCentavos:100000,startDate:'2026-12-01',endDate:null,allocations:'[]'};
+ const ask=()=>nodes(render()).find(n=>n.type==='ConfirmPopup');
+ tree=start();field(tree,'Limit').props.onChangeText('900');tree=render();button(tree,'Review').props.onPress();
+ await nodes(render()).find(n=>n.type==='Switch').props.onValueChange(true);
+ button(render(),'Save Limit').props.onPress();await tick();
+ assert.equal(ask().props.title,'Replace your current limit?');assert(ask().props.message.includes('Monthly · ₱1,000.00, started Dec 1'),'The popup names the limit that goes');
+ assert.deepEqual([writes.length,preferenceWrites.length,dismissed.length],[1,0,1],'Nothing is saved before the answer');
+ assert.equal(hardware(),true);assert(!ask()&&button(render(),'Save Limit'),'Back keeps the current limit and the review');
+ button(render(),'Save Limit').props.onPress();await tick();ask().props.onKeep();assert(!ask());assert.equal(writes.length,1);
+ button(render(),'Save Limit').props.onPress();await tick();ask().props.onConfirm();await tick();
+ assert.equal(writes.length,2);assert.equal(writes[1][3],'old','The agreed limit is passed to storage');
+ saved=undefined;writes.pop();preferenceWrites.length=0;preferences.showMonthlyLimitOnExpense=false;dismissed.pop();toasts.length=0;leaves=1;
  // Custom dates: Start today, End defaults to the end of this month (user decision, 2026-12).
  params={cadence:'Custom'};tree=start();
  assert.equal(repeats(tree).props.value,'Custom','Custom dates opens with Custom picked');

@@ -23,7 +23,7 @@ import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { newRecordId, parseBalance } from '../lib/form-money';
 import { formatCentavos } from '../lib/money';
 import { limitAllocations, limitWindow, recurringLimit, validateLimitAllocations, type LimitAllocation, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
-import { deleteSpendingLimit, saveSpendingLimit } from '../storage/spending-limits';
+import { deleteSpendingLimit, limitReplacedBy, saveSpendingLimit } from '../storage/spending-limits';
 
 export default function SpendingLimitScreen() {
   // cadence=Custom comes from "Custom dates"; amount comes from the Monthly Limit screen;
@@ -107,6 +107,8 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   } : null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // The saved limit this one would delete. Asked about before anything is written.
+  const [replacing, setReplacing] = useState<SpendingLimit | null>(null);
   // "Show on expense form" is part of the form: it is saved with the limit, on Save.
   const [showOnExpense, setShowOnExpense] = useState(preferences.showMonthlyLimitOnExpense);
   // The form as it opened. Leaving the screen with anything changed asks "Discard changes?" first.
@@ -189,6 +191,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const stepBack = useCallback(() => {
     if (busy || (step === 'edit' && categoryBusy)) return true;
     if (confirmDelete) { setConfirmDelete(false); return true; }
+    if (replacing) { setReplacing(null); return true; }
     if (confirmDiscard) { setConfirmDiscard(false); return true; }
     if (step === 'edit' && returnToReview) {
       if (snapshot && !sameDraft({ ...snapshot, allocations: followRenames(snapshot.allocations, renames) }, { amount, cadence, start, end, allocations })) setConfirmDiscard(true);
@@ -198,20 +201,21 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     setIssue('');
     if (step === 'review' && !initial) { setStep('edit'); return true; }
     return false;
-  }, [busy, categoryBusy, confirmDelete, confirmDiscard, returnToReview, step, initial, snapshot, renames, amount, cadence, start, end, allocations, discardEdits]);
+  }, [busy, categoryBusy, confirmDelete, replacing, confirmDiscard, returnToReview, step, initial, snapshot, renames, amount, cadence, start, end, allocations, discardEdits]);
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
     return () => sub.remove();
   }, [stepBack]));
 
-  async function saveLimit() {
+  async function saveLimit(approved?: SpendingLimit) {
     const limitCentavos = parseBalance(amount);
     if (limitCentavos === null || limitCentavos < 0) { setIssue(AMOUNT_ISSUE); setStep('edit'); setReturnToReview(false); return; }
     // Validate once here; the same rows are saved below.
     let rows: ReturnType<typeof validateLimitAllocations>;
     try { rows = validateLimitAllocations(limitCentavos, allocations); }
     catch (cause) { showIssue(cause, 'Check the category limits.'); setShowCategories(true); setStep('edit'); setReturnToReview(false); return; }
+    let found: SpendingLimit | undefined;
     const success = await run(async () => {
       const custom = cadence === 'Custom';
       const editExisting = initial && (pastRecurring || (custom && initial.cadence === 'Custom'));
@@ -221,12 +225,15 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
         endDate: custom ? parseDisplayDate(end) : pastRecurring ? initial.endDate : null,
         allocations: JSON.stringify(rows),
       };
+      found = await limitReplacedBy(draft, initial);
+      if (found && found.id !== approved?.id) return;
       // The switch saves first: if it fails, nothing is saved and Save can simply be tried again.
       if (showOnExpense !== preferences.showMonthlyLimitOnExpense && !await save({ showMonthlyLimitOnExpense: showOnExpense })) {
         throw new Error('Could not save "Show on expense form". Nothing was saved. Please try again.');
       }
-      await saveSpendingLimit(draft, initial);
+      await saveSpendingLimit(draft, initial, 'bulsa.db', found?.id ?? null);
     });
+    if (success && found && found.id !== approved?.id) { setReplacing(found); return; }
     if (success) leaveToBudgets('Spending limit saved.');
   }
 
@@ -246,13 +253,17 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const parsedAmount = parseBalance(amount);
   const messages = <>
     {!!issue && <Text accessibilityLiveRegion="polite" style={ui.error}>{issue}</Text>}
-    {!!error && !confirmDelete && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+    {!!error && !confirmDelete && !replacing && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
   </>;
   // One confirmation style (ConfirmPopup); a failed delete keeps it open with the reason.
   const popups = <>
     {confirmDelete && <ConfirmPopup title="Delete spending limit?" message="This also removes category limits from this plan. Your expenses stay in Activity."
       confirmLabel={busy ? 'Deleting…' : 'Delete Limit'} keepLabel="Keep Limit" busy={busy} error={error}
       onConfirm={() => void deleteLimit()} onKeep={() => setConfirmDelete(false)} />}
+    {replacing && <ConfirmPopup icon={Icons.repeat} title="Replace your current limit?"
+      message={`${replacing.cadence} · ${formatCentavos(replacing.limitCentavos)}, started ${monthDay(replacing.startDate, today)}. The new limit starts the same day, so the old one and its category limits are removed. Your expenses stay in Activity.`}
+      confirmLabel={busy ? 'Saving…' : 'Replace Limit'} keepLabel="Keep Current Limit" busy={busy} error={error}
+      onConfirm={() => void saveLimit(replacing)} onKeep={() => { clearError(); setReplacing(null); }} />}
     {discardPopup}
   </>;
   const header = <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

@@ -39,6 +39,7 @@ async function categorySaveChecks(){
   '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
   './bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},
+  './undo-notice':{UndoBar:'UndoBar'},'../services/feedback':{feedback(){}},
   './monthly-limit-notice':{SoftButton:'SoftButton',SpendingProgress:'Progress'},
  };
  const load=require('./load-typescript.cjs').createLoader();
@@ -105,7 +106,19 @@ async function categorySaveChecks(){
  slots=[];slots[3]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
  chip(t,'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
  assert.deepEqual(writes[2],['2026-11',[],'bulsa.db','original'],'Remove saves without that category');
- assert.equal(back,0,'Removing stays on Category limits');assert.deepEqual(toasts.at(-1),'Category limit removed.');
+ assert.equal(back,0,'Removing stays on Category limits');
+ const undo=(rows=[])=>nodes(render(rows)).find(n=>n.type==='UndoBar');
+ assert.equal(undo().props.message,'Food limit removed · ₱70.00','Undo names the limit');
+ // Undo adds the limit back to the rows of now, so a limit saved in between stays.
+ undo([{category:'Bills',limitCentavos:1000}]).props.onUndo();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(writes[3][1],[{category:'Bills',limitCentavos:1000},{category:'Food',limitCentavos:7000}]);
+ assert(!undo(),'After Undo the bar closes');assert.equal(toasts.at(-1),'Category limit restored.');
+ const two=[{category:'Bills',limitCentavos:1000},{category:'Food',limitCentavos:7000}];
+ chip(render(two),'Remove limit for Bills').props.onPress();await new Promise(r=>setImmediate(r));
+ chip(render([two[1]]),'Remove limit for Food').props.onPress();await new Promise(r=>setImmediate(r));
+ undo().props.onUndo();await new Promise(r=>setImmediate(r));
+ assert.equal(undo([two[1]]).props.message,'Bills limit removed · ₱10.00','Two removals can both be undone');
+ undo([two[1]]).props.onDismiss();assert(!undo([two[1]]));
  // Records that could not be read are never shown as ₱0.00 spent.
  ledgerFailure='Could not read your records.';t=render([{category:'Food',limitCentavos:7000}]);
  assert(!text(t).includes('₱0.00 spent')&&!nodes(t).some(n=>n.type==='Progress'),'No false spending without records');

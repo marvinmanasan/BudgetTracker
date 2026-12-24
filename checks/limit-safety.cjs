@@ -58,6 +58,24 @@ async function datesMoveBack() {
   await backups.createFinancialBackup('ended');
 }
 
+async function replacingAsksFirst() {
+  await limits.saveSpendingLimit(rule('a', '2026-12-10', { limitCentavos: 700 }), undefined, 'ask');
+  // Same timeline, later in the month: it counts from the same day, so it would delete the old one.
+  const same = rule('b', '2026-12-24');
+  assert.equal((await limits.limitReplacedBy(same, undefined, 'ask')).id, 'a');
+  assert.deepEqual(await shape('ask'), [['a', '2026-12-10', null]], 'Asking changes nothing');
+  await assert.rejects(limits.saveSpendingLimit(same, undefined, 'ask', null), /saved limits changed/, 'Not approved: refused');
+  await assert.rejects(limits.saveSpendingLimit(same, undefined, 'ask', 'other'), /saved limits changed/, 'Approval covers one limit only');
+  assert.deepEqual(await shape('ask'), [['a', '2026-12-10', null]], 'A refused save changes nothing');
+  // A different timeline starts today, so the old one is only ended.
+  assert.equal(await limits.limitReplacedBy(rule('c', '2026-12-24', { cadence: 'Weekly' }), undefined, 'ask'), undefined);
+  assert.equal(await limits.limitReplacedBy(rule('d', '2026-12-10', { cadence: 'Custom', endDate: '2026-12-31' }), undefined, 'ask'), undefined, 'Custom dates replace nothing');
+  const [a] = await limits.getSpendingLimits('ask');
+  assert.equal(await limits.limitReplacedBy(same, a, 'ask'), undefined, 'Editing a limit does not ask about itself');
+  await limits.saveSpendingLimit(same, undefined, 'ask', 'a');
+  assert.deepEqual(await shape('ask'), [['b', '2026-12-10', null]]);
+}
+
 async function repairExisting() {
   // A phone that already hit the bug: v14 data with overlapping limits.
   await openDatabase('repair');
@@ -147,6 +165,6 @@ async function renames() {
   assert.deepEqual((await categories.getCategoryPlan('2026-12', name)).allocations.map(row => ({ ...row })), [{ category: 'Fitness', limitCentavos: 500 }], 'Two limits for one category are added together');
 }
 
-datesMoveBack().then(repairExisting).then(renames)
+datesMoveBack().then(replacingAsksFirst).then(repairExisting).then(renames)
   .then(() => console.log('Limit safety passed: date moving back, repair of overlaps, category renames, trimmed names, backup v7 and restore counts.'))
   .catch(error => { console.error(error); process.exitCode = 1; });

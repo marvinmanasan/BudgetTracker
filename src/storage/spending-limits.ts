@@ -6,7 +6,17 @@ export function getSpendingLimits(name = 'bulsa.db') {
   return withDatabase(name, db => db.getAllAsync<SpendingLimit>('SELECT * FROM spending_limits ORDER BY startDate DESC, id'));
 }
 
-export async function saveSpendingLimit(draft: SpendingLimit, expected?: SpendingLimit, name = 'bulsa.db') {
+/** The saved recurring limit that saving this draft would delete, other than the one being edited. */
+export function limitReplacedBy(draft: SpendingLimit, expected?: SpendingLimit, name = 'bulsa.db') {
+  return withDatabase(name, async db => draft.cadence === 'Custom' || expected?.id === draft.id ? undefined
+    : sameStart(db, await withEffectiveStart(db, draft), expected));
+}
+
+/**
+ * `approvedId` is the limit the user agreed to replace, or null for none. With it, a save that
+ * would delete any other limit is refused. Without it, nothing is asked.
+ */
+export async function saveSpendingLimit(draft: SpendingLimit, expected?: SpendingLimit, name = 'bulsa.db', approvedId?: string | null) {
   validateSpendingLimit(draft);
   return withDatabase(name, async db => {
     const current = await db.getFirstAsync<SpendingLimit>('SELECT * FROM spending_limits WHERE id=?', expected?.id ?? draft.id);
@@ -22,16 +32,10 @@ export async function saveSpendingLimit(draft: SpendingLimit, expected?: Spendin
       );
       if (overlap) throw new Error('Another custom limit covers these dates. Choose different dates.');
     } else if (!expected || expected.id !== draft.id) {
-      const startDate = await earliestStart(db, draft.startDate);
-      draft = { ...draft, startDate };
-      const active = await db.getFirstAsync<SpendingLimit>(
-        "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND startDate<=? AND (endDate IS NULL OR endDate>=?) ORDER BY startDate DESC LIMIT 1",
-        draft.startDate, draft.startDate,
-      );
-      if (active && active.id !== draft.id) {
-        const effective = draft.cadence === active.cadence
-          ? limitWindow(active.cadence as Exclude<LimitCadence, 'Custom'>, draft.startDate).startDate : draft.startDate;
-        draft = { ...draft, startDate: effective < active.startDate ? active.startDate : effective };
+      draft = await withEffectiveStart(db, draft);
+      if (approvedId !== undefined) {
+        const replaced = await sameStart(db, draft, expected);
+        if (replaced && replaced.id !== approvedId) throw new Error('Your saved limits changed. Save again to review them.');
       }
       await replaceOverlaps(db, draft);
     }
@@ -40,6 +44,27 @@ export async function saveSpendingLimit(draft: SpendingLimit, expected?: Spendin
       draft.id, draft.cadence, draft.startDate, draft.endDate, draft.limitCentavos, draft.allocations,
     );
   }, true);
+}
+
+// A limit that continues the active timeline counts from the start of its current window.
+async function withEffectiveStart(db: SQLiteDatabase, draft: SpendingLimit): Promise<SpendingLimit> {
+  const startDate = await earliestStart(db, draft.startDate);
+  const active = await db.getFirstAsync<SpendingLimit>(
+    "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND startDate<=? AND (endDate IS NULL OR endDate>=?) ORDER BY startDate DESC LIMIT 1",
+    startDate, startDate,
+  );
+  if (!active || active.id === draft.id) return { ...draft, startDate };
+  const effective = draft.cadence === active.cadence
+    ? limitWindow(active.cadence as Exclude<LimitCadence, 'Custom'>, startDate).startDate : startDate;
+  return { ...draft, startDate: effective < active.startDate ? active.startDate : effective };
+}
+
+// replaceOverlaps deletes this one. Editing a limit replaces its own old row, which needs no question.
+async function sameStart(db: SQLiteDatabase, draft: SpendingLimit, expected?: SpendingLimit) {
+  return await db.getFirstAsync<SpendingLimit>(
+    "SELECT * FROM spending_limits WHERE cadence<>'Custom' AND id<>? AND id<>? AND startDate=? AND (endDate IS NULL OR endDate>=?)",
+    draft.id, expected?.id ?? draft.id, draft.startDate, draft.startDate,
+  ) ?? undefined;
 }
 
 // The phone's date can move back (a flight west, a corrected clock), so a saved recurring limit
