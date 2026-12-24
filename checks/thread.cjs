@@ -1,0 +1,79 @@
+// The thread: what each day shows, across month ends, a year change, leap days and midnight.
+// Today is always passed in, so no result depends on when this runs.
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-typescript.cjs');
+const { threadIndex, dayState, lastSevenDays, monthThread, threadStreaks, noSpendAction } = createLoader()('src/lib/thread.ts');
+
+const entry = (date, type = 'expense') => ({ id: `${type}-${date}`, type, amountCentavos: 1300, category: 'Food', date, paymentMethod: 'Cash', walletId: 'w' });
+const star = date => ({ date, createdAt: `${date}T08:00:00.000Z` });
+const ledger = (transactions = [], more = {}) => ({ wallets: [], transactions, transfers: [], changes: [], ...more });
+const index = (dates = [], stars = [], savings = []) => threadIndex(ledger(dates.map(date => entry(date))), savings.map(date => ({ date })), stars.map(star));
+const states = days => days.map(day => day.state).join(' ');
+
+// What sews a day: an expense, income, transfer or savings record. Balances are not things the user did that day.
+const kinds = threadIndex(ledger([entry('2026-12-01'), entry('2026-12-02', 'income')], {
+  transfers: [{ id: 't', fromWalletId: 'a', toWalletId: 'b', amountCentavos: 100, date: '2026-12-03', note: '' }],
+  changes: ['opening', 'adjustment'].map((kind, i) => ({ id: kind, walletId: 'a', kind, deltaCentavos: 100, date: i ? '2026-12-05' : '2026-11-20', reason: '', targetCentavos: null })),
+}), [{ date: '2026-12-04' }], [star('2026-12-06')]);
+assert.equal(kinds.firstDay, '2026-12-01', 'A starting balance does not start the thread');
+assert.deepEqual(['2026-11-20', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09'].map(date => dayState(kinds, date, '2026-12-08')),
+  ['blank', 'blank', 'sewn', 'sewn', 'sewn', 'sewn', 'loose', 'star', 'loose', 'open', 'blank']);
+
+// No records: only today is open, and it can be marked. Records dated in the future do not show yet.
+const empty = index();
+assert.equal(states(lastSevenDays(empty, '2026-12-08')), 'blank blank blank blank blank blank open');
+assert.deepEqual(threadStreaks(empty, '2026-12-08'), { current: 0, longest: 0 });
+assert.equal(empty.firstDay, null);
+assert.equal(noSpendAction(empty, '2026-12-08', '2026-12-08'), 'mark');
+assert.equal(noSpendAction(empty, '2026-12-07', '2026-12-08'), null, 'No day before the first record');
+const future = index(['2026-12-20', '2026-12-21'], ['2026-12-22']);
+assert.equal(states(lastSevenDays(future, '2026-12-08')), 'blank blank blank blank blank blank open');
+assert.deepEqual(threadStreaks(future, '2026-12-08'), { current: 0, longest: 0 });
+assert.equal(monthThread(future, '2026-12', '2026-12-08').sewn, 0);
+assert.equal(monthThread(future, '2026-12', '2026-12-08').noSpend, 0);
+
+// A star gives way to an expense and comes back when the expense goes. Income leaves it a star.
+const day = '2026-12-10', records = [entry('2026-12-01'), entry(day)];
+const read = (transactions, savings = []) => dayState(threadIndex(ledger(transactions), savings, [star(day)]), day, '2026-12-12');
+assert.equal(read(records), 'sewn');
+assert.equal(read(records.slice(0, 1)), 'star');
+assert.equal(read([records[0], entry(day, 'income')], [{ date: day }]), 'star');
+
+// Marking: today, a loose day and a day with only income; never the future or a day with an expense.
+const mixed = threadIndex(ledger([entry('2026-12-01'), entry('2026-12-02', 'income'), entry('2026-12-08')]), [], [star('2026-12-03'), star('2026-12-08'), star('2026-12-20')]);
+assert.deepEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-08', '2026-12-09', '2026-12-20'].map(date => noSpendAction(mixed, date, '2026-12-08')),
+  [null, null, 'mark', 'unmark', 'mark', null, null, null]);
+
+// Midnight: the same index, only today moves on. An unsewn yesterday becomes loose.
+const night = index(['2026-12-30', '2026-12-31']);
+assert.equal(states(lastSevenDays(night, '2026-12-31')), 'blank blank blank blank blank sewn sewn');
+assert.equal(states(lastSevenDays(night, '2027-01-01')), 'blank blank blank blank sewn sewn open');
+assert.equal(states(lastSevenDays(night, '2027-01-02')), 'blank blank blank sewn sewn loose open');
+assert.deepEqual(lastSevenDays(night, '2027-01-02').map(item => item.date), ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+
+// Streaks: today not sewn yet does not break it, a missed yesterday does. The year change is just a day.
+assert.deepEqual(threadStreaks(night, '2026-12-31'), { current: 2, longest: 2 });
+assert.deepEqual(threadStreaks(night, '2027-01-01'), { current: 2, longest: 2 });
+assert.deepEqual(threadStreaks(night, '2027-01-02'), { current: 0, longest: 2 });
+assert.deepEqual(threadStreaks(night, '2026-12-30'), { current: 1, longest: 1 }, 'A day after today does not count yet');
+const across = index(['2026-12-31', '2026-12-30', '2027-01-02', '2027-01-02', '2027-01-05'], ['2027-01-01']);
+assert.deepEqual(threadStreaks(across, '2027-01-05'), { current: 1, longest: 4 }, 'A star keeps the streak');
+assert.deepEqual(threadStreaks(index(['2028-02-28', '2028-02-29', '2028-03-01']), '2028-03-01'), { current: 3, longest: 3 });
+assert.deepEqual(threadStreaks(index(['2027-02-28', '2027-03-01']), '2027-03-01'), { current: 2, longest: 2 });
+assert.deepEqual(threadStreaks(index(['0001-01-01']), '0001-01-01'), { current: 1, longest: 1 }, 'The first supported day ends');
+
+// Month grid, weeks starting on Monday like the spending week.
+const february = monthThread(index(['2028-02-01', '2028-02-29'], ['2028-02-10']), '2028-02', '2028-02-29');
+assert.equal(february.offset, 1, 'February 1, 2028 is a Tuesday'); assert.equal(february.days.length, 29);
+assert.equal(february.days[28].date, '2028-02-29'); assert.equal(february.days[28].state, 'sewn');
+assert.equal(february.sewn, 3, 'A star is a sewn day'); assert.equal(february.noSpend, 1);
+assert.equal(monthThread(empty, '2027-02', '2027-02-10').days.length, 28);
+assert.equal(monthThread(empty, '2027-02', '2027-02-10').offset, 0);
+assert.equal(monthThread(empty, '2026-11', '2026-12-10').offset, 6, 'November 1, 2026 is a Sunday');
+assert.equal(states(monthThread(night, '2027-01', '2027-01-02').days.slice(0, 4)), 'loose open blank blank');
+assert.equal(monthThread(night, '2026-12', '2027-01-02').sewn, 2, 'An earlier month keeps its days');
+assert.throws(() => monthThread(night, '2026-13', '2027-01-02'), /real calendar date/);
+
+const source = ledger([entry('2026-12-01')]), before = JSON.stringify(source);
+threadIndex(source, [], [star('2026-12-01')]); assert.equal(JSON.stringify(source), before, 'Records are never changed');
+console.log('Thread checks passed: day states, stars, month ends, leap days, year change, midnight, streaks and no-spend rules.');

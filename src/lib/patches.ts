@@ -1,0 +1,143 @@
+import type { MonthlyLimit } from '../storage/budgets';
+import type { Savings } from '../storage/savings';
+import type { EarnedPatch, PatchId } from '../types/daily';
+import type { Ledger } from '../types/wallet';
+import { monthName, shiftMonth } from './display-date';
+import { monthlyTotalsByMonth } from './ledger';
+import { percentLabel } from './money';
+import { shortPesos } from './quick-adds';
+import { limitWindow, recurringLimit, type SpendingLimit } from './spending-limits';
+import { threadStreaks, type ThreadIndex } from './thread';
+
+/** `months` (1 to 12) is set on seasonal patches only. */
+export type Patch = { id: PatchId; name: string; rule: string; months?: readonly number[] };
+
+// In the order of PATCH_IDS, which is also the order of the collection.
+export const PATCHES: readonly Patch[] = [
+  { id: 'streak-7', name: '7-day streak', rule: 'Sew 7 days in a row.' },
+  { id: 'saved-10000', name: '₱10,000 saved', rule: 'Record ₱10,000 in savings.' },
+  { id: 'no-spend-3', name: '3 days at ₱0', rule: 'Mark 3 no-spend days.' },
+  { id: 'alkansya-full', name: 'Alkansya full', rule: 'Reach one savings goal.' },
+  { id: 'under-limit', name: 'Month under the limit', rule: 'Finish a month within its monthly limit.' },
+  { id: 'parol', name: 'Parol', rule: 'Sew 7 days in December.', months: [12] },
+  { id: 'saranggola', name: 'Saranggola', rule: 'Sew 7 days from March to May.', months: [3, 4, 5] },
+  { id: 'tag-ulan', name: 'Tag-ulan', rule: 'Sew 7 days from June to August.', months: [6, 7, 8] },
+];
+
+const STREAK_DAYS = 7, SEASON_DAYS = 7, NO_SPEND_DAYS = 3, SAVED_CENTAVOS = 1000000;
+export const BANIG_PATCHES = 5;
+
+export type PatchRecords = {
+  ledger: Ledger; thread: ThreadIndex; savings: Savings;
+  rules: SpendingLimit[]; monthlyLimits: readonly MonthlyLimit[]; today: string;
+};
+export type PatchFacts = {
+  streaks: { current: number; longest: number };
+  savedCentavos: number; noSpendDays: number;
+  /** The goal closest to full. */
+  goal: { title: string; savedCentavos: number; targetCentavos: number } | null;
+  finishedWithinLimit: boolean;
+  /** This month against its monthly limit, or null without one. */
+  thisMonth: 'within' | 'over' | null;
+  /** Days sewn per season and year, such as "parol-2026". */
+  seasons: ReadonlyMap<string, number>;
+};
+
+// The limit on the month's last day, in the order Budgets uses: a repeating limit before the month's own.
+function monthlyLimitOf(month: string, rules: SpendingLimit[], monthlyLimits: ReadonlyMap<string, number>): number | null {
+  const rule = recurringLimit(rules, limitWindow('Monthly', month + '-01').endDate);
+  return rule?.cadence === 'Monthly' ? rule.limitCentavos : monthlyLimits.get(month) ?? null;
+}
+
+/** Everything the patches look at, in one go. Call it when the phone is idle and no Undo is waiting. */
+export function patchFacts({ ledger, thread, savings, rules, monthlyLimits, today }: PatchRecords): PatchFacts {
+  const month = today.slice(0, 7);
+  const seasons = new Map<string, number>(), months = new Set<string>([month]);
+  let noSpendDays = 0;
+  for (const date of thread.sewnDays) {
+    if (date > today) continue;
+    months.add(date.slice(0, 7));
+    if (thread.starDays.has(date)) noSpendDays++;
+    const season = PATCHES.find(patch => patch.months?.includes(Number(date.slice(5, 7))));
+    if (season) {
+      const key = `${season.id}-${date.slice(0, 4)}`;
+      seasons.set(key, (seasons.get(key) ?? 0) + 1);
+    }
+  }
+
+  // Savings count the same records as the Savings screen, whatever their date.
+  let savedCentavos = 0;
+  const saved = new Map<string, number>();
+  for (const { goalId, amountCentavos } of savings.contributions) {
+    savedCentavos += amountCentavos;
+    saved.set(goalId, (saved.get(goalId) ?? 0) + amountCentavos);
+  }
+  let goal: PatchFacts['goal'] = null;
+  for (const { id, title, targetCentavos } of savings.goals) {
+    const amount = saved.get(id) ?? 0;
+    if (!goal || amount / targetCentavos > goal.savedCentavos / goal.targetCentavos) goal = { title, savedCentavos: amount, targetCentavos };
+  }
+
+  // The whole month counts, also when its limit was set halfway. A month without a sewn day was not used.
+  let finishedWithinLimit = false, thisMonth: PatchFacts['thisMonth'] = null;
+  if (rules.length || monthlyLimits.length) {
+    const totals = monthlyTotalsByMonth(ledger), limits = new Map(monthlyLimits.map(limit => [limit.month, limit.limitCentavos]));
+    for (const used of months) {
+      const limit = monthlyLimitOf(used, rules, limits);
+      if (limit === null) continue;
+      const within = (totals.get(used)?.expenseCentavos ?? 0) <= limit;
+      if (used === month) thisMonth = within ? 'within' : 'over';
+      else if (within) finishedWithinLimit = true;
+    }
+  }
+  return { streaks: threadStreaks(thread, today), savedCentavos, noSpendDays, goal, finishedWithinLimit, thisMonth, seasons };
+}
+
+function isEarned(patch: Patch, facts: PatchFacts): boolean {
+  switch (patch.id) {
+    case 'streak-7': return facts.streaks.longest >= STREAK_DAYS;
+    case 'saved-10000': return facts.savedCentavos >= SAVED_CENTAVOS;
+    case 'no-spend-3': return facts.noSpendDays >= NO_SPEND_DAYS;
+    case 'alkansya-full': return !!facts.goal && facts.goal.savedCentavos >= facts.goal.targetCentavos;
+    case 'under-limit': return facts.finishedWithinLimit;
+    // Seven days in total within one season of one year. They need not be in a row.
+    default: return [...facts.seasons].some(([key, days]) => key.startsWith(patch.id + '-') && days >= SEASON_DAYS);
+  }
+}
+
+/** Patches earned now but not saved yet, dated today and lying loose. Earned ones are never taken away. */
+export function newPatches(facts: PatchFacts, earned: readonly EarnedPatch[], today: string): EarnedPatch[] {
+  const owned = new Set(earned.map(patch => patch.patchId));
+  return PATCHES.filter(patch => !owned.has(patch.id) && isEarned(patch, facts))
+    .map(patch => ({ patchId: patch.id, earnedOn: today, sewnOn: null }));
+}
+
+/** One line for a patch that is not earned yet. */
+export function patchProgress(id: PatchId, facts: PatchFacts, today: string): string {
+  const month = (value: string) => monthName(value).split(' ')[0];
+  switch (id) {
+    case 'streak-7': return `${Math.min(facts.streaks.current, STREAK_DAYS)} of ${STREAK_DAYS} days in a row`;
+    case 'saved-10000': return `${shortPesos(Math.min(facts.savedCentavos, SAVED_CENTAVOS))} of ${shortPesos(SAVED_CENTAVOS)} saved`;
+    case 'no-spend-3': return `${Math.min(facts.noSpendDays, NO_SPEND_DAYS)} of ${NO_SPEND_DAYS} days at ₱0`;
+    case 'alkansya-full': return facts.goal ? `${facts.goal.title} is ${percentLabel(facts.goal.savedCentavos, facts.goal.targetCentavos)} full` : 'Start an alkansya first';
+    case 'under-limit':
+      if (!facts.thisMonth) return 'Set a monthly limit first';
+      return facts.thisMonth === 'within' ? `${month(today)} is within its limit so far` : `Next chance: ${month(shiftMonth(today, 1))}`;
+    default: {
+      const months = PATCHES.find(patch => patch.id === id)!.months!;
+      if (!months.includes(Number(today.slice(5, 7)))) return `Starts in ${month(`2000-${String(months[0]).padStart(2, '0')}`)}`;
+      return `${Math.min(facts.seasons.get(`${id}-${today.slice(0, 4)}`) ?? 0, SEASON_DAYS)} of ${SEASON_DAYS} days sewn this season`;
+    }
+  }
+}
+
+/** How many more patches must be sewn before the Banig fabric opens. */
+export function patchesToBanig(earned: readonly EarnedPatch[]): number {
+  return Math.max(0, BANIG_PATCHES - earned.filter(patch => patch.sewnOn !== null).length);
+}
+
+/** What a tap on Banig says, or '' once it is open. */
+export function banigText(earned: readonly EarnedPatch[]): string {
+  const left = patchesToBanig(earned);
+  return left ? `Sew ${left} more ${left === 1 ? 'patch' : 'patches'} to open Banig` : '';
+}
