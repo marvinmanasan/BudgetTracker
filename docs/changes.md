@@ -4,6 +4,14 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Spending chart removed from Overview
+
+- Why: the owner tried the chart and it does not fit what they want.
+- Week, Month and Year on Overview no longer show the spending chart. The rest of the 2026-12-22 visual update stays.
+- The chart's component, its calculation and its check are removed. The checks for the percentage labels moved to `checks/money.cjs`.
+
+---
+
 ## 2026-12-22 — Clearer, more interactive main screens
 
 - Why: after the system audit the owner asked for better visuals: clearer and interactive, not distracting, and still the Bulsa design. Colors, card shapes, icons and wording style are unchanged.

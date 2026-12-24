@@ -5,7 +5,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={
  react:{useEffect() {}},
  '@/constants/motion':{Motion:{pressWide:{look:{opacity:0.75}}}},
- './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',ChartColumn:'ChartColumn'},
+ './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},
  '@/services/feedback':{interactionSound() {}},
  '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
