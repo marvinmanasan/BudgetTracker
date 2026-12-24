@@ -22,6 +22,10 @@ async function click(title){const b=button(render(),title);assert(b,title);asser
  await click('Export Previous Records');assert.deepEqual(selectedExports,['A']);
  await click('Choose Backup to Restore');assert.equal(nodes(render()).find(n=>n.type==='Popup').props.plain,true,'Review Replacement is a plain popup');assert.equal(button(render(),'Replace Financial Records').props.disabled,true,'Restore stays locked until RESTORE is typed');const confirm=nodes(render()).find(n=>n.props?.label==='Type RESTORE to Confirm');confirm.props.onChangeText('RESTORE');
  await click('Replace Financial Records');assert(nodes(render()).some(n=>n.props?.children==='injected database failure'));
+ // A result at the end of the screen scrolls into view when it appears.
+ let ends=0;render().props.scrollRef.current={scrollToEnd(){ends++;}};
+ await click('Cancel Restore');nodes(render()).find(n=>n.props?.onLayout).props.onLayout();assert.equal(ends,1,'The error is brought into view');
+ await click('Older Recovery Copy');await click('Newest Recovery Copy');nodes(render()).find(n=>n.props?.onLayout).props.onLayout();assert.equal(ends,2,'So is a message');
  assert.equal(cleanups,0,'A failed restore deletes no older copy');
  await click('Older Recovery Copy');await click('Export Previous Records');assert.deepEqual(selectedExports,['A','A'],'Earlier successful-restore snapshot remains reachable after a failed attempt');
  await click('Older Recovery Copy');assert(nodes(render()).some(n=>n.props?.children==='There are no earlier recovery copies.'));

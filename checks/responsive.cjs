@@ -39,4 +39,12 @@ assert.equal(r.chipColumns({ gridWidth: 0, wordWidth: 10 }), 1);
 assert.equal(r.shouldStack({ available: 300, gap: 8, itemWidths: [140, 140] }), false);
 assert.equal(r.shouldStack({ available: 300, gap: 8, itemWidths: [150, 150] }), true);
 
+// Activity rows: large text moves the amount above the text, so words stay whole.
+assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 1)), [false, false, false], 'Normal text keeps the usual row');
+assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 2)), [true, true, true]);
+assert.equal(r.stackRecordRow(411, 1.3), false, 'Slightly larger text keeps the usual row on common phones');
+assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 1, true)), [true, false, false], 'The checkbox takes room on a very narrow phone');
+assert.equal(r.stackRecordRow(411, 1.3, true), true);
+assert.equal(r.stackRecordRow(700, 1.6), false, 'A wide window has room for both');
+
 console.log('Responsive layout checks passed: compact padding, content width, font-scale estimates, column fitting, chip columns and stacking.');

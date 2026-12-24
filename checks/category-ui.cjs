@@ -23,10 +23,10 @@ state={...state,loading:false,error:'Read failed'};assert.equal(screen().type,'E
 assert.equal(screen().props.sourceError,'Read failed');
 console.log('Category route checks passed: no-limit setup return and draft-preserving refresh/error. Native rendering not covered.');
 async function categorySaveChecks(){
- let slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null,ledgerFailure='',reloads=0;
+ let refs=null,refCursor=0,slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null,ledgerFailure='',reloads=0;
  const nativeMocks={
   'react/jsx-runtime':jsx,
-  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef:x=>({current:x}),useEffect(){},useCallback:f=>f,useMemo:f=>f()},
+  react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef(x){if(!refs)return{current:x};const i=refCursor++;return refs[i]??={current:x};},useEffect(){},useCallback:f=>f,useMemo:f=>f()},
   'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(_,handler)=>{backPress=handler;return{remove(){}};}}},
   'expo-router':{useFocusEffect(fn){fn();}},
   '../hooks/use-safe-router':{useSafeRouter:()=>({back(){back++;},push(){}})},
@@ -53,7 +53,7 @@ async function categorySaveChecks(){
  const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'||typeof t==='number'?String(t):'';
  // useState order: opened plan, category, amount, custom choices (slot 3), ...
  slots[3]=['Travel'];
- function render(allocations=[]){cursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry:async()=>{refreshes++;}});}
+ function render(allocations=[]){cursor=0;refCursor=0;return m.exports.CategoryLimitForm({month:'2026-11',initial:{limitCentavos:10000,allocations,signature:'original'},sourceError:'',sourceLoading:false,retry:async()=>{refreshes++;}});}
  let t=render();
  // The add sheet (category chips + Limit + Save) stays closed until asked for.
  assert(!nodes(t).some(n=>n.type==='ChipGrid'),'Sheet stays closed until asked for');
@@ -119,6 +119,15 @@ async function categorySaveChecks(){
  undo().props.onUndo();await new Promise(r=>setImmediate(r));
  assert.equal(undo([two[1]]).props.message,'Bills limit removed · ₱10.00','Two removals can both be undone');
  undo([two[1]]).props.onDismiss();assert(!undo([two[1]]));
+ // Opening the sheet brings it into view: its top first, then the amount once a category is picked.
+ slots=[];slots[3]=['Travel'];const moves=[];refs=[];
+ button(render(),'Add Category Limit').props.onPress();t=render();
+ t.props.scrollRef.current={scrollTo:({y})=>moves.push(y),scrollToEnd:()=>moves.push('end')};
+ const sheet=()=>nodes(render()).find(n=>n.props?.onLayout);
+ sheet().props.onLayout({nativeEvent:{layout:{y:300}}});assert.deepEqual(moves,[288]);
+ sheet().props.onLayout({nativeEvent:{layout:{y:320}}});assert.deepEqual(moves,[288],'Later size changes do not move the screen');
+ chip(render(),'Food').props.onPress();assert.deepEqual(moves,[288,'end'],'Picking a category shows the amount');
+ refs=null;slots=[];slots[3]=['Travel'];
  // Records that could not be read are never shown as ₱0.00 spent.
  ledgerFailure='Could not read your records.';t=render([{category:'Food',limitCentavos:7000}]);
  assert(!text(t).includes('₱0.00 spent')&&!nodes(t).some(n=>n.type==='Progress'),'No false spending without records');

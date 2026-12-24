@@ -25,6 +25,7 @@ import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
 
 import { formatCentavos } from '@/lib/money';
+import { stackRecordRow } from '@/lib/responsive';
 import { displayDate, monthName } from '@/lib/display-date';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -56,6 +57,14 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
   const frame = selecting
     ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
     : { backgroundColor: C.surface, paddingHorizontal: 16, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
+  const { width, fontScale } = useResponsive();
+  const stack = stackRecordRow(width, fontScale, selecting);
+  const lead = <>
+    {selecting && (eligible
+      ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>
+      : <View style={{ width: 24 }} />)}
+    <IconTile icon={icon} />
+  </>;
   return <View style={frame}><Pressable
     accessibilityRole={selecting && eligible ? 'checkbox' : 'button'}
     accessibilityLabel={`${item.title}, ${item.detail}, ${item.timeLabel}, ${formatCentavos(item.amount)}`}
@@ -64,17 +73,17 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
     disabled={blocked || (selecting && !eligible)}
     onLongPress={eligible ? () => onToggle(item.key) : undefined}
     onPress={() => { if (selecting) onToggle(item.key); else onOpen(item.key); }}
-    style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: !selecting && !first ? 1 : 0, borderColor: C.track, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', gap: stack ? 4 : 12, borderTopWidth: !selecting && !first ? 1 : 0, borderColor: C.track, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
   >
-    {selecting && (eligible
-      ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>
-      : <View style={{ width: 24 }} />)}
-    <IconTile icon={icon} />
-    <View style={{ flex: 1, minWidth: 0 }}>
+    {stack ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {lead}
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}><ActivityAmount item={item} plain={selected} wide /></View>
+    </View> : lead}
+    <View style={stack ? undefined : { flex: 1, minWidth: 0 }}>
       <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{item.title}</Text>
       <Text style={{ fontSize: 14, lineHeight: 21, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel.replace(/^Saved at /, '')}</Text></Text>
     </View>
-    <ActivityAmount item={item} plain={selected} />
+    {!stack && <ActivityAmount item={item} plain={selected} />}
   </Pressable></View>;
 });
 

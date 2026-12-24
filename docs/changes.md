@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Layout fixes from the emulator test
+
+- Why: an emulator test of the full review found one failed layout check and two results that were easy to miss.
+- **Activity** puts the amount above the text when large text leaves no room beside it, so words such as "Transfer" stay whole. Select mode does the same on phones narrower than 340 dp. Normal text on common phones looks as before.
+- **Backup and Restore** scrolls to a new message or error, so a damaged-file message is never half hidden.
+- **Category limits** scrolls to the add form when it opens, and to its **Limit** box once a category is picked.
+- Checks: new cases in `responsive`, `recovery-ui` and `category-ui`. Activity was measured in a browser at 320, 360 and 411 px with text enlarged up to 2 times.
+- Still open: the Backup scroll was not seen on a phone or emulator, because the web preview has no restore.
+
+---
+
 ## 2026-12-24 — Full review: correctness fixes, faster saves and Activity
 
 - Why: the owner asked for a full review so Bulsa feels fast, light and polished. No screen was redesigned, and no schema or backup version changed.
