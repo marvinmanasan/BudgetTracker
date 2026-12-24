@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { AppLock } from '@/components/app-lock';
 import { CrashScreen } from '@/components/crash-screen';
+import { preloadEmojiFont } from '@/components/emoji-glyph';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
@@ -13,7 +14,7 @@ import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-const preload = preloadAppData();
+const preload = Promise.all([preloadAppData(), preloadEmojiFont()]);
 // Never hold the splash longer than this, even on a very slow read (that screen then shows its own state).
 const SPLASH_LIMIT_MS = 3000;
 // If settings fail to load, Navigation never mounts: hide the splash so their error and Try Again show.

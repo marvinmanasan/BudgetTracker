@@ -11,7 +11,7 @@ import licenses from '@/constants/licenses.json';
 const CHEVRON_UP: SymbolName = { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' };
 const CHEVRON_DOWN: SymbolName = { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' };
 const LICENSE_NAMES: Record<string, string> = {
-  MIT: 'MIT License', ISC: 'ISC License', 'Apache-2.0': 'Apache License 2.0',
+  MIT: 'MIT License', ISC: 'ISC License', 'Apache-2.0': 'Apache License 2.0', 'OFL-1.1': 'SIL Open Font License 1.1',
 };
 
 // One tappable row that shows or hides the content under it.

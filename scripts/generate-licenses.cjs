@@ -40,6 +40,7 @@ const KNOWN_COPYRIGHT = {
 // is Google's, released under Apache-2.0 (LICENSE_FONT in the package; its code is MIT).
 const EXTRA_NOTICES = {
   '@expo-google-fonts/material-symbols': ['Material Symbols font: Copyright Google LLC (Apache-2.0)'],
+  '@expo-google-fonts/noto-emoji': ['Noto Emoji font: Copyright 2013 Google LLC (OFL-1.1)'],
 };
 const texts = {};
 const packages = new Map();
@@ -57,7 +58,8 @@ for (const folder of folders) {
   const content = file ? read(path.join(folder, file)) : '';
   // One shared text per license, without the copyright lines (each package keeps its own).
   if (content && !texts[ids[0]]) texts[ids[0]] = clean(content);
-  if (names.includes('LICENSE_FONT') && !texts['Apache-2.0']) texts['Apache-2.0'] = clean(read(path.join(folder, 'LICENSE_FONT')));
+  // Font packages are "MIT AND <font license>": the font's own text is in LICENSE_FONT.
+  if (names.includes('LICENSE_FONT') && !texts[ids[1]]) texts[ids[1]] = clean(read(path.join(folder, 'LICENSE_FONT')));
   const found = content.split('\n').filter(line => COPYRIGHT.test(line)).map(line => line.trim());
   const known = Object.entries(KNOWN_COPYRIGHT).find(([prefix]) => info.name === prefix || (prefix.endsWith('/') && info.name.startsWith(prefix)))?.[1];
   const author = typeof info.author === 'string' ? info.author : info.author?.name;

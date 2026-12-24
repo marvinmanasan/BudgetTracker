@@ -73,71 +73,88 @@ async function main() {
  const retained = find(start('expense', [], 'Old Category'), node => node.type === 'ChoiceChipGroups').props.sections[2].options;
  assert.deepEqual(retained.map(option => option.name), ['Old Category'], 'A removed historical label stays available while editing the old record');
 
- // New category with an icon: 20 icon choices, optional, saved with addChoice({ ..., icon }).
+ // New category with an emoji typed on the phone's keyboard: optional, saved with addChoice({ ..., icon }).
+ const HINT = 'Optional. Tap the smiley key on your keyboard. Bulsa matches its color.';
+ const says = (tree, text) => !!find(tree, node => node.type === 'Text' && node.props.children === text);
+ const field = (tree, label) => find(tree, node => node.type === 'TextInput' && node.props.accessibilityLabel === label);
+ const type = (tree, text) => { field(tree, 'Emoji, optional').props.onChangeText(text); return render(); };
+ const preview = tree => nodes(pressable(tree, 'Choose an emoji')).find(node => node.type === 'Symbol').props.name;
  tree = start('expense', []);
  find(tree, node => node.type === 'Chip' && node.props.label === 'New').props.onPress();
  tree = render();
  const popup = find(tree, node => node.type === 'Popup');
  assert(popup, 'New opens the add popup');
- assert(find(popup, node => node.type === 'Text' && node.props.children === 'New category'));
- const grid = find(popup, node => node.type === 'ChipGrid');
- assert.equal(grid.props.max, 5, 'Icons use an adaptive grid of up to five columns');
- const iconChips = nodes(grid).filter(node => node.type === 'Pressable' && node.props.accessibilityRole === 'radio');
- assert.deepEqual(iconChips.map(node => node.props.accessibilityLabel), icons.CUSTOM_CATEGORY_ICONS.map(icon => icon.label), 'All 20 icons are offered in order');
- assert(iconChips.every(node => node.props.accessibilityState.checked === false), 'No icon is chosen by default (the tag icon)');
- assert(find(popup, node => node.type === 'Text' && node.props.children === 'Optional. Tag icon if none.'));
- find(popup, node => node.type === 'TextInput' && node.props.accessibilityLabel === 'Name').props.onChangeText('Badminton');
- tree = render();
- pressable(tree, 'Sports').props.onPress();
- tree = render();
- assert.equal(pressable(tree, 'Sports').props.accessibilityState.checked, true, 'The chosen icon is selected');
- assert.equal(find(tree, node => node.type === 'Symbol' && node.props.name.android === 'sports_tennis' && !nodes(pressable(tree, 'Sports')).includes(node)) !== undefined, true, 'The preview tile shows the chosen icon');
+ assert(says(popup, 'New category'));
+ assert(!find(popup, node => node.props?.accessibilityRole === 'radio'), 'No ready-made icons are offered');
+ assert.equal(field(tree, 'Emoji, optional').props.value, '');
+ assert.equal(preview(tree).android, 'sell', 'The tag shows until an emoji is typed');
+ assert(!pressable(tree, 'Clear icon')); assert(says(tree, HINT));
+ field(tree, 'Name').props.onChangeText('Badminton'); tree = render();
+ tree = type(tree, 'abc');
+ assert(says(tree, 'Only an emoji works here. Tap the smiley key on your keyboard.'), 'Letters explain what to do');
+ assert.equal(field(tree, 'Emoji, optional').props.value, '');
+ tree = type(tree, '🏸');
+ assert(says(tree, HINT), 'The message goes away once an emoji is typed');
+ assert.equal(preview(tree).emoji, '🏸', 'The preview tile shows the emoji');
+ tree = type(tree, '🏸🎾');
+ assert.equal(field(tree, 'Emoji, optional').props.value, '🎾', 'A second emoji replaces the first');
  button(tree, 'Add Category').props.onPress();
  await tick();
- assert.deepEqual(calls, [['add', {id:'choice-new',kind:'expense',name:'Badminton',icon:'sports'}]], 'The new category is saved once, with its icon');
+ assert.deepEqual(calls, [['add', {id:'choice-new',kind:'expense',name:'Badminton',icon:'🎾'}]], 'The new category is saved once, with its emoji');
  assert.deepEqual(changes, ['Badminton'], 'The new category becomes the selected choice');
  assert(!find(render(), node => node.type === 'Popup'), 'The popup closes after saving');
 
- // Without an icon the category saves with icon null (the tag).
+ // Cleared, by button or by emptying the box: saves with icon null (the tag).
  tree = start('income', []);
  find(tree, node => node.type === 'Chip' && node.props.label === 'New').props.onPress();
  tree = render();
- find(tree, node => node.type === 'TextInput').props.onChangeText('Tips');
- tree = render();
- pressable(tree, 'Coffee').props.onPress(); tree = render();
- pressable(tree, 'Coffee').props.onPress(); tree = render();
- assert.equal(pressable(tree, 'Coffee').props.accessibilityState.checked, false, 'Tapping the chosen icon again clears it');
+ field(tree, 'Name').props.onChangeText('Tips'); tree = render();
+ tree = type(tree, '☕'); tree = type(tree, '');
+ assert.equal(preview(tree).emoji, undefined, 'Emptying the box clears the emoji');
+ tree = type(tree, '☕');
+ pressable(tree, 'Clear icon').props.onPress(); tree = render();
+ assert(!pressable(tree, 'Clear icon'));
  button(tree, 'Add Source').props.onPress();
  await tick();
  assert.deepEqual(calls, [['add', {id:'choice-new',kind:'income',name:'Tips',icon:null}]]);
 
- // Edit: change only the icon → setChoiceIcon, no rename.
- tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:null}]);
- pressable(tree, 'Edit your categories').props.onPress();
- tree = render();
- pressable(tree, 'Edit Travel').props.onPress();
- tree = render();
- assert(find(tree, node => node.type === 'Text' && node.props.children === 'Edit category'));
- assert.equal(find(tree, node => node.type === 'TextInput').props.value, 'Travel', 'Edit starts from the current name');
- pressable(tree, 'Travel').props.onPress();
- tree = render();
+ // Edit: change only the emoji → setChoiceIcon, no rename.
+ tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:'🚌'}]);
+ pressable(tree, 'Edit your categories').props.onPress(); tree = render();
+ pressable(tree, 'Edit Travel').props.onPress(); tree = render();
+ assert(says(tree, 'Edit category'));
+ assert.equal(field(tree, 'Name').props.value, 'Travel', 'Edit starts from the current name');
+ assert.equal(field(tree, 'Emoji, optional').props.value, '🚌', 'Edit starts from the saved emoji');
+ tree = type(tree, '✈️');
  button(tree, 'Save Changes').props.onPress();
  await tick();
- assert.deepEqual(calls, [['icon','custom-1','expense','travel']], 'Changing only the icon saves just the icon');
+ assert.deepEqual(calls, [['icon','custom-1','expense','✈️']], 'Changing only the emoji saves just the icon');
  assert.deepEqual(changes, ['Travel'], 'The selected choice stays selected');
 
- // Edit: rename and clear the icon.
- tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:'travel'}]);
+ // A category saved with an earlier ready-made icon keeps it through a rename and stray letters.
+ const older = [{id:'custom-1',kind:'expense',name:'Travel',icon:'travel'}];
+ tree = start('expense', older);
  pressable(tree, 'Edit your categories').props.onPress(); tree = render();
  assert(find(tree, node => node.type === 'IconTile' && node.props.icon.android === 'flight'), 'Manage rows show each saved icon');
  pressable(tree, 'Edit Travel').props.onPress(); tree = render();
- assert.equal(pressable(tree, 'Travel').props.accessibilityState.checked, true, 'Edit starts from the saved icon');
- find(tree, node => node.type === 'TextInput').props.onChangeText('Trips'); tree = render();
- pressable(tree, 'Travel').props.onPress(); tree = render();
+ assert.equal(field(tree, 'Emoji, optional').props.value, '');
+ assert.equal(preview(tree).android, 'flight');
+ tree = type(tree, 'a'); tree = type(tree, '');
+ field(tree, 'Name').props.onChangeText('Trips'); tree = render();
+ button(tree, 'Save Changes').props.onPress();
+ await tick();
+ assert.deepEqual(calls, [['rename','custom-1','expense','Trips']], 'The earlier icon is untouched');
+ assert.deepEqual(changes, ['Trips'], 'A renamed selected choice stays selected under its new name');
+
+ // Rename and clear the earlier icon.
+ tree = start('expense', older);
+ pressable(tree, 'Edit your categories').props.onPress(); tree = render();
+ pressable(tree, 'Edit Travel').props.onPress(); tree = render();
+ field(tree, 'Name').props.onChangeText('Trips'); tree = render();
+ pressable(tree, 'Clear icon').props.onPress(); tree = render();
  button(tree, 'Save Changes').props.onPress();
  await tick();
  assert.deepEqual(calls, [['rename','custom-1','expense','Trips'],['icon','custom-1','expense',null]]);
- assert.deepEqual(changes, ['Trips'], 'A renamed selected choice stays selected under its new name');
  // Remove: the app's confirm popup (no phone alert). Keep removes nothing; Remove Choice removes it.
  tree = start('expense', [{id:'custom-1',kind:'expense',name:'Travel',icon:'travel'}]);
  pressable(tree, 'Edit your categories').props.onPress(); tree = render();
@@ -150,6 +167,6 @@ async function main() {
  pressable(tree, 'Remove Travel').props.onPress(); tree = render();
  find(tree, node => node.type === 'Confirm').props.onConfirm(); await tick();
  assert.deepEqual(calls, [['remove','custom-1','expense']], 'Remove Choice removes only that choice');
- console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, add with icon, icon change, rename and remove confirmation.');
+ console.log('Category picker UI checks passed: titles, divider New/Edit, preset and custom icons, typed emoji, letters refused, clear, earlier icons kept, rename and remove confirmation.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

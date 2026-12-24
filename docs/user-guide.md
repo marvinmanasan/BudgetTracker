@@ -141,9 +141,9 @@ The wallet balance rises. Expense and income each remember their own wallet. A v
 
 - Built-in categories: **Food**, **Transport**, **Bills**, **Shopping**, **School** and **Other**. Built-in sources: **Salary**, **Allowance**, **Freelance**, **Business**, **Gift** and **Other**.
 - To make your own, tap **New** after the chips and enter a **Name**.
-- Under **Icon**, you can pick one of 20 icons: Groceries, Coffee, Rent, Electricity, Water, Load, Internet, Fuel, Health, Gym, Sports, Clothes, Beauty, Kids, Pets, Travel, Movies, Games, Family or Repairs. The icon is optional. Tap a picked icon again to clear it. With no icon, the choice shows a tag icon.
+- Under **Emoji**, you can add any emoji from your phone's keyboard. Tap the box, then the smiley key. Bulsa draws the emoji in its own color, so it matches the other icons. A new emoji replaces the old one, and **Clear** removes it. The emoji is optional. With none, the choice shows a tag icon. Icons picked in earlier versions stay until you change them.
 - Tap **Add Category** (or **Add Source**) to save. **Cancel** closes without saving.
-- Once you have your own choices, an **Edit** link appears next to **New**. Tap it, then tap **Edit** or **Remove** beside a choice. **Edit** changes the name and icon; tap **Save Changes**. **Remove** asks first. Tap **Done** when finished.
+- Once you have your own choices, an **Edit** link appears next to **New**. Tap it, then tap **Edit** or **Remove** beside a choice. **Edit** changes the name and emoji; tap **Save Changes**. **Remove** asks first. Tap **Done** when finished.
 - Old records keep the name they were saved with.
 - **Everything Else** is reserved for category limits. Use another name.
 

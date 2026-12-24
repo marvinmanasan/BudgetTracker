@@ -131,7 +131,8 @@ Rules for new UI:
 | `TotalBudgetCard` (in `bulsa-ui.tsx`) | Dark Total Budget card for Overview and Wallets: original size and padding plus wallet icon; `action` and `accessory` slots; the action moves under the amount when text is above 1.3× or the width is under 340 dp |
 | `src/components/bulsa-screen.tsx` | `footer` prop: the one pinned primary action |
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
-| `src/lib/category-icons.ts` | 20 custom category icons, preset icons, `categorySymbol` (own-key lookup) |
+| `src/lib/category-icons.ts` | Preset icons, the 20 earlier ready-made icons (kept for saved categories), emoji rules (`isEmoji`, `pickEmoji`), `categorySymbol` (own-key lookup) |
+| `src/components/emoji-glyph.tsx` | `EmojiGlyph`: an emoji in one color, using the bundled Noto Emoji font. `BulsaSymbol` draws it when a symbol has `emoji` |
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 

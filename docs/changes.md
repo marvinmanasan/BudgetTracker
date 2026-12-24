@@ -4,6 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-24 — Keyboard emojis for categories
+
+- Why: the owner wanted people to use emojis from their own keyboard, matched to the Bulsa design, instead of a list of ready-made icons.
+- **New and Edit category** have an **Emoji** box in place of the 20 icons. Letters are refused with a short message. A new emoji replaces the old one.
+- Emojis are drawn in one color with Google's Noto Emoji font, so they follow Light and Dark like the other icons. The font is inside the app, needs no internet, and adds about 0.9 MB. It has a drawing for all 1,914 emojis checked. A newer emoji shows as the phone draws it.
+- Categories saved with an earlier ready-made icon keep it. Preset categories keep their fixed icons.
+- Data: `custom_choices.icon` now also holds an emoji. No schema or backup version change. Older versions of Bulsa refuse a backup that has an emoji.
+- Checks: `category-icons` and `category-picker-ui` cover the emoji rules, typing, earlier icons and backups. The screens were viewed in a browser in Light and Dark.
+- Still open: a real phone, and large phone text.
+
+---
+
 ## 2026-12-24 — Code review fixes: backups, App Lock, monthly limit, wallet names
 
 - Why: a code review of `main` and an emulator test of App Lock found these. The owner approved the fixes.

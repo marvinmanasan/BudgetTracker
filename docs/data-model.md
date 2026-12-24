@@ -33,7 +33,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `budget_periods` | A custom-date spending plan | `title`, `startDate`, `endDate` (≥ start), `limitCentavos` |
 | `savings_goals` | A savings goal | `title`, `targetCentavos` (> 0), `deadline` |
 | `savings_contributions` | One savings record | `goalId`, `amountCentavos` (> 0), `date`, `note` |
-| `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable), `previousNames` (nullable JSON list) |
+| `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable; one emoji, or the id of an earlier ready-made icon), `previousNames` (nullable JSON list) |
 
 Notes:
 

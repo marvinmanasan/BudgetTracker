@@ -1,6 +1,7 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Platform, useWindowDimensions } from 'react-native';
 import type { SymbolName } from '../lib/category-icons';
+import { EmojiGlyph } from './emoji-glyph';
 
 /** Icon box size for a symbol of `size`: on Android it grows with the phone font setting (see BulsaSymbol). */
 export function symbolBox(size: number, fontScale: number) {
@@ -17,5 +18,6 @@ export function symbolBox(size: number, fontScale: number) {
 export function BulsaSymbol({ size = 24, style, name, ...props }: Omit<SymbolViewProps, 'name'> & { name: SymbolViewProps['name'] | SymbolName }) {
   const { fontScale } = useWindowDimensions();
   const box = symbolBox(size, fontScale);
+  if (typeof name === 'object' && 'emoji' in name && name.emoji) return <EmojiGlyph emoji={name.emoji} box={box} color={props.tintColor} style={style} />;
   return <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} {...props} />;
 }
