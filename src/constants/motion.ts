@@ -1,5 +1,9 @@
 import { Easing } from 'react-native-reanimated';
 
+// Fast start and a long, soft landing: used by everything that is made of cloth or paper.
+const settle = Easing.bezier(0.16, 1, 0.3, 1);
+const lift = Easing.bezier(0.3, 0.7, 0.3, 1);
+
 // Shared motion settings for Bulsa: short, calm and interruptible.
 // Reanimated timing animations follow the system Reduce Motion setting by default
 // (with it on, they jump straight to the end value), so callers need no extra check.
@@ -14,4 +18,17 @@ export const Motion = {
   tabIndicator: { duration: 160, easing: Easing.out(Easing.cubic) },
   /** A selected mark fading in or out. */
   selection: { duration: 160, easing: Easing.out(Easing.cubic) },
+  /** Pocket: a bill leaving or arriving after a saved record. */
+  bill: { expense: { duration: 560, easing: lift }, income: { duration: 640, easing: lift } },
+  /** Pocket: the bills tucking in when amounts are hidden, one after another. */
+  tuck: { duration: 280, easing: settle },
+  tuckStagger: 50,
+  /** Pocket: the find paper. It waits for the bill to pass. */
+  paper: { duration: 460, easing: settle },
+  paperWait: 260,
+  /** An amount counting to its new value. */
+  count: { duration: 480, easing: Easing.out(Easing.cubic) },
+  /** One stitch or star being sewn. */
+  sew: { duration: 420, easing: settle },
+  sewWait: 200,
 } as const;
