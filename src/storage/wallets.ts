@@ -70,11 +70,18 @@ export function createWallet(input: { id: string; name: string; openingCentavos:
   }, true);
 }
 
+// The Activity row a trigger adds for a new record (an Undo finds its old one), placed as a full read orders it.
+export async function addActivityRow(db: SQLiteDatabase, data: Ledger, recordType: ActivityOrder['recordType'], recordId: string): Promise<Ledger> {
+  const row = await db.getFirstAsync<ActivityOrder>('SELECT sequence,recordType,recordId FROM activity_order WHERE recordType=? AND recordId=?', recordType, recordId);
+  return row ? { ...data, activityOrder: [...data.activityOrder ?? [], row].sort((a, b) => a.sequence - b.sequence) } : data;
+}
+
 async function insertOpening(db: SQLiteDatabase, id: string, amount: number): Promise<BalanceChange> {
   validateCentavos(amount);
   const change: BalanceChange = { id: 'opening-' + id, walletId: id, kind: 'opening', deltaCentavos: amount, date: localDate(), reason: 'Starting balance', targetCentavos: null };
   await db.runAsync("INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES(?,?,'opening',?,?,?,NULL)", change.id, id, amount, change.date, change.reason);
-  return change;
+  // SQLite sets the saved time.
+  return { ...change, createdAt: (await db.getFirstAsync<{ createdAt: string }>('SELECT createdAt FROM balance_changes WHERE id=?', change.id))!.createdAt };
 }
 
 // Income may start a wallet at zero. Returns the snapshot, with that starting balance if one was added.
@@ -83,7 +90,8 @@ export async function ensureIncomeWalletConfigured(db: SQLiteDatabase, data: Led
   if (!wallet) throw new Error('Wallet not found.');
   if (wallet.hidden) throw new Error('Restore this wallet before using it for a new entry.');
   if (!data.changes.some(change => change.walletId === id && change.kind === 'opening')) {
-    data = { ...data, changes: [...data.changes, await insertOpening(db, id, 0)] };
+    const change = await insertOpening(db, id, 0);
+    data = await addActivityRow(db, { ...data, changes: [...data.changes, change] }, 'change', change.id);
   }
   requireWalletInLedger(data, id);
   return data;

@@ -2,13 +2,26 @@ import type { Transaction } from "../types/transaction";
 import { validateTransaction } from "../lib/validation";
 import { balanceEffectsSignature, deletionPreview, editPreview } from '../lib/editing';
 import { withDatabase } from "./database";
-import { checkLedger, ensureIncomeWalletConfigured, readLedger, requireWalletInLedger } from "./wallets";
+import type { Ledger } from '../types/wallet';
+import { addActivityRow, checkLedger, ensureIncomeWalletConfigured, readLedger, requireWalletInLedger } from "./wallets";
 export { validateTransaction } from "../lib/validation";
 
-export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<void> {
+// The snapshot with one saved entry added or replaced, exactly as readLedger would return it:
+// the same fields, newest date first, then highest ID. Lets a save return the new records
+// without reading them all again.
+function withTransaction(data: Ledger, { id, type, amountCentavos, category, date, paymentMethod, note, walletId, createdAt }: Transaction): Ledger {
+  const saved: Transaction = { id, type, amountCentavos, category, date, paymentMethod, note: note ?? undefined, walletId: walletId ?? undefined, createdAt: createdAt ?? null };
+  const transactions = data.transactions.filter(item => item.id !== id);
+  const at = transactions.findIndex(item => item.date < date || (item.date === date && item.id < id));
+  transactions.splice(at < 0 ? transactions.length : at, 0, saved);
+  return { ...data, transactions };
+}
+
+// Each save resolves to the records as saved, once the save is committed.
+export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<Ledger> {
   record = { ...record, createdAt: record.createdAt ?? new Date().toISOString() };
   validateTransaction(record);
-  await withDatabase(databaseName, async db => {
+  return withDatabase(databaseName, async db => {
     // One read of the records per save: the checks before and after the write share it.
     let data = await readLedger(db);
     if (record.walletId != null) {
@@ -20,7 +33,9 @@ export async function saveTransaction(record: Transaction, databaseName = "bulsa
       record.id, record.type, record.amountCentavos, record.category,
       record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null,
     );
-    checkLedger({ ...data, transactions: [...data.transactions, record] });
+    data = await addActivityRow(db, withTransaction(data, record), 'transaction', record.id);
+    checkLedger(data);
+    return data;
   }, true);
 }
 
@@ -28,11 +43,11 @@ export function getTransactions(databaseName = "bulsa.db"): Promise<Transaction[
   return withDatabase(databaseName, async db => (await readLedger(db)).transactions);
 }
 
-export async function updateTransaction(record: Transaction, databaseName = "bulsa.db", expected?: Transaction, expectedPreviewSignature?: string): Promise<void> {
+export async function updateTransaction(record: Transaction, databaseName = "bulsa.db", expected?: Transaction, expectedPreviewSignature?: string): Promise<Ledger> {
   record = { ...record };
   expected = expected ? { ...expected } : undefined;
   validateTransaction(record);
-  await withDatabase(databaseName, async db => {
+  return withDatabase(databaseName, async db => {
     const data = await readLedger(db);
     const old = data.transactions.find(r => r.id === record.id);
     if (!old) throw new Error("Transaction not found.");
@@ -49,11 +64,18 @@ export async function updateTransaction(record: Transaction, databaseName = "bul
       record.type, record.amountCentavos, record.category, record.date,
       record.paymentMethod, record.note ?? null, record.walletId ?? null, record.id);
     // Recalculate rather than replaying or rewriting transfers/corrections.
-    checkLedger({ ...data, transactions: data.transactions.map(item => item.id === record.id ? record : item) });
+    const saved = withTransaction(data, { ...record, createdAt: old.createdAt });
+    checkLedger(saved);
+    return saved;
   }, true);
 }
 
-export function deleteTransaction(id: string, databaseName = "bulsa.db", expected?: Transaction, expectedPreviewSignature?: string): Promise<Transaction> {
+export async function deleteTransaction(...args: Parameters<typeof deleteTransactionWithLedger>): Promise<Transaction> {
+  return (await deleteTransactionWithLedger(...args)).record;
+}
+
+// The deleted entry (Undo needs it) together with the records left.
+export function deleteTransactionWithLedger(id: string, databaseName = "bulsa.db", expected?: Transaction, expectedPreviewSignature?: string): Promise<{ record: Transaction; ledger: Ledger }> {
   expected = expected ? { ...expected } : undefined;
   return withDatabase(databaseName, async db => {
     const data = await readLedger(db);
@@ -63,16 +85,20 @@ export function deleteTransaction(id: string, databaseName = "bulsa.db", expecte
     if (expectedPreviewSignature !== undefined && balanceEffectsSignature(deletionPreview(data, id)) !== expectedPreviewSignature) throw new Error('Your balances changed. Refresh and review this deletion again.');
     const result = await db.runAsync("DELETE FROM transactions WHERE id=?", id);
     if (!result.changes) throw new Error("Transaction not found.");
-    checkLedger({ ...data, transactions: data.transactions.filter(item => item.id !== id) });
-    return old;
+    const ledger: Ledger = {
+      ...data, transactions: data.transactions.filter(item => item.id !== id),
+      activityOrder: data.activityOrder?.filter(row => row.recordType !== 'transaction' || row.recordId !== id),
+    };
+    checkLedger(ledger);
+    return { record: old, ledger };
   }, true);
 }
 
 // Restore the original identity, including a historical hidden-wallet link.
 // Duplicate IDs and missing/invalid wallets fail atomically, never duplicating money.
-export async function restoreTransaction(record: Transaction, databaseName = 'bulsa.db'): Promise<void> {
+export async function restoreTransaction(record: Transaction, databaseName = 'bulsa.db'): Promise<Ledger> {
   record = { ...record };
-  await withDatabase(databaseName, async db => {
+  return withDatabase(databaseName, async db => {
     const data = await readLedger(db);
     if (record.walletId == null) {
       // Undo snapshots can outlive a schema upgrade in a running app. Keep a
@@ -85,6 +111,8 @@ export async function restoreTransaction(record: Transaction, databaseName = 'bu
     }
     validateTransaction(record);
     await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null);
-    checkLedger({ ...data, transactions: [...data.transactions, record] });
+    const saved = await addActivityRow(db, withTransaction(data, record), 'transaction', record.id);
+    checkLedger(saved);
+    return saved;
   }, true);
 }

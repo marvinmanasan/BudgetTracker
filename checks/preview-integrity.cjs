@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createLoader } = require('./load-typescript.cjs');
 
+// React Native runs this work when the app is idle.
+globalThis.requestIdleCallback = work => setImmediate(work);
+
 async function main() {
   const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'bulsa-preview-'));
   const connections = [];

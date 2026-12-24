@@ -15,6 +15,7 @@ import { BulsaScreen } from './bulsa-screen';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
+import { showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { formatCentavos, parseAmountToCentavos } from '../lib/money';
@@ -59,7 +60,10 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const [note, setNote] = useState(initial?.note ?? '');
   const [noteOpen, setNoteOpen] = useState(!!initial?.note);
   const [customIcons, setCustomIcons] = useState<ReadonlyMap<string, string | null>>(new Map());
-  const { data, balances, loading, error: readError, reload } = ledger;
+  // Held from the tap on Save until the form closes: the saved records show everywhere at once,
+  // and the closing review must not count this entry a second time.
+  const [held, setHeld] = useState<typeof ledger | null>(null);
+  const { data, balances, loading, error: readError, reload } = held ?? ledger;
   const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || choicesBusy;
   const { dark, colors, preferences, save: savePreferences } = useBulsaTheme();
@@ -137,19 +141,20 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
 
   async function save() {
     if (choicesBusy) return;
+    setHeld(ledger);
     const saved = await run(async () => {
       if (original) {
         if (!preview) throw new Error('Review your changes before saving.');
-        await updateTransaction(editedTransaction(original, draft), 'bulsa.db', original, balanceEffectsSignature(preview));
+        showSavedLedger(await updateTransaction(editedTransaction(original, draft), 'bulsa.db', original, balanceEffectsSignature(preview)));
         return;
       }
       const storedDate = parseDisplayDate(date);
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
-      await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
+      showSavedLedger(await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }));
     });
-    if (!saved) return;
+    if (!saved) { setHeld(null); return; }
     // Saved: go back to where the user came from and say so there (no discard question).
     if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); return; }
     // Remember this wallet for the next entry of this type (only after the entry is saved).
