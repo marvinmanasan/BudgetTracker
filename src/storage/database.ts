@@ -1,5 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { legacyActivityOrder } from '../lib/activity';
+import { choiceKey } from '../lib/choices';
+import { STARTER_QUICK_ADDS } from '../lib/daily-records';
 import { bumpDataVersion } from './data-version';
 
 const activityOrderTriggers = `
@@ -55,7 +57,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 15) {
+    if (version > 16) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -280,6 +282,53 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
           SELECT 1 FROM spending_limits later WHERE later.cadence<>'Custom' AND later.startDate>spending_limits.startDate
           AND (spending_limits.endDate IS NULL OR later.startDate<=spending_limits.endDate));
         PRAGMA user_version = 15;`);
+    });
+    // v16: the daily records (quick add chips, no-spend days, patches, payday), the 52-week ipon and
+    // broken alkansya. Only new tables and columns: no saved row is rewritten.
+    if (version < 16) await db.withTransactionAsync(async () => {
+      const chips = await db.getFirstAsync("SELECT name FROM sqlite_master WHERE type='table' AND name='quick_adds'");
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS quick_adds (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+          nameKey TEXT NOT NULL UNIQUE,
+          category TEXT NOT NULL CHECK(length(trim(category)) > 0),
+          amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos)='integer' AND amountCentavos > 0 AND amountCentavos <= 9007199254740991),
+          position INTEGER NOT NULL CHECK(typeof(position)='integer' AND position BETWEEN 0 AND 5),
+          confirmed INTEGER NOT NULL CHECK(confirmed IN (0,1))
+        );
+        CREATE TABLE IF NOT EXISTS no_spend_days (date TEXT PRIMARY KEY NOT NULL, createdAt TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS earned_patches (
+          patchId TEXT PRIMARY KEY NOT NULL CHECK(patchId IN ('streak-7','saved-10000','no-spend-3','alkansya-full','under-limit','parol','saranggola','tag-ulan')),
+          earnedOn TEXT NOT NULL,
+          sewnOn TEXT
+        );
+        CREATE TABLE IF NOT EXISTS payday (
+          id INTEGER PRIMARY KEY CHECK(id = 1),
+          cadence TEXT NOT NULL CHECK(cadence IN ('weekly','biweekly','semimonthly','monthly','once')),
+          anchorDate TEXT NOT NULL,
+          lowPerDayCentavos INTEGER NOT NULL CHECK(typeof(lowPerDayCentavos)='integer' AND lowPerDayCentavos >= 0 AND lowPerDayCentavos <= 9007199254740991),
+          showLowFirst INTEGER NOT NULL CHECK(showLowFirst IN (0,1))
+        );
+      `);
+      for (const [table, column, definition] of [
+        ['savings_goals', 'kind', "TEXT NOT NULL DEFAULT 'goal' CHECK(kind IN ('goal','ipon'))"],
+        ['savings_goals', 'brokenOn', 'TEXT'],
+        ['savings_contributions', 'week', "INTEGER CHECK(week IS NULL OR (typeof(week)='integer' AND week BETWEEN 1 AND 52))"],
+      ]) {
+        const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+        if (!columns.some(item => item.name === column)) await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      }
+      // One ipon runs at a time, and each of its weeks is paid once.
+      await db.execAsync(`
+        CREATE UNIQUE INDEX IF NOT EXISTS one_running_ipon ON savings_goals(kind) WHERE kind='ipon' AND brokenOn IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS one_payment_per_week ON savings_contributions(goalId,week) WHERE week IS NOT NULL;
+      `);
+      // The starter categories are ready-made ones, which cannot be renamed or removed.
+      if (!chips) for (const chip of STARTER_QUICK_ADDS) {
+        await db.runAsync('INSERT INTO quick_adds(id,name,nameKey,category,amountCentavos,position,confirmed) VALUES(?,?,?,?,?,?,0)', chip.id, chip.name, choiceKey(chip.name), chip.category, chip.amountCentavos, chip.position);
+      }
+      await db.execAsync('PRAGMA user_version = 16');
     });
     return db;
   } catch (error) {

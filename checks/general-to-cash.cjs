@@ -19,6 +19,8 @@ async function main(){
    CREATE TABLE balance_changes(id TEXT PRIMARY KEY NOT NULL,walletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT,kind TEXT NOT NULL,deltaCentavos INTEGER NOT NULL,date TEXT NOT NULL,reason TEXT NOT NULL,targetCentavos INTEGER,createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
    CREATE TABLE transfers(id TEXT PRIMARY KEY NOT NULL,fromWalletId TEXT NOT NULL REFERENCES wallets(id),toWalletId TEXT NOT NULL REFERENCES wallets(id),amountCentavos INTEGER NOT NULL,date TEXT NOT NULL,note TEXT NOT NULL,createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
    CREATE TABLE activity_order(sequence INTEGER PRIMARY KEY AUTOINCREMENT,recordType TEXT NOT NULL,recordId TEXT NOT NULL,UNIQUE(recordType,recordId));
+   CREATE TABLE savings_goals(id TEXT PRIMARY KEY NOT NULL,title TEXT NOT NULL,targetCentavos INTEGER NOT NULL,deadline TEXT);
+   CREATE TABLE savings_contributions(id TEXT PRIMARY KEY NOT NULL,goalId TEXT NOT NULL REFERENCES savings_goals(id),amountCentavos INTEGER NOT NULL,date TEXT NOT NULL,note TEXT NOT NULL);
    INSERT INTO wallets(id,name,nameKey,included,hidden) VALUES('wallet-cash','Cash','cash',1,0);
    INSERT INTO balance_changes(id,walletId,kind,deltaCentavos,date,reason,targetCentavos) VALUES('opening-wallet-cash','wallet-cash','opening',50000,'2026-11-01','Starting balance',NULL);
    INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId) VALUES
@@ -37,7 +39,7 @@ async function main(){
    ['unassigned-expense',4000,'2026-11-02','Keep this note'],
    ['unassigned-income',9000,'2026-11-03',null],
   ],'Migration retains record IDs, amounts, dates and notes');
-  assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15,'Migration marker advances atomically');
+  assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16,'Migration marker advances atomically');
   assert.equal((await db.getAllAsync('PRAGMA foreign_key_check')).length,0,'Migration preserves valid references');
   const activity=await db.getAllAsync('SELECT recordType,recordId FROM activity_order ORDER BY sequence');
   assert.equal(activity.length,3,'Activity ordering remains intact');

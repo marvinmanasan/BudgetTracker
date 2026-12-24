@@ -243,11 +243,11 @@ async function main() {
       console.log(`Kept original schema4 fixture in ${destination}`);
     }
     let db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
-    const raw = () => Object.fromEntries(financialTables.map(table => [table, jsonRows(dbForInspect().prepare(`SELECT rowid AS originalRowid,* FROM ${table} ORDER BY rowid`).all()).map(row => { if (table === 'savings_goals') { assert.equal(row.deadline, null); const {deadline, ...legacy} = row; return legacy; } return row; })]));
+    const raw = () => Object.fromEntries(financialTables.map(table => [table, jsonRows(dbForInspect().prepare(`SELECT rowid AS originalRowid,* FROM ${table} ORDER BY rowid`).all()).map(row => { if (table === 'savings_goals') { assert.equal(row.deadline, null); assert.equal(row.kind, 'goal'); assert.equal(row.brokenOn, null); const {deadline, kind, brokenOn, ...legacy} = row; return legacy; } if (table === 'savings_contributions') { assert.equal(row.week, null); const {week, ...legacy} = row; return legacy; } return row; })]));
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -259,8 +259,9 @@ async function main() {
           assert.equal(timeColumn.notnull, 0, 'Historical transactions remain honestly time-unknown');
           continue;
         }
-        if (original.name === 'savings_goals') entry.sql = entry.sql.replace(', deadline TEXT)', ')');
-        assert.deepEqual(entry, original, `Original table/index must remain unchanged except added savings deadline: ${original.name}`);
+        if (original.name === 'savings_goals') entry.sql = entry.sql.replace(", deadline TEXT, kind TEXT NOT NULL DEFAULT 'goal' CHECK(kind IN ('goal','ipon')), brokenOn TEXT)", ')');
+        if (original.name === 'savings_contributions') entry.sql = entry.sql.replace(", week INTEGER CHECK(week IS NULL OR (typeof(week)='integer' AND week BETWEEN 1 AND 52)))", ')');
+        assert.deepEqual(entry, original, `Original table/index must remain unchanged except the added savings columns: ${original.name}`);
       }
     };
     originalSchemaStillPresent();
@@ -299,10 +300,110 @@ async function main() {
     assert.deepEqual(fs.readFileSync(path.join(folder, legacyName)), legacyBytes);
     inspect.close(); connections.delete(inspect); inspect = undefined;
     const count = Object.values(fixture.before).reduce((sum, rows) => sum + rows.length, 0);
-    console.log(`V1 upgrade preservation passed: schema4→11, ${count} preserved financial rows across8 tables,4 exact legacy choices, unchanged settings, Cash migration, nullable legacy Activity times, balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
+    console.log(`V1 upgrade preservation passed: schema4→16, ${count} preserved financial rows across8 tables,4 exact legacy choices, unchanged settings, Cash migration, nullable legacy Activity times, balances/months/savings and idempotent reopen. SQLite verification only, not APK upgrade acceptance.`);
   } finally {
     for (const db of connections) db.close();
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+// Frozen version 15 schema (Bulsa 2.1.5 and 2.2.0), written by the code at commit 4ec7772.
+const V15_SCHEMA = `
+  CREATE TABLE wallets ( id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, nameKey TEXT NOT NULL UNIQUE, included INTEGER NOT NULL CHECK(included IN (0,1)), hidden INTEGER NOT NULL CHECK(hidden IN (0,1)), createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP );
+  CREATE TABLE balance_changes ( id TEXT PRIMARY KEY NOT NULL, walletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT, kind TEXT NOT NULL CHECK(kind IN ('opening','adjustment')), deltaCentavos INTEGER NOT NULL, date TEXT NOT NULL, reason TEXT NOT NULL, targetCentavos INTEGER, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP );
+  CREATE UNIQUE INDEX one_opening_per_wallet ON balance_changes(walletId) WHERE kind='opening';
+  CREATE TABLE transfers ( id TEXT PRIMARY KEY NOT NULL, fromWalletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT, toWalletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT, amountCentavos INTEGER NOT NULL CHECK(amountCentavos > 0), date TEXT NOT NULL, note TEXT NOT NULL, createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, CHECK(fromWalletId <> toWalletId) );
+  CREATE INDEX balance_wallet ON balance_changes(walletId);
+  CREATE INDEX transfer_source ON transfers(fromWalletId);
+  CREATE INDEX transfer_destination ON transfers(toWalletId);
+  CREATE TABLE monthly_limits ( month TEXT PRIMARY KEY NOT NULL, limitCentavos INTEGER NOT NULL CHECK ( typeof(limitCentavos) = 'integer' AND limitCentavos >= 0 AND limitCentavos <= 9007199254740991 ) );
+  CREATE TABLE category_allocations ( month TEXT NOT NULL REFERENCES monthly_limits(month) ON DELETE RESTRICT, category TEXT NOT NULL CHECK(length(trim(category)) > 0), limitCentavos INTEGER NOT NULL CHECK(typeof(limitCentavos) = 'integer' AND limitCentavos >= 0 AND limitCentavos <= 9007199254740991), PRIMARY KEY(month, category) );
+  CREATE TABLE savings_goals ( id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL CHECK(length(trim(title)) > 0), targetCentavos INTEGER NOT NULL CHECK(typeof(targetCentavos) = 'integer' AND targetCentavos > 0 AND targetCentavos <= 9007199254740991) , deadline TEXT);
+  CREATE TABLE savings_contributions ( id TEXT PRIMARY KEY NOT NULL, goalId TEXT NOT NULL REFERENCES savings_goals(id) ON DELETE RESTRICT, amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos) = 'integer' AND amountCentavos > 0 AND amountCentavos <= 9007199254740991), date TEXT NOT NULL, note TEXT NOT NULL );
+  CREATE INDEX savings_goal_history ON savings_contributions(goalId,date);
+  CREATE TABLE custom_choices ( id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('expense','income')), name TEXT NOT NULL, nameKey TEXT NOT NULL, icon TEXT, previousNames TEXT, UNIQUE(kind,nameKey) );
+  CREATE TABLE activity_order ( sequence INTEGER PRIMARY KEY AUTOINCREMENT CHECK(sequence > 0 AND sequence <= 9007199254740991), recordType TEXT NOT NULL CHECK(recordType IN ('transaction','transfer','change')), recordId TEXT NOT NULL, UNIQUE(recordType,recordId) );
+  CREATE TRIGGER activity_transfers_added AFTER INSERT ON transfers BEGIN INSERT INTO activity_order(recordType,recordId) SELECT 'transfer',NEW.id WHERE NOT EXISTS(SELECT 1 FROM activity_order WHERE recordType='transfer' AND recordId=NEW.id); END;
+  CREATE TRIGGER activity_changes_added AFTER INSERT ON balance_changes BEGIN INSERT INTO activity_order(recordType,recordId) SELECT 'change',NEW.id WHERE NOT EXISTS(SELECT 1 FROM activity_order WHERE recordType='change' AND recordId=NEW.id); END;
+  CREATE TRIGGER activity_transfers_removed AFTER DELETE ON transfers BEGIN DELETE FROM activity_order WHERE recordType='transfer' AND recordId=OLD.id; END;
+  CREATE TRIGGER activity_changes_removed AFTER DELETE ON balance_changes BEGIN DELETE FROM activity_order WHERE recordType='change' AND recordId=OLD.id; END;
+  CREATE TABLE budget_periods ( id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL CHECK(length(trim(title)) > 0), startDate TEXT NOT NULL, endDate TEXT NOT NULL CHECK(endDate >= startDate), limitCentavos INTEGER NOT NULL CHECK(typeof(limitCentavos)='integer' AND limitCentavos >= 0 AND limitCentavos <= 9007199254740991) );
+  CREATE TABLE "transactions"( id TEXT PRIMARY KEY NOT NULL, type TEXT NOT NULL CHECK (type IN ('expense', 'income')), amountCentavos INTEGER NOT NULL CHECK (amountCentavos > 0), category TEXT NOT NULL, date TEXT NOT NULL, paymentMethod TEXT NOT NULL, note TEXT, walletId TEXT NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT , createdAt TEXT);
+  CREATE INDEX transaction_wallet ON transactions(walletId);
+  CREATE TRIGGER activity_transactions_added AFTER INSERT ON transactions BEGIN INSERT INTO activity_order(recordType,recordId) SELECT 'transaction',NEW.id WHERE NOT EXISTS(SELECT 1 FROM activity_order WHERE recordType='transaction' AND recordId=NEW.id); END;
+  CREATE TABLE removed_monthly_limits (month TEXT PRIMARY KEY NOT NULL);
+  CREATE TABLE spending_limits ( id TEXT PRIMARY KEY NOT NULL, cadence TEXT NOT NULL, startDate TEXT NOT NULL, endDate TEXT, limitCentavos INTEGER NOT NULL CHECK (limitCentavos >= 0), allocations TEXT NOT NULL );
+  PRAGMA user_version=15;
+`;
+
+// A copy of a version 15 database opens as version 16 with every record equal.
+async function fromVersion15() {
+  const connections = [], sql = [];
+  let failOn = null;
+  const open = db => createLoader({ 'expo-sqlite': { openDatabaseAsync: async () => {
+    const run = text => { sql.push(text); if (failOn?.test(text)) throw new Error('upgrade interrupted'); };
+    return {
+      execAsync: async text => { run(text); db.exec(text); }, getFirstAsync: async (text, ...args) => { run(text); return db.prepare(text).get(...args) ?? null; },
+      getAllAsync: async (text, ...args) => { run(text); return db.prepare(text).all(...args); }, runAsync: async (text, ...args) => { run(text); return db.prepare(text).run(...args); },
+      withTransactionAsync: async work => { db.exec('BEGIN'); try { await work(); db.exec('COMMIT'); } catch (error) { db.exec('ROLLBACK'); throw error; } },
+      closeAsync: async () => {},
+    };
+  } } });
+  try {
+    const db = new DatabaseSync(':memory:'); connections.push(db);
+    db.exec(V15_SCHEMA);
+    db.exec(`
+      INSERT INTO wallets(id,name,nameKey,included,hidden,createdAt,updatedAt) VALUES('wallet-cash','Cash','cash',1,0,'${stamp}','${stamp}'),('bank','Bangko 🏦','bangko 🏦',0,1,'${stamp}','${stamp}');
+      INSERT INTO balance_changes VALUES('o1','wallet-cash','opening',500000,'2026-11-01','Starting balance',NULL,'${stamp}'),('o2','bank','opening',0,'2026-11-01','Starting balance',NULL,'${stamp}');
+      INSERT INTO transactions VALUES('t1','expense',1300,'Transport','2026-11-02','Cash','Jeep','wallet-cash','2026-11-02T01:02:03.004Z'),('t2','income',99,'Pay','2026-11-02','Cash',NULL,'wallet-cash',NULL),('t3','expense',5,'Dating Kape','2026-11-03','Cash','','wallet-cash','2026-11-03T01:02:03.004Z');
+      INSERT INTO transfers VALUES('x1','wallet-cash','bank',2500,'2026-11-04','','${stamp}');
+      DELETE FROM transactions WHERE id='t2';
+      INSERT INTO monthly_limits VALUES('2026-11',100000);
+      INSERT INTO category_allocations VALUES('2026-11','Kape',4000);
+      INSERT INTO removed_monthly_limits VALUES('2026-10');
+      INSERT INTO spending_limits VALUES('s1','Weekly','2026-11-02',NULL,50000,'[{"category":"Kape","limitCentavos":100}]');
+      INSERT INTO budget_periods VALUES('p1','Bakasyon','2026-12-20','2026-12-31',70000);
+      INSERT INTO savings_goals VALUES('g1','Motor 🛵',6890000,'2027-01-31'),('g2','Loose',1,NULL);
+      INSERT INTO savings_contributions VALUES('c1','g1',5000,'2026-11-05','Week 1'),('c2','g1',5000,'2026-11-05',''),('c3','g2',9,'2026-11-05','');
+      INSERT INTO custom_choices VALUES('k1','expense','Kape','kape','☕','["Dating Kape"]'),('k2','income','Jeep','jeep',NULL,NULL);
+    `);
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(row => row.name);
+    const columns = Object.fromEntries(tables.map(table => [table, db.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name)]));
+    const read = () => Object.fromEntries(tables.map(table => [table, jsonRows(db.prepare(`SELECT rowid AS originalRowid,${columns[table].join(',')} FROM ${table} ORDER BY rowid`).all())]));
+    const schemaOf = () => JSON.stringify(db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all());
+    const before = read(), beforeSchema = schemaOf();
+
+    // A failure at any step leaves the version 15 file exactly as it was.
+    for (const step of [/CREATE TABLE IF NOT EXISTS quick_adds/, /ADD COLUMN brokenOn/, /ADD COLUMN week/, /one_running_ipon/, /INSERT INTO quick_adds/, /user_version = 16/]) {
+      failOn = step;
+      await assert.rejects(open(db)('src/storage/database.ts').openDatabase('v15.db'), /upgrade interrupted/);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 15);
+      assert.equal(schemaOf(), beforeSchema);
+    }
+    failOn = null; sql.length = 0;
+    let load = open(db);
+    await load('src/storage/database.ts').openDatabase('v15.db');
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 16);
+    assert.deepEqual(read(), before, 'Every version 15 record is equal after the upgrade');
+    assert(!sql.some(text => /\btransactions\b|\btransfers\b|\bbalance_changes\b|\bactivity_order\b/.test(text)), 'The upgrade never reads the long tables, so its time does not grow with them');
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+    const chips = () => jsonRows(db.prepare('SELECT * FROM quick_adds ORDER BY position').all());
+    assert.deepEqual(chips(), [
+      { id: 'quick-jeep', name: 'Jeep', nameKey: 'jeep', category: 'Transport', amountCentavos: 1300, position: 0, confirmed: 0 },
+      { id: 'quick-kape', name: 'Kape', nameKey: 'kape', category: 'Food', amountCentavos: 4500, position: 1, confirmed: 0 },
+      { id: 'quick-lunch', name: 'Lunch', nameKey: 'lunch', category: 'Food', amountCentavos: 12000, position: 2, confirmed: 0 },
+    ]);
+    for (const table of ['no_spend_days', 'earned_patches', 'payday']) assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
+    const saved = await load('src/storage/savings.ts').getSavings('v15.db');
+    assert.deepEqual(saved.goals.map(goal => ({ ...goal })), [{ id: 'g1', title: 'Motor 🛵', targetCentavos: 6890000, deadline: '2027-01-31' }, { id: 'g2', title: 'Loose', targetCentavos: 1 }], 'An old goal is an ordinary, unbroken goal');
+    await load('src/storage/backup.ts').createFinancialBackup('v15.db');
+
+    // Opening it again does no work, and removed starter chips stay removed.
+    db.exec('DELETE FROM quick_adds'); sql.length = 0;
+    load = open(db);
+    await load('src/storage/database.ts').openDatabase('v15.db');
+    assert.deepEqual(sql, ['PRAGMA user_version', 'PRAGMA foreign_keys = ON'], 'A version 16 database opens without any upgrade work');
+    assert.deepEqual(chips(), []);
+    console.log('Version 15 upgrade passed: every record equal, rollback at each step, starter chips once, no read of the long tables.');
+  } finally { for (const db of connections) db.close(); }
+}
+main().then(fromVersion15).catch(error => { console.error(error); process.exitCode = 1; });

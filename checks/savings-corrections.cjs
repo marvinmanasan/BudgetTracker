@@ -31,18 +31,18 @@ async function main() {
     const beforeLedger = ledger();
     const corrected = { ...first, amountCentavos: 5000, date: '2024-02-29', note: 'Corrected' };
     await savings.updateSavingsContribution(corrected, first, name);
-    assert.deepEqual({ ...db.prepare('SELECT * FROM savings_contributions WHERE id=?').get('first') }, corrected);
+    assert.deepEqual({ ...db.prepare('SELECT id,goalId,amountCentavos,date,note FROM savings_contributions WHERE id=?').get('first') }, corrected);
     await assert.rejects(savings.updateSavingsContribution(first, first, name), /changed/i);
     await assert.rejects(savings.deleteSavingsContribution(first, name), /changed/i);
     for (const invalid of [{ ...corrected, amountCentavos: 0 }, { ...corrected, date: '2026-02-29' }, { ...corrected, amountCentavos: Number.MAX_SAFE_INTEGER }, { ...corrected, goalId: 'other' }, { ...corrected, id: 'other' }]) {
       await assert.rejects(savings.updateSavingsContribution(invalid, corrected, name));
-      assert.deepEqual({ ...db.prepare('SELECT * FROM savings_contributions WHERE id=?').get('first') }, corrected);
+      assert.deepEqual({ ...db.prepare('SELECT id,goalId,amountCentavos,date,note FROM savings_contributions WHERE id=?').get('first') }, corrected);
     }
     failWrite = true;
     await assert.rejects(savings.updateSavingsContribution({ ...corrected, amountCentavos: 1 }, corrected, name), /interrupted/);
     await assert.rejects(savings.deleteSavingsContribution(corrected, name), /interrupted/);
     failWrite = false;
-    assert.deepEqual({ ...db.prepare('SELECT * FROM savings_contributions WHERE id=?').get('first') }, corrected);
+    assert.deepEqual({ ...db.prepare('SELECT id,goalId,amountCentavos,date,note FROM savings_contributions WHERE id=?').get('first') }, corrected);
     await savings.deleteSavingsContribution(corrected, name);
     await assert.rejects(savings.deleteSavingsContribution(corrected, name), /changed|found/i);
     const remaining = await savings.getSavings(name);

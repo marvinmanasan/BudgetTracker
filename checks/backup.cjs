@@ -26,7 +26,7 @@ const fixture = {
 fixture.tables.activity_order = [
   ['change','opening'],['change','bank-opening'],['change','adjust'],['transaction','expense'],['transaction','income'],['transfer','transfer']
 ].map(([recordType,recordId], index) => ({ sequence:index+1,recordType,recordId }));
-fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => table !== 'removed_monthly_limits' && table !== 'spending_limits').map(table => [table, fixture.tables[table]]));
+fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => !['removed_monthly_limits', 'spending_limits', 'quick_adds', 'no_spend_days', 'earned_patches', 'payday'].includes(table)).map(table => [table, fixture.tables[table]]));
 const clone = value => JSON.parse(JSON.stringify(value));
 const isoTransfer = clone(fixture);
 isoTransfer.tables.transfers[0].createdAt = '2026-11-13T12:34:56.789Z';
@@ -104,6 +104,60 @@ const badCases = [
 for (const change of badCases) { const bad = clone(fixture); change(bad); assert.throws(() => validateBackup(bad)); }
 for (const damaged of ['{invalid', 'undefined', '', JSON.stringify(fixture).slice(0, -20)]) assert.throws(() => parseBackup(damaged), { message: 'This file is not a valid supported Bulsa financial backup.' }, 'A damaged file gets a plain message');
 assert.throws(() => parseBackup(' '.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
+// Version 8: every older version still loads, and its new parts start empty with the starter chips.
+const daily = ['quick_adds', 'no_spend_days', 'earned_patches', 'payday'];
+function downgrade(version) {
+  const old = clone(fixture); old.version = version;
+  if (version === 1) { delete old.tables.budget_periods; for (const row of old.tables.savings_goals) delete row.deadline; }
+  if (version >= 3) for (const row of old.tables.transactions) row.createdAt = null;
+  if (version >= 4) old.tables.removed_monthly_limits = [];
+  if (version >= 5) old.tables.spending_limits = [];
+  if (version >= 6) for (const row of old.tables.custom_choices) row.icon = null;
+  if (version >= 7) for (const row of old.tables.custom_choices) row.previousNames = null;
+  return old;
+}
+for (let version = 1; version <= 7; version++) {
+  const loaded = validateBackup(downgrade(version));
+  assert.equal(loaded.version, 8);
+  assert.deepEqual(loaded.tables.quick_adds.map(row => [row.name, row.nameKey, row.category, row.amountCentavos, row.position, row.confirmed]),
+    [['Jeep', 'jeep', 'Transport', 1300, 0, 0], ['Kape', 'kape', 'Food', 4500, 1, 0], ['Lunch', 'lunch', 'Food', 12000, 2, 0]], `Version ${version} brings the starter chips back`);
+  for (const table of daily.slice(1)) assert.deepEqual(loaded.tables[table], [], `Version ${version} starts ${table} empty`);
+  assert.deepEqual(loaded.tables.savings_goals, [{ id: 'goal', title: 'Emergency', targetCentavos: 10000, deadline: null, kind: 'goal', brokenOn: null }]);
+  assert.deepEqual(loaded.tables.savings_contributions, [{ ...fixture.tables.savings_contributions[0], week: null }]);
+  assert.deepEqual(validateBackup(loaded), loaded, 'Loading twice changes nothing');
+  for (const change of [
+    ...daily.map(table => b => b.tables[table] = []),
+    b => b.tables.savings_goals[0].kind = 'goal', b => b.tables.savings_goals[0].brokenOn = null,
+    b => b.tables.savings_contributions[0].week = null, b => delete b.tables.savings_goals, b => b.tables.savings_contributions = {},
+  ]) { const bad = downgrade(version); change(bad); assert.throws(() => validateBackup(bad), /not a valid/, `Version ${version} never had the new parts`); }
+}
+const current = assignLegacyTransactionsToCash(fixture);
+Object.assign(current.tables, {
+  quick_adds: [{ id: 'q1', name: 'Jeep', nameKey: 'jeep', category: 'Transport', amountCentavos: 1500, position: 0, confirmed: 1 }, { id: 'q2', name: 'Piso Wifi', nameKey: 'piso wifi', category: 'Removed category', amountCentavos: 500, position: 1, confirmed: 0 }],
+  no_spend_days: [{ date: '2026-11-14', createdAt: '2026-11-14T10:00:00.000Z' }],
+  earned_patches: [{ patchId: 'parol', earnedOn: '2026-12-08', sewnOn: null }, { patchId: 'streak-7', earnedOn: '2026-11-08', sewnOn: '2026-11-09' }],
+  payday: [{ cadence: 'semimonthly', anchorDate: '2026-12-15', lowPerDayCentavos: 0, showLowFirst: 1 }],
+});
+current.tables.savings_goals.push({ id: 'ipon', title: 'Ipon', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: null }, { id: 'old-ipon', title: 'Ipon 2025', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: '2025-12-31' });
+current.tables.savings_contributions.push({ id: 'w1', goalId: 'ipon', amountCentavos: 5000, date: '2026-11-01', note: 'Week 1', week: 1 }, { id: 'w2', goalId: 'ipon', amountCentavos: 9000, date: '2026-11-08', note: 'Corrected', week: 2 }, { id: 'old-w1', goalId: 'old-ipon', amountCentavos: 5000, date: '2025-01-01', note: '', week: 1 });
+assert.deepEqual(parseBackup(serializeBackup(current)), current, 'A version 8 file keeps every new record');
+const row = (table, index, fields) => b => Object.assign(b.tables[table][index], fields);
+const badDaily = [
+  ...daily.map(table => b => delete b.tables[table]),
+  ...daily.map(table => b => b.tables[table][0].extra = 1),
+  b => delete b.tables.quick_adds[0].confirmed, b => delete b.tables.savings_goals[0].kind, b => delete b.tables.savings_contributions[0].week,
+  row('quick_adds', 0, { name: ' ' }), row('quick_adds', 0, { name: ' Jeep' }), row('quick_adds', 0, { nameKey: 'other' }), row('quick_adds', 0, { category: '' }),
+  row('quick_adds', 0, { name: 'x'.repeat(61), nameKey: 'x'.repeat(61) }), row('quick_adds', 0, { amountCentavos: 0 }), row('quick_adds', 0, { amountCentavos: 1.5 }), row('quick_adds', 0, { amountCentavos: '1300' }),
+  row('quick_adds', 0, { position: -1 }), row('quick_adds', 0, { position: 1 }), row('quick_adds', 0, { position: 6 }), row('quick_adds', 0, { position: null }), row('quick_adds', 0, { confirmed: true }), row('quick_adds', 0, { confirmed: 2 }),
+  row('quick_adds', 1, { id: 'q1' }), row('quick_adds', 1, { name: 'JEEP', nameKey: 'jeep' }),
+  b => b.tables.quick_adds = Array.from({ length: 7 }, (_, position) => ({ id: `q${position}`, name: `n${position}`, nameKey: `n${position}`, category: 'Food', amountCentavos: 1, position, confirmed: 1 })),
+  row('no_spend_days', 0, { date: '2026-02-30' }), row('no_spend_days', 0, { createdAt: stamp }), row('no_spend_days', 0, { createdAt: null }), b => b.tables.no_spend_days.push({ ...b.tables.no_spend_days[0] }),
+  row('earned_patches', 0, { patchId: 'gold' }), row('earned_patches', 0, { patchId: 'streak-7' }), row('earned_patches', 0, { earnedOn: null }), row('earned_patches', 0, { earnedOn: 'today' }), row('earned_patches', 0, { sewnOn: '2026-13-01' }), row('earned_patches', 0, { sewnOn: '' }),
+  row('payday', 0, { cadence: 'daily' }), row('payday', 0, { anchorDate: '2026-02-29' }), row('payday', 0, { anchorDate: null }), row('payday', 0, { lowPerDayCentavos: -1 }), row('payday', 0, { showLowFirst: false }), b => b.tables.payday.push({ ...b.tables.payday[0] }),
+  row('savings_goals', 0, { kind: 'jar' }), row('savings_goals', 0, { kind: null }), row('savings_goals', 0, { brokenOn: 'yes' }), row('savings_goals', 1, { targetCentavos: 100 }), row('savings_goals', 2, { brokenOn: null }),
+  row('savings_contributions', 0, { week: 1 }), row('savings_contributions', 2, { week: 1 }), ...[0, 53, 1.5, '3'].map(week => row('savings_contributions', 1, { week })),
+];
+for (const [index, change] of badDaily.entries()) { const bad = clone(current); change(bad); assert.throws(() => validateBackup(bad), undefined, `Bad daily row ${index}: ${change}`); }
 console.log('Backup validation passed: strict schema, copies, dates, names, duplicates, references and safe totals.');
 
 async function storageChecks() {
@@ -208,7 +262,7 @@ async function storageChecks() {
     assert.match(shared[0], /^test-cache\/Bulsa-Backup-\d+\.json$/);
     assert.deepEqual(shared[1], { mimeType: 'application/json', dialogTitle: 'Save Bulsa Backup', UTI: 'public.json' });
     assert.equal(targetBackup.tables.transactions.filter(row => row.category === 'Transfer Fee').length, 1, 'Restore replaces a ledger that already has fee history');
-    assert.equal(sourceBackup.version, 7, 'Exports use the current backup format');
+    assert.equal(sourceBackup.version, 8, 'Exports use the current backup format');
     assert.equal(sourceBackup.tables.transfers.length, 2);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-fee-transfer').createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-free-transfer').createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
@@ -255,6 +309,24 @@ async function storageChecks() {
     const invalid = clone(fixture); invalid.tables.transfers[0].toWalletId = 'missing';
     assert.throws(() => restoreFinancialBackup(invalid, stable, () => true, name));
     assert.equal(await signature(), stable);
+    // Version 8: the new records are replaced as a set, survive a round trip and roll back with the rest.
+    const older = await signature();
+    failInsert = true;
+    await assert.rejects(() => restoreFinancialBackup(current, older, () => true, name), /injected/);
+    assert.equal(await signature(), older, 'A failed restore keeps the earlier chips, days, patches and payday');
+    failInsert = false;
+    await restoreFinancialBackup(current, older, () => true, name);
+    assert.deepEqual((await read()).tables, current.tables, 'Every new table and column round trips');
+    const reviewed = await signature();
+    await db.runAsync("UPDATE earned_patches SET sewnOn='2026-12-09' WHERE patchId='parol'");
+    await assert.rejects(() => restoreFinancialBackup(fixture, reviewed, () => true, name), /changed/, 'A new stitch makes the review stale');
+    for (let version = 1; version <= 7; version++) {
+      await restoreFinancialBackup(current, await signature(), () => true, name);
+      await restoreFinancialBackup(downgrade(version), await signature(), () => true, name);
+      const { tables } = await read();
+      assert.deepEqual([tables.quick_adds.map(chip => chip.name), tables.no_spend_days, tables.earned_patches, tables.payday], [['Jeep', 'Kape', 'Lunch'], [], [], []], `Restoring version ${version} replaces the daily records`);
+      assert(tables.savings_goals.every(goal => goal.kind === 'goal' && goal.brokenOn === null) && tables.savings_contributions.every(record => record.week === null));
+    }
     for (const table of Object.keys(backupColumns)) assert((await read()).tables[table], `${table} included`);
     console.log('Backup SQLite passed: every table round trip, stale plans/savings, Undo gates and late-write rollback.');
   } finally {

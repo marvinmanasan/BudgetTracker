@@ -1,4 +1,5 @@
 import { deriveBalances, monthlyTotalsByMonth } from './ledger';
+import type { EarnedPatch, NoSpendDay } from '../types/daily';
 import type { Ledger } from '../types/wallet';
 
 export type ResetSelection = {
@@ -8,10 +9,15 @@ export type ResetSelection = {
   resetStartingBalances: boolean;
 };
 
+/** Records only a full reset with starting balances clears. Quick add chips and the payday schedule always stay. */
+export type ResetDaily = { noSpendDays: NoSpendDay[]; patches: EarnedPatch[] };
+
 export type ResetPreview = {
   before: ReturnType<typeof deriveBalances>;
   after: ReturnType<typeof deriveBalances>;
   counts: { expenses: number; income: number; transfers: number; adjustments: number; startingBalances: number };
+  /** How many daily records go too, or null when this reset keeps them. Zero when the preview was made without them. */
+  dailyCounts: { noSpendDays: number; patches: number } | null;
   affectedWalletIds: string[];
   signature: string;
   hasChanges: boolean;
@@ -42,13 +48,19 @@ function validateSelection(data: Ledger, selection: ResetSelection) {
   }
 }
 
+/** A reset of all wallets with their starting balances is a fresh start, so no-spend days and patches go too. */
+export function resetsEverything(selection: ResetSelection): boolean {
+  return selection.scope === 'all' && selection.resetStartingBalances;
+}
+
 function ordered<T extends { id: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 // Keep the exact canonical snapshot rather than a collision-prone short hash.
 // Every ledger field and the selection participates, even for unselected rows.
-function snapshot(data: Ledger, selection: ResetSelection): string {
+// Daily records count only when this reset clears them, so a new patch never stops another reset.
+function snapshot(data: Ledger, selection: ResetSelection, daily?: ResetDaily): string {
   return JSON.stringify({
     selection: [selection.scope, selection.walletId ?? null,
       selection.kinds.expenses, selection.kinds.income, selection.kinds.transfers,
@@ -60,11 +72,16 @@ function snapshot(data: Ledger, selection: ResetSelection): string {
       c.date, c.reason, c.targetCentavos]),
     transfers: ordered(data.transfers).map(t => [t.id, t.fromWalletId, t.toWalletId,
       t.amountCentavos, t.date, t.note]),
+    ...(daily && resetsEverything(selection) ? {
+      noSpendDays: daily.noSpendDays.map(day => day.date).sort(),
+      patches: daily.patches.map(patch => [patch.patchId, patch.earnedOn, patch.sewnOn]).sort(),
+    } : {}),
   });
 }
 
-export function previewReset(data: Ledger, selection: ResetSelection): ResetPreview {
+export function previewReset(data: Ledger, selection: ResetSelection, daily?: ResetDaily): ResetPreview {
   validateSelection(data, selection);
+  const dailyCounts = resetsEverything(selection) ? { noSpendDays: daily?.noSpendDays.length ?? 0, patches: daily?.patches.length ?? 0 } : null;
   const before = deriveBalances(data);
   monthlyTotalsByMonth(data);
   const inScope = (walletId: string | null | undefined) => selection.scope === 'all' || walletId === selection.walletId;
@@ -98,9 +115,10 @@ export function previewReset(data: Ledger, selection: ResetSelection): ResetPrev
       adjustments: changes.filter(record => record.kind === 'adjustment').length,
       startingBalances: changes.filter(record => record.kind === 'opening').length,
     },
+    dailyCounts,
     affectedWalletIds: [...affected].sort(),
-    signature: snapshot(data, selection),
-    hasChanges: transactionIds.size + transferIds.size + changeIds.size > 0,
+    signature: snapshot(data, selection, daily),
+    hasChanges: transactionIds.size + transferIds.size + changeIds.size + (dailyCounts ? dailyCounts.noSpendDays + dailyCounts.patches : 0) > 0,
     selectedIds: {
       transactions: [...transactionIds].sort(),
       transfers: [...transferIds].sort(),

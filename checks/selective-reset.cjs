@@ -137,13 +137,16 @@ async function main() {
         INSERT INTO savings_goals(id,title,targetCentavos) VALUES('main','Keep Goal',10000);
         INSERT INTO savings_contributions(id,goalId,amountCentavos,date,note) VALUES('saved','main',800,'2026-11-01','Keep contribution');
         INSERT INTO custom_choices(id,kind,name,nameKey) VALUES('food','expense','My food','my food');
+        INSERT INTO no_spend_days(date,createdAt) VALUES('2026-11-02','2026-11-02T01:00:00.000Z'),('2026-11-03','2026-11-03T01:00:00.000Z');
+        INSERT INTO earned_patches(patchId,earnedOn,sewnOn) VALUES('streak-7','2026-11-07',NULL);
+        INSERT INTO payday(id,cadence,anchorDate,lowPerDayCentavos,showLowFirst) VALUES(1,'monthly','2026-11-30',15000,1);
         CREATE TABLE savings(id TEXT PRIMARY KEY,amountCentavos INTEGER); INSERT INTO savings VALUES('kept',800);
         CREATE TABLE settings(id TEXT PRIMARY KEY,value TEXT); INSERT INTO settings VALUES('theme','dark');`);
       return db;
     }
     const ledger = name => load('src/storage/wallets.ts').getLedger(name);
-    const dump = db => JSON.stringify(['wallets','transactions','transfers','balance_changes','monthly_limits','category_allocations','savings_goals','savings_contributions','custom_choices','savings','settings'].map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
-    const preserved = db => JSON.stringify(['wallets','monthly_limits','category_allocations','savings_goals','savings_contributions','custom_choices','savings','settings'].map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
+    const dump = db => JSON.stringify(['wallets','transactions','transfers','balance_changes','monthly_limits','category_allocations','savings_goals','savings_contributions','custom_choices','savings','settings','quick_adds','payday','no_spend_days','earned_patches'].map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
+    const preserved = db => JSON.stringify(['wallets','monthly_limits','category_allocations','savings_goals','savings_contributions','custom_choices','savings','settings','quick_adds','payday'].map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
     for (const [name, pick, remaining] of [
       ['wallet.db', selection(), { transactions: ['eb','ib','eg','ig'], transfers: [], changes: ['oa','ob','oc','ab'] }],
       ['expense.db', selection('wallet', { kinds: { expenses: true, income: false, transfers: false, adjustments: false } }), { transactions: ['ia','eb','ib','eg','ig'], transfers: ['atob','btoa'], changes: ['oa','ob','oc','aa','ab'] }],
@@ -158,6 +161,10 @@ async function main() {
       const committed = await store.applyReset(pick, preview.signature, name);
       assert.equal(committed.signature, preview.signature);
       assert.equal(preserved(connections.get(name)), kept, 'choices, limits, savings, settings and wallet metadata stay byte-for-byte');
+      const daily = async () => [(await db.getFirstAsync('SELECT COUNT(*) AS n FROM no_spend_days')).n, (await db.getFirstAsync('SELECT COUNT(*) AS n FROM earned_patches')).n];
+      const everything = name === 'openings.db';
+      assert.deepEqual(preview.dailyCounts, everything ? { noSpendDays: 2, patches: 1 } : null, `${name}: the preview says what else goes`);
+      assert.deepEqual(await daily(), everything ? [0, 0] : [2, 1], `${name}: only a full reset with starting balances clears no-spend days and patches`);
       const actual = await ledger(name);
       for (const [key, ids] of Object.entries(remaining)) assert.deepEqual(actual[key].map(row => row.id).sort(), [...ids].sort(), `${name}: preserve every unselected row`);
       assert.equal((await db.getFirstAsync('SELECT COUNT(*) AS n FROM wallets')).n, 3);
@@ -194,6 +201,25 @@ async function main() {
     assert.equal(empty.hasChanges, false);
     await store.applyReset(noChange, empty.signature, name);
     assert.equal(dump(raw), changed);
+    // The review of a full reset covers the no-spend days and patches it clears. Other resets ignore them.
+    const full = selection('all', { resetStartingBalances: true }), fullName = 'full.db';
+    const fullDb = await seed(fullName), fullRaw = connections.get(fullName), { previewReset } = load('src/lib/selective-reset.ts');
+    const fullPreview = await store.getResetPreview(full, fullName), partial = await store.getResetPreview(selection('all'), fullName);
+    assert.equal(partial.signature, previewReset(await ledger(fullName), selection('all')).signature);
+    await fullDb.runAsync("UPDATE earned_patches SET sewnOn='2026-11-08'");
+    const sewn = dump(fullRaw);
+    await assert.rejects(store.applyReset(full, fullPreview.signature, fullName), /changed|review/i, 'A patch sewn after the review asks for a fresh one');
+    assert.equal(dump(fullRaw), sewn);
+    assert.equal((await store.getResetPreview(selection('all'), fullName)).signature, partial.signature);
+    await fullDb.execAsync("CREATE TRIGGER stop_reset BEFORE DELETE ON earned_patches BEGIN SELECT RAISE(ABORT,'reset interrupted'); END;");
+    const ledgerOnly = previewReset(await ledger(fullName), full);
+    await assert.rejects(store.applyReset(full, ledgerOnly.signature, fullName), /interrupted/);
+    assert.equal(dump(fullRaw), sewn, 'A failure while clearing patches brings every record back');
+    await fullDb.execAsync('DROP TRIGGER stop_reset');
+    await store.applyReset(full, ledgerOnly.signature, fullName);
+    assert.equal((await store.getResetPreview(full, fullName)).hasChanges, false);
+    await fullDb.execAsync("INSERT INTO no_spend_days VALUES('2026-11-09','2026-11-09T01:00:00.000Z')");
+    assert.equal((await store.getResetPreview(full, fullName)).hasChanges, true, 'Only a no-spend day left is still something to clear');
     // Inputs are snapshotted before they wait for the shared database queue.
     let release; const wait = database.withDatabase(name, async () => new Promise(resolve => { release = resolve; }));
     await new Promise(resolve => setImmediate(resolve));

@@ -141,6 +141,7 @@ async function renames() {
   }
   const older = structuredClone(backup);
   older.version = 6;
+  for (const table of ['quick_adds', 'no_spend_days', 'earned_patches', 'payday']) delete older.tables[table];
   assert.throws(() => validateBackup(older), /not a valid/, 'Version 6 never had earlier names');
   for (const row of older.tables.custom_choices) delete row.previousNames;
   assert.equal(validateBackup(older).tables.custom_choices[0].previousNames, null);
@@ -166,5 +167,5 @@ async function renames() {
 }
 
 datesMoveBack().then(replacingAsksFirst).then(repairExisting).then(renames)
-  .then(() => console.log('Limit safety passed: date moving back, repair of overlaps, category renames, trimmed names, backup v7 and restore counts.'))
+  .then(() => console.log('Limit safety passed: date moving back, repair of overlaps, category renames, trimmed names, backup v8 and restore counts.'))
   .catch(error => { console.error(error); process.exitCode = 1; });
