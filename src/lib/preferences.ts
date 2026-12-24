@@ -1,4 +1,5 @@
 import type { Ledger } from '../types/wallet';
+import { validateDate } from './validation';
 
 export const SOUND_PROFILES = ['minimal', 'balanced', 'immersive'] as const;
 export type SoundProfile = typeof SOUND_PROFILES[number];
@@ -12,10 +13,20 @@ export type Preferences = {
   displayName: string; appearance: AppearanceChoice; onboardingComplete: boolean; showMonthlyLimitOnExpense: boolean; walletOrder?: string[];
   // Interaction feedback, on by default. Older saved settings without these get the defaults.
   sounds: boolean; haptics: boolean; soundProfile: SoundProfile; soundStyle: SoundStyle;
+  // Ask for the phone's fingerprint, face or PIN before showing records.
+  appLock: boolean;
+  // Local dates (YYYY-MM-DD) for the backup reminder on Overview.
+  lastBackupDate?: string; backupReminderAfter?: string;
   lastExpenseWalletId?: string; lastIncomeWalletId?: string; lastTransferFromId?: string; lastTransferToId?: string;
 };
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
-export const DEFAULT_PREFERENCES: Preferences = { displayName: '', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined' };
+export const BACKUP_DATE_KEYS = ['lastBackupDate', 'backupReminderAfter'] as const;
+export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS];
+export const DEFAULT_PREFERENCES: Preferences = { displayName: '', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
+
+export const isDate = (value: unknown): value is string => {
+  try { validateDate(value as string); return true; } catch { return false; }
+};
 
 export function resolveAppearance(choice: AppearanceChoice, system: string | null | undefined): 'light' | 'dark' {
   return choice === 'system' ? (system === 'dark' ? 'dark' : 'light') : choice;
@@ -28,6 +39,8 @@ export function needsIntroduction(complete: boolean, data: Ledger): boolean {
 export function validatePreferences(value: Preferences): void {
   if (value.walletOrder !== undefined && (!Array.isArray(value.walletOrder) || value.walletOrder.some(id => typeof id !== 'string' || !id) || new Set(value.walletOrder).size !== value.walletOrder.length)) throw new Error('Invalid wallet order.');
   for (const key of REMEMBERED_WALLET_KEYS) if (value[key] !== undefined && (typeof value[key] !== 'string' || !value[key])) throw new Error('Invalid remembered wallet.');
+  for (const key of BACKUP_DATE_KEYS) if (value[key] !== undefined && !isDate(value[key])) throw new Error('Invalid backup reminder date.');
+  if (typeof value.appLock !== 'boolean') throw new Error('Invalid app lock setting.');
   if (typeof value.displayName !== 'string' || value.displayName.length > 60) throw new Error('Use a display name of 60 characters or fewer.');
   if (!['light', 'dark', 'system'].includes(value.appearance)) throw new Error('Choose Light, Dark, or System.');
   if (typeof value.onboardingComplete !== 'boolean') throw new Error('Invalid introduction setting.');

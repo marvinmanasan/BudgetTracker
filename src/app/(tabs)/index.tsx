@@ -3,6 +3,7 @@ import { PeriodSummary } from '@/components/period-summary';
 import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { Motion } from '@/constants/motion';
+import { BackupReminder } from '@/components/backup-reminder';
 import { FirstUse } from '@/components/first-use';
 import { needsIntroduction } from '@/lib/preferences';
 import { useSafeRouter } from '@/hooks/use-safe-router';
@@ -69,6 +70,7 @@ export default function Index() {
         <Text style={ui.body}>Add the money you have before recording transactions. New entries start in Cash.</Text>
         <BulsaButton title="Set Up Wallets" onPress={() => router.navigate('/wallets')} />
       </View>}
+      <BackupReminder records={data!.transactions.length + data!.transfers.length} today={today} />
       <PeriodSummary data={data!} />
       <SpendingPlanPreview data={data!} month={today.slice(0, 7)} spent={totals.expenseCentavos} />
       <SavingsPreview />

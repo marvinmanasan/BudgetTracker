@@ -12,7 +12,9 @@ import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { refreshAllSharedData } from '../hooks/shared-store';
+import { snoozeDate } from '../lib/backup-reminder';
 import { displayDate } from '../lib/display-date';
+import { localDate } from '../lib/validation';
 import { backupCounts, type FinancialBackup } from '../lib/backup';
 import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancialBackup } from '../services/backup-files';
 import { findRestoreSafetyCopy, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
@@ -37,7 +39,7 @@ export default function BackupScreen() {
   // Large text: the Downloads hint moves out of the pinned footer so the footer stays small.
   const { fontScale } = useResponsive();
   const folderHintInFooter = fontScale <= 1.3;
-  const { colors: C } = useBulsaTheme();
+  const { colors: C, save: savePreferences } = useBulsaTheme();
   const undo = useTransactionUndo();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +84,10 @@ export default function BackupScreen() {
     footer={Platform.OS === 'android' ? <>
       {savesToFolder && folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
       <BulsaButton title="Save Backup to Device" disabled={busy} onPress={() => void run(async () => {
-        if (await saveFinancialBackup(await createFinancialBackup())) setMessage('Backup saved to the file you chose.');
+        if (await saveFinancialBackup(await createFinancialBackup())) {
+          void savePreferences({ lastBackupDate: localDate() });
+          setMessage('Backup saved to the file you chose.');
+        }
       })} />
     </> : undefined}>
     <Text accessibilityRole="header" style={ui.title}>Backup and Restore</Text>
@@ -98,6 +103,8 @@ export default function BackupScreen() {
     <View style={{ gap: 8 }}>
       <BulsaButton secondary title="Share Backup" disabled={busy || Platform.OS === 'web'} onPress={() => void run(async () => {
         await shareFinancialBackup(await createFinancialBackup());
+        // Android does not say if the share was finished, so this only delays the reminder.
+        void savePreferences({ backupReminderAfter: snoozeDate(localDate()) });
         setMessage('Share sheet closed. Check your chosen destination to confirm the backup was saved.');
       })} />
       <BulsaButton secondary title="Choose Backup to Restore" disabled={busy || pendingUndo || Platform.OS === 'web'} onPress={() => void run(async () => {

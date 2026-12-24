@@ -90,7 +90,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   }
   function validateFields() {
     if (parseAmountToCentavos(amount) === null) {
-      const message = /^\d+\.\d{3,}$/.test(amount.trim()) ? 'Use up to two decimal places.' :
+      const message = /^[\d,]+\.\d{3,}$/.test(amount.trim()) ? 'Use up to two decimal places.' :
         !amount.trim() || Number(amount) <= 0 ? 'Enter an amount above ₱0.' : 'Enter a valid amount in pesos.';
       report('amount', message);
       return false;

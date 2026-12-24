@@ -3,7 +3,7 @@ import { BackButton, useUI } from '@/components/bulsa-form';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { PRIVACY_CONTACT, PRIVACY_DATE, PRIVACY_SECTIONS } from '@/constants/privacy';
 
-// Google Play needs the policy inside the app too. The full text ships with it, so it opens offline.
+// The full text ships with the app, so it opens offline.
 export default function PrivacyScreen() {
   const ui = useUI();
   return <BulsaScreen header={<BackButton />}>

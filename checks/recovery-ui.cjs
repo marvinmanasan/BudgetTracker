@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let slots=[],cursor=0,focus,selectedExports=[],restoreFails=true,navigation=[];
 const snapshots={old:{createdAt:'2026-11-26T00:00:00.000Z',tables:{},id:'A'},new:{createdAt:'2026-11-27T00:00:00.000Z',tables:{},id:'B'}};
-let newest='old';
+let newest='old';const prefs=[];
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef(v){const i=cursor++;if(!(i in slots))slots[i]={current:v};return slots[i];},useCallback:f=>f};
 const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},'react-native':{Platform:{OS:'android'},Text:'Text',View:'View',BackHandler:{addEventListener:()=>({remove(){}})}},'expo-router':{useRouter:()=>({replace(){}}),useFocusEffect:f=>focus=f},
- '../components/bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-symbol':{BulsaSymbol:'Icon'},'../components/bulsa-ui':{ChangeAmounts:'Change',IconTile:'IconTile',Icons:{}},'../components/centered-popup':{CenteredPopup:'Popup'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},'../hooks/use-responsive':{useResponsive:()=>({fontScale:1,width:411,compact:false})},
+ '../components/bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-symbol':{BulsaSymbol:'Icon'},'../components/bulsa-ui':{ChangeAmounts:'Change',IconTile:'IconTile',Icons:{}},'../components/centered-popup':{CenteredPopup:'Popup'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},save:async patch=>{prefs.push(patch);return true;}})},'../hooks/use-responsive':{useResponsive:()=>({fontScale:1,width:411,compact:false})},
  '../hooks/use-safe-router':{useSafeRouter:()=>({replace:r=>navigation.push(['replace',r]),push:r=>navigation.push(['push',r]),goToTab:r=>navigation.push(['tab',r])})},
- '../hooks/shared-store':{refreshAllSharedData:async()=>{}},'../hooks/use-transaction-undo':{useTransactionUndo:()=>({record:null,busy:false,snapshot:()=>({record:null,busy:false})})},'../lib/display-date':{displayDate:v=>v},'../lib/backup':{backupCounts:()=>[]},
+ '../hooks/shared-store':{refreshAllSharedData:async()=>{}},'../hooks/use-transaction-undo':{useTransactionUndo:()=>({record:null,busy:false,snapshot:()=>({record:null,busy:false})})},'../lib/display-date':{displayDate:v=>v},'../lib/validation':{localDate:()=>'2026-12-24'},'../lib/backup-reminder':require('./load-typescript.cjs').createLoader()('src/lib/backup-reminder.ts'),'../lib/backup':{backupCounts:()=>[]},
  '../services/backup-files':{savesToFolder:false,pickFinancialBackup:async()=>snapshots.old,saveFinancialBackup:async()=>true,shareFinancialBackup:async copy=>selectedExports.push(copy.id)},
  '../services/restore-safety':{findRestoreSafetyCopy:async before=>{const uri=before==='new'?'old':before==='old'?null:newest;return uri?{uri,createdAt:snapshots[uri].createdAt}:null;},readRestoreSafetyCopy:async uri=>snapshots[uri],saveRestoreSafetyCopy:async()=>{newest='new';return 'new'}},
  '../storage/backup':{createFinancialBackup:async()=>snapshots.new,financialSignature:()=> 'current',restoreFinancialBackup:async()=>{if(restoreFails)throw Error('injected database failure');}},
@@ -29,5 +29,8 @@ async function click(title){const b=button(render(),title);assert(b,title);asser
  restoreFails=false;await click('Choose Backup to Restore');nodes(render()).find(n=>n.props?.label==='Type RESTORE to Confirm').props.onChangeText('RESTORE');
  await click('Replace Financial Records');assert(nodes(render()).some(n=>n.props?.children==='Financial records restored.'));
  await click('Return Home');assert.deepEqual(navigation,[['tab','/']],'Return Home goes back to Overview instead of replacing Backup with a second Home');
+ // Saving records the date. Sharing cannot be confirmed, so it only delays the reminder.
+ await click('Save Backup to Device');assert.deepEqual(prefs,[{lastBackupDate:'2026-12-24'}]);
+ await click('Share Backup');assert.deepEqual(prefs[1],{backupReminderAfter:'2026-12-31'});
  console.log('Recovery UI passed: failed restore error, older/newest selection, export targets and end-of-history retention.');
 })().catch(e=>{console.error(e);process.exitCode=1});
