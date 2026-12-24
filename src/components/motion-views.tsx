@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '../constants/motion';
 
@@ -11,6 +12,14 @@ export function ProgressFill({ ratio, color, height }: { ratio: number; color: s
   useEffect(() => { value.set(withTiming(ratio, Motion.value)); }, [ratio, value]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: `${(value.get() - 1) * 100}%` }] }));
   return <Animated.View accessible={false} style={[{ height, width: '100%', borderRadius: height / 2, backgroundColor: color }, slide]} />;
+}
+
+/** A mark of the selected choice. It fades in when chosen and out when another is. */
+export function SelectionFade({ visible, style, children }: PropsWithChildren<{ visible: boolean; style?: StyleProp<ViewStyle> }>) {
+  const opacity = useSharedValue(visible ? 1 : 0);
+  useEffect(() => { opacity.set(withTiming(visible ? 1 : 0, Motion.selection)); }, [opacity, visible]);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return <Animated.View pointerEvents="none" accessible={false} style={[style, fade]}>{children}</Animated.View>;
 }
 
 /** The highlight behind the active segment. It slides from the old choice to the new one. */

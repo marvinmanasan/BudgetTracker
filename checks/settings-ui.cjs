@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 let checkWait=null,links=[],prompts=[],lockable=true,passes=true,feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
+const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched'},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 const mocks={
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
@@ -14,6 +14,7 @@ const mocks={
  '../constants/feedback':{APP_VERSION:'9.9.9',feedbackUrl:()=>'https://feedback'},
  '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);await checkWait;return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
+ './theme-picker':{ThemePicker:'ThemePicker'},
  './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);return result.exports;}
@@ -29,14 +30,35 @@ const texts=t=>nodes(t).filter(n=>n.type==='Text').map(n=>[n.props.children].fla
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
+ // The picker itself: two radio cards in one group, one tap each, named and checked.
+ {
+  const heard=[],picks=[];let width=363,fontScale=1;
+  Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
+   'react-native-svg':{default:'Svg',Circle:'Circle',ClipPath:'ClipPath',Defs:'Defs',G:'G',Image:'SvgImage',Path:'Path',Rect:'Rect'},'./motion-views':{SelectionFade:'Fade'},'../../assets/images/grain-leather.png':1,'../../assets/images/grain-denim.png':2});
+  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};
+  const {ThemePicker}=read('src/components/theme-picker.tsx');mocks['../services/feedback']=kept;
+  const draw=(value,disabled=false)=>ThemePicker({value,dark:false,disabled,onChange:pick=>picks.push(pick)});
+  const cards=t=>nodes(t).filter(n=>n.type==='Pressable');
+  let group=draw('stitched');assert.equal(group.props.accessibilityRole,'radiogroup');assert.equal(group.props.accessibilityLabel,'Theme');
+  assert.deepEqual(cards(group).map(n=>[n.props.accessibilityRole,n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['radio','Stitched leather',true],['radio','Denim pocket',false]]);
+  cards(group)[0].props.onPress();cards(group)[1].props.onPress();assert.deepEqual(picks,['stitched','denim']);assert.deepEqual(heard,['selection'],'Only a new choice gives feedback');
+  assert.equal(cards(draw('denim',true)).every(n=>n.props.disabled&&n.props.accessibilityState.disabled),true);
+  assert.equal(group.props.style.flexDirection,'row');fontScale=1.3;assert.equal(draw('denim').props.style.flexDirection,'column','Large text stacks the cards');
+  fontScale=1;width=328;assert.equal(draw('denim').props.style.flexDirection,'row','360 dp keeps two cards');width=288;assert.equal(draw('denim').props.style.flexDirection,'column');
+ }
  let tree=render();
  assert.equal(guard.dirty,false,'Unchanged settings leave without asking');assert.equal(guard.options.busy,false);assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
  const field=nameField(tree);assert.equal(field.props.maxLength,60);assert.equal(field.props.autoCapitalize,'words');assert.equal(field.props.editable,true);
  assert(texts(tree).includes('Display Name (Optional)'),'Name label stays visible');
  const seg=segmented(tree);assert.equal(seg.props.label,'Appearance');assert.equal(seg.props.value,'light');
  assert.deepEqual(seg.props.options.map(o=>[o.value,o.label,o.icon.ios,o.icon.android]),[['light','Light','sun.max','light_mode'],['dark','Dark','moon','dark_mode'],['system','System','iphone','smartphone']]);
- assert(texts(tree).includes('Light keeps Bulsa warm and soft. System follows your device. Your choice applies when you save.'));
- assert.equal(nodes(tree).find(n=>n.type==='InfoHint').props.text,'Text size follows your device settings.');
+ assert(texts(tree).includes('Text size follows your phone. Your choice applies when you save.'));assert(!nodes(tree).some(n=>n.type==='InfoHint'));
+ assert(texts(tree).includes('Theme')&&!texts(tree).includes('Appearance'),'One Theme section');
+ // The look is part of the draft: shown at once in the picker, dirty until saved, applied on Save only.
+ const look=()=>nodes(render()).find(n=>n.type==='ThemePicker').props;
+ assert.deepEqual([look().value,look().dark,look().disabled],['stitched',false,false]);
+ look().onChange('denim');assert.equal(look().value,'denim');assert.equal(guard.dirty,true,'An unsaved look asks Discard changes?');assert.equal(writes.length,0);
+ look().onChange('stitched');tree=render();assert.equal(guard.dirty,false);
  assert(texts(tree).includes('Your records and preferences are stored on this device. Bulsa does not connect to your bank or sync records between devices.'));
  assert(texts(tree).includes('Removing the app or clearing its data can delete your records. Bulsa does not provide cloud recovery. Keep a separate copy of important records.'),'Data-loss warning stays visible');
  assert(button(tree.props.footer,'Save Settings'),'Save Settings is the pinned footer action');
@@ -47,13 +69,13 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  assert.equal(guard.dirty,true,'An unsaved display name asks Discard changes? on exit');assert(nodes(tree).some(n=>n.type==='DiscardPopup'),'The discard popup is rendered by the screen');
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
- tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');
- saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},'Name is trimmed on save');
+ tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');assert.equal(look().dark,true,'The previews follow the drafted appearance');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched'},'Name is trimmed on save');
  tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');assert.deepEqual(feedbacks,[],'No success sound after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
  assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
  // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
- saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched'});
  theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
  assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');assert.deepEqual(feedbacks,[{sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'success'],'A confirmed save applies the saved sound choice, then gives success feedback');
  assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
@@ -63,7 +85,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  const switches=t=>nodes(t).filter(n=>n.type==='Switch');
  assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Sounds',true],['Vibration',true],['App Lock',false]]);
  switches(tree)[0].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
- button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false},'Sound choice is saved with the form');
+ button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched'},'Sound choice is saved with the form');
  theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
  // Sound style: Refined by default, Classic is a draft until Save, then saved and applied.
  const styleControl=t=>nodes(t).find(n=>n.type==='Segmented'&&n.props.label==='Sound style');
@@ -83,7 +105,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  lockable=false;await trySave();assert.equal(writes.length,count);assert.equal(prompts.length,0);assert(texts(tree).some(t=>t.startsWith('Set a fingerprint, PIN')),'No screen lock: explain, save nothing');
  lockable=true;passes=false;await trySave();assert.equal(writes.length,count,'A failed check saves nothing');assert.deepEqual(prompts,['Turn on App Lock']);
  passes=true;await trySave();assert.equal(writes.at(-1).appLock,true);
- theme.preferences={...theme.preferences,appLock:false};tree=render();
+ theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched'};tree=render();
  // Two quick taps, both before the screen is redrawn: one fingerprint question, one save. Everything waits meanwhile.
  {let finish;checkWait=new Promise(resolve=>{finish=resolve;});const asked=prompts.length,saves=writes.length,save=button(tree,'Save Settings').props.onPress;
   save();save();await tick();await tick();assert.equal(prompts.length,asked+1,'A double tap asks for the fingerprint once');
@@ -91,10 +113,10 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
   finish();checkWait=null;await tick();await tick();tree=render();assert.equal(writes.length,saves+1,'One save');assert.equal(button(tree,'Save Settings').props.disabled,false);}
  theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();
  passes=false;await trySave();assert.equal(writes.length,count+2,'Turning it off needs the check too');assert.equal(prompts.at(-1),'Turn off App Lock');
- passes=true;await trySave();assert.equal(writes.at(-1).appLock,false);theme.preferences={...theme.preferences,appLock:false};tree=render();
+ passes=true;await trySave();assert.equal(writes.at(-1).appLock,false);theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched'};tree=render();
  // The phone's screen lock was removed while App Lock was on: it can still be turned off.
  theme.preferences={...theme.preferences,appLock:true};tree=render();lock(tree).props.onValueChange(false);tree=render();const asked=prompts.length;
- lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false};tree=render();
+ lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched'};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
  const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,6);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');

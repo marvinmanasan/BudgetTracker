@@ -8,7 +8,8 @@ import { feedback, interactionSound, previewSoundProfile, setFeedbackSettings, t
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
 import { BackButton, useUI } from './bulsa-form';
-import { IconTile, InfoHint, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
+import { IconTile, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
+import { ThemePicker } from './theme-picker';
 import { APP_VERSION, feedbackUrl } from '../constants/feedback';
 import { authenticate, canLock, unlock } from '../services/app-lock';
 import { SOUND_PROFILES, SOUND_STYLES, type AppearanceChoice } from '../lib/preferences';
@@ -43,7 +44,7 @@ const icons = {
 export function SettingsForm() {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C, preferences, saving: writing, error, save } = useBulsaTheme();
+  const { colors: C, dark, preferences, saving: writing, error, save } = useBulsaTheme();
   const [name, setName] = useState(preferences.displayName);
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [sounds, setSounds] = useState(preferences.sounds);
@@ -53,6 +54,7 @@ export function SettingsForm() {
   const [message, setMessage] = useState('');
   const [appLock, setAppLock] = useState(preferences.appLock);
   const [notice, setNotice] = useState('');
+  const [themeStyle, setThemeStyle] = useState(preferences.themeStyle);
   // The phone's check runs before the save starts. The ref also stops a second tap that lands
   // before the button is redrawn, so the fingerprint is asked for once.
   const [submitting, setSubmitting] = useState(false);
@@ -60,7 +62,7 @@ export function SettingsForm() {
   const saving = writing || submitting;
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
-  const dirty = name.trim() !== preferences.displayName || appearance !== preferences.appearance
+  const dirty = name.trim() !== preferences.displayName || themeStyle !== preferences.themeStyle || appearance !== preferences.appearance
     || soundProfile !== preferences.soundProfile || soundStyle !== preferences.soundStyle || sounds !== preferences.sounds || haptics !== preferences.haptics || appLock !== preferences.appLock;
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
@@ -78,7 +80,7 @@ export function SettingsForm() {
       if (!await (appLock ? authenticate('Turn on App Lock') : unlock('Turn off App Lock'))) { setNotice('App Lock was not changed. Settings were not saved.'); return; }
     }
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
-    if (await save({ displayName: name.trim(), appearance, sounds, haptics, soundProfile, soundStyle, appLock })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
+    if (await save({ displayName: name.trim(), themeStyle, appearance, sounds, haptics, soundProfile, soundStyle, appLock })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
   }
   async function sendFeedback() {
     setNotice('');
@@ -103,11 +105,12 @@ export function SettingsForm() {
       </View>
     </View>
 
-    <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={ui.heading}>Appearance</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Theme</Text>
+      {/* While Bulsa is set to Light or Dark, the phone's own choice is not known, so System previews what shows now. */}
+      <ThemePicker value={themeStyle} dark={appearance === 'system' ? dark : appearance === 'dark'} disabled={saving} onChange={look => { setThemeStyle(look); setMessage(''); }} />
       <SegmentedControl label="Appearance" options={APPEARANCE} value={appearance} disabled={saving} onChange={choice => { setAppearance(choice); setMessage(''); }} />
-      <Text style={ui.caption}>Light keeps Bulsa warm and soft. System follows your device. Your choice applies when you save.</Text>
-      <InfoHint text="Text size follows your device settings." />
+      <Text style={ui.caption}>Text size follows your phone. Your choice applies when you save.</Text>
     </View>
 
     <View style={{ gap: 10 }}>
