@@ -54,7 +54,7 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
     minHeight: 48,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: LightColors.accent,
+    backgroundColor: LightColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -65,6 +65,6 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   destructiveLabel: { color: LightColors.warning },
   pressed: Motion.pressWide.look,
   disabled: { opacity: 0.75 },
-  label: { fontSize: 16, fontWeight: "600", textAlign: "center", color: LightColors.onAccent },
+  label: { fontSize: 16, fontWeight: "600", textAlign: "center", color: LightColors.onPrimary },
   secondaryLabel: { color: LightColors.accent },
 });

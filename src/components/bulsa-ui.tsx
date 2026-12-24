@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { BulsaSymbol } from './bulsa-symbol';
 import { BudgetCalendar } from './budget-calendar';
+import { displayText } from '../constants/type';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
@@ -83,7 +84,7 @@ export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: 
   return <View style={{ backgroundColor: C.summary, borderRadius: 20, padding: 20, gap: 8 }}>
     <Text style={{ paddingRight: 52, color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>Total Budget</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: stackAction ? 0 : 1, width: stackAction ? '100%' : undefined, color: C.onSummary, fontSize: 36, fontWeight: '700' }}>{formatCentavos(amountCentavos)}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexGrow: 1, flexShrink: stackAction ? 0 : 1, width: stackAction ? '100%' : undefined, color: C.onSummary, ...displayText(C, 36, 44) }}>{formatCentavos(amountCentavos)}</Text>
       {action}
     </View>
     <Text style={{ color: C.summaryMuted, fontSize: 14, lineHeight: 21 }}>{caption}</Text>
@@ -248,11 +249,11 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 1, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.track }}>
     <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text accessible={false} style={{ fontSize: 36, fontWeight: '700', color: tone ? C[tone] : C.accent }}>₱</Text>
+      <Text accessible={false} style={{ ...displayText(C, 36), color: tone ? C[tone] : C.accent }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
-        style={{ flex: 1, minWidth: 0, fontSize: 36, fontWeight: '700', color: accent, paddingVertical: 4 }} />
+        style={{ flex: 1, minWidth: 0, ...displayText(C, 36), color: accent, paddingVertical: 4 }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
     {footer}

@@ -134,6 +134,10 @@ Rules for new UI:
 | `src/components/bulsa-screen.tsx` | `footer` prop: the one pinned primary action |
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
 | `src/lib/category-icons.ts` | Preset icons, the 20 earlier ready-made icons (kept for saved categories), emoji rules (`isEmoji`, `pickEmoji`), `categorySymbol` (own-key lookup) |
+| `src/constants/bulsa.ts` | `THEME_COLORS`: the light and dark colors of each look. Never write a color in a screen; `accent` is for marks and links, `primary` and `onPrimary` for main buttons |
+| `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. Never add `fontWeight` to it, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
+| `src/hooks/use-bulsa-theme.tsx` | Gives screens the colors and font of the saved look (`themeStyle`) and Light/Dark choice in one object, so a new look needs one redraw |
+| `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
 | `src/components/emoji-glyph.tsx` | `EmojiGlyph`: an emoji in one color, using the bundled Noto Emoji font. `BulsaSymbol` draws it when a symbol has `emoji` |
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |

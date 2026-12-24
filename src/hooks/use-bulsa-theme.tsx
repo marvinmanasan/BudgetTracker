@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Appearance, Pressable, Text, useColorScheme, View } from 'react-native';
+import { useFonts } from 'expo-font';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getPreferences, updatePreferences } from '../storage/preferences';
 import { DEFAULT_PREFERENCES, resolveAppearance, samePreferences, type Preferences } from '../lib/preferences';
-import { DarkColors, LightColors, type BulsaColors } from '../constants/bulsa';
+import { LightColors, THEME_COLORS, type BulsaColors } from '../constants/bulsa';
+import { DISPLAY_FONT_FILES } from '../constants/fonts';
+import { LOOK_FONTS } from '../constants/type';
 
 type ThemeState = { colors: BulsaColors; dark: boolean; preferences: Preferences; saving: boolean; error: string; save: (patch: Partial<Preferences>) => Promise<boolean> };
 const ThemeContext = createContext<ThemeState>({ colors: LightColors, dark: false, preferences: DEFAULT_PREFERENCES, saving: false, error: '', save: async () => false });
@@ -35,7 +38,10 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
     if (preferences) Appearance.setColorScheme(preferences.appearance === 'system' ? 'auto' : preferences.appearance);
   }, [preferences]);
   const dark = resolveAppearance(preferences?.appearance ?? 'light', system) === 'dark';
-  const colors = dark ? DarkColors : LightColors;
+  const [fontsLoaded] = useFonts(DISPLAY_FONT_FILES);
+  const themeStyle = preferences?.themeStyle ?? DEFAULT_PREFERENCES.themeStyle;
+  // Colors and font travel together, so a new look needs one redraw and no screen is mounted again.
+  const colors = useMemo<BulsaColors>(() => ({ ...THEME_COLORS[themeStyle][dark ? 'dark' : 'light'], font: fontsLoaded ? LOOK_FONTS[themeStyle] : undefined }), [themeStyle, dark, fontsLoaded]);
   async function save(patch: Partial<Preferences>) {
     if (pending.current || !latest.current) return false;
     // Nothing to change (the same wallet as last time): no write, and no redraw of the whole app.

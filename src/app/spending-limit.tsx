@@ -357,7 +357,7 @@ function ReviewRow({ label, value, disabled, onEdit, strong = false, last = fals
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderColor: colors.track }}>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text style={ui.caption}>{label}</Text>
-      <Text style={strong ? [ui.heading, { fontWeight: '700' }] : [ui.body, { fontWeight: '500' }]}>{value}</Text>
+      <Text style={strong ? ui.heading : [ui.body, { fontWeight: '500' }]}>{value}</Text>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${label}`} disabled={disabled} onPress={withInteractionSound(onEdit)}
       style={({ pressed }) => [{ minHeight: 48, minWidth: 48, paddingHorizontal: 8, justifyContent: 'center' }, (pressed || disabled) && { opacity: 0.65 }]}>

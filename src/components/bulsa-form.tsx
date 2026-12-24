@@ -1,6 +1,7 @@
 import { useCanGoBack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
+import { displayText, liftHeading } from '../constants/type';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BulsaButton } from './bulsa-button';
@@ -45,8 +46,8 @@ export function useUI() { return useBulsaStyles(createStyles); }
 const createStyles = (C: BulsaColors) => StyleSheet.create({
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 12, marginLeft: -12, borderRadius: 12 },
   backLabel: { color: C.accent, fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  title: { color: C.text, fontSize: 28, fontWeight: '700' },
-  heading: { color: C.text, fontSize: 20, fontWeight: '600' },
+  title: { color: C.text, ...displayText(C, 28, 44), ...liftHeading(C) },
+  heading: { color: C.text, ...displayText(C, 20, 24), ...liftHeading(C) },
   body: { color: C.text, fontSize: 16, lineHeight: 24 },
   caption: { color: C.muted, fontSize: 14, lineHeight: 21 },
   error: { color: C.warning, fontSize: 16, lineHeight: 24 },
@@ -56,7 +57,10 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   groupedInput: { borderWidth: 1, borderColor: C.track, borderRadius: 10, paddingHorizontal: 12, flexGrow: 1, minWidth: 130 },
   fieldRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
-  money: { color: C.text, fontSize: 30, fontWeight: '700' },
+  // The main figure of a card or review, and two smaller sizes.
+  amount: { color: C.text, ...displayText(C, 36, 44) },
+  amountMedium: { color: C.text, ...displayText(C, 32, 40) },
+  amountSmall: { color: C.text, ...displayText(C, 24, 32) },
   choice: { minHeight: 48, padding: 14, borderRadius: 14, backgroundColor: C.soft, borderWidth: 1, borderColor: C.track, justifyContent: 'center' },
   selected: { backgroundColor: C.selected, borderColor: C.accent },
 });

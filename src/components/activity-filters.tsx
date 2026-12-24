@@ -1,6 +1,7 @@
 import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { displayText, liftHeading } from '../constants/type';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -81,7 +82,7 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
   const showPayments = payments.some(payment => payment.trim().toLowerCase() !== 'not specified');
   return <View style={{ gap: 20 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: C.text }}>Filters</Text>
+      <Text accessibilityRole="header" style={{ color: C.text, ...displayText(C, 20, 24), ...liftHeading(C) }}>Filters</Text>
       <Pressable accessibilityRole="button" onPress={withInteractionSound(onClear)} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.accent }}>Clear all</Text>
       </Pressable>

@@ -241,7 +241,7 @@ export default function TransferScreen() {
         <View accessible accessibilityLabel="to"><BulsaSymbol name={arrowSymbol} size={20} tintColor={C.muted} accessible={false} /></View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}><IconTile icon={walletIdIcon(to)} /><Text style={[ui.body, { fontWeight: '600', flexShrink: 1 }]}>{names.get(to)}</Text></View>
       </View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[{ textAlign: 'center', fontSize: 36, lineHeight: 44, fontWeight: '700', color: C.text }]}>{formatCentavos(review.record.amountCentavos)}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amount, { textAlign: 'center' }]}>{formatCentavos(review.record.amountCentavos)}</Text>
       <View style={{ gap: 8 }}>
         {!!review.fee && <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <Text style={[ui.body, { color: C.muted, flexShrink: 1 }]}>Fee</Text><Text style={ui.body}>{formatCentavos(review.fee.amountCentavos)}</Text>
@@ -309,7 +309,7 @@ export default function TransferScreen() {
     {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={busy} onPress={() => { setReview(null); void reload(); }} /></>}
     {picker && <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(56,45,41,0.48)' }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.48)' }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 20 + insets.bottom, gap: 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.track }} />
           <Text accessibilityRole="header" style={[ui.heading, { paddingHorizontal: 4 }]}>{picker === 'from' ? 'Transfer from' : 'Transfer to'}</Text>

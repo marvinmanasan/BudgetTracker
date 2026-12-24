@@ -40,6 +40,8 @@ const KNOWN_COPYRIGHT = {
 // is Google's, released under Apache-2.0 (LICENSE_FONT in the package; its code is MIT).
 const EXTRA_NOTICES = {
   '@expo-google-fonts/material-symbols': ['Material Symbols font: Copyright Google LLC (Apache-2.0)'],
+  '@expo-google-fonts/bitter': ['Bitter font: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro) with Reserved Font Name "Bitter Pro" (OFL-1.1)'],
+  '@expo-google-fonts/familjen-grotesk': ['Familjen Grotesk font: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk) (OFL-1.1)'],
   '@expo-google-fonts/noto-emoji': ['Noto Emoji font: Copyright 2013 Google LLC (OFL-1.1)'],
 };
 const texts = {};

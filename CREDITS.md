@@ -14,7 +14,7 @@ The app also shows this information in **Settings → Credits and Licenses**. It
 
 ## Open-source software in the app
 
-JavaScript packages in the Android bundle (56 on 2026-12-24): 52 MIT, 2 ISC, 1 MIT AND Apache-2.0, 1 MIT AND OFL-1.1. The full list, with versions and copyright lines, is in `src/constants/licenses.json` and on the in-app screen.
+JavaScript packages in the Android bundle (59 on 2026-12-25): 53 MIT, 2 ISC, 1 MIT AND Apache-2.0, 3 MIT AND OFL-1.1. The full list, with versions and copyright lines, is in `src/constants/licenses.json` and on the in-app screen.
 
 Main parts:
 
@@ -26,6 +26,8 @@ Main parts:
 | React Native Safe Area Context | MIT | Th3rd Wave |
 | Material Symbols font (icons on Android), via `@expo-google-fonts/material-symbols` | Apache-2.0 (font), MIT (package code) | Google LLC (font); Expo (package) |
 | Noto Emoji font (category emojis), via `@expo-google-fonts/noto-emoji` | SIL Open Font License 1.1 (font), MIT (package code) | Google LLC (font); Expo (package) |
+| Familjen Grotesk and Bitter fonts (titles and large amounts), via `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter` | SIL Open Font License 1.1 (fonts), MIT (package code) | The Familjen Grotesk Project Authors; The Bitter Project Authors (fonts); Expo (packages) |
+| React Native SVG | MIT | Horcrux |
 
 **Native Android libraries.** The APK also contains 239 Android libraries, taken from the release build's dependency list (`releaseRuntimeClasspath`, 2026-12-16), each with the licence its Maven POM declares: 173 Apache-2.0, 57 MIT, 6 Glide libraries under Apache-2.0 (dual-licensed with BSD-2-Clause), 2 BSD-3-Clause (Facebook Device Year Class, Bolts 1.4.0) and 1 BSD-2-Clause (libavif, which also bundles notices for dav1d, libyuv, the Independent JPEG Group code and others). The full list is in `src/constants/licenses.json` (`native`) and on the Credits screen. The three BSD licence files are copied verbatim from their source repositories into `licenses/native/` and shown in full in the app.
 

@@ -38,9 +38,9 @@ export function MonthPicker({ value, onChange, allowAll = false, compact = false
   return <View style={bare ? { gap: 8 } : ui.card}>
     <Text style={ui.caption}>Month</Text>
     <View style={ui.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Previous Month" disabled={selected==='0001-01'} onPress={withInteractionSound(()=>onChange(shiftMonth(selected,-1)), 'selection')} style={[ui.choice, { minWidth: 48, alignItems: 'center' }]}><Text style={ui.heading}>‹</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Previous Month" disabled={selected==='0001-01'} onPress={withInteractionSound(()=>onChange(shiftMonth(selected,-1)), 'selection')} style={[ui.choice, { minWidth: 48, alignItems: 'center' }]}><Text style={[ui.backLabel, { fontSize: 24 }]}>‹</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Choose Month, ${label}`} accessibilityState={{ expanded: choosing }} onPress={withInteractionSound(toggle)} style={{ flex: 1, minWidth: 120, minHeight: 48, justifyContent: 'center' }}><Text accessibilityLiveRegion="polite" style={[ui.heading,{textAlign:'center'}]}>{label} ▾</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next Month" disabled={selected==='9999-12'} onPress={withInteractionSound(()=>onChange(shiftMonth(selected,1)), 'selection')} style={[ui.choice, { minWidth: 48, alignItems: 'center' }]}><Text style={ui.heading}>›</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Next Month" disabled={selected==='9999-12'} onPress={withInteractionSound(()=>onChange(shiftMonth(selected,1)), 'selection')} style={[ui.choice, { minWidth: 48, alignItems: 'center' }]}><Text style={[ui.backLabel, { fontSize: 24 }]}>›</Text></Pressable>
     </View>
     {chooser}
     {/* Only draw the row when it has a button, so it adds no empty gap. */}

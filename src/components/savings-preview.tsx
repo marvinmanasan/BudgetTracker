@@ -41,7 +41,7 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       {goal && summary ? <View style={{ gap: 8 }}>
         <View accessible accessibilityLabel={`${goal.title}: ${amounts}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', color: C.text }}>{formatCentavos(summary.savedCentavos)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amountSmall, { flexShrink: 1 }]}>{formatCentavos(summary.savedCentavos)}</Text>
           <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>of {formatCentavos(goal.targetCentavos)}</Text>
           <Text style={{ marginLeft: 'auto', fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.text }}>{percentLabel(Math.min(summary.savedCentavos, goal.targetCentavos), goal.targetCentavos)}</Text>
         </View>

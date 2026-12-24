@@ -14,7 +14,7 @@ export type ThemeStyle = typeof THEME_STYLES[number];
 export type AppearanceChoice = 'light' | 'dark' | 'system';
 // last*WalletId: the wallet last used for that kind of entry, offered first next time (fewer taps).
 export type Preferences = {
-  displayName: string; appearance: AppearanceChoice; onboardingComplete: boolean; showMonthlyLimitOnExpense: boolean; walletOrder?: string[];
+  displayName: string; themeStyle: ThemeStyle; appearance: AppearanceChoice; onboardingComplete: boolean; showMonthlyLimitOnExpense: boolean; walletOrder?: string[];
   // Interaction feedback, on by default. Older saved settings without these get the defaults.
   sounds: boolean; haptics: boolean; soundProfile: SoundProfile; soundStyle: SoundStyle;
   // Ask for the phone's fingerprint, face or PIN before showing records.
@@ -26,7 +26,7 @@ export type Preferences = {
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
 export const BACKUP_DATE_KEYS = ['lastBackupDate', 'backupReminderAfter'] as const;
 export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS];
-export const DEFAULT_PREFERENCES: Preferences = { displayName: '', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
+export const DEFAULT_PREFERENCES: Preferences = { displayName: '', themeStyle: 'stitched', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
 
 export const isDate = (value: unknown): value is string => {
   try { validateDate(value as string); return true; } catch { return false; }
@@ -65,6 +65,7 @@ export function validatePreferences(value: Preferences): void {
   for (const key of BACKUP_DATE_KEYS) if (value[key] !== undefined && !isDate(value[key])) throw new Error('Invalid backup reminder date.');
   if (typeof value.appLock !== 'boolean') throw new Error('Invalid app lock setting.');
   if (typeof value.displayName !== 'string' || value.displayName.length > 60) throw new Error('Use a display name of 60 characters or fewer.');
+  if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Stitched leather or Denim pocket.');
   if (!['light', 'dark', 'system'].includes(value.appearance)) throw new Error('Choose Light, Dark, or System.');
   if (typeof value.onboardingComplete !== 'boolean') throw new Error('Invalid introduction setting.');
   if (typeof value.showMonthlyLimitOnExpense !== 'boolean') throw new Error('Invalid monthly limit display setting.');

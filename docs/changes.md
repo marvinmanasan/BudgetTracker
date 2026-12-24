@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — Two looks, their fonts and the theme picker (3.0.0, part 2)
+
+- Why: Bulsa 3.0.0 has two looks, Stitched leather (the default) and Denim pocket, each in light and dark.
+- **Settings** has a **Theme** section in place of Appearance: two cards with a small preview of each look, then Light, Dark and System. The choice applies on Save Settings and counts for the discard question.
+- The look is saved as `themeStyle` in the settings. Older settings get Stitched leather, and an unknown value falls back to it alone. The settings database version did not change.
+- Titles, section headings and money of 20 px or more use the look's own font: Familjen Grotesk (Stitched) or Bitter (Denim). All other text keeps the phone's font. If the fonts cannot load, the phone's bold font shows.
+- Main buttons use the look's `primary` color, so Denim's are copper. Four fixed colors that ignored the look now follow it or are neutral.
+- The splash backgrounds match Stitched leather (`#F3EADD`, dark `#170E0A`). The icon and version numbers did not change.
+- New packages: `react-native-svg` (native code, so an installed app needs a new build), `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter`. The two font files add about 250 KB.
+- The native Android licence list did not change: the Android libraries `react-native-svg` asks for were already in it. It was not regenerated from a new Gradle report.
+- Checks: `appearance`, `theme-ui` and `wallets-clarity-ui` cover all four color sets, with label contrast of at least 4.5:1. New cases in `preferences`, `theme-lifecycle`, `settings-ui` and `upgrade-preservation`.
+- Looked at in a web preview: Settings in Stitched light and dark and Denim dark, Overview in Denim light and dark and Stitched dark, and Add Expense in Denim dark, at 411 px. Settings also at 360 px (two cards) and 320 px (stacked cards).
+- Still open: a phone or emulator test of the four looks, and large phone text. The leather and denim pocket, stitches, shadows and grain on the screens come in part 3.
+
+---
+
 ## 2026-12-25 — Instant updates after a save (3.0.0, part 1)
 
 - Why: Bulsa 3.0.0 should feel instant. Before, a new total waited for a full re-read of all records.

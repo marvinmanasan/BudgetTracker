@@ -12,4 +12,6 @@ export const Motion = {
   value: { duration: 220, easing: Easing.out(Easing.cubic) },
   /** Selected tab highlight fading and growing in (plan target 120–180 ms). */
   tabIndicator: { duration: 160, easing: Easing.out(Easing.cubic) },
+  /** A selected mark fading in or out. */
+  selection: { duration: 160, easing: Easing.out(Easing.cubic) },
 } as const;

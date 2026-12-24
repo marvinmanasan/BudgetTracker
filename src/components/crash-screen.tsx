@@ -11,8 +11,8 @@ export function CrashScreen({ retry }: { retry: () => void }) {
     <View style={{ gap: 16 }}>
       <Text accessibilityRole="header" style={{ color: C.text, fontSize: 28, fontWeight: '700' }}>Something Went Wrong</Text>
       <Text accessibilityLiveRegion="polite" style={{ color: C.text, fontSize: 16, lineHeight: 24 }}>Bulsa could not show this screen. Your saved records are still on this phone. Do not clear the app’s data or uninstall it.</Text>
-      <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => ({ minHeight: 52, borderRadius: 16, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', padding: 14, opacity: pressed ? 0.75 : 1 })}>
-        <Text style={{ color: C.onAccent, fontSize: 16, fontWeight: '600' }}>Try Again</Text>
+      <Pressable accessibilityRole="button" onPress={retry} style={({ pressed }) => ({ minHeight: 52, borderRadius: 16, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', padding: 14, opacity: pressed ? 0.75 : 1 })}>
+        <Text style={{ color: C.onPrimary, fontSize: 16, fontWeight: '600' }}>Try Again</Text>
       </Pressable>
       <Text style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>If this keeps happening, close Bulsa and open it again.</Text>
     </View>

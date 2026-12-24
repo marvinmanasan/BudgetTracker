@@ -8,6 +8,7 @@ import type { Ledger } from '../types/wallet';
 import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { displayDate, readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
+import { displayText } from '../constants/type';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { SoftButton, SpendingProgress, SpentLine, TextLink } from './monthly-limit-notice';
 
@@ -35,7 +36,7 @@ export function StatusAmount({ remaining, caption, accessibilityLabel }: { remai
   const { colors: C } = useBulsaTheme();
   return <View accessible accessibilityLabel={accessibilityLabel} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-      style={{ fontSize: 36, lineHeight: 44, fontWeight: '700', color: remaining < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(remaining))}</Text>
+      style={{ ...displayText(C, 36, 44), color: remaining < 0 ? C.warning : C.text }}>{formatCentavos(Math.abs(remaining))}</Text>
     <Text style={{ fontSize: 14, lineHeight: 21, color: remaining < 0 ? C.warning : C.muted }}>{caption}</Text>
   </View>;
 }
