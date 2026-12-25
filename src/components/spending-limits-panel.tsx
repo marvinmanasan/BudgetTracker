@@ -13,23 +13,16 @@ import type { Ledger } from '../types/wallet';
 import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
-import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
+import { IconTile, Icons, ListRow } from './bulsa-ui';
+import { ManageIcons, ManageRow } from './manage-row';
 import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
 import { SoftButton, SpendingProgress, SpentLine, TextLink } from './monthly-limit-notice';
 
-export const ManageIcons = {
-  limits: { ios: 'gauge', android: 'speed', web: 'speed' } as SymbolName,
-  categories: { ios: 'tag', android: 'sell', web: 'sell' } as SymbolName,
-};
-
-/**
- * The one Manage card: rows from several components sit inside it. Each ListRow draws a
- * divider under itself; the -1 margin tucks the last divider under the card's clipped edge.
- */
+/** The one Manage card: rows from several components sit inside it. The first row's line falls outside the clipped edge. */
 export function ManageCard({ children }: { children: ReactNode }) {
   const ui = useUI();
   return <View style={[ui.card, { paddingVertical: 0, paddingHorizontal: 16, gap: 0 }]}>
-    <View style={{ marginBottom: -1, overflow: 'hidden' }}>{children}</View>
+    <View style={{ overflow: 'hidden' }}>{children}</View>
   </View>;
 }
 
@@ -73,10 +66,10 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
     {active && rule && <SpendingLimitCard data={data} period={active} rule={rule} />}
     {status}
     <ManageSection>
-      <ListRow icon={ManageIcons.limits} title="Spending limits" value={summary}
+      <ManageRow icon={ManageIcons.limits} title="Spending limits" value={summary}
         onPress={() => rules.length ? setList(true) : router.push('/spending-limit')} />
       {/* Category limits that apply today: the active limit's own caps. The monthly plan's row comes in `manage`. */}
-      {active && rule && <ListRow icon={ManageIcons.categories} title="Category limits"
+      {active && rule && <ManageRow icon={ManageIcons.categories} title="Category limits"
         value={allocationError ? 'Check limits' : allocations.length ? `${allocations.length} set` : 'Not set'}
         onPress={() => allocations.length ? setCategories(true) : editRule(rule, 'categories')} />}
       {manage?.(!!(active && rule))}

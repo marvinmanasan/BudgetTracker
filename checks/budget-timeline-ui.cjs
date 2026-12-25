@@ -49,6 +49,7 @@ const text=t=>{t=expand(t);return Array.isArray(t)?t.map(text).join(''):t&&typeo
 const button=(tree,title)=>nodes(tree).find(n=>n.props?.title===title||n.props?.label===title);
 mocks['../hooks/use-spending-limits']={useSpendingLimits:()=>({rules:[],loading:false,error:''})};
 mocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
+mocks['./manage-row']={ManageRow:'ManageRow',ManageIcons:{}};
 mocks['./spending-limits-panel']={SpendingLimitsPanel:'Panel',SpendingLimitCard:'RuleCard'};
 let monthlyLimit={value:200000,loading:false,error:'',reload:async()=>{}},moneyHidden=false;
 mocks['../hooks/use-monthly-limit']={useMonthlyLimit:()=>monthlyLimit};

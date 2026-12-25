@@ -5,8 +5,7 @@ import type { Ledger } from '../types/wallet';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useCategoryPlan } from '../hooks/use-category-plan';
 import { categoryBudgetSummary } from '../lib/category-budgets';
-import { ListRow } from './bulsa-ui';
-import { ManageIcons } from './spending-limits-panel';
+import { ManageIcons, ManageRow } from './manage-row';
 
 // The monthly plan's Category limits row in Budgets › Manage. It only shows while the month has a
 // monthly limit; it opens the Category limits screen, which shows each category's bar.
@@ -28,7 +27,7 @@ export function CategoryBudgetPanel({ data, month, title = 'Category limits' }: 
   const count = plan?.allocations.length ?? 0;
   const summary = error || result?.error ? 'Could not load' : over ? `${over} over limit` : count ? `${count} set` : 'Not set';
   return <View onLayout={event => { setLastHeight(event.nativeEvent.layout.height); }}>
-    <ListRow icon={ManageIcons.categories} title={title} value={summary} tone={over && !error ? 'warning' : undefined}
+    <ManageRow icon={ManageIcons.categories} title={title} value={summary} warning={!!over && !error}
       onPress={() => router.push({ pathname: '/category-limits', params: { month } })} />
   </View>;
 }

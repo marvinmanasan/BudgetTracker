@@ -126,7 +126,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
     <View style={{ flexDirection: stackAction ? 'column' : 'row', alignItems: stackAction ? 'flex-start' : 'center', gap: 8 }}>
       <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch', gap: 8 }}>
         {/* The arrows' touch areas reach into the card's padding, so the month lines up with the figures. */}
-        {picker && <View style={{ marginVertical: -8, marginHorizontal: -14 }}>{picker}</View>}
+        {picker && <View style={{ marginVertical: -12, marginHorizontal: -15 }}>{picker}</View>}
         <View>
           {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
             : error ? <Text style={ui.error}>{error}</Text>
