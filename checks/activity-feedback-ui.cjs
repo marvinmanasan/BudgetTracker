@@ -19,11 +19,15 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,interac
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},
  '@/components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'@/components/activity-amount':{ActivityAmount:'Amount'},
  '@/components/activity-filters':{ActivityFilterPanel:'Filters',ADJUSTMENT_ICON:{ios:'plusminus',android:'exposure',web:'exposure'},RECORD_TYPES:[{value:'expense',label:'Expense',icon:{}},{value:'income',label:'Income',icon:{}}]},
- '@/components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',walletIcon:name=>({ios:'wallet-'+name,android:'wallet-'+name,web:'wallet-'+name}),Icons:new Proxy({},{get:(_,name)=>({ios:String(name),android:String(name),web:String(name)})})},'@/components/bulsa-symbol':{BulsaSymbol:'Symbol'},
+ '@/components/bulsa-ui':{SegmentedControl:'Segments',Chip:'Chip',IconTile:'IconTile',walletIcon:name=>({ios:'wallet-'+name,android:'wallet-'+name,web:'wallet-'+name}),Icons:new Proxy({},{get:(_,name)=>({ios:String(name),android:String(name),web:String(name)})})},'@/components/bulsa-symbol':{BulsaSymbol:'Symbol'},
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/responsive':load('src/lib/responsive.ts'),'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
-mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};
+mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};mocks['@/components/activity-calendar']={ActivityCalendar:'Calendar'};mocks['@/components/activity-compare']={ActivityCompare:'Compare'};
+// The row asks for its neighbors by their short path; the mocks have one name for each.
+const rowModule={exports:{}};
+vm.runInThisContext('(function(require,module,exports){'+ts.transpileModule(fs.readFileSync('src/components/activity-row.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText+'})')(n=>mocks[n]??mocks[n.replace(/^\.\.\//,'@/').replace(/^\.\//,'@/components/')]??require(n),rowModule,rowModule.exports);
+mocks['@/components/activity-row']=rowModule.exports;
 const moduleObject={exports:{}};
 // The Activity tab and the stacked Wallet Activity route both render the shared ActivityScreen.
 const tabSource=fs.readFileSync('src/app/(tabs)/activity.tsx','utf8'),walletSource=fs.readFileSync('src/app/wallet-activity.tsx','utf8');
@@ -127,4 +131,16 @@ assert.equal(find(tree,'Screen').props.header?.type,'Back','Wallet Activity show
 assert.deepEqual(chips(tree).map(c=>c.props.label),['Cash'],'Wallet Activity preselects the wallet filter from the wallet param');
 assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash');
 standalone=false;
+// List, Calendar and Compare: a tab choice, and the list comes back as it was.
+standalone=false;slots=[];params={};pending=null;tree=render();
+const views=()=>find(header(tree),'Segments');
+assert.deepEqual(views().props.options.map(option=>option.label),['List','Calendar','Compare']);
+const listed=find(tree,'List').props.sections.length;
+views().props.onChange('calendar');tree=render();
+assert(find(header(tree),'Calendar')&&!find(header(tree),'CategoryBreakdown')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'The calendar stands alone');
+assert.equal(find(tree,'List').props.sections.length,0);assert.equal(find(tree,'List').props.ListEmptyComponent,undefined);
+find(header(tree),'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
+views().props.onChange('compare');tree=render();assert.equal(find(header(tree),'Compare').props.data,data);
+views().props.onChange('list');tree=render();assert.equal(find(tree,'List').props.sections.length,listed);
+standalone=true;slots=[];tree=render();assert(!views(),'The activity of one wallet is only a list');standalone=false;
 console.log('Activity feedback UI passed: staged filters, Cancel/Apply/Clear, wallet scope and guarded delete review. Native layout not covered.');

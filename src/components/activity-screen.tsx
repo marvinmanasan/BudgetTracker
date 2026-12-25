@@ -11,15 +11,17 @@ import { BackHandler, Pressable, SectionList, Text, TextInput, View, type Sectio
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
-import { Chip, IconTile, Icons, walletIcon, type SymbolName } from '@/components/bulsa-ui';
+import { Chip, IconTile, Icons, SegmentedControl, walletIcon, type Segment, type SymbolName } from '@/components/bulsa-ui';
 import { BackButton, ReadState, RefreshError, useUI } from '@/components/bulsa-form';
-import { ActivityAmount } from '@/components/activity-amount';
+import { RecordRow } from '@/components/activity-row';
 import { useLedger, useSaveAction } from '@/hooks/use-ledger';
 import { useCategoryIcons } from '@/hooks/use-category-icons';
 import { useCurrentDate } from '@/hooks/use-current-date';
 import { useResponsive } from '@/hooks/use-responsive';
 import { activitySections, filterActivityList, type ActivityFilters, type ActivityRow, type ActivitySection } from '@/lib/activity';
-import { ActivityFilterPanel, ADJUSTMENT_ICON, RECORD_TYPES } from '@/components/activity-filters';
+import { ActivityFilterPanel, RECORD_TYPES } from '@/components/activity-filters';
+import { ActivityCalendar } from '@/components/activity-calendar';
+import { ActivityCompare } from '@/components/activity-compare';
 import { ActivityDoors } from '@/components/activity-doors';
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
@@ -27,7 +29,6 @@ import { UndoNotice } from '@/components/undo-notice';
 import { raised } from '@/components/flow-parts';
 
 import { formatCentavos } from '@/lib/money';
-import { stackRecordRow } from '@/lib/responsive';
 import { displayDate, monthName } from '@/lib/display-date';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -37,60 +38,14 @@ function sectionLabel(date: string, today: string) {
   if (date === today) return `Today · ${short}`;
   return date.slice(0, 4) === today.slice(0, 4) ? short : `${short}, ${date.slice(0, 4)}`;
 }
-// Expense and income rows show the wallet (the icon and colour already say the type); others keep their detail.
-function rowDetail(item: ActivityRow) {
-  return item.type === 'expense' || item.type === 'income' ? item.fields.find(field => field.label === 'Wallet')?.value ?? item.detail : item.detail;
-}
 // Expenses among a day's listed records; with filters on, only the matching ones are listed and counted.
 function daySpent(rows: ActivityRow[]) {
   return rows.reduce((sum, row) => row.type === 'expense' ? sum + Math.abs(row.amount) : sum, 0);
 }
 
-// One record. Memoized, with props that stay the same while others are selected or searched for,
-// so a tap redraws the tapped row and not every row on the screen.
-const RecordRow = memo(function RecordRow({ item, first, last, selecting, selected, blocked, symbolFor, onOpen, onToggle }: {
-  item: ActivityRow; first: boolean; last: boolean; selecting: boolean; selected: boolean; blocked: boolean;
-  symbolFor: (name: string) => SymbolName; onOpen: (key: string) => void; onToggle: (key: string) => void;
-}) {
-  const { colors: C } = useBulsaLook();
-  const eligible = item.type === 'expense' || item.type === 'income';
-  const icon = eligible ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
-  // Normal: one card per day with dividers. Select mode: separate cards, selected = 2px accent.
-  // The edge is drawn with borders on each row: a shadow per row would slow long lists down.
-  const frame = selecting
-    ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.ring, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
-    : { backgroundColor: C.surface, borderColor: C.ring, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: first ? 1 : 0, borderBottomWidth: last ? 1 : 0, paddingHorizontal: 15, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
-  const { width, fontScale } = useResponsive();
-  const stack = stackRecordRow(width, fontScale, selecting);
-  const lead = <>
-    {selecting && (eligible
-      ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>
-      : <View style={{ width: 24 }} />)}
-    <IconTile icon={icon} />
-  </>;
-  // The line between two records starts under the text, past the icon tile and its gap.
-  const inset = 15 + (stack ? 0 : Math.ceil(40 * Math.min(1.5, fontScale)) + 12);
-  return <View style={frame}>{!selecting && !first && <View style={{ position: 'absolute', top: 0, left: inset, right: 15, height: 1, backgroundColor: C.track }} />}<Pressable
-    accessibilityRole={selecting && eligible ? 'checkbox' : 'button'}
-    accessibilityLabel={`${item.title}, ${item.detail}, ${item.timeLabel}, ${formatCentavos(item.amount)}`}
-    accessibilityState={{ checked: selecting && eligible ? selected : undefined, disabled: blocked || (selecting && !eligible) }}
-    accessibilityHint={selecting ? (eligible ? 'Select or deselect this record' : 'Only expenses and income can be selected') : 'Opens record details. Touch and hold expenses or income to select.'}
-    disabled={blocked || (selecting && !eligible)}
-    onLongPress={eligible ? () => onToggle(item.key) : undefined}
-    onPress={() => { if (selecting) onToggle(item.key); else onOpen(item.key); }}
-    style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', gap: stack ? 4 : 12, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
-  >
-    {stack ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      {lead}
-      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}><ActivityAmount item={item} plain={selected} wide /></View>
-    </View> : lead}
-    <View style={stack ? undefined : { flex: 1, minWidth: 0 }}>
-      <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{item.title}</Text>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel.replace(/^Saved at /, '')}</Text></Text>
-    </View>
-    {!stack && <ActivityAmount item={item} plain={selected} />}
-  </Pressable></View>;
-});
+type ActivityView = 'list' | 'calendar' | 'compare';
+const VIEWS: Segment<ActivityView>[] = [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }, { value: 'compare', label: 'Compare' }];
+const NO_SECTIONS: ActivitySection[] = [];
 
 const RowGap = () => <View style={{ height: 8 }} />;
 
@@ -165,6 +120,9 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const [expanded, setExpanded] = useState(false);
   const monthKey = month || undefined;
   const undo = useTransactionUndo();
+  const [view, setView] = useState<ActivityView>('list');
+  // The tapped choice slides at once; the page under it follows when it is ready.
+  const shown = useDeferredValue(view);
   const list = useRef<SectionList<ActivityRow, ActivitySection>>(null);
   const [notice, setNotice] = useState('');
   const clearNotice = useCallback(() => setNotice(''), []);
@@ -279,7 +237,10 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
   const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
     <Text accessibilityRole="header" style={ui.title}>Activity</Text>
-    <SearchField onEdit={clearNotice} />
+    {!standalone && <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={next => { setNotice(''); setView(next); }} />}
+    {data && shown === 'calendar' && <ActivityCalendar sections={records} onOpen={openRecord} />}
+    {data && shown === 'compare' && <ActivityCompare data={data} />}
+    {shown === 'list' && <><SearchField onEdit={clearNotice} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
@@ -304,7 +265,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     {/* Below the cards, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
-    </View>}
+    </View>}</>}
   </View>;
   const showUndo = !!(undo.record || undo.error);
   // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
@@ -319,7 +280,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       ref={list}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
-      sections={sections}
+      sections={shown === 'list' ? sections : NO_SECTIONS}
       extraData={renderRow}
       // Five screens of rows are kept ready each way. The usual ten made the first look at a long history slow.
       windowSize={11}
@@ -335,7 +296,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
           {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
         </View>;
       }}
-      ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
+      ListEmptyComponent={shown !== 'list' ? undefined : <View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
         <IconTile icon={filtering ? Icons.search : Icons.history} />
         <Text style={[ui.heading, { textAlign: 'center' }]}>{filtering ? 'No matching records' : 'No records yet'}</Text>
         <View style={{ alignSelf: 'stretch' }}><BulsaButton title={filtering ? 'Clear Filters' : 'Add Expense'} onPress={filtering ? clear : () => router.push('/entry')} /></View>

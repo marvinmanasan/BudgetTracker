@@ -41,7 +41,10 @@ export function shiftSpendingDate(anchor: string, period: SpendingPeriod, direct
   return date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999 ? null : iso(date);
 }
 export function spendingStatistics(data: Ledger, anchor: string, period: SpendingPeriod, walletId?: string) {
-  const range = spendingRange(anchor, period);
+  return rangeStatistics(data, spendingRange(anchor, period), walletId);
+}
+/** The same totals for any run of days, both ends counted. */
+export function rangeStatistics(data: Ledger, range: { start: string; end: string }, walletId?: string) {
   const total = new ExactSum(), income = new ExactSum();
   let count = 0;
   const categories = new Map<string, ExactSum>();
