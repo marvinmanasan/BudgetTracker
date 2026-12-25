@@ -13,7 +13,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 
 | File | Holds |
 |---|---|
-| `bulsa.db` | All financial records (tables below). Schema version 16. It uses write-ahead logging, so the newest records can be in `bulsa.db-wal`: copy both files together. |
+| `bulsa.db` | All financial records (tables below). Schema version 17. It uses write-ahead logging, so the newest records can be in `bulsa.db-wal`: copy both files together. |
 | `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, last used wallets, show limit on expense form, sounds, vibration, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened and whether the update card was seen. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
@@ -35,7 +35,10 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `savings_contributions` | One savings record | `goalId`, `amountCentavos` (> 0), `date`, `note`, `week` (1–52 for an ipon week, else null) |
 | `quick_adds` | A quick add chip | `name`, `nameKey` (unique), `category`, `amountCentavos` (> 0), `position` (0–5), `confirmed` (0 until its first price is chosen) |
 | `no_spend_days` | A day marked as ₱0 | `date` (key), `createdAt` |
-| `earned_patches` | A patch that was earned | `patchId` (key, one of 8), `earnedOn`, `sewnOn` (nullable) |
+| `earned_patches` | A patch that was earned | `patchId` (key, one of 9), `earnedOn`, `sewnOn` (nullable) |
+| `bills` | A monthly schedule | `id`, `name`, `amountCentavos` (> 0), `category`, optional `walletId`, `dueDay` (1–31), `remind`, `startMonth`, `createdOn`, optional `endedOn` |
+| `bill_months` | One exception or payment for a bill and month | Key (`billId`, `month`), optional `movedTo`, `status` (paid, linked, skipped or null), `transactionId` required only for paid or linked rows. A unique index prevents reusing an expense. |
+| `low_amounts` | One warning setting per wallet | `walletId` (key), `amountCentavos` (zero or more), `warn` (0 or 1) |
 | `payday` | The one payday schedule | `id` (always 1), `cadence`, `anchorDate`, `lowPerDayCentavos`, `showLowFirst` |
 | `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable; one emoji, or the id of an earlier ready-made icon), `previousNames` (nullable JSON list) |
 
@@ -88,21 +91,22 @@ erDiagram
 | 14 | `custom_choices.icon`. |
 | 15 | `custom_choices.previousNames`. Repair: overlapping recurring spending limits, where the older one now ends the day before the next one starts. |
 | 16 | `quick_adds` with three starter chips, `no_spend_days`, `earned_patches`, `payday`; `savings_goals.kind` and `brokenOn`; `savings_contributions.week`. Existing records do not change. |
+| 17 | Adds `bills`, `bill_months` and `low_amounts`. Copies earned patches into a table that also accepts `within-budget-7`. |
 
 To add a version: add one `if (version < N)` block at the end of `initializeDatabase`, inside `db.withTransactionAsync`, set `PRAGMA user_version = N`, raise the "newer version" guard, and add a check in `checks/upgrade-preservation.cjs`.
 
-## Backup file (version 8)
+## Backup file (version 9)
 
 ```json
 {
   "format": "bulsa-financial-backup",
-  "version": 8,
+  "version": 9,
   "createdAt": "2026-12-05T10:00:00.000Z",
   "tables": { "wallets": [], "transactions": [], "...": [] }
 }
 ```
 
 - `tables` holds every table above except settings. Allowed columns are listed in `backupColumns` (`src/lib/backup.ts`). Unknown keys fail.
-- Versions 1 through 7 still import. Older versions may lack spending timelines, deleted-month settings, category icons, previous category names, or other newer records.
+- Versions 1 through 8 still import. Files from before version 9 start with empty bill, bill-month and low-amount tables. Older versions may lack spending timelines, deleted-month settings, category icons, previous category names, or other newer records.
 - Limits: 10 MB file, 50,000 financial rows.
 - When the schema changes, update `backupColumns`, the parser, and `checks/backup.cjs`.

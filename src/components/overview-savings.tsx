@@ -56,7 +56,7 @@ export const OverviewSavings = memo(function OverviewSavings() {
         <Text accessibilityLabel={hidden ? HIDDEN_LABEL : undefined} style={small}>of {amountText(goal.targetCentavos, hidden)}</Text>
         <Text style={[styles.small, styles.beside, styles.percent, { color: C.text }]}>{percentLabel(saved, goal.targetCentavos)}</Text>
       </View>
-      <SewnBar value={saved} whole={goal.targetCentavos} color={SEWN[dark ? 'dark' : 'light']} trackColor={C.track} label={`${goal.title} saved`} valueText={percentLabel(saved, goal.targetCentavos)} />
+      <SewnBar value={saved} whole={goal.targetCentavos} color={preferences.themeStyle === 'denim' ? C.progress : SEWN[dark ? 'dark' : 'light']} trackColor={C.track} label={`${goal.title} saved`} valueText={percentLabel(saved, goal.targetCentavos)} />
     </View> : !failed && <Text style={[styles.small, { color: C.muted }]}>Set a goal and record what you have saved.</Text>}
     <InfoLine text="Savings don't move wallet money" />
   </View>;

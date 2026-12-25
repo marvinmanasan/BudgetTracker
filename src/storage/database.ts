@@ -391,11 +391,11 @@ export function withDatabase<T>(name: string, work: (db: SQLite.SQLiteDatabase) 
   const previous = operations.get(name) ?? Promise.resolve();
   const next = previous.catch(() => {}).then(async () => {
     const db = await openDatabase(name);
+    if (!write) return work(db);
     // Shared screen data re-reads only after real changes: compare SQLite's count of changed
     // rows before and after. A no-op write (INSERT OR IGNORE that inserts nothing) changes nothing.
     const before = await changedRows(db);
     try {
-      if (!write) return await work(db);
       let result!: T;
       await db.withTransactionAsync(async () => { result = await work(db); });
       return result;

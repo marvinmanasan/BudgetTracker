@@ -45,6 +45,7 @@ function daySpent(rows: ActivityRow[]) {
 
 type ActivityView = 'list' | 'calendar' | 'compare';
 const VIEWS: Segment<ActivityView>[] = [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }, { value: 'compare', label: 'Compare' }];
+const selectable = (item: ActivityRow) => item.type === 'expense' || item.type === 'income';
 const NO_SECTIONS: ActivitySection[] = [];
 
 const RowGap = () => <View style={{ height: 8 }} />;
@@ -167,7 +168,9 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     return filterActivityList(scope, { ...draftFilters, query: listQuery, month: draftMonth || undefined }).reduce((sum, section) => sum + section.data.length, 0);
   }, [expanded, data, clearWallet, wallet, records, draftFilters, listQuery, draftMonth]);
 
-  const matchingIds = useMemo(() => sections.flatMap(section => section.data.filter(item => item.type === 'expense' || item.type === 'income').map(item => item.key.slice('transaction-'.length))), [sections]);
+  // The normal list only needs the first selectable row. Collect every ID once selection starts.
+  const canSelect = useMemo(() => sections.some(section => section.data.some(selectable)), [sections]);
+  const matchingIds = useMemo(() => selecting ? sections.flatMap(section => section.data.filter(selectable).map(item => item.key.slice('transaction-'.length))) : [], [sections, selecting]);
   const matchingSet = useMemo(() => new Set(matchingIds), [matchingIds]);
   const chosenIds = useMemo(() => selectedIds.filter(id => matchingSet.has(id)), [selectedIds, matchingSet]);
   const chosenSet = useMemo(() => new Set(chosenIds), [chosenIds]);
@@ -243,7 +246,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     {shown === 'list' && <><SearchField onEdit={clearNotice} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
-      <ActionButton grow title="Select" icon={Icons.select} disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
+      <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
     {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
     {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}

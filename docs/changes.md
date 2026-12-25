@@ -4,6 +4,16 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — Bulsa 3.1.0 (Android build 26, not published)
+
+- Bills and early warnings help people plan payments and spot low balances. A bill can link to a recorded expense without charging the wallet again.
+- Activity adds Calendar, Compare and Duplicate. Android shortcuts start expense and income forms. Budgets holds Until sahod and Alkansya. Overview has switches for upcoming bills and the thread.
+- Database version 17 adds bills, monthly payment records, low wallet amounts and a ninth patch. Backup format 9 keeps support for importing versions 1 through 8. Updated the guides, release notes and both copies of the privacy policy.
+- Read-only database jobs skip two change-count queries each. Writes still check for changes. Activity builds the full list of selectable IDs only when needed. Denim savings progress now uses the theme's blue.
+- All 108 checks, lint and type checking passed. A regression check confirmed zero change-count queries across two reads, down from four. The timed web export grew by 122 bytes of JavaScript after the two performance changes.
+- Five paired browser runs with 3,000 expenses gave 3.0.0 and 3.1.0 medians of 469 and 327 ms for Activity, 612 and 602 ms for Add Expense, and 4,237 and 5,265 ms for fresh startup including database setup. Timing varied across runs.
+- Still open for this review are the startup difference, narrow date buttons, comparison with the original drawings, Android shortcuts with App Lock, upgrades from builds 24 and 25, and device timings.
+
 ## 2026-12-25 — 3.0.0 prepared for release
 
 - Why: the owner asked to prepare the release and to check code, documents and secrets first. Nothing is published yet.

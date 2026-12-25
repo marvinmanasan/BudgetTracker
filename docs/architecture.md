@@ -51,7 +51,7 @@ Rules:
   - `bulsa.db` holds financial records.
   - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
-- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 16).
+- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 17).
 
 ## A money change
 
@@ -83,8 +83,8 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Backup and restore
 
-1. Export: read all financial tables, write version 8 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 8 accepted.
+1. Export: read all financial tables, write version 9 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 9 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -131,7 +131,14 @@ Rules for new UI:
 | Motion | `src/constants/motion.ts`, `src/components/bulsa-tabs.tsx` | Shared timings. Tabs show a pressed look on touch and fade in the selected highlight (160 ms, UI thread); Reanimated skips it when Reduce Motion is on. |
 | Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
 
-## Daily features (3.0.0)
+## Daily features
+
+The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode.
+
+`src/app/+native-intent.tsx` handles shortcuts while the app is open. `src/services/app-shortcuts.ts` registers the two Android actions through `modules/bulsa-shortcuts/`. The shortcuts carry no amounts. App Lock gates the entry screen. For bills and duplicates, `src/lib/entry-params.ts` fills the draft from saved data and leaves confirmation to the entry form.
+
+`src/storage/database.ts` queues reads and writes together. Only writes need to compare SQLite change counts. A write that changes no rows leaves the shared data version unchanged.
+
 
 Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and database calls in `src/storage/`.
 
@@ -139,11 +146,13 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 |---|---|---|---|
 | Quick add | `quick-adds.tsx` (editor), chips on Overview | `src/lib/quick-adds.ts`, `src/hooks/use-quick-add.ts`, `src/storage/quick-adds.ts` | The Undo and its message live outside every screen, so they stay when the tab changes. They are separate from the Undo of deleted records. `src/lib/pocket-finds.ts` writes the note in the pocket. |
 | Your thread | `thread.tsx` | `src/lib/thread.ts`, `src/hooks/use-thread.ts`, `src/hooks/no-spend-actions.ts`, `src/storage/no-spend.ts` | `sharedThreadIndex` goes through the records once per copy of them. Every screen, the patches and the month wrap use that result. |
-| Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Overview and the payday screen share one result, so they show the same numbers. |
+| Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Budgets and the payday screen share one result, so they show the same numbers. |
 | Month wrap | `month-wrap.tsx` | `src/lib/month-wrap.ts`, `src/services/share-picture.ts` | `wrapLines` leaves out the amounts while they are hidden. The picture is taken from what is drawn, and its file is deleted a minute after the share sheet closes. |
 | Patches and fabrics | `patches.tsx`, new patches in Budgets | `src/lib/patches.ts`, `src/hooks/patch-check.ts`, `src/hooks/use-patches.ts`, `src/storage/patches.ts` | `startPatchCheck` looks for new patches when the phone is idle, and never while a quick add can still be undone. |
 | Alkansya and 52-week ipon | `savings.tsx` | `src/lib/alkansya.ts`, `src/lib/ipon.ts`, `src/hooks/savings-undo.ts`, `src/storage/savings.ts` | One save at a time. Undo covers only the newest coin or week. |
-| What's New | `whats-new.tsx`, update card on Overview | `NEWS` in `whats-new.tsx` | Update the list for each version with new features. |
+| Bills | `bills.tsx`, `bill.tsx`, `bill-sheet.tsx` | `src/lib/bills.ts`, `src/storage/bills.ts`, `src/hooks/use-bills.ts` | Monthly schedules and exceptions are separate from expenses. Overview and Budgets share the computed list. |
+| Warnings | `limit-warnings.tsx`, `low-balance.tsx` | `src/lib/limit-warnings.ts`, `src/hooks/limit-warnings.ts` | Checks threshold crossings in integer centavos after an expense. |
+| What's New | `whats-new.tsx`, update card on Overview | `NEW_IN_3_1` and `NEW_IN_3_0` in `whats-new.tsx` | Update the list for each version with new features. |
 
 ## Shared UI kit (2026-12 redesign)
 
@@ -161,13 +170,13 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
 | `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |
 | `src/components/stitches.tsx` | Stitches, stars and `SewnBar` |
-| `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday and patches, read behind the splash screen |
+| `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday, patches, bills and low amounts, read behind the splash screen |
 | `src/hooks/money-privacy.ts`, `src/hooks/money-moved.ts` | The hide switch, and the one-time bill after a saved record. Both sit outside the settings so a tap redraws only the amounts |
 | `src/components/emoji-glyph.tsx` | `EmojiGlyph`: an emoji in one color, using the bundled Noto Emoji font. `BulsaSymbol` draws it when a symbol has `emoji` |
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 
-Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features (see [data model](data-model.md)).
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features. Schema v17 and backup format v9 add bills, monthly exceptions, wallet thresholds and the ninth patch (see [data model](data-model.md)).
 
 ## Platforms
 

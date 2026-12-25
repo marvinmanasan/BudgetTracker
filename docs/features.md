@@ -1,6 +1,6 @@
 # Bulsa features
 
-What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+Bulsa 3.1.0 is not published. This page describes the current source. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
@@ -9,8 +9,8 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 - Add Expense and Add Income buttons.
 - **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week.
 - **Your thread:** the last 7 days, the days sewn, and **No-spend day**.
-- Shortcuts to the month wrap, Until sahod, alkansya and patches, each with its state.
-- Income and expense summary by Day, Week, Month or Year, starting with Today. Date arrows and written date ranges.
+- Upcoming bills appear after Quick add when bills exist. Settings can hide them and Your thread independently.
+- Income and expense summary by Day, Week, Month or Year, starting with This Month. Date arrows and written date ranges.
 - Cards for the active spending limit and the first savings goal, with a bar and the share used or saved.
 - Backup reminder when a backup is due.
 - A card about the new version, once after an update. **What's New** in Settings opens the list again.
@@ -20,14 +20,14 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 
 - A month of days. A day with an expense, income, transfer or savings record is sewn. Balance corrections do not count. A no-spend day has its own star. A past day without records is loose.
 - Mark today or a loose day as a no-spend day, or add what was missed on that date.
-- A missed day never resets the month.
+- A finished day with expenses within its daily budget gets a star. One missed day in seven does not break the streak.
 
 ## Until sahod
 
 - Weekly, every two weeks, 15th and end of the month, monthly, or one date.
 - The amount per day is the smaller of two shares: what is left of the spending limit in use over the days it still covers, and Total Budget over the days until payday.
 - What-if amounts for today. On payday, **Sahod today** offers Add Income.
-- **Petsa de peligro:** below the chosen amount per day, the card moves to the top of Overview, if switched on.
+- **Petsa de peligro:** below the chosen amount per day, the Until sahod card in Budgets turns red when warnings are on.
 
 ## Month wrap
 
@@ -36,9 +36,16 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 
 ## Patches and fabrics
 
-- 8 patches: 7-day streak, ₱10,000 saved, 3 days at ₱0, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan.
+- 9 patches: 7 days within budget, 7-day streak, ₱10,000 saved, 3 days at ₱0, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan.
 - A new patch waits until it is tapped to be sewn on. A sewn patch stays, even if a record is removed later.
 - Pocket fabrics: the theme's own leather or blue denim, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
+
+## Bills and warnings
+
+- Open Bills in Budgets. Monthly due dates use the last day of shorter months when needed. Move or skip one occurrence, link a recorded expense or review a new payment. Only a confirmed expense changes balances.
+- Reminders appear inside Bulsa, starting three days before the due date. No phone notifications.
+- In Budgets, opt into early warnings at 80% and 90%, including category limits if desired. Each threshold shows once per limit period.
+- In a configured wallet, set a low amount for an in-app warning when an expense brings the balance below it.
 
 ## Wallets
 
@@ -75,6 +82,9 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 
 ## Activity
 
+- List includes Your thread and Month wrap. Calendar groups records by day. Compare shows income, spending and category changes over matching days of two months. Individual wallet activity stays in List.
+- Duplicate an expense or income to open an editable copy dated today. Review and confirm to save it.
+
 - All records, newest date first. Within a day, newest saved first. Edits and Undo keep the order.
 - Saved time on each record. Older records show **Time not saved**.
 - Search.
@@ -86,7 +96,7 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 ## Budgets
 
 - With an active spending limit, Budgets opens on its status card: what is left to spend, a bar and the share used. The month line below it shows the chosen month's limit.
-- A **Manage** list holds spending limits, category limits, savings goals and monthly history. **Spending plans** shows there only when named plans from earlier versions exist.
+- Budgets includes Until sahod. **Manage** includes Bills, spending limits, category limits, Early warnings, Alkansya and monthly history when available. **Spending plans** shows there only when named plans from earlier versions exist.
 - Returning to Budgets refreshes quietly. If a refresh fails, the figures stay and an error line offers **Try Again**.
 - **New limit** is one form: amount, Daily, Weekly, Monthly or Custom, and optional category limits. Review comes before saving. **Custom dates** opens the same form with Custom picked. Editing a saved limit opens on Review.
 - Daily, weekly and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
@@ -111,6 +121,9 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 
 ## Settings
 
+- **Show on Overview** controls Upcoming bills and Your thread. Both start on.
+- After first launch, hold the Android app icon for Add Expense and Add Income. The shortcuts show no amounts and respect App Lock.
+
 - Optional display name for the greeting.
 - Theme: Stitched leather or Denim pocket, each in Light, Dark or System.
 - Shortcuts to the quick add editor and the payday setup.
@@ -125,7 +138,7 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
-- Backup format version 8 also includes quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 7 still restore.
+- Backup format version 9 adds bills, monthly payment links and exceptions, and low wallet amounts. It also includes quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 8 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - After a restore, the newest 3 safety copies stay and older ones are deleted.
@@ -143,7 +156,7 @@ What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published
 
 - Peso amounts with two decimals. Typed amounts may have thousands commas.
 - Typed dates use MM-DD-YYYY. Summary ranges use month names.
-- Accessible labels, selected states and 48-unit touch targets.
+- Accessible labels and selected states. The target size is 48 units. Date grids have narrower cells on small screens.
 - Layouts adapt to small phones and large text.
 - Short motion when a value changes. Reduce Motion turns it off.
 - If a screen fails to draw, Bulsa shows **Something Went Wrong** with **Try Again**. Saved records are not affected.

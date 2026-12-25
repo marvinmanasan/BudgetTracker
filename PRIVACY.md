@@ -8,7 +8,7 @@ Bulsa is an offline budget tracker. The developer does not collect, receive, sel
 
 ## What Bulsa Stores
 
-Bulsa stores what you type: wallets, balances, income, expenses, transfers, notes, categories, spending limits, savings goals, quick add chips, no-spend days and your payday schedule. It also keeps the patches you earned and your settings, including an optional display name. All of it stays on your phone.
+Bulsa stores what you type: wallets, balances, income, expenses, transfers, notes, categories, spending limits, monthly bills, their payment status, low wallet amounts, savings goals, quick add chips, no-spend days and your payday schedule. It also keeps the patches you earned and your settings, including an optional display name. All of it stays on your phone.
 
 ## When Data Leaves Your Phone
 

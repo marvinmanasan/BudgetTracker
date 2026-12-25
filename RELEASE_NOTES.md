@@ -1,5 +1,17 @@
 # Bulsa Release Notes
 
+## 3.1.0 — Android Build 26 (not published)
+
+Save a backup before updating. This version upgrades the database to version 17. Earlier apps cannot open the upgraded database or restore a version 9 backup.
+
+- Plan monthly bills in Budgets. Record a payment or link an existing expense to avoid counting it twice.
+- Choose early warnings at 80% and 90% of a limit and a low amount for each wallet. Warnings appear inside Bulsa.
+- Switch Activity between List, Calendar and Compare. Duplicate an expense or income and review it before saving.
+- Hold the Android app icon after the first launch to start an expense or income.
+- Choose whether Overview shows upcoming bills and your thread. Find Until sahod and Alkansya in Budgets, and your thread and month wrap in Activity.
+- Earn the new “7 days within budget” patch. One missed day in seven no longer breaks a streak.
+- The pocket note has more room for large text. Loading uses the saved appearance.
+
 ## 3.0.0 — Android Build 25
 
 Not published yet. Build 24 was a test build and works on an Android 16 emulator. Build 25 has the same features. It only completes the Credits list and corrects the date of the Privacy Policy.

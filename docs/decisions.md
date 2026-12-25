@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Keep bills separate from wallet movements (3.1.0)
+
+A bill tracks a due date and a payment for each month. Linking a recorded expense only marks that month paid. A new payment goes through expense review and confirmation. This lets someone record groceries or rent first and match the bill later without spending twice.
+
 ## Three safety copies, and questions before losing a limit (December 24, 2026)
 
 - After a restore that worked, Bulsa keeps the newest 3 readable safety copies and deletes older ones. The privacy policy says so.

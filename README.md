@@ -10,7 +10,9 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Your own categories and income sources, each with an emoji from your keyboard.
-- Activity history with search, filters and spending by category.
+- Activity with List, Calendar and Compare views, search, filters and spending by category.
+- Monthly bills with in-app reminders, optional limit warnings and low wallet amounts.
+- Duplicate an expense or income for review, or start one from the Android app icon.
 - Daily, weekly, monthly and custom-date spending limits with optional category limits.
 - Multiple savings goals with optional target dates and separate contribution histories.
 - Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
@@ -22,6 +24,8 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
 ## Download
+
+**3.1.0 (Android build 26) is not published.** The features above describe the source code.
 
 Latest release: **Bulsa 2.2.0** (Android build 23): App Lock, emojis for your categories, a backup reminder and clearer main screens. The 3.0.0 APK is built and works on the emulator, but it is not published yet. So the newest features in the list above, such as the two themes and quick add, are not in the download.
 

@@ -59,17 +59,19 @@ From top to bottom, Overview shows:
 2. **Total Budget** pocket: the total across your included wallets. Tap it to hide every amount on Overview and Wallets. Tap it again to show them.
 3. **Add Expense** and **Add Income**, each with its own icon.
 4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Tap **Edit** to add, change, order or remove chips. You can have 6.
-5. **Your thread.** Each day with a record gets a stitch. Tap **No-spend day** if you spent nothing today. Tap the month to see the whole month, and tap a loose day to add what you missed.
-6. **Shortcuts** to your month wrap, Until sahod, alkansya and patches.
-7. **Income and expense summary.** Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
+5. **Upcoming bills.** After you add a bill, see up to three upcoming items. Tap **All bills** for the rest.
+6. **Your thread.** Each day with a record gets a stitch. Tap **No-spend day** if you spent nothing today. Tap the month to see the whole month, and tap a loose day to add what you missed.
+7. **Income and expense summary.** It opens on This Month. Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
 8. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
-9. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
+9. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. Tap **Start** to create your first goal or **Savings** to open your goals.
 
-When a backup is due, **Back Up Your Records** shows above the summary. See [Backup and restore](#backup-and-restore).
+When a backup is due, **Back Up Your Records** appears before Quick add. After an update you may also see a version card below Add Expense and Add Income. See [Backup and restore](#backup-and-restore).
 
 The summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
 
 ## Wallets
+
+To get a low balance warning, open a wallet with a starting balance. Under **Low balance**, turn on **Warn me** and enter the **Low amount**. An expense that takes the wallet below that amount triggers an in-app message. This setting does not change your balance.
 
 Bulsa starts with GCash, GoTyme, MariBank, Maya and Cash.
 
@@ -226,6 +228,12 @@ In Activity, each adjusted wallet has its own entry with the **Adjustment Amount
 
 ## Activity
 
+- **List** shows the records and filters described below. Open **Your thread** or the month wrap from this view.
+- **Calendar** shows income and spending by date. Tap a day with records to see its entries below the calendar. Use the arrows to change months.
+- **Compare** shows this month alongside an earlier month. Pick a month to compare income, spending and categories. On the 15th, for example, both totals cover days 1–15. A shorter month ends at its last day.
+
+Activity for one wallet uses List only. Return to the main Activity tab for Calendar and Compare.
+
 Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Days in another year show the year. Within a day, the most recently saved record is first. The day's heading also shows what was spent among the listed records. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
 
 **Search**
@@ -249,7 +257,7 @@ The **Spending** card shows expenses split by category, for the month in Filters
 
 **Record details**
 
-Tap any record to see its details: the amount, the category and wallet, and rows such as **Date** and **Time**. For an expense or income, **Edit** and **Delete** are at the bottom.
+Tap any record to see its details: the amount, the category and wallet, and rows such as **Date** and **Time**. For an expense or income, choose **Edit**, **Duplicate** or **Delete**. Duplicate opens a copy dated today. Check the wallet and amount, then review and confirm. Canceling leaves the original alone.
 
 **Select mode**
 
@@ -273,17 +281,32 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 
 1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. **Edit** opens the limit.
 2. **Month line.** Use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it.
-3. **Manage.** One card of rows. Tap a row to open it.
-4. **New limit** and **Custom dates.** Both start a new spending limit. **Custom dates** starts it with **Custom** picked.
+3. **Until sahod.** Set your payday or check how much you can spend per day.
+4. **Manage.** One card of rows. Tap a row to open it.
+5. **New limit** and **Custom dates.** Both start a new spending limit. **Custom dates** starts it with **Custom** picked.
+6. **Patches.** Check your progress and sew on earned patches.
 
 | Row | What it holds |
 |---|---|
+| **Bills** | Add monthly bills and check which payments are still due. |
 | **Spending limits** | Your saved limits. The active one is marked **active**. Tap a limit to open its review. Shows **None yet** until you save one; then it opens **New limit**. |
 | **Category limits** | Shown when a spending limit is active. Its category limits, each with a spending bar, and **Edit Category Limits**. With none set, it opens the limit's categories. |
 | **Category limits** (for the month) | Shown once the chosen month has a monthly limit. Opens that month's Category limits screen. When a spending limit is also active, this row is called **Monthly category limits**. |
 | **Spending plans** | Shown when you have named spending plans. Pick **Monthly plan** or a named plan to show it in place of the month line. |
-| **Savings goals** | Your first goal's saved amount and target. Opens **Savings goals**, or **New goal** if you have no goal yet. |
+| **Early warnings** | Choose 80%, 90% or both. Turn on **Category limits** to include them. Warnings start off and appear once per threshold per period after an expense. |
+| **Alkansya** | Open savings goals, or **New goal** if you have none. |
 | **History** | Earlier months with a monthly limit. Tap a month to edit its limit. |
+
+### Plan monthly bills
+
+1. In **Budgets**, open **Bills**. Tap **Add a Bill** the first time or **Add bill** later.
+2. Enter a name and amount. Choose the monthly due day, category and optional wallet. A bill due on the 31st uses February’s last day, then March 31.
+3. Turn on **Remind me** to highlight it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money or send a phone notification.
+4. Tap the bill when it is due. Choose **Record Payment** to open a filled-in expense. Review and confirm it. If the expense is already in Activity, choose **I already recorded it** and pick that expense instead.
+
+**Move this date** changes one occurrence. **Skip this month** leaves your money alone. **Bring it back** reverses a skip. If you linked the wrong payment, **It was not this expense** makes the bill due again and keeps the expense. Deleting a bill leaves past expenses in Activity.
+
+Overview totals bills due before the next payday. A bill due on payday itself belongs to that payday. Without a payday, the total runs through the end of this month.
 
 ### Set a spending limit
 
@@ -318,23 +341,24 @@ When you come back to Budgets, it refreshes quietly: what you see stays on scree
 
 ## Until sahod
 
-1. Tap **Until sahod** on Overview, or **Payday** in Settings.
+1. Tap **Until sahod** in Budgets, or **Payday** in Settings.
 2. Choose how often you get paid and your next payday. Tap **Save Payday**.
 3. The screen shows the days left and how much you can spend each day. Tap an amount under **If you spend today** to see what the other days would get.
 
-The amount per day uses the smaller of two numbers: what is left of your spending limit, or your Total Budget. **Petsa de peligro** shows this card first on Overview when the amount per day gets low.
+The amount per day uses the smaller of two numbers: what is left of your spending limit, or your Total Budget. With **Warn me** on, the Until sahod card in Budgets turns red below your daily threshold.
 
 ## Month wrap, patches and fabrics
 
-- **Month wrap** opens on Overview once a month is over. Amounts start hidden. **Share Picture** shares what you see on the screen.
-- **Patches** are earned from your records, such as 7 days in a row. Tap a new patch to sew it on.
+- In **Activity**, choose **List** and open a finished month’s wrap. Amounts start hidden. **Share Picture** shares what you see on the screen.
+- **Your thread** gives a star for a no-spend day or a completed day within budget. Bulsa subtracts scheduled bills from the limit and divides the rest across its days. Expenses linked to bill payments are excluded from that daily comparison. One missed day in seven does not break the streak.
+- **Patches** include **7 days within budget**. Those seven days need not be consecutive. Tap a new patch to sew it on.
 - **Fabrics** change your pocket. Banig opens after 5 sewn patches.
 
 ## Savings
 
 ### Drop coins in your alkansya
 
-1. Open **Alkansya** on Overview, and pick a goal.
+1. Open **Alkansya** in Budgets, and pick a goal.
 2. Tap a coin. Its amount is saved at once. Tap **Undo** within 5 seconds to take it back.
 3. When the alkansya is full, tap **Break It Open**. The goal moves to your opened goals. You can open it again later.
 
@@ -346,10 +370,10 @@ Savings never move wallet money.
 
 ### Set or edit a savings goal
 
-1. In **Budgets**, open the **Savings goals** row. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Savings goals**. On Overview, **Savings ›** on the savings card opens the same screens.
+1. In **Budgets**, open the **Alkansya** row. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Alkansya**. On Overview, **Savings ›** on the savings card opens the same screens.
 2. Enter the **Goal name** and **Target amount**. For a deadline, tap **Target date (optional)** and set the date. **No target date** removes it.
 3. Tap **Save**.
-4. To switch goals, tap a goal chip at the top of **Savings goals**.
+4. To switch goals, tap a goal chip at the top of **Alkansya**.
 5. To edit a goal, pick it and tap **Edit** on its card.
 6. To delete a goal, pick it and tap the trash icon at the top right of the screen. Tap **Delete Goal** to confirm, or **Keep Goal** to cancel.
 
@@ -359,7 +383,7 @@ Editing keeps existing contributions. Deleting a goal also deletes its contribut
 
 ### Record savings
 
-1. Open **Savings goals**, pick the goal, and tap **Record Savings**.
+1. Open **Alkansya**, pick the goal, and tap **Record Savings**.
 2. On **Record savings**, enter the **Amount saved** and check the date chip.
 3. Tap **Add note** if you want a note.
 4. Tap **Save**.
@@ -368,7 +392,7 @@ Savings History and progress increase. Wallet balances and Total Budget stay unc
 
 ### Edit or delete a savings contribution
 
-1. Open **Savings goals** and find the contribution under **History**.
+1. Open **Alkansya** and find the contribution under **History**.
 2. Tap its pencil icon to change the **Amount saved**, date or **Note (Optional)**.
 3. Tap **Review Correction**, check **Before** and **After**, then **Confirm Correction**. **Keep Editing** goes back.
 4. To remove one contribution instead, tap its trash icon, review it, then tap **Delete Record**.
@@ -390,6 +414,8 @@ Open Settings with the settings icon button at the top right of Overview.
 
 - **Display Name (Optional):** shown in the greeting.
 - **Theme:** pick **Stitched leather** or **Denim pocket**, then **Light**, **Dark** or **System**. **System** follows your phone. Your choice applies when you tap **Save Settings**.
+- **Show on Overview** lets you hide **Upcoming bills** and **Your thread** independently. Both are on initially. Tap **Save Settings**. Bills stay in Budgets and Your thread stays in Activity.
+- **Android shortcuts.** After opening Bulsa once, touch and hold the app icon. Choose **Add Expense** or **Add Income**. Unlock Bulsa if prompted. Review and confirm as usual.
 - **Shortcuts:** **Quick add** opens the chip editor and **Payday** opens your payday schedule.
 - Text size follows your phone's setting.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
@@ -429,9 +455,10 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 - Spending limits, category limits, saved timelines, deleted-month settings, and your custom categories and income sources.
 - Savings goals, deadlines and savings records, with ipon weeks and opened goals.
 - Quick add chips, no-spend days, earned patches and your payday schedule.
+- Monthly bills, moved or skipped dates, payment links and low wallet amounts.
 - Not included: your settings, such as display name, theme, pocket fabric, sounds, wallet order and App Lock.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 8. Versions 1 through 7 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 9. Versions 1 through 8 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 
