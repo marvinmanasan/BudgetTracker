@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-26 — Activity opening and search (3.1.0)
+
+- Activity indexes saved order by record type and original ID. It formats transfer and balance change times once and collects filter choices only when Filters opens.
+- Plain search can narrow the last nonempty matches on the same list. A typo that finds nothing leaves the last useful matches in place. Combined filters still run against their own scope.
+- In 51 paired Node trials with 10,000 transactions, median list preparation fell from 89.39 to 77.75 ms. First search fell from 12.80 to 11.74 ms. Extending j to jeepney took 0.99 ms in total, down from 14.37 ms. The first letter matched 10% of records.
+- In ten paired web runs with 3,000 expenses, median Activity opening was 186 ms before and 176 ms after. First search was 184 and 173 ms. Clearing search was 135 and 138.5 ms. Both versions slowed in later runs. The preview JavaScript total fell by 14 bytes.
+- All 46,656 filtered results matched the previous functions across three time zones. Six pairs of browser screenshots were byte identical. Added regression tests for combined filters, search changes, ledger replacement, overlapping IDs and the choices in Filters. All 108 checks, lint and type checking passed. Native Android timings, memory and keyboard behavior remain unmeasured.
+
+## 2026-12-26 — Less repeated work in backups, Bills and Savings (3.1.0)
+
+- Parsing and restoring each validate their own fresh snapshot once. Converting unassigned legacy entries to Cash still validates the changed records again. Files guaranteed to fit even at three bytes per UTF-16 unit skip the byte scan. Larger files still use the exact UTF-8 count.
+- Bills checks the due date directly and calculates the reminder cutoff once. Open and finished savings goals share one set of checked totals.
+- In three paired Node rounds of nine timed calls, the middle round medians for a 10,000-transaction backup went from 158.2 to 94.8 ms for serialization and 259.9 to 98.8 ms for parsing. Savings lists with 10,000 contributions went from 1.28 to 0.86 ms. The 100-bill summary went from 2.18 to 1.59 ms.
+- All 108 checks, lint and type checking passed. The 10 MiB boundary and one extra byte are covered. Compared with 95afc37, 384 bill cases, 36 savings cases and 88 backup mutations matched. The 10,000-transaction backup was byte identical.
+- The web preview JavaScript was 23 bytes smaller. Overview, Budgets, Bills and New goal screenshots matched. Fresh Activity preparation and first search still need native profiling. Phone timings, native file operations and APK size remain unverified.
+
 ## 2026-12-26 — Faster budget history, ledger reads and month filters (3.1.0)
 
 - Daily budget history recalculated the same bill amounts for each date. A single snapshot now keeps the last total within the same spending window and active bill dates. New or deleted bills still change the amount on the correct day.

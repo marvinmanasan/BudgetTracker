@@ -47,6 +47,15 @@ assert(multibyteJson.length < BACKUP_MAX_BYTES, 'UTF-16 length alone misses this
 assert(Buffer.byteLength(multibyteJson, 'utf8') > BACKUP_MAX_BYTES);
 assert.throws(() => serializeBackup(multibyte), /10 MB/);
 assert.throws(() => parseBackup(multibyteJson), /10 MB/);
+// Accept exactly the byte limit and reject one extra byte even when characters span multiple bytes.
+const boundary = clone(migratedFixture);
+boundary.tables.transactions[0].note = '漢🙂';
+const padding = BACKUP_MAX_BYTES - Buffer.byteLength(serializeBackup(boundary), 'utf8');
+boundary.tables.transactions[0].note += 'x'.repeat(padding);
+const exactSize = serializeBackup(boundary);
+assert.equal(Buffer.byteLength(exactSize, 'utf8'), BACKUP_MAX_BYTES);
+assert.equal(parseBackup(exactSize).tables.transactions[0].note, boundary.tables.transactions[0].note);
+assert.throws(() => parseBackup(exactSize + ' '), /10 MB/);
 const unicode = clone(fixture);
 unicode.tables.transactions[0].note = '漢🙂\ud800\0';
 assert.deepEqual(parseBackup(serializeBackup(unicode)), assignLegacyTransactionsToCash(unicode));

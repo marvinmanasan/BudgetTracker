@@ -224,9 +224,15 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       <ActionButton tone="danger" title={`Delete ${chosenIds.length}`} icon={Icons.trash} disabled={blocked || !!undo.record || !chosenIds.length || !!error} onPress={prepareDeletion} />
     </View>
   </View>;
-  const expenseCategories = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'expense').map(t => t.category))].sort(), [data]);
-  const incomeSources = useMemo(() => [...new Set(data?.transactions.filter(t => t.type === 'income').map(t => t.category))].sort(), [data]);
-  const payments = useMemo(() => [...new Set(data?.transactions.map(t => t.paymentMethod))].sort(), [data]);
+  // The list and calendar do not need the filter panel's choices.
+  const { expenseCategories, incomeSources, payments } = useMemo(() => {
+    const expenses = new Set<string>(), incomes = new Set<string>(), methods = new Set<string>();
+    if (expanded && data) for (const item of data.transactions) {
+      (item.type === 'expense' ? expenses : incomes).add(item.category);
+      methods.add(item.paymentMethod);
+    }
+    return { expenseCategories: [...expenses].sort(), incomeSources: [...incomes].sort(), payments: [...methods].sort() };
+  }, [expanded, data]);
   const filtering = !!(wallet || listQuery.trim() || month || filters.type || filters.category || filters.payment);
   function clear() { setNotice(''); setFilters({}); setQuery(''); setMonth(''); navigation.setParams({ wallet: undefined }); }
   const walletName = data?.wallets.find(w => w.id === wallet)?.name ?? 'Unknown Wallet';

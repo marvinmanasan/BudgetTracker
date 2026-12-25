@@ -89,8 +89,7 @@ export function overviewGoal<G extends AlkansyaGoal>(goals: G[], contributions: 
 }
 
 /** Broken goals, the newest first. */
-export function finishedGoals<G extends AlkansyaGoal>(goals: G[], contributions: SavingsContribution[]) {
-  const saved = savedByGoal(contributions);
+export function finishedGoals<G extends AlkansyaGoal>(goals: G[], saved: ReadonlyMap<string, number>) {
   return goals.filter(goal => goal.brokenOn)
     .sort((a, b) => a.brokenOn! < b.brokenOn! ? 1 : a.brokenOn! > b.brokenOn! ? -1 : 0)
     .map(goal => ({ goal, savedCentavos: saved.get(goal.id) ?? 0 }));

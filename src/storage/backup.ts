@@ -29,7 +29,7 @@ export function financialSignature(backup: FinancialBackup) {
 }
 
 export function restoreFinancialBackup(input: FinancialBackup, expectedSignature: string, canRestore: () => boolean, name = 'bulsa.db') {
-  const backup = assignLegacyTransactionsToCash(validateBackup(input));
+  const backup = assignLegacyTransactionsToCash(input);
   return withDatabase(name, async db => {
     if (!canRestore()) throw new Error('Finish or dismiss the pending Undo before restoring.');
     if (financialSignature(await readBackup(db)) !== expectedSignature) throw new Error('Your records changed. Choose the backup again and review a fresh preview.');

@@ -73,26 +73,43 @@ const searchTexts = new WeakMap<ActivityRow, string>();
 function searchText(row: ActivityRow): string {
   let text = searchTexts.get(row);
   if (text === undefined) {
-    text = [row.title, row.detail, ...row.fields.map(f => f.value)].join(' ').toLocaleLowerCase();
+    const parts = [row.title, row.detail];
+    for (const field of row.fields) parts.push(field.value);
+    text = parts.join(' ').toLocaleLowerCase();
     searchTexts.set(row, text);
   }
   return text;
 }
 
+// Keep one plain search per immutable list. Narrowing a query can only remove results.
+// A new wallet or ledger has its own list. Broader queries and changed filters use the full list.
+const lastSearch = new WeakMap<ActivitySection[], { query: string; matches: ActivitySection[] }>();
+
 // Reuse the displayed record list while search text or non-wallet filters change.
 export function filterActivityList(sections: ActivitySection[], filters: Omit<ActivityFilters, 'wallet'>): ActivitySection[] {
-  const query = filters.query?.trim().toLocaleLowerCase();
+  const query = filters.query?.trim().toLocaleLowerCase() ?? '';
   // Nothing to filter by: keep the same list, so the screen has nothing to redraw.
   if (!query && !filters.month && !filters.type && !filters.category && !filters.payment) return sections;
   // Every row in a section shares its date. Skip entire days outside the chosen month.
   const days = filters.month ? sections.filter(section => section.date.slice(0, 7) === filters.month) : sections;
   if (!query && !filters.type && !filters.category && !filters.payment) return days;
-  return days.map(section => ({ ...section, data: section.data.filter(row => {
-    if (filters.type && row.type !== filters.type) return false;
-    if (filters.category && (!['expense', 'income'].includes(row.type) || row.title !== filters.category)) return false;
-    if (filters.payment && !row.fields.some(f => f.label === 'Payment Method' && f.value === filters.payment)) return false;
-    return !query || searchText(row).includes(query);
-  }) })).filter(section => section.data.length > 0);
+  const plain = query && !filters.month && !filters.type && !filters.category && !filters.payment;
+  const previous = plain ? lastSearch.get(sections) : undefined;
+  const candidates = previous && query.includes(previous.query) ? previous.matches : days;
+  const matches: ActivitySection[] = [];
+  for (const section of candidates) {
+    const data: ActivityRow[] = [];
+    for (const row of section.data) {
+      if (filters.type && row.type !== filters.type) continue;
+      if (filters.category && ((row.type !== 'expense' && row.type !== 'income') || row.title !== filters.category)) continue;
+      if (filters.payment && !row.fields.some(f => f.label === 'Payment Method' && f.value === filters.payment)) continue;
+      if (!query || searchText(row).includes(query)) data.push(row);
+    }
+    if (data.length) matches.push(data.length === section.data.length ? section : { ...section, data });
+  }
+  // Keep the last useful subset when a typo returns nothing, so correcting it stays fast.
+  if (plain && matches.length) lastSearch.set(sections, { query, matches });
+  return matches;
 }
 
 // The row of an expense or income, kept with its record: after a save only the new record gets a new
@@ -121,42 +138,48 @@ function transactionRow(t: Transaction, walletName: string): ActivityRow {
 export function activitySections(ledger: Ledger, wallet?: string): ActivitySection[] {
   const names = new Map(ledger.wallets.map(w => [w.id, w.name]));
   const name = (id?: string | null) => id == null ? 'Cash' : names.get(id) ?? 'Unknown Wallet';
-  const rows: ActivityRow[] = [];
+  // The same ID can belong to different record types. Index the original IDs without
+  // building a second set of prefixed strings for all the saved records.
+  const order = { transaction: new Map<string, number>(), transfer: new Map<string, number>(), change: new Map<string, number>() };
+  for (const item of ledger.activityOrder ?? []) order[item.recordType].set(item.recordId, item.sequence);
+  const ordered: { row: ActivityRow; sequence: number }[] = [];
   for (const t of ledger.transactions) {
     if (wallet && t.walletId !== wallet) continue;
-    rows.push(transactionRow(t, name(t.walletId)));
+    ordered.push({ row: transactionRow(t, name(t.walletId)), sequence: order.transaction.get(t.id) ?? 0 });
   }
   for (const t of ledger.transfers) {
     if (wallet && t.fromWalletId !== wallet && t.toWalletId !== wallet) continue;
-    rows.push({ key: `transfer-${t.id}`, date: t.date, title: 'Transfer',
-      detail: `${name(t.fromWalletId)} → ${name(t.toWalletId)}`, timeLabel: savedTimeLabel(t.createdAt), amount: t.amountCentavos, type: 'transfer',
+    const timeLabel = savedTimeLabel(t.createdAt);
+    const row: ActivityRow = { key: `transfer-${t.id}`, date: t.date, title: 'Transfer',
+      detail: `${name(t.fromWalletId)} → ${name(t.toWalletId)}`, timeLabel, amount: t.amountCentavos, type: 'transfer',
       fields: [
         { label: 'From', value: name(t.fromWalletId) }, { label: 'To', value: name(t.toWalletId) },
-        { label: 'Saved At', value: savedTimeLabel(t.createdAt) },
+        { label: 'Saved At', value: timeLabel },
         { label: 'Money Rule', value: 'A transfer is not income or spending.' },
         ...(t.note ? [{ label: 'Note', value: t.note }] : []),
       ],
-    });
+    };
+    ordered.push({ row, sequence: order.transfer.get(t.id) ?? 0 });
   }
   for (const c of ledger.changes) {
     if (wallet && c.walletId !== wallet) continue;
-    rows.push({ key: `change-${c.id}`, date: c.date,
+    const timeLabel = savedTimeLabel(c.createdAt);
+    const row: ActivityRow = { key: `change-${c.id}`, date: c.date,
       title: c.kind === 'opening' ? 'Starting Balance' : 'Balance Adjustment',
-      detail: name(c.walletId), timeLabel: savedTimeLabel(c.createdAt), amount: c.deltaCentavos, type: c.kind,
+      detail: name(c.walletId), timeLabel, amount: c.deltaCentavos, type: c.kind,
       fields: [
         { label: 'Wallet', value: name(c.walletId) },
-        { label: 'Saved At', value: savedTimeLabel(c.createdAt) },
+        { label: 'Saved At', value: timeLabel },
         { label: 'Money Rule', value: c.kind === 'opening' ? 'Starting balance is not income.' : 'This fixed balance change is not income or spending.' },
         ...(c.kind === 'adjustment' ? [{ label: 'Adjustment Amount', value: formatCentavos(c.deltaCentavos) }] : []),
         ...(c.targetCentavos !== null ? [{ label: c.kind === 'adjustment' ? 'Wallet Balance After Adjustment' : 'Recorded Target', value: formatCentavos(c.targetCentavos) }] : []),
         ...(c.reason ? [{ label: 'Reason', value: c.reason }] : []),
       ],
-    });
+    };
+    ordered.push({ row, sequence: order.change.get(c.id) ?? 0 });
   }
-  const savedOrder = new Map(ledger.activityOrder?.map(row => [`${row.recordType}-${row.recordId}`, row.sequence]));
   // Stored dates are YYYY-MM-DD, so plain text comparison is date order. localeCompare gives the
   // same order but is slow on Android, so it only breaks a tie between rows without a saved order.
-  const ordered = rows.map(row => ({ row, sequence: savedOrder.get(row.key) ?? 0 }));
   ordered.sort((a, b) => a.row.date < b.row.date ? 1 : a.row.date > b.row.date ? -1 : b.sequence - a.sequence || a.row.key.localeCompare(b.row.key));
   const sections: ActivitySection[] = [];
   for (const { row } of ordered) {

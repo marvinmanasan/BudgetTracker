@@ -84,6 +84,23 @@ assert.deepEqual(inMonth, typedList.filter(day => day.date.startsWith(month)));
 assert.equal(inMonth[0], typedList[0], 'Month-only filters reuse the original day and rows');
 assert.deepEqual(filterActivityList(typedList, { month, type: 'expense' }).flatMap(day => day.data),
   typedList.flatMap(day => day.data).filter(row => row.date.startsWith(month) && row.type === 'expense'));
+// Narrow, broaden and replace the query on the same list. Compare with a fresh search each time.
+for (const query of ['s', 'sa', 'SAL', 'salary', 'salary z', 'salary zz', 'sal', 'cash', 'cash saved', ' ', 'food']) {
+  for (const extra of [{}, { type: 'expense' }, { month: '2026-12' }, { payment: 'Cash' }]) {
+    const filters = { query, ...extra };
+    assert.deepEqual(filterActivityList(typedList, filters), filterActivityList([...typedList], filters));
+  }
+}
+assert.equal(filterActivityList(typedList, { query: 'salary' }).length, 1);
+assert.equal(filterActivityList(activitySections({ ...ledger, transactions: [] }), { query: 'salary' }).length, 0,
+  'A ledger refresh cannot keep old matches');
+const mixed = activitySections({ ...ledger, activityOrder: [
+  { recordType: 'transaction', recordId: 'income', sequence: 8 },
+  { recordType: 'transfer', recordId: 'same', sequence: 7 },
+  { recordType: 'transaction', recordId: 'same', sequence: 9 },
+] });
+assert.deepEqual(mixed[0].data.slice(0, 2).map(row => row.key), ['transaction-income', 'transfer-same'],
+  'A transaction ID cannot override the sequence of a transfer with the same ID');
 let orderReads=0;
 Object.defineProperty(large,'activityOrder',{get(){orderReads++;return [];}});
 activityRecord(large,'transaction-999');

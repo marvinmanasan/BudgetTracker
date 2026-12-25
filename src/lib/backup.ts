@@ -325,7 +325,8 @@ export function validateBackup(value: unknown): FinancialBackup {
 
 // Read older backups that still contain unassigned transactions into the new
 // Cash-only ledger. Their financial details and transaction ordering stay intact.
-export function assignLegacyTransactionsToCash(input: FinancialBackup): FinancialBackup {
+// Validate a fresh snapshot at each entry point and revalidate after any legacy conversion.
+export function assignLegacyTransactionsToCash(input: unknown): FinancialBackup {
   const backup = validateBackup(input);
   if (!backup.tables.transactions.some(row => row.walletId === null)) return backup;
   const tables = Object.fromEntries(Object.entries(backup.tables).map(([name, rows]) => [name, rows.map(row => ({ ...row }))])) as BackupTables;
@@ -344,6 +345,8 @@ export function assignLegacyTransactionsToCash(input: FinancialBackup): Financia
 // Count the bytes written as UTF-8, including surrogate pairs/replacement
 // characters. No native encoder or platform-specific API is required.
 function checkBackupSize(json: string) {
+  // Each UTF-16 unit needs at most three UTF-8 bytes. A surrogate pair needs four for two units.
+  if (json.length * 3 <= BACKUP_MAX_BYTES) return;
   let bytes = 0;
   for (const character of json) {
     const code = character.codePointAt(0)!;
@@ -363,7 +366,7 @@ export function parseBackup(json: string) {
   let value: unknown;
   // A damaged or cut-off file: say so plainly instead of showing the parser's technical message.
   try { value = JSON.parse(json); } catch { fail(); }
-  try { return assignLegacyTransactionsToCash(validateBackup(value)); }
+  try { return assignLegacyTransactionsToCash(value); }
   catch (cause) { throw new Error(cause instanceof Error ? cause.message : 'Could not read this backup.'); }
 }
 

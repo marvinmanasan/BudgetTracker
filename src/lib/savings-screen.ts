@@ -24,5 +24,6 @@ export const firstGoal = (goals: SavingsGoal[], contributions: SavingsContributi
 /** Everything the Savings screen lists, worked out once for each copy of the records. */
 export function savingsLists(goals: SavingsGoal[], contributions: SavingsContribution[]) {
   const ipon = runningIpon(goals);
-  return { saved: savedByGoal(contributions), open: openGoals(goals), ipon, card: ipon && iponCard(ipon, contributions), finished: finishedGoals(goals, contributions) };
+  const saved = savedByGoal(contributions);
+  return { saved, open: openGoals(goals), ipon, card: ipon && iponCard(ipon, contributions), finished: finishedGoals(goals, saved) };
 }

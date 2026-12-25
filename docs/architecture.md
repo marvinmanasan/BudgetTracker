@@ -85,7 +85,7 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 ## Backup and restore
 
 1. Export: read all financial tables, write version 9 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 9 accepted.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 9 accepted. Parsing and restore each pass the input to `assignLegacyTransactionsToCash`, which validates a fresh snapshot before use and validates it again if legacy records change.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -134,7 +134,9 @@ Rules for new UI:
 
 ## Daily features
 
-The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections.
+The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections. Activity keeps saved ordering separate for transactions, transfers and balance changes so IDs can repeat across record types. Opening Filters collects the choices from the full ledger in one pass.
+
+Plain search retains one nonempty result for each immutable list. A longer normalized query can search those matches when it contains the earlier query. A broader or unrelated search starts with the original list. Filters always use the requested scope. A new ledger or wallet list gets its own search results. The weak reference lets the results go when the list is no longer in use.
 
 `src/app/+native-intent.tsx` handles shortcuts while the app is open. `src/services/app-shortcuts.ts` registers the two Android actions through `modules/bulsa-shortcuts/`. The shortcuts carry no amounts. App Lock gates the entry screen. For bills and duplicates, `src/lib/entry-params.ts` fills the draft from saved data and leaves confirmation to the entry form.
 
@@ -150,7 +152,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Budgets and the payday screen share one result, so they show the same numbers. |
 | Month wrap | `month-wrap.tsx` | `src/lib/month-wrap.ts`, `src/services/share-picture.ts` | `wrapLines` leaves out the amounts while they are hidden. The picture is taken from what is drawn, and its file is deleted a minute after the share sheet closes. |
 | Patches and fabrics | `patches.tsx`, new patches in Budgets | `src/lib/patches.ts`, `src/hooks/patch-check.ts`, `src/hooks/use-patches.ts`, `src/storage/patches.ts` | `startPatchCheck` looks for new patches when the phone is idle, and never while a quick add can still be undone. |
-| Alkansya and 52-week ipon | `savings.tsx` | `src/lib/alkansya.ts`, `src/lib/ipon.ts`, `src/hooks/savings-undo.ts`, `src/storage/savings.ts` | One save at a time. Undo covers only the newest coin or week. |
+| Alkansya and 52-week ipon | `savings.tsx` | `src/lib/alkansya.ts`, `src/lib/ipon.ts`, `src/hooks/savings-undo.ts`, `src/storage/savings.ts` | One save at a time. Undo covers only the newest coin or week. Open and finished goals use the same checked totals for each savings snapshot. |
 | Bills | `bills.tsx`, `bill.tsx`, `bill-sheet.tsx` | `src/lib/bills.ts`, `src/storage/bills.ts`, `src/hooks/use-bills.ts` | Monthly schedules and exceptions are separate from expenses. Overview and Budgets share the computed list. |
 | Warnings | `limit-warnings.tsx`, `low-balance.tsx` | `src/lib/limit-warnings.ts`, `src/hooks/limit-warnings.ts` | Checks threshold crossings in integer centavos after an expense. |
 | What's New | `whats-new.tsx`, update card on Overview | `NEW_IN_3_1` and `NEW_IN_3_0` in `whats-new.tsx` | Update the list for each version with new features. |

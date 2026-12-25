@@ -77,14 +77,21 @@ assert.equal(overviewGoal(goals, [...records, record('9', 'a', 1, '2026-12-03')]
 assert.equal(overviewGoal(goals, []).id, 'a', 'With no records yet, the first unfinished goal');
 assert.equal(overviewGoal(goals.slice(2), records), null);
 assert.equal(overviewGoal([], []), null);
-assert.deepEqual(finishedGoals(goals, records).map(row => [row.goal.id, row.savedCentavos]), [['d', 1200], ['c', 1000]], 'Newest finished first');
+assert.deepEqual(finishedGoals(goals, savedByGoal(records)).map(row => [row.goal.id, row.savedCentavos]), [['d', 1200], ['c', 1000]], 'Newest finished first');
 assert.throws(() => savedByGoal([record('1', 'a', Number.MAX_SAFE_INTEGER, '2026-01-01'), record('2', 'a', 1, '2026-01-01')]), /safe/);
 
+const { savingsLists } = load('src/lib/savings-screen.ts');
+let scans = 0;
+const counted = records.slice();
+counted[Symbol.iterator] = function () { scans++; return records[Symbol.iterator](); };
+const lists = savingsLists(goals, counted);
+assert.deepEqual(lists.finished.map(row => [row.goal.id, row.savedCentavos]), [['d', 1200], ['c', 1000]]);
+assert.equal(scans, 1, 'Open and finished goals share a single scan of contributions');
 const many = Array.from({ length: 10000 }, (_, i) => record(String(i), `g${i % 20}`, 100 + i, `20${10 + i % 16}-0${1 + i % 9}-1${i % 10}`));
 const manyGoals = Array.from({ length: 20 }, (_, i) => goal(100000000, { id: `g${i}`, brokenOn: i % 2 ? '2026-01-01' : null }));
 const start = performance.now();
 const saved = savedByGoal(many);
-manyGoals.forEach(item => alkansya(item, saved.get(item.id) ?? 0)); overviewGoal(manyGoals, many); finishedGoals(manyGoals, many);
+manyGoals.forEach(item => alkansya(item, saved.get(item.id) ?? 0)); overviewGoal(manyGoals, many); finishedGoals(manyGoals, saved);
 const took = performance.now() - start;
 assert(took < 250, `10,000 savings records took ${took.toFixed(1)} ms`);
 console.log(`Alkansya checks passed: coins, marks, states, Overview goal and finished goals. 10,000 records in ${took.toFixed(1)} ms.`);

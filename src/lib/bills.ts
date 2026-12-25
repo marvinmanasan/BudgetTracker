@@ -74,9 +74,11 @@ export function billsView(saved: Bills, transactions: readonly Transaction[], pl
   const until = horizon ?? limitWindow('Monthly', today).endDate, last = until.slice(0, 7) > month ? until.slice(0, 7) : month;
   const all = billsIn(saved, transactions, shiftMonth(month, -1), shiftMonth(last, 1));
   const due = all.filter(row => row.state === 'due');
-  const before = due.filter(row => horizon ? row.dueDate < horizon : row.dueDate <= until);
-  const upcoming = due.filter(row => row.month <= month || before.includes(row));
-  const soon = (row: DueBill) => row.bill.remind && row.dueDate <= shiftLimitDate(today, REMIND_DAYS);
+  const beforePayday = (row: DueBill) => horizon ? row.dueDate < horizon : row.dueDate <= until;
+  const before = due.filter(beforePayday);
+  const upcoming = due.filter(row => row.month <= month || beforePayday(row));
+  const reminderEnd = shiftLimitDate(today, REMIND_DAYS);
+  const soon = (row: DueBill) => row.bill.remind && row.dueDate <= reminderEnd;
   return {
     count: saved.bills.filter(bill => !bill.endedOn).length,
     /** The next payday, when bills are counted up to it. */
@@ -84,7 +86,7 @@ export function billsView(saved: Bills, transactions: readonly Transaction[], pl
     before, beforeCentavos: total(before),
     upcoming,
     /** On Overview: all before sahod, and later ones whose reminder has started. */
-    overview: due.filter(row => before.includes(row) || soon(row)),
+    overview: due.filter(row => beforePayday(row) || soon(row)),
     overdue: due.filter(row => row.dueDate < today),
     done: all.filter(row => row.state !== 'due' && (row.month === month || row.payment?.date.slice(0, 7) === month))
       .sort((a, b) => (b.payment?.date ?? b.dueDate).localeCompare(a.payment?.date ?? a.dueDate)),
