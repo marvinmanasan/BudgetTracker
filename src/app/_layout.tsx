@@ -8,11 +8,13 @@ import { CrashScreen } from '@/components/crash-screen';
 import { preloadEmojiFont } from '@/components/emoji-glyph';
 import { preloadDisplayFonts } from '@/constants/fonts';
 import { screenShown } from '@/hooks/money-moved';
+import { startPatchCheck } from '@/hooks/patch-check';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
 import { SavingsUndoHost } from '@/components/savings-undo';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
 import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
+import { clearSharedPictures } from '@/services/share-picture';
 
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
@@ -42,6 +44,11 @@ function Navigation() {
   // The pocket plays "money moved" only on the screen the user lands on.
   const path = usePathname();
   useLayoutEffect(() => { screenShown(path); }, [path]);
+  // Quietly, once the phone is idle: new patches, and a shared picture left behind by an early close.
+  useEffect(() => {
+    const idle = requestIdleCallback(clearSharedPictures), stop = startPatchCheck();
+    return () => { cancelIdleCallback(idle); stop(); };
+  }, []);
   const navigationRef = useNavigationContainerRef();
   useEffect(() => navigationRef.addListener('state', releaseNavigationLock), [navigationRef]);
   const base = dark ? DarkTheme : DefaultTheme;

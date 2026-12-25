@@ -8,11 +8,11 @@ Bulsa is an offline budget tracker. The developer does not collect, receive, sel
 
 ## What Bulsa Stores
 
-Bulsa stores what you type: wallets, balances, income, expenses, transfers, notes, categories, spending limits and savings goals. It also stores your settings, including an optional display name. All of it stays on your phone.
+Bulsa stores what you type: wallets, balances, income, expenses, transfers, notes, categories, spending limits, savings goals, quick add chips, no-spend days and your payday schedule. It also keeps the patches you earned and your settings, including an optional display name. All of it stays on your phone.
 
 ## When Data Leaves Your Phone
 
-Your records leave only when you save or share a backup file. You choose where it goes, and that app or service has its own privacy policy. Backup files are not encrypted, so anyone with the file can read it. Send Feedback opens a public GitHub page in your browser with the app version filled in. Nothing is posted until you post it there.
+Your records leave only when you save or share a backup file, or share a picture of a month wrap. You choose where it goes, and that app or service has its own privacy policy. The picture shows only what is on the screen, so hidden amounts stay hidden. Bulsa deletes its own copy of the picture after sharing. Backup files are not encrypted, so anyone with the file can read it. Send Feedback opens a public GitHub page in your browser with the app version filled in. Nothing is posted until you post it there.
 
 ## Permissions
 
