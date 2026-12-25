@@ -14,7 +14,9 @@ import { SoftButton } from './monthly-limit-notice';
 const FIRST = 5;
 
 /** The records of one goal, the newest first. Without onEdit and onDelete they can only be read. */
-export const SavingsHistory = memo(function SavingsHistory({ records, today, disabled = false, onEdit, onDelete }: {
+export const SavingsHistory = memo(function SavingsHistory({ title = '', records, today, disabled = false, onEdit, onDelete }: {
+  /** Names the goal where the screen shows more than one. */
+  title?: string;
   records: SavingsContribution[]; today: string; disabled?: boolean;
   onEdit?: (record: SavingsContribution) => void; onDelete?: (record: SavingsContribution) => void;
 }) {
@@ -30,7 +32,10 @@ export const SavingsHistory = memo(function SavingsHistory({ records, today, dis
     <BulsaSymbol name={icon} size={20} tintColor={tint} accessible={false} />
   </Pressable>;
   return <View style={{ gap: 12, marginTop: 8 }}>
-    <Text accessibilityRole="header" style={ui.heading}>History</Text>
+    <View>
+      <Text accessibilityRole="header" style={ui.heading}>History</Text>
+      {!!title && <Text style={ui.caption}>{title}</Text>}
+    </View>
     {!records.length ? <Text style={ui.caption}>No savings recorded yet.</Text> : <View style={[ui.card, { gap: 0, paddingVertical: 0, paddingRight: 6 }]}>
       {shown.map((record, at) => {
         const day = shortDate(record.date, today), amount = formatCentavos(record.amountCentavos), { week, note } = recordText(record);

@@ -151,22 +151,27 @@ export type MoneyTextProps = {
   hidden?: boolean;
   /** Said before the amount by the screen reader. */
   label?: string;
+  /** Leaves out ".00". Any other cents stay. */
+  trim?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export const MoneyText = memo(function MoneyText({ centavos, font, color, size = 16, lineHeight = 24, centsSize, centsOpacity = 1, sign, maxWidth, shift = 0, moved, hidden: own, label, style }: MoneyTextProps) {
+export const MoneyText = memo(function MoneyText({ centavos, font, color, size = 16, lineHeight = 24, centsSize, centsOpacity = 1, sign, maxWidth, shift = 0, moved, hidden: own, label, trim = false, style }: MoneyTextProps) {
   const switchedOff = useMoneyHidden();
   const hidden = own ?? switchedOff;
   const phoneScale = useWindowDimensions().fontScale || 1;
   const { run, shown } = useCount(centavos, moved, hidden);
   // The count ends on the new amount, and the old one stays while the news of a save still waits.
   const value = run ? run.to : moved?.waiting ?? centavos;
-  const parts = hidden ? { whole: HIDDEN_AMOUNT, cents: '' } : moneyParts(value);
+  // A count between two round amounts has no cents on the way either.
+  const round = trim && value % 100 === 0 && (!run || run.from % 100 === 0);
+  const partsOf = (amount: number) => round ? { ...moneyParts(amount), cents: '' } : moneyParts(amount);
+  const parts = hidden ? { whole: HIDDEN_AMOUNT, cents: '' } : partsOf(value);
   const before = hidden ? '' : sign ?? '';
 
   // The phone's text size is applied here, so the room is shared with it and one line always fits.
   const big = size * phoneScale, small = (centsSize ?? size) * phoneScale;
-  const texts = run ? [parts, moneyParts(run.from)] : [parts];
+  const texts = run ? [parts, partsOf(run.from)] : [parts];
   const scale = Math.min(...texts.map(text => fitAmount(before + text.whole, text.cents, font, big, small, maxWidth)));
   // Wide enough for the longest number of the count, with room for the field's own edge.
   const room = Math.ceil(Math.max(...texts.map(text => amountEm(before + text.whole + text.cents, font))) * big * scale) + 8;
@@ -183,8 +188,8 @@ export const MoneyText = memo(function MoneyText({ centavos, font, color, size =
       {before}{parts.whole}{oneSize ? parts.cents : <Text style={centsLook}>{parts.cents}</Text>}
     </Text>
     {run && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-      <CountPart shown={shown} part={oneSize ? 'all' : 'whole'} sign={before} start={run.from} style={wholeLook} width={room} />
-      {!oneSize && <CountPart shown={shown} part="cents" sign={before} start={run.from} style={centsLook} width={room}
+      <CountPart shown={shown} part={oneSize && !round ? 'all' : 'whole'} sign={before} start={run.from} style={wholeLook} width={room} />
+      {!oneSize && !round && <CountPart shown={shown} part="cents" sign={before} start={run.from} style={centsLook} width={room}
         after={{ font, size: big * scale }} drop={(big - small) * scale * font.baseline} />}
     </View>}
   </View>;

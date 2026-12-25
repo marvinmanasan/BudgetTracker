@@ -12,6 +12,8 @@ import { Icons } from '../components/bulsa-ui';
 import { ConfirmPopup } from '../components/confirm-popup';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { IponCard } from '../components/ipon-card';
+import { SoftButton } from '../components/monthly-limit-notice';
+import { SelectionFade } from '../components/motion-views';
 import { SavingsCorrectionPopup } from '../components/savings-correction-popup';
 import { SavingsDeadline } from '../components/savings-deadline';
 import { SavingsHistory } from '../components/savings-history';
@@ -115,6 +117,8 @@ export default function SavingsScreen() {
   const side = contentWidth - ALKANSYA.width * scale - 24;
   const oneColumn = fontScale > 1.3;
   const cardLook = { backgroundColor: C.surface, boxShadow: `0px 0px 0px 1px ${C.ring}, 0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}` };
+  // The coins sit a little lower without goals above them, and a button stands where the coins were.
+  const coins = summary?.state === 'filling', foot = showTiles ? coins ? 48 : 84 : coins ? 24 : 48;
   const newGoal = () => router.push('/savings-goal');
   const editButton = !!goal && <Pressable accessibilityRole="button" accessibilityLabel="Edit Savings Goal" accessibilityState={{ disabled: busy }} disabled={busy}
     onPress={withInteractionSound(() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } }))}
@@ -125,11 +129,10 @@ export default function SavingsScreen() {
   const beside = { flex: 1, minHeight: ALKANSYA.height * scale, justifyContent: 'space-between', gap: 16 } as const;
 
   // While the ipon is chosen, its card takes the place of the alkansya.
-  const iponCard = (records: boolean) => <View style={{ gap: 16, marginTop: 8 }}>
+  const iponCard = () => <View style={{ gap: 16, marginTop: 8 }}>
     <IponCard card={card} title={ipon?.title ?? '52-week ipon'} width={contentWidth} error={errorFor(ipon?.id ?? 'ipon')} onStart={() => void startIponCard()}
-      onPunch={(week, amount) => { if (ipon) void punchWeek(ipon.id, week, amount); }} onBreak={() => { if (ipon) breakGoal(ipon.id); }}
-      onRecords={records && ipon ? () => select(ipon.id) : undefined} />
-    {!!card && <Text style={ui.caption}>Each week adds ₱50 more. All 52 make ₱68,900.</Text>}
+      onPunch={(week, amount) => { if (ipon) void punchWeek(ipon.id, week, amount); }} onBreak={() => { if (ipon) breakGoal(ipon.id); }} intro={!goal} />
+    {!!card && !!goal && <Text style={ui.caption}>Each week adds ₱50 more. All 52 make ₱68,900.</Text>}
   </View>;
 
   return <BulsaScreen scrollRef={scroll} header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -137,7 +140,7 @@ export default function SavingsScreen() {
     {canManage && <HeaderDeleteButton accessibilityLabel="Delete Savings Goal" accessibilityHint="Opens a confirmation" disabled={busy}
       onPress={() => confirmDelete(goal!, summary!.history)} />}
   </View>}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Text accessibilityRole="header" style={[ui.title, { flexShrink: 1 }]}>{canManage && !showTiles ? goal!.title : 'Savings goals'}</Text>
       {canManage && !showTiles && editButton}
     </View>
@@ -150,7 +153,7 @@ export default function SavingsScreen() {
           return <Pressable key={row.id} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${row.title}, ${full}`}
             onPress={withInteractionSound(() => select(row.id))}
             style={({ pressed }) => [cardLook, { width: oneColumn ? '100%' : (contentWidth - 12) / 2, minHeight: 72, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-            {selected && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 2, borderColor: C.accent }} />}
+            <SelectionFade visible={selected} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 2, borderColor: C.accent }} />
             <MiniAlkansya level={Math.min(1, have / row.targetCentavos)} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={small || fontScale > 1 ? 2 : 1} style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text }}>{row.title}</Text>
@@ -178,20 +181,20 @@ export default function SavingsScreen() {
       </View>}
 
       {!!goal && !!summary && <>
-        {showTiles && <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        {showTiles && <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{goal.title}</Text>
           {editButton}
         </View>}
-        {isIpon && !broken ? iponCard(false) : <>
+        {isIpon && !broken ? iponCard() : <>
           <View style={{ flexDirection: 'row', gap: 24 }}>
             <Alkansya level={summary.level} broken={broken} playBreak={brokenHere === goal.id} drops={drops} dark={dark} scale={scale}
               accessibilityLabel={`${goal.title}, bamboo coin bank${broken ? ', broken open' : ''}`} valueText={`${shortPesos(summary.savedCentavos)} saved of ${shortPesos(goal.targetCentavos)}`} />
-            <View style={[beside, { paddingTop: 8, paddingBottom: fontScale > 1.3 ? 8 : 48 * scale }]}>
+            <View style={[beside, { paddingTop: 8, paddingBottom: fontScale > 1.3 ? 8 : foot * scale }]}>
               <View>
                 <AlkansyaAmount goalId={goal.id} savedCentavos={summary.savedCentavos} drops={drops} width={side} />
                 <Text style={[ui.body, { color: C.muted }]}>saved of {shortPesos(goal.targetCentavos)}</Text>
                 <Text accessibilityLiveRegion="polite" style={[ui.body, { marginTop: 16, fontWeight: '600' }]}>
-                  {broken && brokenHere === goal.id ? 'It is in Finished now.' : summary.nextMarkText}
+                  {broken && brokenHere === goal.id ? showTiles ? 'It is in Finished now.' : 'You did it. Record where it goes.' : summary.state === 'ready' ? 'Goal reached' : summary.nextMarkText}
                 </Text>
                 {summary.remainingCentavos === 0 && summary.savedCentavos > goal.targetCentavos && <Text style={ui.caption}>{shortPesos(summary.savedCentavos - goal.targetCentavos)} above target</Text>}
                 {!broken && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
@@ -205,23 +208,16 @@ export default function SavingsScreen() {
                   </View>}
             </View>
           </View>
-          {!!errorFor(goal.id) && <Text accessibilityLiveRegion="polite" style={ui.error}>{errorFor(goal.id)}</Text>}
-          {broken ? <>
-            <BulsaButton secondary title="Open It Again" onPress={() => void openAgain(goal.id)} />
-            <Text style={ui.caption}>Open it again to change its records.</Text>
-          </> : <>
-            <View style={{ flexDirection: oneColumn ? 'column' : 'row', gap: 12 }}>
+          {!broken && !!errorFor(goal.id) && <Text accessibilityLiveRegion="polite" style={ui.error}>{errorFor(goal.id)}</Text>}
+          {!broken && <View style={{ flexDirection: oneColumn ? 'column' : 'row', gap: 12 }}>
               <View style={{ flex: oneColumn ? undefined : 1 }}><BulsaButton secondary title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} /></View>
               {!showTiles && <View style={{ flex: oneColumn ? undefined : 1 }}><BulsaButton secondary title="New Goal" accessibilityLabel="Create a goal" onPress={newGoal} /></View>}
-            </View>
-            <Text style={ui.caption}>Savings don’t move wallet money.</Text>
-          </>}
+          </View>}
+          <Text style={ui.caption}>Savings don’t move wallet money.</Text>
         </>}
-        <SavingsHistory key={goal.id} records={summary.history} today={today} disabled={busy || taps.busy}
-          onEdit={broken ? undefined : record => setCorrection({ record, mode: 'edit' })} onDelete={broken ? undefined : record => setCorrection({ record, mode: 'delete' })} />
       </>}
 
-      {!calculationError && !(isIpon && !broken) && iponCard(true)}
+      {!calculationError && !(isIpon && !broken) && iponCard()}
       {finished.length > 0 && <View style={{ gap: 16, marginTop: 8 }}>
         <Text accessibilityRole="header" style={ui.heading}>Finished</Text>
         <View style={[cardLook, { borderRadius: 20, paddingHorizontal: 16 }]}>
@@ -241,6 +237,14 @@ export default function SavingsScreen() {
           })}
         </View>
       </View>}
+      {!!goal && !!summary && <SavingsHistory key={goal.id} title={showTiles || ipon || finished.length ? goal.title : ''} records={summary.history} today={today} disabled={busy || taps.busy}
+          onEdit={broken ? undefined : record => setCorrection({ record, mode: 'edit' })} onDelete={broken ? undefined : record => setCorrection({ record, mode: 'delete' })} />}
+      {!!goal && broken && <View style={{ gap: 12 }}>
+        <Text style={ui.caption}>Open it again to change its records.</Text>
+        <BulsaButton secondary title="Open It Again" onPress={() => void openAgain(goal.id)} />
+        {!!errorFor(goal.id) && <Text accessibilityLiveRegion="polite" style={ui.error}>{errorFor(goal.id)}</Text>}
+      </View>}
+      {!!ipon && ipon.id !== goal?.id && !!card?.punchedCount && <SoftButton title={`See ${ipon.title} Records`} onPress={() => select(ipon.id)} />}
     </>}
     {!!approved && <ConfirmPopup title="Delete savings goal?"
       message={`This permanently deletes ${approved.goal.title}${attached}. Your wallet balances, income, expenses and Total Budget stay the same.`}

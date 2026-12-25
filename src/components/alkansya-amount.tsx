@@ -33,5 +33,5 @@ export const AlkansyaAmount = memo(function AlkansyaAmount({ goalId, savedCentav
     return () => clearTimeout(timer);
   }, [moved, wait]);
   return <MoneyText key={goalId} centavos={savedCentavos} moved={moved} font={amountFont(preferences.themeStyle, C.font)} color={C.text}
-    size={36} lineHeight={44} centsSize={22} maxWidth={width} hidden={false} label="Saved" />;
+    size={36} lineHeight={44} centsSize={22} maxWidth={width} hidden={false} trim label="Saved" />;
 });
