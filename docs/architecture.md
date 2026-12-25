@@ -49,7 +49,7 @@ Rules:
 
 - Two SQLite files:
   - `bulsa.db` holds financial records.
-  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates). Kept apart so resets and restores never touch them.
+  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 16).
 
@@ -130,6 +130,20 @@ Rules for new UI:
 | Crash and bad links | `src/components/crash-screen.tsx`, `src/app/+not-found.tsx` | A screen that fails to draw shows Try Again instead of closing the app. A bad link into the app shows Page Not Found. |
 | Motion | `src/constants/motion.ts`, `src/components/bulsa-tabs.tsx` | Shared timings. Tabs show a pressed look on touch and fade in the selected highlight (160 ms, UI thread); Reanimated skips it when Reduce Motion is on. |
 | Wallet activity | `src/components/activity-screen.tsx`, `src/app/wallet-activity.tsx` | The Activity screen as a component; the wallet route is stacked so Back returns to the wallet. |
+
+## Daily features (3.0.0)
+
+Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and database calls in `src/storage/`.
+
+| Feature | Screens | Rules and saving | What to know |
+|---|---|---|---|
+| Quick add | `quick-adds.tsx` (editor), chips on Overview | `src/lib/quick-adds.ts`, `src/hooks/use-quick-add.ts`, `src/storage/quick-adds.ts` | The Undo and its message live outside every screen, so they stay when the tab changes. They are separate from the Undo of deleted records. `src/lib/pocket-finds.ts` writes the note in the pocket. |
+| Your thread | `thread.tsx` | `src/lib/thread.ts`, `src/hooks/use-thread.ts`, `src/hooks/no-spend-actions.ts`, `src/storage/no-spend.ts` | `sharedThreadIndex` goes through the records once per copy of them. Every screen, the patches and the month wrap use that result. |
+| Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Overview and the payday screen share one result, so they show the same numbers. |
+| Month wrap | `month-wrap.tsx` | `src/lib/month-wrap.ts`, `src/services/share-picture.ts` | `wrapLines` leaves out the amounts while they are hidden. The picture is taken from what is drawn, and its file is deleted a minute after the share sheet closes. |
+| Patches and fabrics | `patches.tsx`, new patches in Budgets | `src/lib/patches.ts`, `src/hooks/patch-check.ts`, `src/hooks/use-patches.ts`, `src/storage/patches.ts` | `startPatchCheck` looks for new patches when the phone is idle, and never while a quick add can still be undone. |
+| Alkansya and 52-week ipon | `savings.tsx` | `src/lib/alkansya.ts`, `src/lib/ipon.ts`, `src/hooks/savings-undo.ts`, `src/storage/savings.ts` | One save at a time. Undo covers only the newest coin or week. |
+| What's New | `whats-new.tsx`, update card on Overview | `NEWS` in `whats-new.tsx` | Update the list for each version with new features. |
 
 ## Shared UI kit (2026-12 redesign)
 

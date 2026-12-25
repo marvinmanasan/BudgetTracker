@@ -28,6 +28,7 @@ Times on the emulator in Expo Go, with the app code served minified and without 
 - Checks: typecheck, lint and every file in `checks/`. On the Windows PC, `privacy.cjs` alone fails, because of its line endings; the other 104 pass. A web harness opened 39 screens and forms in Denim, light and dark, and looked for brown fills: only the gold coins and the red Delete buttons were found. The smoke test on the emulator covered all four looks, with no crash and no wrong total.
 - **Known problem: going back.** The closing screen's content disappears one to four frames before the slide (0.02 to 0.07 s), so an empty page shows for a moment. It is in every screen and was there before this work. A fade in place of the slide was tried and made the empty time longer, so it was not kept. The cause is not proven; it looks like native code in `react-native-reanimated` or `react-native-screens`, which Expo Go does not let us change. Try `react-native-reanimated` 4.7.2 in the next build.
 - Also open: a real phone, an installed APK, and App Lock locking (the emulator has no PIN).
+- **Docs:** the user guide now lists What's New in Settings, and the architecture guide lists the files behind each daily feature.
 
 ---
 
