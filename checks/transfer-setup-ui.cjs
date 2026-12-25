@@ -25,6 +25,7 @@ const entryMocks = {
   './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './flow-parts': mocks['../components/flow-parts'],
   './bulsa-button': mocks['../components/bulsa-button'],
   './category-picker': { CategoryPicker: 'Category' },
+  '../hooks/daily-store':{billsResource:{refreshIfStale(){}}},'../lib/bills':load('src/lib/bills.ts'),'../lib/day-names':load('src/lib/day-names.ts'),'../hooks/use-current-date':{useCurrentDate:()=>'2026-11-13'},'./bill-row':{BillTile:'BillTile'},'./overview-parts':{HueTile:'HueTile'},
   './expense-limit-preview': { ExpenseLimitPreview: 'Limit', ExpenseLimitReviewRow: 'LimitRow' },
   './centered-popup': mocks['../components/centered-popup'],
   './money-review': mocks['../components/money-review'],

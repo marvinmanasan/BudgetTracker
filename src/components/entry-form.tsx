@@ -1,4 +1,4 @@
-import { withInteractionSound } from '../services/feedback';
+import { feedback, withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from './centered-popup';
 import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useRef, useState } from 'react';
@@ -13,27 +13,34 @@ import { ExpenseLimitPreview, ExpenseLimitReviewRow } from './expense-limit-prev
 import { MoneyReview } from './money-review';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaSymbol } from './bulsa-symbol';
-import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment, type SymbolName } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { afterClosing, showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
+import { billsResource } from '../hooks/daily-store';
+import { afterClosing, ledgerResource, showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { formatCentavos, parseAmountToCentavos } from '../lib/money';
 import { expenseWalletChoices, expenseAvailable } from '../lib/expense-wallets';
 import { localDate } from '../lib/validation';
-import { displayDate, parseDisplayDate } from '../lib/display-date';
-import { saveTransaction, updateTransaction } from '../storage/transactions';
+import { displayDate, monthName, parseDisplayDate } from '../lib/display-date';
+import { deleteTransaction, saveTransaction, updateTransaction } from '../storage/transactions';
 import { transactionDraft, editedTransaction, editPreview, balanceEffectsSignature } from '../lib/editing';
 import type { Transaction } from '../types/transaction';
 import type { EntryStart } from '../lib/entry-params';
-import { Divider, ReviewAmount } from './flow-parts';
+import { nextBillDate } from '../lib/bills';
+import { monthDay, shortDay } from '../lib/day-names';
+import { useCurrentDate } from '../hooks/use-current-date';
+import { BillTile } from './bill-row';
+import { Divider, ReviewAmount, StartNote } from './flow-parts';
+import { HueTile } from './overview-parts';
 
 const ENTRY_TYPES: Segment<Transaction['type']>[] = [
   { value: 'expense', label: 'Expense', icon: Icons.expense },
   { value: 'income', label: 'Income', icon: Icons.income },
 ];
 
+export const CopyIcon: SymbolName = { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' };
 const NOT_ENOUGH = 'Not enough money in this wallet. Choose another wallet or lower the expense.';
 
 export function EntryForm({ original, start }: { original?: Transaction; start?: EntryStart }) {
@@ -44,13 +51,14 @@ export function EntryForm({ original, start }: { original?: Transaction; start?:
 /** start: values another screen filled in. They count as untouched, so leaving them asks nothing. */
 export function EntryFields({ original: incoming, ledger, start }: { original?: Transaction; start?: EntryStart; ledger: ReturnType<typeof useLedger> }) {
   const router = useSafeRouter();
-  const ui = useUI();
+  const ui = useUI(), today = useCurrentDate();
   const [original] = useState(incoming);
   const initial = original ? transactionDraft(original) : start;
   const initialWalletId = original?.walletId ?? null;
   const [reviewing, setReviewing] = useState(false);
   const [previewError, setPreviewError] = useState('');
-  const [id] = useState(() => original?.id ?? newRecordId('entry'));
+  const [id, setId] = useState(() => original?.id ?? newRecordId('entry'));
+  const bill = start?.bill, copyOf = start?.copyOf;
   const [type, setType] = useState<Transaction['type']>(original?.type ?? start?.type ?? 'expense');
   const [amount, setAmount] = useState(initial?.amount ?? '');
   const [category, setCategory] = useState(initial?.category ?? (type === 'income' ? 'Salary' : 'Food'));
@@ -68,6 +76,8 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   // Held from the tap on Save until the form closes: the saved records show everywhere at once,
   // and the closing review must not count this entry a second time.
   const [held, setHeld] = useState<typeof ledger | null>(null);
+  // A paid bill says so before the form closes, with a way back.
+  const [paid, setPaid] = useState<{ show: () => void } | null>(null);
   const { data, balances, loading, error: readError, reload } = held ?? ledger;
   const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || choicesBusy;
@@ -77,7 +87,11 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   const rememberedId = original ? undefined : type === 'expense' ? preferences.lastExpenseWalletId : preferences.lastIncomeWalletId;
   const remembered = rememberedId ? balances?.wallets.find(wallet => wallet.id === rememberedId) : undefined;
   const rememberedUsable = !!remembered && (type === 'expense' ? expenseWalletChoices([remembered]).length > 0 : !remembered.hidden);
-  const defaultWalletId = rememberedUsable ? remembered.id : cashWalletId;
+  const usualWalletId = rememberedUsable ? remembered.id : cashWalletId;
+  // A bill or a copy brings its own wallet, while that one can still be used.
+  const given = start?.walletId ? balances?.wallets.find(wallet => wallet.id === start.walletId) : undefined;
+  const givenUsable = !!given && !given.hidden && (type === 'income' || given.configured);
+  const defaultWalletId = givenUsable ? given.id : usualWalletId;
   const selectedWalletId = walletId ?? defaultWalletId;
   const selected = balances?.wallets.find(w => w.id === selectedWalletId);
   const [baseline] = useState(() => ({ amount, category, date, payment, note, type }));
@@ -159,21 +173,33 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
-      const records = await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
-      showRecords = () => showSavedEntry(records, type);
+      const records = await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }, 'bulsa.db', bill && { billId: bill.bill.id, month: bill.month });
+      showRecords = () => { showSavedEntry(records, type); if (bill) void billsResource.refreshIfStale(); };
     });
     // Not saved, or saved after this form lost the screen: then the records show right away.
     if (!saved) { setHeld(null); showRecords(); return; }
     // Saved: go back to where the user came from and say so there (no discard question).
     if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); afterClosing(showRecords); return; }
+    if (bill) { feedback('success'); setPaid({ show: showRecords }); return; }
     allowLeave();
     showSavedMessage(`${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.`);
     leave();
     afterClosing(() => {
       showRecords();
-      // Remember this wallet for the next entry of this type (only after the entry is saved).
+      // Remember this wallet for the next entry of this type (only after the entry is saved). A bill has its own.
       if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
     });
+  }
+  function finish() {
+    if (!paid || busy) return;
+    allowLeave(); leave(); afterClosing(paid.show);
+  }
+  /** Takes the payment back. The form is still filled in, and the bill is due again. */
+  async function takeBack() {
+    if (!await run(async () => { await deleteTransaction(id); })) return;
+    // Its old id stays with the deleted record.
+    setId(newRecordId('entry')); setPaid(null); setReviewing(false); setHeld(null);
+    void ledgerResource.refreshIfStale(); void billsResource.refreshIfStale();
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>
@@ -226,6 +252,10 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
     {/* Money never truncates: at large text or narrow widths the amounts wrap under the label, and the new value under the old one. */}
     <ChangeAmounts before={before} after={after} />
   </View>;
+  const textRow = (label: string, text: string) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+    <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>{label}</Text>
+    <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 16, lineHeight: 24, color: colors.text }}>{text}</Text>
+  </View>;
   const safe = [walletBefore, walletBefore + delta, totalBefore, totalAfter].every(Number.isSafeInteger);
 
   return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={blocked} onPress={leave} />} footer={loaded ? <>
@@ -234,7 +264,9 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
     {original && <BulsaButton secondary title="Cancel" disabled={blocked} onPress={leave} />}
   </> : undefined}>
     <Text accessibilityRole="header" style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
-    {!original && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
+    {bill && <StartNote tile={<BillTile bill={bill.bill} />} title={`${bill.bill.name}, due ${shortDay(bill.dueDate, today)}`} text={`Saving this marks ${monthName(bill.month).split(' ')[0]} paid.`} />}
+    {copyOf && <StartNote tile={<HueTile icon={CopyIcon} hue="red" />} title={`Copy of ${copyOf.category}, ${monthDay(copyOf.date, true)}`} text="Dated today. The first one stays." />}
+    {!original && !bill && !copyOf && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
       onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); setIssue(null); }} />}
     {!loaded ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
       <View onLayout={e => { positions.current.amount = e.nativeEvent.layout.y; }}>
@@ -257,7 +289,18 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!previewError && <Text style={ui.error}>{previewError}</Text>}
     </>}
-    {reviewing && !original && <CenteredPopup plain onClose={() => setReviewing(false)} busy={blocked} footer={<>
+    {paid && bill && <CenteredPopup plain onClose={finish} busy={busy} footer={<>
+      <BulsaButton title="Done" disabled={busy} onPress={finish} />
+      <BulsaButton secondary title={busy ? 'Undoing…' : 'Undo'} disabled={busy} onPress={() => void takeBack()} />
+    </>}>
+      <View style={{ alignItems: 'center', gap: 12 }}>
+        <BulsaSymbol filled name={Icons.select} size={56} tintColor={colors.income} accessible={false} />
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[ui.heading, { textAlign: 'center' }]}>{bill.bill.name} is paid</Text>
+        <Text style={[ui.body, { textAlign: 'center', color: colors.muted }]}>{walletName} {formatCentavos(walletBefore + delta)}{'\n'}Next bill: {shortDay(nextBillDate(bill.bill, bill.month), today)}</Text>
+        {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+      </View>
+    </CenteredPopup>}
+    {reviewing && !paid && !original && <CenteredPopup plain onClose={() => setReviewing(false)} busy={blocked} footer={<>
       <BulsaButton title={busy ? 'Saving…' : type === 'expense' ? 'Confirm Expense' : 'Confirm Income'} disabled={blocked || loading || !!readError || !data} onPress={() => void save()} />
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
@@ -272,10 +315,8 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
         {safe && changeRow(walletName, formatCentavos(walletBefore), formatCentavos(walletBefore + delta))}
         {safe && changeRow('Total Budget', formatCentavos(totalBefore), formatCentavos(totalAfter))}
         {showLimit && <ExpenseLimitReviewRow date={entryDate!} data={data!} amount={draftAmount} renderRow={changeRow} />}
-        {!!note.trim() && <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
-          <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>Note</Text>
-          <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 16, lineHeight: 24, color: colors.text }}>{note.trim()}</Text>
-        </View>}
+        {!!note.trim() && textRow('Note', note.trim())}
+        {bill && textRow('Next bill', shortDay(nextBillDate(bill.bill, bill.month), today))}
       </View>
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!readError && <Text style={ui.error}>{readError}</Text>}

@@ -61,7 +61,7 @@ export function PaydayRow({ icon, hue, title, text, value, edge = false, hint, s
 const SLIDE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) }, COLOR = { duration: 160, easing: Easing.bezier(0.25, 0.1, 0.25, 1) };
 
 /** The whole row is the switch. It moves at once; whoever owns it saves after. */
-export function PaydaySwitch({ title, text, value, onChange, disabled = false }: { title: string; text: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+export function PaydaySwitch({ title, text, value, onChange, disabled = false, icon = PaydayIcons.bell, hue = 'red' }: { icon?: SymbolName; hue?: TileHue; title: string; text: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   const { colors: C, dark } = useBulsaLook();
   const at = useSharedValue(value ? 1 : 0), green = useSharedValue(value ? 1 : 0);
   useEffect(() => { at.set(withTiming(value ? 1 : 0, SLIDE)); green.set(withTiming(value ? 1 : 0, COLOR)); }, [at, green, value]);
@@ -70,7 +70,7 @@ export function PaydaySwitch({ title, text, value, onChange, disabled = false }:
   const track = { width: 52, height: 32, borderRadius: 16 } as const;
   return <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={text} accessibilityState={{ checked: value, disabled }} disabled={disabled}
     onPress={withInteractionSound(() => onChange(!value), 'toggle')} style={({ pressed }) => [row, pressed && { opacity: 0.75 }]}>
-    <PaydayTile icon={PaydayIcons.bell} hue="red" />
+    <PaydayTile icon={icon} hue={hue} />
     <PaydayRowText title={title} text={text} />
     <View style={[track, { backgroundColor: C.outline }]}>
       <Animated.View style={[track, { position: 'absolute', backgroundColor: TILE_COLORS.green[dark ? 'dark' : 'light'] }, on]} />

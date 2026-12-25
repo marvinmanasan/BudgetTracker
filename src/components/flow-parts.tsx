@@ -1,5 +1,6 @@
 // Small parts of the look shared by the forms, Budgets and Activity.
-import { useWindowDimensions, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Text, useWindowDimensions, View } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { DEFAULT_PREFERENCES } from '../lib/preferences';
@@ -24,6 +25,18 @@ export function ReviewAmount({ centavos, sign }: { centavos: number; sign?: '+' 
 }
 /** The sign of a correction; none when nothing changes. */
 export const signOf = (centavos: number) => centavos < 0 ? '−' : centavos > 0 ? '+' : undefined;
+
+/** Under a form's title: where its filled-in values come from. */
+export function StartNote({ tile, title, text }: { tile: ReactNode; title: string; text: string }) {
+  const { colors: C } = useBulsaLook();
+  return <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.selected }}>
+    {tile}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: C.text }}>{text}</Text>
+    </View>
+  </View>;
+}
 
 /** The thin line between two groups in one card. */
 export function Divider() {
