@@ -73,15 +73,22 @@ export function perDayText(perDayCentavos: number): string {
   return `${shortPesos(perDayCentavos < 100 ? perDayCentavos : perDayCentavos - perDayCentavos % 100)} a day`;
 }
 
+/** The limit in use on a date: a repeating or dated one first, then the month's own, which carries over to later months. */
+export function limitOnDate({ rules, periods, monthlyCentavos }: Pick<SahodInput, 'rules' | 'periods' | 'monthlyCentavos'>, date: string): BudgetPeriod | undefined {
+  const period = resolveSpendingLimit(rules, periods, date);
+  if (period || monthlyCentavos === null) return period;
+  return { id: 'month', title: 'Monthly spending limit', ...limitWindow('Monthly', date), limitCentavos: monthlyCentavos };
+}
+
 /** One sobre for each day. The ones that are not drawn are a number. */
 export function sobres(days: number) {
   const drawn = Math.min(days, MAX_SOBRES);
   return { drawn, more: days - drawn };
 }
 
-type SahodInput = { plan: PaydayPlan; today: string; totalCentavos: number; data: Ledger; rules: SpendingLimit[]; periods: BudgetPeriod[] };
+type SahodInput = { plan: PaydayPlan; today: string; totalCentavos: number; data: Ledger; rules: SpendingLimit[]; periods: BudgetPeriod[]; monthlyCentavos: number | null };
 
-export function untilSahod({ plan, today, totalCentavos, data, rules, periods }: SahodInput) {
+export function untilSahod({ plan, today, totalCentavos, data, ...limits }: SahodInput) {
   validateCentavos(totalCentavos);
   const count = sahodCount(plan, today), { state, days } = count;
   const countText = state === 'today' ? 'Sahod today' : days === null ? 'Set your next payday' : `${days} ${days === 1 ? 'day' : 'days'} until sahod`;
@@ -89,7 +96,7 @@ export function untilSahod({ plan, today, totalCentavos, data, rules, periods }:
     return { ...count, countText, perDayCentavos: null, source: null, perDayText: '', overLimitCentavos: 0, overText: '', low: false, showFirst: false, sobres: sobres(0), whatIf: [] };
   }
   const limitOn = (date: string): LimitInUse | null => {
-    const period = resolveSpendingLimit(rules, periods, date);
+    const period = limitOnDate(limits, date);
     return period ? { startDate: period.startDate, endDate: period.endDate, leftCentavos: period.limitCentavos - periodSpending(data, period) } : null;
   };
   const limit = limitOn(today), tomorrow = shiftLimitDate(today, 1);

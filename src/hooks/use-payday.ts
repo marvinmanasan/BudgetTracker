@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { shortPesos } from '../lib/alkansya';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
 import { formatCentavos } from '../lib/money';
-import { nextPayday, perDayText, untilSahod } from '../lib/payday';
-import { resolveSpendingLimit, shiftLimitDate, type SpendingLimit } from '../lib/spending-limits';
+import { limitOnDate, nextPayday, perDayText, untilSahod } from '../lib/payday';
+import { shiftLimitDate, type SpendingLimit } from '../lib/spending-limits';
 import { monthDay } from '../lib/day-names';
 import { clearPaydayPlan, savePaydayPlan } from '../storage/payday';
 import type { PaydayCadence, PaydayPlan } from '../types/daily';
@@ -13,23 +13,24 @@ import { useSharedResource } from './shared-data';
 import { useBudgetPeriods } from './use-budget-periods';
 import { useCurrentDate } from './use-current-date';
 import { useLedger } from './use-ledger';
+import { useMonthlyLimit } from './use-monthly-limit';
 import { useSpendingLimits } from './use-spending-limits';
 
 export const CADENCE_NAMES: Record<PaydayCadence, string> = { weekly: 'Weekly', biweekly: 'Every two weeks', semimonthly: '15th and end of the month', monthly: 'Monthly', once: 'One date' };
 
-type Records = { data: Ledger; rules: SpendingLimit[]; periods: BudgetPeriod[]; today: string };
+type Records = { data: Ledger; rules: SpendingLimit[]; periods: BudgetPeriod[]; monthlyCentavos: number | null; today: string };
 
 /** The spending limit now in use, as a card shows it. */
-export function limitInUse({ data, rules, periods, today }: Records) {
-  const period = resolveSpendingLimit(rules, periods, today);
+export function limitInUse({ data, today, ...limits }: Records) {
+  const period = limitOnDate(limits, today);
   if (!period) return null;
-  const cadence = rules.find(rule => rule.id === period.id)?.cadence;
+  const cadence = period.id === 'month' ? 'Monthly' : limits.rules.find(rule => rule.id === period.id)?.cadence;
   const spentCentavos = periodSpending(data, period), next = shiftLimitDate(period.endDate, 1);
   return {
     name: cadence && cadence !== 'Custom' ? `${cadence} limit` : 'Spending limit',
     limitCentavos: period.limitCentavos, spentCentavos, leftCentavos: period.limitCentavos - spentCentavos,
     /** The day it starts from zero again. null when it does not repeat. */
-    startsAgain: cadence && cadence !== 'Custom' && resolveSpendingLimit(rules, periods, next)?.id === period.id ? next : null,
+    startsAgain: cadence && cadence !== 'Custom' && limitOnDate(limits, next)?.id === period.id ? next : null,
   };
 }
 
@@ -45,7 +46,7 @@ export type PaydayView = ReturnType<typeof paydayView>;
 // Overview and the payday screen show the same numbers, so they are worked out once per copy of the records.
 let last: { from: unknown[]; view: PaydayView } | null = null;
 function sharedView(input: Parameters<typeof paydayView>[0]) {
-  const from = [input.plan, input.data, input.rules, input.periods, input.today, input.totalCentavos];
+  const from = [input.plan, input.data, input.rules, input.periods, input.monthlyCentavos, input.today, input.totalCentavos];
   if (!last || last.from.some((value, at) => value !== from[at])) last = { from, view: paydayView(input) };
   return last.view;
 }
@@ -53,17 +54,17 @@ function sharedView(input: Parameters<typeof paydayView>[0]) {
 /** plan is null once loaded when no payday is set up. view needs a plan and every record behind it. */
 export function usePayday() {
   const today = useCurrentDate();
-  const saved = useSharedResource(paydayResource), ledger = useLedger(), limits = useSpendingLimits(), plans = useBudgetPeriods();
+  const saved = useSharedResource(paydayResource), ledger = useLedger(), limits = useSpendingLimits(), plans = useBudgetPeriods(), month = useMonthlyLimit(today.slice(0, 7));
   const plan = saved.data, data = ledger.data, totalCentavos = ledger.balances?.totalCentavos;
-  const { rules } = limits, { periods } = plans, ready = limits.loaded && plans.loaded;
-  const view = useMemo(() => plan && data && totalCentavos !== undefined && ready ? sharedView({ plan, data, rules, periods, today, totalCentavos }) : null,
-    [plan, data, rules, periods, today, totalCentavos, ready]);
+  const { rules } = limits, { periods } = plans, ready = limits.loaded && plans.loaded && !!month.resolvedMonth, monthlyCentavos = month.value;
+  const view = useMemo(() => plan && data && totalCentavos !== undefined && ready ? sharedView({ plan, data, rules, periods, monthlyCentavos, today, totalCentavos }) : null,
+    [plan, data, rules, periods, monthlyCentavos, today, totalCentavos, ready]);
   return {
     today, plan, loaded: saved.loaded, view,
     hasWallet: !!ledger.balances?.wallets.some(wallet => wallet.configured),
-    error: saved.error || ledger.error || limits.error || plans.error,
-    staleError: saved.staleError || ledger.staleError || limits.staleError || plans.staleError,
-    reload: () => { void saved.reload(); void ledger.reload(); limits.reload(); void plans.reload(); },
+    error: saved.error || ledger.error || limits.error || plans.error || month.error,
+    staleError: saved.staleError || ledger.staleError || limits.staleError || plans.staleError || month.staleError,
+    reload: () => { void saved.reload(); void ledger.reload(); limits.reload(); void plans.reload(); void month.reload(); },
   };
 }
 

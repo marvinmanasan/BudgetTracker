@@ -69,7 +69,13 @@ assert.deepEqual([1, 14, 15, 31, 0].map(sobres), [{ drawn: 1, more: 0 }, { drawn
 const expense = (id, amountCentavos, date, type = 'expense') => ({ id, type, amountCentavos, category: 'Food', date, paymentMethod: 'Cash', walletId: 'w' });
 const ledger = transactions => ({ wallets: [], transactions, transfers: [], changes: [] });
 const rule = (cadence, limitCentavos, startDate = '2026-01-01', endDate = null) => ({ id: cadence, cadence, startDate, endDate, limitCentavos, allocations: '[]' });
-const card = (more = {}) => untilSahod({ plan: plan('monthly', '2026-12-31'), today: '2026-12-22', totalCentavos: 122550, data: ledger([]), rules: [], periods: [], ...more });
+const card = (more = {}) => untilSahod({ plan: plan('monthly', '2026-12-31'), today: '2026-12-22', totalCentavos: 122550, data: ledger([]), rules: [], periods: [], monthlyCentavos: null, ...more });
+// A limit set for the month alone counts like a repeating one, and a repeating one comes first.
+const own = { today: '2026-12-22', totalCentavos: 10000000, data: ledger([expense('e', 15000, '2026-12-05')]), monthlyCentavos: 115000 };
+assert.deepEqual([card(own).perDayCentavos, card(own).source], [10000, 'limit']);
+assert.equal(card({ ...own, rules: [rule('Monthly', 215000)] }).perDayCentavos, 20000);
+assert.equal(card({ ...own, monthlyCentavos: 5000 }).overLimitCentavos, 10000);
+assert.equal(card({ ...own, today: '2026-12-31', plan: plan('monthly', '2027-01-15') }).whatIf[3].perDayCentavos, 3709, 'It carries over to January, untouched by December');
 
 let view = card();
 assert.deepEqual([view.state, view.days, view.perDayCentavos, view.countText, view.perDayText, view.overText], ['counting', 9, 13616, '9 days until sahod', '₱136 a day', '']);

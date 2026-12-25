@@ -17,7 +17,7 @@ export const UndoMessage = memo(function UndoMessage({ message, bottom, onUndo }
   const y = useSharedValue(message ? 0 : 12), opacity = useSharedValue(message ? 1 : 0);
   const shown = !!message;
   useEffect(() => {
-    y.set(still ? 0 : withTiming(shown ? 0 : 12, Motion.message));
+    y.set(still ? 0 : withTiming(shown ? 0 : Motion.message.from, Motion.message.move));
     opacity.set(still ? Number(shown) : withTiming(Number(shown), Motion.fade));
   }, [shown, still, y, opacity]);
   const look = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateY: y.get() }] }));

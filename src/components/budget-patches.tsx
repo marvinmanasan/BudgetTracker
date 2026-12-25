@@ -55,7 +55,7 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
 }
 
 const styles = StyleSheet.create({
-  part: { gap: 16 },
+  part: { gap: 16, marginTop: 8 },
   row: { flexDirection: 'row', gap: 8, paddingVertical: 16 },
   stacked: { flexDirection: 'column', gap: 20 },
   item: { flex: 1, minWidth: 0 },

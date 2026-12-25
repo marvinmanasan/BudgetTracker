@@ -64,10 +64,11 @@ const settle = async () => { for (let i = 0; i < 4; i++) await new Promise(resol
 let today = '2026-12-22', hidden = false, saves = [], fail = false, guard, toast = '', left = 0;
 const storage = { getPaydayPlan: async () => null, savePaydayPlan: async plan => { saves.push(plan); if (fail) throw new Error('Disk full'); return plan; }, clearPaydayPlan: async () => { saves.push('clear'); return null; } };
 const none = { getNoSpendDays: async () => [], getEarnedPatches: async () => [], getQuickAdds: async () => [] };
-const state = { ledger: { data: null, balances: null, error: '', staleError: '', reload() {} }, rules: [], loaded: true };
+const state = { ledger: { data: null, balances: null, error: '', staleError: '', reload() {} }, rules: [], month: null, loaded: true };
 const load = createLoader({ react, '../storage/payday': storage, '../storage/no-spend': none, '../storage/patches': none, '../storage/quick-adds': none, 'expo-router': native['expo-router'],
   './use-ledger': { useLedger: () => state.ledger }, './use-current-date': { useCurrentDate: () => today },
   './use-spending-limits': { useSpendingLimits: () => ({ rules: state.rules, loaded: state.loaded, error: '', staleError: '', reload() {} }) }, './use-budget-periods': { useBudgetPeriods: () => noPeriods },
+  './use-monthly-limit': { useMonthlyLimit: month => ({ value: state.month, resolvedMonth: month, error: '', staleError: '', reload() {} }) },
   ...Object.fromEntries(['grain-leather', 'grain-denim', 'fabric-canvas', 'fabric-banig'].map(name => [`../../assets/images/${name}.png`, name])) });
 const noPeriods = { periods: [], loaded: true, error: '', staleError: '', reload() {} };
 theme.colors = load('src/constants/bulsa.ts').LightColors;
@@ -119,6 +120,7 @@ const envelopes = () => look().find(node => node.props.accessibilityRole === 'im
   today = '2026-12-31'; assert.match(text(), /Sahod today/); today = '2027-01-01'; assert.match(text(), /14 days until sahod/, 'The count goes on to the next payday'); today = '2026-12-22'; assert.match(text(), /9 days until sahod/);
 
   // Over the limit.
+  records({ spent: 1064050, limit: false }); state.month = 1000000; assert.match(text(), /₱640\.50 over your monthly limit/, 'A limit set for the month alone counts too'); state.month = null;
   records({ spent: 1064050 }); assert.match(text(), /₱0a day₱640\.50 over your monthly limit/); assert.match(text(), /You still have ₱53,971\.00 in Total Budget\. Your monthly limit starts again on January 1\./);
   assert.equal(envelopes(), '9 empty envelopes, December 22 to December 30'); label('Monthly limit, ₱10,640.50 spent of ₱10,000.00').props.onPress(); assert.deepEqual(routes.pop(), ['goToTab', '/budgets']); assert.match(text(), /Pick an amount to see what changes/);
   pick('0'); assert.match(text(), /You stay at ₱640\.50 over\./); pick('1'); assert.match(text(), /₱100 today makes it ₱740\.50 over\./); assert.match(text(), /₱0a day₱640/, 'The pocket stays as it is'); pick('1');
