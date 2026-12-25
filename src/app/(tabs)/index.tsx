@@ -27,7 +27,7 @@ import { needsIntroduction } from '@/lib/preferences';
 import type { Wallet } from '@/types/wallet';
 import { withInteractionSound } from '../../services/feedback';
 
-const settingsIcon: SymbolName = { ios: 'gearshape', android: 'settings', web: 'settings' };
+const settingsIcon: SymbolName = { ios: 'gearshape.fill', android: 'settings', web: 'settings' };
 
 // Every part below is memoized and listens only to what it shows: hiding money, a tap on a quick
 // add or a counting amount never redraws this screen.
@@ -76,7 +76,7 @@ const TopBar = memo(function TopBar() {
     <Text style={[styles.brand, { color: C.accent }, displayText(C, 20, 28), preferences.themeStyle === 'denim' && styles.lower]}>bulsa</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={withInteractionSound(() => router.push('/settings'), 'open')}
       style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
-      <BulsaSymbol name={settingsIcon} size={24} tintColor={C.accent} accessible={false} />
+      <BulsaSymbol filled name={settingsIcon} size={24} tintColor={C.accent} accessible={false} />
     </Pressable>
   </View>;
 });

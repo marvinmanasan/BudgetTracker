@@ -193,24 +193,24 @@ export type PocketFind = { title: string; text?: string; open: boolean; onPress:
 
 const PAPER_LINE = 20;
 const FindPaper = memo(function FindPaper({ find, width }: { find?: PocketFind | null; width: number }) {
-  // The last paper stays while it slides back in after its fact is gone.
+  // The last text stays while its paper slides back in after the fact is gone.
   const [last, setLast] = useState(find ?? null);
   if (find && find !== last) setLast(find);
   const shown = find ?? last;
   const [textHeight, setTextHeight] = useState(PAPER_LINE);
-  // Open: out by its own text. Closed: a blank edge peeks out. No fact: all the way behind the lip.
-  const y = !find ? 24 : find.open ? -(textHeight + 16) : -8;
+  // Open: out by its own text. Closed, or no fact yet (null): a blank edge peeks out. A pocket without find has no paper.
+  const y = find?.open ? -(textHeight + 16) : -8;
   const top = useSharedValue(y);
   useEffect(() => { top.set(withDelay(find?.open ? Motion.paperWait : 0, withTiming(y, Motion.paper))); }, [find?.open, top, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: top.get() }] }));
-  if (!shown) return null;
+  if (find === undefined) return null;
   return <Animated.View pointerEvents={find ? 'auto' : 'none'} accessibilityElementsHidden={!find} importantForAccessibility={find ? 'auto' : 'no-hide-descendants'}
     style={[styles.paper, { width: width - 48, height: textHeight + 44 }, slide]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={shown.open ? [shown.title, shown.text].filter(Boolean).join(' ') : 'Note from your pocket'}
+    {shown && <Pressable accessibilityRole="button" accessibilityLabel={shown.open ? [shown.title, shown.text].filter(Boolean).join(' ') : 'Note from your pocket'}
       accessibilityState={{ expanded: shown.open }} hitSlop={{ top: shown.open ? 4 : 24 }} onPress={shown.onPress} style={styles.paperButton}>
       <Text onLayout={event => setTextHeight(Math.max(PAPER_LINE, Math.ceil(event.nativeEvent.layout.height)))} numberOfLines={2}
         style={[styles.paperText, !shown.open && styles.blank]}><Text style={styles.paperTitle}>{shown.title}</Text>{shown.text ? ` ${shown.text}` : ''}</Text>
-    </Pressable>
+    </Pressable>}
   </Animated.View>;
 });
 
@@ -240,6 +240,7 @@ export type PocketProps = {
   onPress?: () => void;
   /** From useMoneyMoved().playing: its bill plays once. */
   move?: MoneyMove | null;
+  /** null: a blank paper waits behind the lip. Leave out for a pocket without one. */
   find?: PocketFind | null;
   /** Tucks the bills in. Leave out to follow the hide switch. */
   hidden?: boolean;

@@ -23,7 +23,7 @@ export const FILLED_SYMBOLS: Readonly<Record<string, number>> = {
   palette: 0xe40a, payments: 0xef63, person: 0xe7fd, pets: 0xe91d, phone_iphone: 0xe325, photo_camera: 0xe412,
   pie_chart: 0xe6c4, policy: 0xea17, ramen_dining: 0xea64, receipt_long: 0xef6e, redeem: 0xe8b1, remove: 0xe15b,
   repeat: 0xe040, restart_alt: 0xf053, restaurant: 0xe56c, restore: 0xe8b3, savings: 0xe2eb, schedule: 0xe8b5,
-  school: 0xe80c, search: 0xe8b6, sell: 0xf05b, share: 0xe80d, shield: 0xe9e0, shopping_bag: 0xf1cc,
+  school: 0xe80c, search: 0xe8b6, sell: 0xf05b, settings: 0xe8b8, share: 0xe80d, shield: 0xe9e0, shopping_bag: 0xf1cc,
   shopping_cart: 0xe8cc, show_chart: 0xe6e1, smartphone: 0xe32c, spa: 0xeb4c, speed: 0xe9e4,
   sports_esports: 0xea28, sports_tennis: 0xea32, star: 0xe838, storefront: 0xea12, straighten: 0xe41c,
   style: 0xe41d, swap_horiz: 0xe8d4, swap_vert: 0xe8d5, texture: 0xe421, timer: 0xe425, today: 0xe8df,
