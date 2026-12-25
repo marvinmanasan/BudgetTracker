@@ -308,7 +308,7 @@ export default function TransferScreen() {
       </View>}
     </>}
     {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={busy} onPress={() => { setReview(null); void reload(); }} /></>}
-    {picker && <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
+    {picker && <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.48)' }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 20 + insets.bottom, gap: 12 }}>

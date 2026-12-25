@@ -197,7 +197,7 @@ export default function SavingsScreen() {
                   {broken && brokenHere === goal.id ? showTiles ? 'It is in Finished now.' : 'You did it. Record where it goes.' : summary.state === 'ready' ? 'Goal reached' : summary.nextMarkText}
                 </Text>
                 {summary.remainingCentavos === 0 && summary.savedCentavos > goal.targetCentavos && <Text style={ui.caption}>{shortPesos(summary.savedCentavos - goal.targetCentavos)} above target</Text>}
-                {!broken && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
+                {!broken && summary.state !== 'ready' && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
               </View>
               {broken ? !isIpon && <BulsaButton title="Start a New One" onPress={newGoal} />
                 : summary.state === 'ready' ? <BulsaButton title="Break It Open" onPress={() => breakGoal(goal.id)} />

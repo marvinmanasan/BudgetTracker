@@ -15,7 +15,7 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
   const { screenPadding } = useResponsive();
   const reducedMotion = useReducedMotion();
   const close = () => { if (!busy) onClose(); };
-  return <Modal visible transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? close : withInteractionSound(close, 'close')} presentationStyle="overFullScreen">
+  return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? close : withInteractionSound(close, 'close')} presentationStyle="overFullScreen">
     <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
       {dismissOnBackdropPress && <Pressable accessible={false} importantForAccessibility="no" disabled={busy} onPress={withInteractionSound(close, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: screenPadding }}>

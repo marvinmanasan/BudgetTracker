@@ -49,7 +49,7 @@ function useRoom() { const { width } = useResponsive(); return Math.min(width - 
 function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () => void; children: ReactNode }) {
   const { colors: C } = useBulsaTheme();
   const still = useReducedMotion();
-  return <Modal visible transparent animationType={still ? 'none' : 'fade'} presentationStyle="overFullScreen" onRequestClose={() => { if (!busy) { interactionSound('close'); onClose(); } }}>
+  return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={still ? 'none' : 'fade'} presentationStyle="overFullScreen" onRequestClose={() => { if (!busy) { interactionSound('close'); onClose(); } }}>
     <SafeAreaView style={styles.behind}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.middle}>
         <View accessibilityViewIsModal style={[styles.popup, { backgroundColor: C.surface, boxShadow: `${ring(C)}, ${POPUP_SHADOW}` }]}>
