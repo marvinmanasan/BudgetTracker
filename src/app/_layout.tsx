@@ -69,7 +69,12 @@ function Navigation() {
       {/* Going back, the old screen is gone just before the next one is drawn. Without this color that moment is white. */}
       <View style={{ flex: 1, backgroundColor: LightColors.background }}>
         {/* A slide of 0.2 s. Android's own one takes 0.45 s, and every screen felt late with it. */}
-        <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
+        {/* Android drops the old screen's content before the slide back starts, so that slide shows an empty page.
+            Once a screen is open it is set to fade, which shows the screen under it at once. */}
+        <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}
+          screenListeners={({ navigation }) => ({ transitionEnd: event => {
+            if (!(event.data as { closing?: boolean } | undefined)?.closing) navigation.setOptions({ animation: 'fade' });
+          } })}>
           <Stack.Screen name="(tabs)" />
         </Stack>
       </View>
