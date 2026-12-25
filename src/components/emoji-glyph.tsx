@@ -5,8 +5,9 @@ import { Text, View, type ColorValue, type StyleProp, type ViewStyle } from 'rea
 // Google's one-color emoji font: it takes the text color, so any emoji matches Bulsa's icons.
 const FONT = { NotoEmoji: NotoEmoji_500Medium };
 
-/** Loads the font at app start, so category icons do not appear late. */
-export function preloadEmojiFont() { return loadAsync(FONT).catch(() => {}); }
+/** Loads the font at app start, so category icons do not appear late. `async`, because the APK build also
+ *  runs this on the computer, where loadAsync throws at once and `.catch` alone would come too late. */
+export async function preloadEmojiFont() { try { await loadAsync(FONT); } catch {} }
 
 /** An emoji drawn as a one-color icon, centered in a square of `box`. */
 export function EmojiGlyph({ emoji, box, color, style }: { emoji: string; box: number; color?: ColorValue | null; style?: StyleProp<ViewStyle> }) {

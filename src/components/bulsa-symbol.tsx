@@ -8,7 +8,8 @@ import type { SymbolName } from '../lib/category-icons';
 import { EmojiGlyph } from './emoji-glyph';
 
 // Loaded from the first moment, behind the splash screen, so icons do not appear late.
-void loadAsync({ ...FILLED_FONT, [light.name]: light.font }).catch(() => {});
+// `async` for the APK build, see preloadEmojiFont.
+void (async () => { try { await loadAsync({ ...FILLED_FONT, [light.name]: light.font }); } catch {} })();
 
 // The thin strokes of the drawings.
 const THIN: SymbolViewProps['weight'] = { ios: 'light', android: light };
