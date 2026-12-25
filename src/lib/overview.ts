@@ -1,6 +1,5 @@
 // The words on Overview: one true line for each shortcut, the week's thread and the paper in the pocket.
 import type { Savings } from '../storage/savings';
-import type { EarnedPatch } from '../types/daily';
 import { alkansya, overviewGoal, savedByGoal, shortPesos } from './alkansya';
 import { percentLabel } from './money';
 import type { PocketFind } from './pocket-finds';
@@ -14,6 +13,12 @@ export function findPaper({ text, hiddenText }: PocketFind, hidden: boolean): { 
   const total = text.startsWith(hiddenText + ', ') ? text.slice(hiddenText.length + 2) : '';
   if (!total) return { title: `${hidden ? hiddenText : text}.` };
   return { title: `${hiddenText}.`, text: hidden ? `${HIDDEN_AMOUNT} so far` : total };
+}
+
+/** "20 days recorded": this month, so far. */
+export function recordedText(index: ThreadIndex, today: string): string {
+  const { sewn } = monthThread(index, today.slice(0, 7), today);
+  return `${sewn} ${sewn === 1 ? 'day' : 'days'} recorded`;
 }
 
 export type ShortcutLine = { title: string; status: string };
@@ -33,11 +38,6 @@ export function alkansyaLine({ goals, contributions }: Savings): string {
   return `${percentLabel(saved, goal.targetCentavos)} full`;
 }
 
-export function patchesLine(earned: readonly EarnedPatch[]): string {
-  const sewn = earned.filter(patch => patch.sewnOn !== null).length, loose = earned.length - sewn;
-  return loose ? `${loose} ready to sew` : sewn ? `${sewn} sewn` : 'None yet';
-}
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (date: string) => WEEKDAYS[new Date(date + 'T00:00:00Z').getUTCDay()];
 
@@ -50,12 +50,11 @@ export function starText(index: ThreadIndex, today: string, hidden: boolean): st
 /** Everything the thread card says. */
 export function weekThread(index: ThreadIndex, today: string, hidden = false) {
   const week = lastSevenDays(index, today), now = dayState(index, today, today);
-  const sewnThisMonth = monthThread(index, today.slice(0, 7), today).sewn;
   const sewn = week.filter(day => day.state === 'sewn' || day.state === 'star').length;
   const loose = week.filter(day => day.state === 'loose').map(day => weekday(day.date));
   return {
     days: week.map(({ date, state }) => ({ label: date === today ? 'Today' : weekday(date).slice(0, 3), mark: state })),
-    countText: `${sewnThisMonth} ${sewnThisMonth === 1 ? 'day' : 'days'} recorded`,
+    countText: recordedText(index, today),
     todayText: now === 'star' ? 'Nothing spent today' : starText(index, today, hidden) || (now === 'sewn' ? 'Today is recorded' : 'Today is still open'),
     spoken: [`Last 7 days: ${sewn} recorded`, ...(loose.length ? [`${loose.join(' and ')} missed`] : []), now === 'star' ? 'nothing spent today' : now === 'sewn' ? 'today recorded' : 'today open'].join(', '),
     /** null once today has an expense. */

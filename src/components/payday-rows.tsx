@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { displayText } from '../constants/type';
 import { TILE_EDGE } from '../constants/raised';
 import { TILE_COLORS, TILE_ICON, type TileHue } from '../constants/bulsa';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
-import { withInteractionSound } from '../services/feedback';
+import { typingSound, withInteractionSound } from '../services/feedback';
 import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
@@ -55,6 +56,24 @@ export function PaydayRow({ icon, hue, title, text, value, edge = false, hint, s
     <PaydayRowText title={title} text={text} value={value} />
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={edge && { marginRight: -7 }} />
   </Pressable>;
+}
+
+/** An amount typed at the end of its row. */
+export function AmountInputRow({ title, text, label, value, minWidth = 88, autoFocus = false, disabled = false, onChange }: { title: string; text?: string; label: string; value: string; minWidth?: number; autoFocus?: boolean; disabled?: boolean; onChange: (value: string) => void }) {
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive(), large = fontScale > 1.3;
+  // The box grows with the number, which would otherwise scroll out of sight.
+  const width = Math.max(minWidth, 46 + 13 * value.length) * Math.max(1, fontScale);
+  return <View style={{ minHeight: 72, paddingVertical: 12, flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: 12 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <PaydayTile icon={PaydayIcons.cash} hue="green" />
+      <PaydayRowText title={title} text={text} />
+    </View>
+    <View style={{ width, maxWidth: '100%', minHeight: 48, paddingHorizontal: 11, borderRadius: 12, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <Text accessible={false} style={{ ...displayText(C, 20), color: C.text }}>₱</Text>
+      <TextInput accessibilityLabel={label} value={value} onChangeText={next => { typingSound(value, next); onChange(next); }} editable={!disabled} maxLength={10} keyboardType="decimal-pad" selectTextOnFocus autoFocus={autoFocus}
+        style={{ flex: 1, minWidth: 0, minHeight: 46, padding: 0, ...displayText(C, 20), letterSpacing: 0, color: C.text, fontVariant: ['tabular-nums', 'lining-nums'] }} />
+    </View>
+  </View>;
 }
 
 // The thumb slides in 200 ms while the color changes in 160 ms.

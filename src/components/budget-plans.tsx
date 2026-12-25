@@ -7,14 +7,14 @@ import { activeBudgetPeriod } from '../lib/budget-periods';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { displayDate } from '../lib/display-date';
 import type { Ledger } from '../types/wallet';
-import { ManageSection, SpendingLimitsPanel } from './spending-limits-panel';
+import { SpendingLimitsPanel } from './spending-limits-panel';
 import { BudgetPeriodCard } from './budget-period-card';
 import { ReadState, useUI } from './bulsa-form';
 import { CenteredPopup } from './centered-popup';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from './bulsa-ui';
-import { ManageIcons, ManageRow } from './manage-row';
+import { ManageIcons, ManageRow, ManageSection } from './manage-row';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 /**
@@ -34,10 +34,10 @@ function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: 
   </Pressable>;
 }
 
-// `monthly` is the month line; `categories(title)` is its Category limits row; `rows` are the Manage rows
-// every state keeps (Savings goals, History). A chosen older spending plan replaces the month line
+// `monthly` is the month line; `categories(title)` is its Category limits row; `lead` and `rows` are the first
+// and last Manage rows of every state (Bills; Alkansya, History), `sahod` the card under the limits. A chosen older spending plan replaces the month line
 // and its categories row, as before.
-export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger; monthly: ReactNode; categories?: (title: string) => ReactNode; rows?: ReactNode }) {
+export function BudgetPlans({ data, monthly, sahod, categories, lead, rows }: { data: Ledger; monthly: ReactNode; sahod?: ReactNode; lead?: ReactNode; categories?: (title: string) => ReactNode; rows?: ReactNode }) {
   const { periods, loaded, loading, error, reload } = useBudgetPeriods();
   const { period } = useLocalSearchParams<{ period?: string }>();
   // A plan that no longer exists (for example, just deleted) shows the plan for today instead.
@@ -49,7 +49,7 @@ export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger;
   const selected = selection === 'auto' ? activeBudgetPeriod(periods, today) : periods.find(row => row.id === selection);
   if (error || !loaded) return <View style={{ gap: 16 }}>
     <ReadState loading={loading} error={error} retry={() => void reload()} />
-    <ManageSection>{categories?.('Category limits')}{rows}</ManageSection>
+    <ManageSection>{lead}{categories?.('Category limits')}{rows}</ManageSection>
   </View>;
   const choose = (value: string) => { router.setParams({ period: value }); setHistory(false); };
   const status = selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly;
@@ -69,5 +69,5 @@ export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger;
       </View>
     </CenteredPopup>}
   </>;
-  return <SpendingLimitsPanel data={data} periods={periods} status={status} manage={manage} rows={rows} />;
+  return <SpendingLimitsPanel data={data} periods={periods} status={status} sahod={sahod} manage={manage} lead={lead} rows={rows} />;
 }

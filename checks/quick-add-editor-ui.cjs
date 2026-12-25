@@ -72,12 +72,12 @@ const three = () => [chip('Jeep', 0), chip('Kape', 1), chip('Lunch', 2)];
   assert.deepEqual([calls.at(-1), rows()[0].chip.name], ['update', 'Trike']);
 
   // Every amount on Overview and Wallets goes through the hide switch.
-  const files = ['src/app/(tabs)/index.tsx', 'src/app/(tabs)/wallets.tsx', ...fs.readdirSync('src/components').filter(name => /^(overview-|wallet-list|quick-add-(section|message)|period-summary|spending-plan-preview|payday-card)/.test(name)).map(name => `src/components/${name}`)];
+  const files = ['src/app/(tabs)/index.tsx', 'src/app/(tabs)/wallets.tsx', ...fs.readdirSync('src/components').filter(name => /^(overview-|wallet-list|quick-add-(section|message)|period-summary|spending-plan-preview|budget-rows)/.test(name)).map(name => `src/components/${name}`)];
   assert(files.length > 10);
   for (const file of files) {
     const source = fs.readFileSync(file, 'utf8').replace(/^import .*$/gm, '').replace(/amountEm\([^;]*?font\)/g, '');
     assert.doesNotMatch(source, /formatCentavos\(/, `${file}: an amount is written with amountText or MoneyText`);
-    if (/amountText\(|shortPesos\(|quickAddMessage\(|lowCardText\(/.test(source)) assert.match(source, /useMoneyHidden\(\)/, `${file} listens to the hide switch`);
+    if (/amountText\(|shortPesos\(|quickAddMessage\(/.test(source)) assert.match(source, /useMoneyHidden\(\)/, `${file} listens to the hide switch`);
   }
   console.log('Quick add editor checks passed: remove, Undo, order, limit of six, add, change and hidden amounts.');
 })().catch(error => { console.error(error); process.exit(1); });

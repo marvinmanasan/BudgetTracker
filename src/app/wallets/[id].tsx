@@ -11,6 +11,7 @@ import { BulsaSymbol } from "../../components/bulsa-symbol";
 import { AmountCard, IconTile, Icons, InfoHint, ListRow, walletIdIcon } from "../../components/bulsa-ui";
 import { CenteredPopup } from "../../components/centered-popup";
 import { HeaderDeleteButton } from "../../components/header-delete-button";
+import { BelowLowAmount, LowBalance } from "../../components/low-balance";
 import { showSavedMessage } from "../../components/saved-toast";
 import { useLedger, useSaveAction } from "../../hooks/use-ledger";
 import { useResponsive } from "../../hooks/use-responsive";
@@ -142,6 +143,7 @@ export default function WalletDetails() {
             {wallet.configured ? <RealMoney centavos={wallet.balanceCentavos} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={wallet.balanceCentavos < 0 ? C.warning : C.text} maxWidth={contentWidth - 36} />
               : <Text style={ui.amount}>Not Set</Text>}
             {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}
+            <BelowLowAmount wallet={wallet} />
             <Divider />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
               <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, fontWeight: "500", color: C.text }}>Include in Total Budget</Text>
@@ -157,6 +159,9 @@ export default function WalletDetails() {
             <BulsaButton title={busy ? "Saving…" : "Save Starting Balance"} disabled={busy} onPress={() => void opening()} />
           </>}
 
+          {wallet.configured && <LowBalance walletId={wallet.id} />}
+
+          <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>This wallet</Text>
           <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 4, gap: 0 }]}>
             {wallet.configured && <ListRow icon={Icons.scale} title="Adjust Balance" subtitle="Match your real money" disabled={busy}
               onPress={() => router.push({ pathname: "/adjust-balance", params: { wallet: id } })} />}

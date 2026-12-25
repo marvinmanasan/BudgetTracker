@@ -5,7 +5,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const push={style:{pushed:true},onPressIn(){},onPressOut(){}};
 const mocks={
  react:{useEffect() {}},
- './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',PressableMoves:'Button',usePushIn:()=>push},
+ './motion-views':{SegmentHighlight:'SegmentHighlight',PressableMoves:'Button',usePushIn:()=>push},
  '@/services/feedback':{interactionSound() {}},
  '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
@@ -26,9 +26,6 @@ function component(file){const result={exports:{}};const code=ts.transpileModule
 const button=component('src/components/bulsa-button.tsx').BulsaButton;
 assert.equal(button({title:'Adjust',accessibilityLabel:'Adjust Total Budget',onPress(){}}).props.accessibilityLabel,'Adjust Total Budget','Shared buttons retain a descriptive accessible label when visible text is short');
 const summary=component('src/components/summary-card.tsx').SummaryCard;
-const savingsBar=component('src/components/savings-progress.tsx').SavingsProgress;
-mocks['./savings-progress']={SavingsProgress:savingsBar};
-const preview=component('src/components/savings-preview.tsx').SavingsPreview;
 const everyPalette=Object.values(palettes.THEME_COLORS).flatMap(look=>[look.light,look.dark]);
 for(const palette of everyPalette){
  colors=palette;
@@ -37,27 +34,20 @@ for(const palette of everyPalette){
  assert.notEqual(formStyles.selected.boxShadow,formStyles.choice.boxShadow,'Selection remains distinguishable even when dark fills match');
  const primary=button({title:'Save',onPress(){}});
  assert.equal(primary.props.style[0].backgroundColor,palette.primary);
- assert.equal(primary.props.children.props.style[0].color,palette.onPrimary);
+ assert.equal(primary.props.children.at(-1).props.style[0].color,palette.onPrimary);
  assert.equal(primary.props.style.at(-1),push.style,'The push-in comes last, so no other style stops it');assert.equal(primary.props.onPressIn,push.onPressIn);assert.equal(primary.props.onPressOut,push.onPressOut);
  const secondary=button({title:'Cancel',secondary:true,disabled:true,selected:true,onPress(){}});
  assert.equal(secondary.props.style[1].backgroundColor,palette.button);
- assert.equal(secondary.props.children.props.style[1].color,palette.accent);
+ assert.equal(secondary.props.children.at(-1).props.style[2].color,palette.accent);
  assert.equal(secondary.props.accessibilityState.disabled,true);assert.equal(secondary.props.accessibilityState.selected,true);
  const selectedPrimary=button({title:'Selected',selected:true,onPress(){}});
- assert.equal(selectedPrimary.props.children.props.style[2].color,palette.text,'Selected buttons need readable text on their selected surface');
+ assert.equal(selectedPrimary.props.children.at(-1).props.style[3].color,palette.text,'Selected buttons need readable text on their selected surface');
  const income=summary({label:'Income',tone:'income',amountCentavos:125});
  const amountText=card=>card.props.children[1].props.children.props.children;
  assert.equal(amountText(income),'+₱1.25');assert.equal(income.props.children[0].props.children[0].props.tone,'income','Income card shows its income-toned icon');
  const expense=summary({label:'Expenses',tone:'expense',amountCentavos:125});
  assert.equal(amountText(expense),'−₱1.25');assert.equal(expense.props.children[0].props.children[0].props.tone,'warning');
  assert.equal(amountText(summary({label:'Expenses',tone:'expense',amountCentavos:0})),'₱0.00','Zero has no sign');
- const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
- // The card passes its numbers to the shared bar; render that bar to read what it announces.
- const barNode=nodes(preview()).find(n=>n.type===savingsBar);
- const progress=nodes(savingsBar(barNode.props)).find(n=>n.props?.accessibilityRole==='progressbar');
- assert.equal(progress.props.style.backgroundColor,palette.track);
- assert.equal(nodes(preview()).find(n=>n.type==='InfoHint').props.text,"Savings don't move wallet money");assert.equal(nodes(preview()).find(n=>n.type==='TextLink').props.title,'Savings');
- assert(progress,'Savings preview exposes progress in both themes');assert.equal(progress.props.accessibilityValue.now,100);assert(progress.props.accessibilityValue.text.includes('₱120.00'),'Actual savings must not be clipped to target');
 }
 console.log('Theme button checks passed: light/dark surfaces, foregrounds and disabled semantics. Native rendering not covered.');
 

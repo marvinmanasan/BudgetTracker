@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, type
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { estimateTextWidth } from '../lib/responsive';
 
 // Sewn lines: the progress bar, the marks of the thread, and dashed lines. Everything is still
@@ -44,6 +45,8 @@ function useNewest(sewn: number) {
 }
 
 export type SewnBarProps = {
+  /** Percentages with a small mark across the bar and their number under it. */
+  marks?: readonly number[];
   value: number; whole: number;
   color: string; trackColor: string;
   /** Used instead of color when value is over the whole. */
@@ -55,14 +58,15 @@ export type SewnBarProps = {
 };
 
 /** A progress bar of 15 stitches. It takes the width it is given. */
-export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, overColor, label, valueText }: SewnBarProps) {
+export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, overColor, label, valueText, marks }: SewnBarProps) {
   const sewn = sewnStitches(value, whole);
   const newest = useNewest(sewn);
   const over = value > whole;
   // Rounded down, so it never says 100% early.
   const percent = value <= 0 ? 0 : whole <= 0 ? 100 : Math.floor(value / whole * 100);
   const fill = over && overColor ? overColor : color;
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
+  const { text: markColor, muted } = useBulsaLook().colors;
+  const bar = <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.min(100, percent), text: valueText ?? (over ? `${percent}%, over` : value > 0 && percent === 0 ? 'Less than 1%' : `${percent}%`) }}
     style={styles.bar}>
     {Array.from({ length: BAR_STITCHES }, (_, at) => {
@@ -72,6 +76,13 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
       </View>;
     })}
   </View>;
+  return marks?.length ? <View accessible={false}>
+    {bar}
+    {marks.map(mark => <View key={mark} pointerEvents="none" style={[styles.barMark, { left: `${mark}%`, backgroundColor: markColor }]} />)}
+    <View importantForAccessibility="no-hide-descendants" style={styles.barNumbers}>
+      {marks.map(mark => <Text key={mark} numberOfLines={1} style={[styles.barNumber, { left: `${mark}%`, color: muted }]}>{mark}%</Text>)}
+    </View>
+  </View> : bar;
 });
 
 /** sewn: something was recorded. star: marked as ₱0. loose: a past day with nothing. open: today, nothing yet. blank: a future day or before the first record. */
@@ -184,6 +195,10 @@ export const DashedLine = memo(function DashedLine({ color, dash = 3, gap = 3, t
 const styles = StyleSheet.create({
   fromLeft: { transformOrigin: 'left' },
   bar: { flexDirection: 'row', gap: 5, height: 8, alignSelf: 'stretch' },
+  // Across the bar, with the numbers centered under it.
+  barMark: { position: 'absolute', top: -4, width: 2, height: 18, marginLeft: -1, borderRadius: 1 },
+  barNumbers: { height: 26 },
+  barNumber: { position: 'absolute', top: 8, width: 40, marginLeft: -20, textAlign: 'center', fontSize: 12, lineHeight: 18, fontWeight: '600' },
   barStitch: { flexGrow: 1, flexBasis: 0, height: 8, borderRadius: 4 },
   barThread: { height: 8, borderRadius: 4 },
   barLight: { position: 'absolute', left: '25%', width: '50%', top: 1.5, height: 1.5, borderRadius: 0.75, backgroundColor: 'rgba(255,255,255,0.28)' },

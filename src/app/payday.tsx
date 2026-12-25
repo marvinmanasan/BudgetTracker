@@ -107,7 +107,7 @@ function PeligroSwitch({ plan }: { plan: PaydayPlan }) {
     finally { setWanted(null); }
   }
   return <>
-    <PaydaySwitch title="Petsa de peligro" text={`Show this first when I have less than ${shortPesos(plan.lowPerDayCentavos)} a day`} value={wanted ?? plan.showLowFirst} onChange={value => void change(value)} />
+    <PaydaySwitch title="Petsa de peligro" text={`Turn Until sahod red in Budgets when I have less than ${shortPesos(plan.lowPerDayCentavos)} a day`} value={wanted ?? plan.showLowFirst} onChange={value => void change(value)} />
     {!!error && <Text accessibilityLiveRegion="polite" style={[ui.error, { paddingBottom: 12 }]}>{error}</Text>}
   </>;
 }

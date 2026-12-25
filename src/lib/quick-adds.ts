@@ -68,29 +68,33 @@ export function quickAddTap({ chip, recordId, today, wallets, lastExpenseWalletI
 }
 
 export type PassedLimit = { name: string; overCentavos: number };
-type Limits = {
+export type Limits = {
   rules: SpendingLimit[]; periods: BudgetPeriod[];
   /** The plan of the record's month. It counts only when no other spending limit covers the day. */
   monthlyLimitCentavos: number | null; monthlyAllocations: readonly CategoryAllocation[];
   renames?: ReadonlyMap<string, string>;
 };
 
-/** The spending limit and the category limit that are over with this expense in them. `data` holds the expense. */
-export function limitsPassed(data: Ledger, record: Transaction, { rules, periods, monthlyLimitCentavos, monthlyAllocations, renames }: Limits): PassedLimit[] {
-  const passed: PassedLimit[] = [];
+/** One limit that holds an expense, with what is spent of it. key changes when it repeats or its amount changes. */
+export type LimitUse = { key: string; name: string; category: string | null; limitCentavos: number; spentCentavos: number };
+
+/** The spending limit and the category limit that hold this expense. `data` holds the expense already. */
+export function limitUses(data: Ledger, record: Transaction, { rules, periods, monthlyLimitCentavos, monthlyAllocations, renames }: Limits): LimitUse[] {
+  const uses: LimitUse[] = [];
   // The expense is saved already, so a limit that cannot be worked out only leaves its part out.
-  const attempt = (work: () => PassedLimit | undefined) => {
+  const attempt = (work: () => Omit<LimitUse, 'key'> | undefined) => {
     try {
-      const result = work();
-      if (result && result.overCentavos > 0 && Number.isSafeInteger(result.overCentavos)) passed.push(result);
+      const use = work();
+      if (use && Number.isSafeInteger(use.spentCentavos)) uses.push({ key: [period?.id ?? 'month', startDate, use.limitCentavos, use.category ?? ''].join('/'), ...use });
     } catch { /* The Budgets screen shows this error. */ }
   };
   const period = resolveSpendingLimit(rules, periods, record.date);
   const rule = rules.find(item => item.id === period?.id);
+  const { startDate, endDate } = period ?? limitWindow('Monthly', record.date);
   attempt(() => {
-    if (period) return { name: rule ? `your ${rule.cadence.toLowerCase()} limit` : period.title, overCentavos: periodSpending(data, period) - period.limitCentavos };
+    if (period) return { name: rule ? `your ${rule.cadence.toLowerCase()} limit` : period.title, category: null, limitCentavos: period.limitCentavos, spentCentavos: periodSpending(data, period) };
     if (monthlyLimitCentavos === null) return;
-    return { name: 'your monthly limit', overCentavos: monthlyTotals(data, record.date.slice(0, 7)).expenseCentavos - monthlyLimitCentavos };
+    return { name: 'your monthly limit', category: null, limitCentavos: monthlyLimitCentavos, spentCentavos: monthlyTotals(data, record.date.slice(0, 7)).expenseCentavos };
   });
   attempt(() => {
     const allocations = rule ? limitAllocations(rule) : monthlyAllocations;
@@ -98,14 +102,20 @@ export function limitsPassed(data: Ledger, record: Transaction, { rules, periods
     const category = limitCategory(record.category, names, renames);
     const limit = allocations.find(item => item.category === category);
     if (!limit) return;
-    const { startDate, endDate } = rule && period ? period : limitWindow('Monthly', record.date);
+    // An older plan has no category limits of its own: the month's apply.
+    const window = rule ? { startDate, endDate } : limitWindow('Monthly', record.date);
     let spent = 0;
     for (const row of data.transactions) {
-      if (row.type === 'expense' && row.date >= startDate && row.date <= endDate && limitCategory(row.category, names, renames) === category) spent += row.amountCentavos;
+      if (row.type === 'expense' && row.date >= window.startDate && row.date <= window.endDate && limitCategory(row.category, names, renames) === category) spent += row.amountCentavos;
     }
-    return { name: category, overCentavos: spent - limit.limitCentavos };
+    return { name: category, category, limitCentavos: limit.limitCentavos, spentCentavos: spent };
   });
-  return passed;
+  return uses;
+}
+
+/** The limits that are over with this expense in them. */
+export function limitsPassed(data: Ledger, record: Transaction, limits: Limits): PassedLimit[] {
+  return limitUses(data, record, limits).filter(use => use.spentCentavos > use.limitCentavos).map(use => ({ name: use.name, overCentavos: use.spentCentavos - use.limitCentavos }));
 }
 
 /** What the message with Undo says after a quick add. With money hidden it holds no amount. */

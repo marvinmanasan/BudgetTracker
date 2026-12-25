@@ -46,6 +46,8 @@ export const Icons = {
   income: sym('arrow.down.left', 'arrow_downward'),
   transfer: sym('arrow.left.arrow.right', 'swap_horiz'),
   edit: sym('pencil', 'edit'),
+  copy: sym('doc.on.doc', 'content_copy'),
+  low: sym('exclamationmark.circle', 'error'),
   select: sym('checkmark.circle', 'check_circle'),
   target: sym('target', 'flag'),
   pie: sym('chart.pie', 'pie_chart'),

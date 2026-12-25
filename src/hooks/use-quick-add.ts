@@ -1,7 +1,8 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import type { Warning } from '../lib/limit-warnings';
+import type { Preferences } from '../lib/preferences';
 import { newRecordId } from '../lib/form-money';
-import { categoryRenames } from '../lib/choices';
 import { sharedBalances } from '../lib/ledger';
 import { pocketFind, type PocketFind } from '../lib/pocket-finds';
 import { UNDO_MS, limitsPassed, quickAddTap, undoDuration, type PassedLimit, type QuickAddResult } from '../lib/quick-adds';
@@ -14,19 +15,16 @@ import type { Ledger } from '../types/wallet';
 import { quickAddsResource, showSaved } from './daily-store';
 import { ledgerResource, showSavedEntry, showSavedLedger } from './ledger-store';
 import { dropMoneyMove, moneyMoved } from './money-moved';
-import { budgetPeriodsResource } from './use-budget-periods';
+import { limitsNow, shownAfter, warningAfter } from './limit-warnings';
 import { useBulsaTheme } from './use-bulsa-theme';
-import { categoryPlanResource } from './use-category-plan';
 import { choicesResource } from './use-choices';
-import { monthlyLimitResource } from './use-monthly-limit';
 import { useSafeRouter } from './use-safe-router';
-import { spendingLimitsResource } from './use-spending-limits';
 
 // A quick add saves in one tap, so its Undo and its message live here, outside every screen: they
 // stay while the user changes tabs. This Undo never touches the one for deleted records.
 
 /** saved: the expense that Undo takes back. error: said instead when something failed. */
-export type QuickAddNews = { saved: { record: Transaction; walletName: string; passed: PassedLimit[] } | null; error: string };
+export type QuickAddNews = { saved: { record: Transaction; walletName: string; passed: PassedLimit[]; /** An early warning. The message then stays until it is tapped. */ warning?: Warning | null; forget?: () => void } | null; error: string };
 type Find = { fact: PocketFind; date: string; open: boolean };
 type State = { news: QuickAddNews | null; find: Find | null };
 /** The paper from before the newest quick add. Undo leaves it closed in the pocket. */
@@ -74,7 +72,7 @@ export function afterUndoTime(end: () => void): () => void {
 function tell(news: QuickAddNews, find = state.find) {
   stopTimer();
   show({ news, find });
-  stopTimer = afterUndoTime(dismissQuickAddNews);
+  stopTimer = news.saved?.warning ? () => {} : afterUndoTime(dismissQuickAddNews);
 }
 
 // Restored, reset, edited or deleted elsewhere: the waiting Undo is no longer true.
@@ -86,18 +84,11 @@ ledgerResource.subscribe(() => {
   if (!row || KEYS.some(key => row[key] !== saved.record[key])) { show({ find: null }); dismissQuickAddNews(); }
 });
 
-function passedLimits(data: Ledger, record: Transaction) {
-  const month = record.date.slice(0, 7);
-  return limitsPassed(data, record, {
-    rules: spendingLimitsResource.get().data ?? [], periods: budgetPeriodsResource.get().data ?? [],
-    monthlyLimitCentavos: monthlyLimitResource(month).get().data,
-    monthlyAllocations: categoryPlanResource(month).get().data?.allocations ?? [],
-    renames: categoryRenames(choicesResource('expense').get().data ?? []),
-  });
-}
+/** Reads and changes the saved settings, for the early warnings. */
+type Settings = { preferences: Preferences; save: (patch: Partial<Preferences>) => Promise<boolean> };
 
 /** Saves one quick add. A tap while another one is being saved, or a double tap on one chip, does nothing more. */
-export async function saveQuickAdd({ record, walletName }: { record: Transaction; walletName: string }): Promise<void> {
+export async function saveQuickAdd({ record, walletName }: { record: Transaction; walletName: string }, settings?: Settings): Promise<void> {
   const at = Date.now(), note = record.note ?? '';
   if (saving || (note === lastTap.note && at - lastTap.at >= 0 && at - lastTap.at < DOUBLE_TAP_MS)) return;
   lastTap = { note, at };
@@ -111,7 +102,10 @@ export async function saveQuickAdd({ record, walletName }: { record: Transaction
     setTimeout(() => {
       const fact = pocketFind(data, record);
       earlier = state.find;
-      tell({ saved: { record, walletName, passed: passedLimits(data, record) }, error: '' }, fact && { fact, date: record.date, open: true });
+      const warning = settings ? warningAfter(data, record, settings.preferences) : null, shown = settings?.preferences.limitWarningsShown;
+      // What is over is in the warning already, so it is not said twice.
+      tell({ saved: { record, walletName, passed: warning ? [] : limitsPassed(data, record, limitsNow(record.date.slice(0, 7))), warning, forget: warning?.keys.length ? () => { void settings!.save({ limitWarningsShown: shown ?? [] }); } : undefined }, error: '' }, fact && { fact, date: record.date, open: true });
+      if (warning?.keys.length) void settings!.save({ limitWarningsShown: shownAfter(shown, warning.keys) });
     }, 0);
   } catch (cause) {
     lastTap.at = 0;
@@ -135,6 +129,8 @@ export async function undoQuickAdd(): Promise<void> {
     count++;
     if (shown) moneyMoved('back', sharedBalances(shown).totalCentavos, sharedBalances(ledger).totalCentavos);
     showSavedLedger(ledger, true);
+    // Taken back, so the same mark may be said again.
+    saved.forget?.();
   } catch {
     feedback('error');
     tell({ saved: null, error: `Could not undo ${saved.record.note}. You can delete it in Activity.` });
@@ -155,13 +151,16 @@ export type QuickAddQuestion = { kind: 'price' | 'category'; chip: QuickAddChip;
 
 export function useQuickAdd() {
   const router = useSafeRouter();
-  const lastExpenseWalletId = useBulsaTheme().preferences.lastExpenseWalletId;
+  const { preferences, save } = useBulsaTheme(), { lastExpenseWalletId } = preferences;
+  // Read at the tap, so a change of settings does not redraw the chips.
+  const settings = useRef({ preferences, save });
+  useEffect(() => { settings.current = { preferences, save }; });
   const [question, setQuestion] = useState<QuickAddQuestion | null>(null);
   const tap = useCallback((chip: QuickAddChip) => {
     if (saving) return;
     const step = quickAddStep(chip, lastExpenseWalletId);
     switch (step?.kind) {
-      case 'save': void saveQuickAdd(step); return;
+      case 'save': void saveQuickAdd(step, settings.current); return;
       case 'choose-category': setQuestion({ kind: 'category', chip, walletName: '' }); return;
       case 'ask-price': {
         const next = quickAddStep({ ...chip, confirmed: true }, lastExpenseWalletId);

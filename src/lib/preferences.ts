@@ -12,6 +12,10 @@ export type SoundStyle = typeof SOUND_STYLES[number];
 export const THEME_STYLES = ['stitched', 'denim'] as const;
 export type ThemeStyle = typeof THEME_STYLES[number];
 
+export type LimitWarnings = { at80: boolean; at90: boolean; categories: boolean };
+/** Enough for many limits and categories. Older ones belong to periods that are over. */
+export const MAX_SHOWN_WARNINGS = 60;
+
 export type AppearanceChoice = 'light' | 'dark' | 'system';
 // last*WalletId: the wallet last used for that kind of entry, offered first next time (fewer taps).
 export type Preferences = {
@@ -25,6 +29,10 @@ export type Preferences = {
   lastExpenseWalletId?: string; lastIncomeWalletId?: string; lastTransferFromId?: string; lastTransferToId?: string;
   // Amounts on Overview and Wallets are hidden. Kept after a restart.
   hideAmounts?: boolean;
+  // The two parts of Overview that can be turned off. Without a value they show.
+  overviewBills?: boolean; overviewThread?: boolean;
+  // Early warnings of the spending limits, off until they are turned on, and the ones already shown.
+  limitWarnings?: LimitWarnings; limitWarningsShown?: string[];
   // Each look remembers its own pocket fabric.
   pocketFabrics?: Partial<Record<ThemeStyle, PocketFabric>>;
   // The newest month wrap that was opened (YYYY-MM), and whether the 3.0.0 card was closed.
@@ -32,7 +40,7 @@ export type Preferences = {
 };
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
 export const BACKUP_DATE_KEYS = ['lastBackupDate', 'backupReminderAfter'] as const;
-export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS, 'hideAmounts', 'pocketFabrics', 'lastWrapOpened', 'whatsNewSeen'];
+export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS, 'hideAmounts', 'overviewBills', 'overviewThread', 'limitWarnings', 'limitWarningsShown', 'pocketFabrics', 'lastWrapOpened', 'whatsNewSeen'];
 export const DEFAULT_PREFERENCES: Preferences = { displayName: '', themeStyle: 'stitched', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
 
 export const isDate = (value: unknown): value is string => {
@@ -70,7 +78,10 @@ export function validatePreferences(value: Preferences): void {
   if (value.walletOrder !== undefined && (!Array.isArray(value.walletOrder) || value.walletOrder.some(id => typeof id !== 'string' || !id) || new Set(value.walletOrder).size !== value.walletOrder.length)) throw new Error('Invalid wallet order.');
   for (const key of REMEMBERED_WALLET_KEYS) if (value[key] !== undefined && (typeof value[key] !== 'string' || !value[key])) throw new Error('Invalid remembered wallet.');
   for (const key of BACKUP_DATE_KEYS) if (value[key] !== undefined && !isDate(value[key])) throw new Error('Invalid backup reminder date.');
-  for (const key of ['hideAmounts', 'whatsNewSeen'] as const) if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('Invalid display setting.');
+  for (const key of ['hideAmounts', 'overviewBills', 'overviewThread', 'whatsNewSeen'] as const) if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('Invalid display setting.');
+  if (value.limitWarnings !== undefined && (!value.limitWarnings || typeof value.limitWarnings !== 'object' || Object.keys(value.limitWarnings).sort().join() !== 'at80,at90,categories'
+    || Object.values(value.limitWarnings).some(on => typeof on !== 'boolean'))) throw new Error('Invalid limit warning setting.');
+  if (value.limitWarningsShown !== undefined && (!Array.isArray(value.limitWarningsShown) || value.limitWarningsShown.length > MAX_SHOWN_WARNINGS || value.limitWarningsShown.some(key => typeof key !== 'string'))) throw new Error('Invalid list of shown warnings.');
   if (value.lastWrapOpened !== undefined && !isDate(`${value.lastWrapOpened}-01`)) throw new Error('Invalid month wrap setting.');
   if (value.pocketFabrics !== undefined && (!value.pocketFabrics || typeof value.pocketFabrics !== 'object' || Array.isArray(value.pocketFabrics)
     || Object.entries(value.pocketFabrics).some(([style, fabric]) => !(THEME_STYLES as readonly string[]).includes(style) || !(POCKET_FABRICS as readonly unknown[]).includes(fabric)))) throw new Error('Invalid pocket fabric.');

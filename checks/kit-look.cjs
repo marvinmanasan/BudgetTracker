@@ -102,7 +102,7 @@ assert.equal(rowLines(true).length, 0); assert.equal(styleOf(rowLines(false)[0])
 // The saved message stays above the tab bar, also when large text gives the bar two rows.
 {
   const listeners = []; let index = 0, path = '/backup';
-  const own = { ...mocks, react: { useEffect() {}, useSyncExternalStore: (subscribe, read) => { listeners[index++] ??= subscribe(() => {}); return read(); } },
+  const own = { ...mocks, '../hooks/money-privacy': { useMoneyHidden: () => false }, react: { useEffect() {}, useSyncExternalStore: (subscribe, read) => { listeners[index++] ??= subscribe(() => {}); return read(); } },
     'expo-router': { usePathname: () => path }, './motion-views': { MessageMotion: 'Moving' },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 24 }) },
     './bulsa-ui': { Icons }, '../services/feedback': { feedback() {}, withInteractionSound: run => run }, '../constants/raised': raised };

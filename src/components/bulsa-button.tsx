@@ -3,11 +3,15 @@ import { interactionSound, type InteractionSound } from '@/services/feedback';
 import type { BulsaColors } from '@/constants/bulsa';
 import { buttonShadow, primaryFace, primaryShadow } from '@/constants/raised';
 import { StyleSheet, Text } from "react-native";
+import type { SymbolName } from '@/lib/category-icons';
+import { BulsaSymbol } from './bulsa-symbol';
 import { PressableMoves, usePushIn } from './motion-views';
 
 type BulsaButtonProps = {
   title: string;
   accessibilityLabel?: string;
+  /** Before the title. */
+  icon?: SymbolName;
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
@@ -19,6 +23,7 @@ type BulsaButtonProps = {
 export function BulsaButton({
   title,
   accessibilityLabel,
+  icon,
   onPress,
   secondary = false,
   disabled = false,
@@ -43,11 +48,13 @@ export function BulsaButton({
         selected && styles.selected,
         destructive && styles.destructive,
         !secondary && !selected && !destructive && styles.main,
+        icon && styles.withIcon,
         disabled && styles.disabled,
         push.style,
       ]}
     >
-      <Text style={[styles.label, secondary && styles.secondaryLabel, selected && styles.selectedLabel, destructive && styles.destructiveLabel]}>
+      {icon && <BulsaSymbol filled={!secondary} name={icon} size={20} tintColor={(secondary ? styles.secondaryLabel : styles.label).color} accessible={false} />}
+      <Text style={[styles.label, icon && styles.shrink, secondary && styles.secondaryLabel, selected && styles.selectedLabel, destructive && styles.destructiveLabel]}>
         {title}
       </Text>
     </PressableMoves>
@@ -64,6 +71,8 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  withIcon: { flexDirection: 'row', gap: 8 },
+  shrink: { flexShrink: 1 },
   // The flat color shows where the gradient cannot be drawn.
   main: { backgroundImage: primaryFace(LightColors), boxShadow: primaryShadow(LightColors) },
   secondary: { backgroundColor: LightColors.button, boxShadow: buttonShadow(LightColors) },

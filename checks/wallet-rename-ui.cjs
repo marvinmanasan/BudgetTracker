@@ -21,6 +21,7 @@ const mocks = {
   '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../../components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   '../../components/bulsa-ui': { AmountCard: 'AmountCard', IconTile: 'IconTile', InfoHint: 'InfoHint', ListRow: 'ListRow', Icons: {}, walletIdIcon: () => 'icon' },
   '../../components/centered-popup': { CenteredPopup: 'Popup' }, '../../components/header-delete-button': { HeaderDeleteButton: 'Delete' }, '../../components/saved-toast': { showSavedMessage() {} },
+  '../../components/low-balance': { BelowLowAmount: 'Below', LowBalance: 'LowBalance' },
   '../../lib/form-money': {}, '../../lib/money': load('src/lib/money.ts'), '../../lib/wallet-order': load('src/lib/wallet-order.ts'),
   '../../storage/wallets': { renameWallet: async (_, name) => { if (!name.trim()) throw Error('Enter a wallet name.'); if (name === 'Maya') throw Error('A wallet already uses this name.'); } },
 };

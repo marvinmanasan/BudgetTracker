@@ -16,6 +16,7 @@ const mocks={
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaLook:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
  'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalPocket:'TotalPocket'},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
+ 'hooks/daily-store':{lowAmountsResource:{}},'hooks/shared-data':{useSharedResource:()=>({data:[]})},'lib/limit-warnings':{lowNow:()=>null},
  'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  'hooks/use-ledger':{useLedger:()=>({balances:{wallets:[],totalCentavos:0,generalCentavos:0},loading:false,reload:async()=>{}}),useSaveAction:()=>({busy:false,run:fn=>fn()})},
  'lib/responsive':{estimateTextWidth:text=>text.length*9},'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},

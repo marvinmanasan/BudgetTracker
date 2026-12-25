@@ -24,7 +24,7 @@ const mocks = {
  '../components/category-picker':{CategoryPicker:'Categories'},'../components/monthly-limit-notice':{MonthlyLimitNotice:'LimitNotice'},'../components/money-review':{MoneyReview:'Money'},
 };
 // Monthly limit form: one confirmation popup, Saved message, guarded router and the discard guard.
-Object.assign(mocks,{'./confirm-popup':{ConfirmPopup:'ConfirmPopup'},'./saved-toast':{showSavedMessage:text=>toasts.push(text)},
+Object.assign(mocks,{'../hooks/limit-warnings':{shownAfter:(shown,keys)=>keys,warningAfter:()=>null},'./confirm-popup':{ConfirmPopup:'ConfirmPopup'},'./saved-toast':{showSavedMessage:text=>toasts.push(text)},
  '../hooks/use-safe-router':{useSafeRouter:()=>({back(){},replace(){},push(){}})},'../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:null,allowLeave(){}};}}});
 function component(path,name){const module={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(id=>{assert(id in mocks,`Missing module mock: ${id}`);return mocks[id];},module,module.exports);return (...args)=>{cursor=0;return module.exports[name](...args);};}
 const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(tree.props?.children),...nodes(tree.props?.footer)]:[];

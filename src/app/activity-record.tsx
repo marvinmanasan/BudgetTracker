@@ -13,6 +13,7 @@ import { ADJUSTMENT_ICON } from '../components/activity-filters';
 import { UndoNotice } from '../components/undo-notice';
 import { MoneyReview } from '../components/money-review';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
@@ -37,7 +38,7 @@ export default function ActivityRecord() {
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const { colors: C } = useBulsaLook();
-  const { symbolFor } = useCategoryIcons();
+  const { symbolFor } = useCategoryIcons(), { fontScale } = useResponsive();
   const { record } = useLocalSearchParams<{ record?: string | string[] }>();
   const ledger = useLedger();
   // Held while deleting: the deletion shows everywhere at once, and this screen keeps its record until it closes.
@@ -82,7 +83,11 @@ export default function ActivityRecord() {
     ...row.fields.map(field => field.label === 'Saved At' ? { label: 'Time', value: field.value.replace(/^Saved at /, '') } : field),
   ];
   const footer = !loading && !error && item && transaction ? <>
-    <BulsaButton title="Edit" onPress={() => router.push({ pathname: '/edit-entry', params: { id: transaction.id } })} />
+    {/* Side by side while both words fit. */}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <View style={{ flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) }}><BulsaButton title="Edit" icon={Icons.edit} onPress={() => router.push({ pathname: '/edit-entry', params: { id: transaction.id } })} /></View>
+      <View style={{ flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) }}><BulsaButton secondary title="Duplicate" icon={Icons.copy} onPress={() => router.push({ pathname: '/entry', params: { type: transaction.type, copy: transaction.id } })} /></View>
+    </View>
     <DeleteButton title="Delete" disabled={undo.busy || !!undo.record} onPress={() => setDeleting({ ...transaction })} />
     <Text style={[ui.caption, { textAlign: 'center' }]}>{undo.record ? 'Undo or dismiss the last delete first' : 'You can undo a delete'}</Text>
   </> : undefined;

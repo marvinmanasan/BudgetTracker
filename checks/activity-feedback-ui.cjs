@@ -23,6 +23,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,interac
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/responsive':load('src/lib/responsive.ts'),'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
+mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};
 const moduleObject={exports:{}};
 // The Activity tab and the stacked Wallet Activity route both render the shared ActivityScreen.
 const tabSource=fs.readFileSync('src/app/(tabs)/activity.tsx','utf8'),walletSource=fs.readFileSync('src/app/wallet-activity.tsx','utf8');

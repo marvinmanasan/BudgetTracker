@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
+import { useMoneyHidden } from '../hooks/money-privacy';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -16,7 +17,7 @@ import { feedback, interactionSound, withInteractionSound } from '../services/fe
 // Hosted once in the root layout, above every screen.
 const SHOW_MS = 3500, UNDO_MS = 6000;
 // A new object per message, so showing the same text twice restarts the timer.
-type Message = { text: string; at: number; /** A bold first line. */ strong?: string; undo?: () => void; stay?: boolean };
+type Message = { text: string; at: number; /** A bold line under the text. say(): follows the hide switch. */ strong?: (hidden: boolean) => string; undo?: () => void; stay?: boolean };
 let current: Message = { text: '', at: 0 };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(listener => listener());
@@ -43,7 +44,7 @@ const TABS = new Set(['/', '/wallets', '/budgets', '/activity']);
 
 export function SavedToastHost() {
   const shown = useSyncExternalStore(subscribe, snapshot, snapshot);
-  const text = shown.text;
+  const text = shown.text, hidden = useMoneyHidden(), strong = shown.strong?.(hidden);
   const barHeight = useSyncExternalStore(subscribeHeight, readHeight, readHeight);
   const { colors: C } = useBulsaLook();
   const message = messageColors(C);
@@ -59,12 +60,12 @@ export function SavedToastHost() {
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: onTab && barHeight ? barHeight + 12 : Math.max(insets.bottom + 96, barHeight + 12), alignItems: 'center' }}>
     {!!text && <MessageMotion key={shown.at}>
     <View style={{ maxWidth: 520, width: shown.undo ? '100%' : undefined, flexDirection: 'row', alignItems: 'center', borderRadius: 16, backgroundColor: message.face, boxShadow: MESSAGE_SHADOW }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${shown.strong ? `${shown.strong} ` : ''}${text} Dismiss.`} accessibilityLiveRegion="polite" onPress={withInteractionSound(hideSavedMessage, 'close')}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${text}${strong ? ` ${strong}` : ''} Dismiss.`} accessibilityLiveRegion="polite" onPress={withInteractionSound(hideSavedMessage, 'close')}
         style={{ flexGrow: shown.undo ? 1 : 0, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10 }}>
-        {!shown.undo && <BulsaSymbol name={shown.strong ? Icons.info : Icons.check} size={18} tintColor={message.ink} accessible={false} />}
+        {!shown.undo && <BulsaSymbol name={strong ? Icons.info : Icons.check} size={18} tintColor={message.ink} accessible={false} />}
         <View style={{ flexShrink: 1 }}>
-          {!!shown.strong && <Text style={{ color: message.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>{shown.strong}</Text>}
           <Text style={{ color: message.ink, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>{text}</Text>
+          {!!strong && <Text style={{ color: message.ink, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>{strong}</Text>}
         </View>
       </Pressable>
       {shown.undo && <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={() => { const { undo } = shown; hideSavedMessage(); undo?.(); interactionSound('undo'); }}

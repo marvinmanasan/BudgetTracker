@@ -20,6 +20,7 @@ import { useCurrentDate } from '@/hooks/use-current-date';
 import { useResponsive } from '@/hooks/use-responsive';
 import { activitySections, filterActivityList, type ActivityFilters, type ActivityRow, type ActivitySection } from '@/lib/activity';
 import { ActivityFilterPanel, ADJUSTMENT_ICON, RECORD_TYPES } from '@/components/activity-filters';
+import { ActivityDoors } from '@/components/activity-doors';
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
@@ -299,7 +300,8 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
           setCardMonth('');
         }
       }} />}
-    {/* Below the card, next to the list they filter: tapping a category never moves the card under the finger. */}
+    {data && !standalone && <ActivityDoors data={data} />}
+    {/* Below the cards, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
     </View>}

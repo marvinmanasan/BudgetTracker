@@ -9,9 +9,12 @@ import { cardLook, EndLink } from '../../components/overview-parts';
 import { TotalPocket } from '../../components/overview-pocket';
 import { AdjustButton, WalletRow } from '../../components/wallet-list';
 import { useBulsaLook } from '../../hooks/use-bulsa-theme';
+import { lowAmountsResource } from '../../hooks/daily-store';
+import { useSharedResource } from '../../hooks/shared-data';
 import { useLedger, useSaveAction } from '../../hooks/use-ledger';
 import { useSafeRouter } from '../../hooks/use-safe-router';
 import { interactionSound, withInteractionSound } from '../../services/feedback';
+import { lowNow } from '../../lib/limit-warnings';
 import { setWalletFlags } from '../../storage/wallets';
 
 export default function Wallets() {
@@ -23,6 +26,7 @@ export default function Wallets() {
   const [about, setAbout] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');
   const { balances, error, staleError, loading, reload } = useLedger();
+  const { data: lowAmounts } = useSharedResource(lowAmountsResource);
   const { busy, error: restoreError, run } = useSaveAction();
   const canOpenTransfer = useRef(false);
   const [transferReady, setTransferReady] = useState(false);
@@ -108,7 +112,7 @@ export default function Wallets() {
           <EndLink title="Arrange" accessibilityLabel="Arrange Wallets" chevron={false} onPress={() => router.push('/arrange-wallets')} />}
       </View>}
       {visibleWallets.length > 0 && <View style={card}>
-        {visibleWallets.map((wallet, index) => <WalletRow key={wallet.id} id={wallet.id} name={wallet.name} balanceCentavos={wallet.balanceCentavos} configured={wallet.configured} included={wallet.included} hidden={wallet.hidden}
+        {visibleWallets.map((wallet, index) => <WalletRow key={wallet.id} id={wallet.id} name={wallet.name} balanceCentavos={wallet.balanceCentavos} configured={wallet.configured} included={wallet.included} hidden={wallet.hidden} lowCentavos={lowNow(lowAmounts, wallet)}
           first={index === 0} busy={busy} onRestore={showHidden ? restore : undefined} />)}
       </View>}
       {showHidden && !!restoreError && <Text style={ui.error} accessibilityLiveRegion="polite">{restoreError}</Text>}

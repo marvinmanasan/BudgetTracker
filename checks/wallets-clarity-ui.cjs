@@ -25,6 +25,7 @@ const mocks = {
   '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false, contentWidth: 312 }) },
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../../components/overview-parts': { cardLook: () => ({}), EndLink: 'EndLink', Press: 'Press', useAmountFont: () => ({}) },
+  '../../hooks/daily-store': { lowAmountsResource: {} }, '../../hooks/shared-data': { useSharedResource: () => ({ data: lowAmounts }) }, '../../lib/limit-warnings': load('src/lib/limit-warnings.ts'),
   '../../components/overview-pocket': { TotalPocket: 'TotalPocket' }, '../../components/money-text': { MoneyText: 'MoneyText', amountEm: value => value.length * 0.6 },
   '../../constants/raised': { buttonShadow: () => '' },
   '../../hooks/money-privacy': { ...load('src/hooks/money-privacy.ts'), useMoneyHidden: () => moneyHidden },
@@ -34,6 +35,7 @@ const mocks = {
   '../../lib/money': load('src/lib/money.ts'),
 };
 // Every file asks for its neighbors by its own path; the mocks have one name for each.
+let lowAmounts = [];
 const get = name => {
   const path = name.replace(/^\.\//, 'components/').replace(/^(@\/|(\.\.\/)+)/, '');
   return mocks[name] ?? mocks['../../' + path] ?? mocks['@/' + path] ?? require(name);

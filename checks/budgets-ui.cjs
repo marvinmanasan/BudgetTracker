@@ -7,8 +7,8 @@ const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:
 const jsx={jsx:element,jsxs:element};
 const mocks={react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},'@/components/budget-patches':{BudgetPatches:'BudgetPatches'},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'expo-router':{router:{push(){}}},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},'@/components/bulsa-form':{Field:'Field',ReadState:'ReadState',useUI:()=>({})},
- '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/savings-preview':{SavingsPreview:'Savings'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
- '@/components/spending-limits-panel':{ManageSection:'ManageSection'},
+ '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/budget-rows':{AlkansyaManageRow:'Savings',BillsManageRow:'Bills',SahodCard:'Sahod'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
+ '@/components/manage-row':{ManageSection:'ManageSection'},
  '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>today},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
 };
 mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
@@ -16,15 +16,16 @@ mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
 const result={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/app/(tabs)/budgets.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);
 // Budgets passes cards through slot props (monthly, picker, rows, categories(title)), so walk those too.
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.picker),...nodes(t.props?.rows),...nodes(t.props?.footer),...nodes(typeof t.props?.categories==='function'?t.props.categories('Category limits'):t.props?.categories)]:[];
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.picker),...nodes(t.props?.rows),...nodes(t.props?.lead),...nodes(t.props?.sahod),...nodes(t.props?.footer),...nodes(typeof t.props?.categories==='function'?t.props.categories('Category limits'):t.props?.categories)]:[];
 const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
 assert.equal(render().find(n=>n.type==='CategoryPanel').props.title,'Category limits','The month row gets its title from the plan');
+assert(render().some(n=>n.type==='Sahod')&&render().some(n=>n.type==='Bills'),'Until sahod and Bills are in Budgets');
 assert(render().some(n=>n.type==='Limit'&&n.props.picker?.type==='MonthPicker'),'The month line holds the month picker');
 const shownMonth=()=>render().find(n=>n.type==='Limit').props.month;assert.equal(shownMonth(),'2026-11');
 today='2026-12-01';assert.equal(shownMonth(),'2026-12','Budgets follows into a new month while open');today='2026-11-12';
 state={...state,error:'Read failed'};assert(!render().some(n=>n.type==='CategoryPanel'),'Do not show category spending as current when source ledger refresh failed');assert(render().some(n=>n.type==='ReadState'&&n.props.error==='Read failed'));
-assert(render().some(n=>n.type==='Savings')&&render().some(n=>n.type==='History'),'A failed ledger read keeps Savings goals and History reachable');
+assert(render().some(n=>n.type==='Savings')&&render().some(n=>n.type==='Bills')&&render().some(n=>n.type==='History'),'A failed ledger read keeps Bills, Alkansya and History reachable');
 // User choice (2026-12-09): a refresh keeps the current screen so open rows stay open.
 state={...state,error:'',loading:true};assert(render().some(n=>n.type==='CategoryPanel'),'A refresh keeps the current Budgets content');
 const loadedData=state.data;state={...state,data:null};assert(render().some(n=>n.type==='ReadState'&&n.props.loading),'First read still shows Reading');state={...state,data:loadedData,loading:false};
@@ -49,7 +50,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  './bulsa-symbol':{BulsaSymbol:'Icon'},
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
  './flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},
- './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},
+ './motion-views':{SegmentHighlight:'SegmentHighlight'},
  './centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({})},
 };
@@ -115,8 +116,7 @@ componentMocks['expo-router'].useFocusEffect=()=>{};
 let historyState={data:[],loaded:true,loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/shared-data']={useSharedResource:()=>historyState};
 componentMocks['../hooks/use-monthly-limit']={...componentMocks['../hooks/use-monthly-limit'],monthlyLimitsResource:{}};
-componentMocks['./spending-limits-panel']={ManageCard:'ManageCard'};
-componentMocks['./manage-row']={ManageRow:'ManageRow',ManageIcons:{}};
+componentMocks['./manage-row']={ManageRow:'ManageRow',ManageIcons:{},ManageCard:'ManageCard',ManageSection:'ManageSection',DoorRow:'DoorRow'};
 const history=()=>{historyCursor=0;return component('src/components/monthly-limit-history.tsx','MonthlyLimitHistory',{});};
 historySlots=[false];historyState={...historyState,data:[]};
 assert.equal(history(),null,'Empty history has no competing action');
@@ -143,12 +143,22 @@ let savings={data:{goals:[],contributions:[]},loading:false,error:'',reload:asyn
 componentMocks['../hooks/use-savings']={useSavings:()=>savings};
 componentMocks['../lib/savings-summary']=load('src/lib/savings-summary.ts');
 componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
+{let hidden=false;componentMocks['react-native']={...componentMocks['react-native'],StyleSheet:{create:styles=>styles}};Object.assign(componentMocks,{'../constants/type':load('src/constants/type.ts'),'../hooks/money-privacy':{HIDDEN_AMOUNT:'₱••••',HIDDEN_LABEL:'Amounts hidden',useMoneyHidden:()=>hidden},'../hooks/use-bills':{useBills:()=>({view:billsNow})},'../hooks/use-payday':{perDayPesos:centavos=>'₱'+centavos/100,usePayday:()=>sahod},'../lib/alkansya':load('src/lib/alkansya.ts'),'../lib/limit-warnings':load('src/lib/limit-warnings.ts'),'../lib/day-names':load('src/lib/day-names.ts'),'../lib/overview':load('src/lib/overview.ts'),'./overview-parts':{DailyIcons:{}}});
+ let billsNow=null,sahod={plan:null,loaded:true,view:null};const row=()=>component('src/components/budget-rows.tsx','BillsManageRow',{}).props,due=[{}];
+ assert.equal(row().value,'');billsNow={count:0};assert.equal(row().value,'Add one');billsNow={count:2,overdue:[],before:due,beforeCentavos:158000,done:[]};assert.deepEqual([row().value,row().warning],['₱1,580 due',false]);
+ hidden=true;assert.equal(row().value,'₱•••• due','Hidden money hides the bills here too');hidden=false;assert.deepEqual([{...billsNow,overdue:due}].map(view=>(billsNow=view,[row().value,row().warning])),[['1 overdue',true]]);
+ billsNow={count:2,overdue:[],before:[],done:due};assert.equal(row().value,'All paid');billsNow={...billsNow,done:[]};assert.equal(row().value,'None due');row().onPress();assert.equal(pushes.pop(),'/bills');
+ const card=()=>component('src/components/budget-rows.tsx','SahodCard',{}).props.children.props,until={state:'counting',days:9,payday:'2026-12-31',countText:'9 days until sahod',showFirst:false,perDayCentavos:13600};
+ assert.deepEqual([card().title,card().text],['Until sahod','Set your payday']);card().onPress();assert.equal(pushes.pop(),'/payday-setup');
+ sahod={plan:{},loaded:true,view:{waiting:false,until}};assert.equal(card().spoken,'Until sahod, 9 days · Dec 31, ₱136 a day');card().onPress();assert.equal(pushes.pop(),'/payday');
+ sahod.view.until={...until,showFirst:true,perDayCentavos:3800};assert.deepEqual([card().title,card().text,card().warning],['9 days until sahod','Petsa de peligro',true]);hidden=true;assert.equal(card().spoken,'9 days until sahod, Petsa de peligro, Amounts hidden a day');
+ sahod.view={waiting:true,until:{...until,state:'today'}};assert.equal(card().title,'Sahod today');assert(!JSON.stringify(card()).includes('a day'));}
 componentMocks['./monthly-limit-notice']={TextLink:'TextLink'};
 // Budgets shows Savings as one Manage row that opens setup or the Savings screen.
-const savingsLink=()=>component('src/components/savings-preview.tsx','SavingsPreview',{row:true});
-let link=savingsLink();assert.equal(link.type,'ManageRow');assert.equal(link.props.value,'Set a goal');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
-savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000}];
-link=savingsLink();assert.equal(link.props.title,'Savings goals');assert.equal(link.props.value,'₱0.00 of ₱100.00');link.props.onPress();assert.equal(pushes.pop(),'/savings');
+const savingsLink=()=>component('src/components/budget-rows.tsx','AlkansyaManageRow',{});
+let link=savingsLink();assert.equal(link.type,'ManageRow');assert.equal(link.props.value,'Start an alkansya');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000,createdAt:'2026-11-01'}];
+link=savingsLink();assert.equal(link.props.title,'Alkansya');assert.equal(link.props.value,'0% full');link.props.onPress();assert.equal(pushes.pop(),'/savings');
 savings.error='Read failed';assert.equal(savingsLink().type,'ReadState');
 componentMocks.react.useMemo=fn=>fn();
 let categoryState={plan:{limitCentavos:10000,allocations:[]},loading:false,error:'',reload:async()=>{},resolved:'2026-12'};

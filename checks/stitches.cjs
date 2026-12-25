@@ -8,6 +8,7 @@ const mocks = {
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s }, useWindowDimensions: () => ({ fontScale: 1 }) },
   'react-native-reanimated': { default: { View: 'AnimatedView' }, useAnimatedStyle: f => f(), useSharedValue: value => ({ get: () => value, set: next => sets.push(next) }), withDelay: (_, next) => next, withTiming: to => `to ${to}` },
   'react-native-svg': { default: 'Svg', Circle: 'Circle', G: 'G', Line: 'Line', Path: 'Path', Rect: 'Rect' },
+  '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors: { text: '#111111', muted: '#666666' } }) },
   '../constants/motion': { Motion: { sew: {}, sewWait: 0 } },
 };
 const module_ = { exports: {} };

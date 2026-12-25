@@ -43,10 +43,28 @@ const icons = {
   feedback: sym('bubble.left', 'chat'),
   privacy: sym('hand.raised', 'policy'),
   credits: sym('doc.text', 'description'),
+  bills: { ...sym('scroll', 'receipt_long'), hue: 'gold' } as SymbolName,
+  thread: { ...sym('scribble', 'gesture'), hue: 'red' } as SymbolName,
   quickAdd: { ...sym('bolt', 'bolt'), hue: 'gold' } as SymbolName,
   payday: { ...sym('calendar', 'event'), hue: 'orange' } as SymbolName,
   whatsNew: { ...sym('sparkles', 'celebration'), hue: 'plum' } as SymbolName,
 };
+
+/** One on or off setting. quietOff: turning it off makes no sound. */
+function SwitchRow({ icon, title, text, value, disabled, quietOff = false, last = false, onChange }: { icon: SymbolName; title: string; text: string; value: boolean; disabled: boolean; quietOff?: boolean; last?: boolean; onChange: (value: boolean) => void }) {
+  const ui = useUI(), { colors: C } = useBulsaTheme();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 }}>
+    {/* The line starts under the text, as in ListRow. */}
+    {!last && <View style={{ position: 'absolute', left: 52, right: 0, bottom: 0, height: 1, backgroundColor: C.track }} />}
+    <IconTile icon={icon} />
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
+      <Text style={ui.caption}>{text}</Text>
+    </View>
+    <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel={title} accessibilityHint={text}
+      value={value} disabled={disabled} onValueChange={next => { if (!quietOff || next) interactionSound('toggle'); onChange(next); }} />
+  </View>;
+}
 
 export function SettingsForm() {
   const router = useSafeRouter();
@@ -62,6 +80,8 @@ export function SettingsForm() {
   const [haptics, setHaptics] = useState(preferences.haptics);
   const [message, setMessage] = useState('');
   const [appLock, setAppLock] = useState(preferences.appLock);
+  const [bills, setBills] = useState(preferences.overviewBills !== false);
+  const [thread, setThread] = useState(preferences.overviewThread !== false);
   const [notice, setNotice] = useState('');
   const [themeStyle, setThemeStyle] = useState(preferences.themeStyle);
   // The phone's check runs before the save starts. The ref also stops a second tap that lands
@@ -72,7 +92,8 @@ export function SettingsForm() {
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
   const dirty = name.trim() !== preferences.displayName || themeStyle !== preferences.themeStyle || appearance !== preferences.appearance
-    || soundProfile !== preferences.soundProfile || soundStyle !== preferences.soundStyle || sounds !== preferences.sounds || haptics !== preferences.haptics || appLock !== preferences.appLock;
+    || soundProfile !== preferences.soundProfile || soundStyle !== preferences.soundStyle || sounds !== preferences.sounds || haptics !== preferences.haptics || appLock !== preferences.appLock
+    || bills !== (preferences.overviewBills !== false) || thread !== (preferences.overviewThread !== false);
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
   useFocusEffect(useCallback(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => saving); return () => sub.remove(); }, [saving]));
   async function submit() {
@@ -89,7 +110,7 @@ export function SettingsForm() {
       if (!await (appLock ? authenticate('Turn on App Lock') : unlock('Turn off App Lock'))) { setNotice('App Lock was not changed. Settings were not saved.'); return; }
     }
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
-    if (await save({ displayName: name.trim(), themeStyle, appearance, sounds, haptics, soundProfile, soundStyle, appLock })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
+    if (await save({ displayName: name.trim(), themeStyle, appearance, sounds, haptics, soundProfile, soundStyle, appLock, overviewBills: bills, overviewThread: thread })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
   }
   async function sendFeedback() {
     setNotice('');
@@ -126,6 +147,15 @@ export function SettingsForm() {
     </View>
 
     <View style={section}>
+      <Text accessibilityRole="header" style={heading}>Show on Overview</Text>
+      <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
+        <SwitchRow icon={icons.bills} title="Upcoming bills" text="What is due before sahod" value={bills} disabled={saving} onChange={value => { setBills(value); setMessage(''); }} />
+        <SwitchRow icon={icons.thread} title="Your thread" text="Your last 7 days" value={thread} disabled={saving} onChange={value => { setThread(value); setMessage(''); }} last />
+      </View>
+      <Text style={ui.caption}>Turned off, bills stay in Budgets and your thread stays in Activity.</Text>
+    </View>
+
+    <View style={section}>
       <Text accessibilityRole="header" style={heading}>Shortcuts</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         <ListRow icon={icons.quickAdd} title="Quick add" subtitle={quickAdds ? quickAdds.map(chip => chip.name).join(', ') || 'Add your first one' : undefined} disabled={saving} onPress={() => router.push('/quick-adds')} />
@@ -141,34 +171,16 @@ export function SettingsForm() {
       <Text style={ui.caption}>{STYLE_DETAILS[soundStyle]}</Text>
       <BulsaButton title="Preview Sound" secondary sound={false} disabled={saving || !sounds} onPress={() => previewSoundProfile(soundProfile, sounds, soundStyle)} />
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
-        {([
-          { key: 'sounds', icon: icons.sound, title: 'Sounds', detail: 'Play sounds for your selected profile', value: sounds, set: setSounds },
-          { key: 'haptics', icon: icons.vibration, title: 'Vibration', detail: 'A light tap for choices, saves and errors', value: haptics, set: setHaptics },
-        ] as const).map((row, index) => <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 }}>
-          {/* The line starts under the text, as in ListRow. */}
-          {index > 0 && <View style={{ position: 'absolute', left: 52, right: 0, top: 0, height: 1, backgroundColor: C.track }} />}
-          <IconTile icon={row.icon} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{row.title}</Text>
-            <Text style={ui.caption}>{row.detail}</Text>
-          </View>
-          <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel={row.title} accessibilityHint={row.detail}
-            value={row.value} disabled={saving} onValueChange={value => { if (row.key !== 'sounds' || value) interactionSound('toggle'); row.set(value); setMessage(''); }} />
-        </View>)}
+        <SwitchRow icon={icons.sound} title="Sounds" text="Play sounds for your selected profile" value={sounds} disabled={saving} quietOff onChange={value => { setSounds(value); setMessage(''); }} />
+        <SwitchRow icon={icons.vibration} title="Vibration" text="A light tap for choices, saves and errors" value={haptics} disabled={saving} onChange={value => { setHaptics(value); setMessage(''); }} last />
       </View>
       <Text style={ui.caption}>Sounds mix with your music and follow your phone’s volume. Your choice applies when you save.</Text>
     </View>
 
     <View style={section}>
       <Text accessibilityRole="header" style={heading}>Security</Text>
-      <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12, paddingHorizontal: 16 }]}>
-        <IconTile icon={icons.fingerprint} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>App Lock</Text>
-          <Text style={ui.caption}>Ask for your fingerprint, face or phone PIN to open Bulsa</Text>
-        </View>
-        <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="App Lock" accessibilityHint="Ask for your fingerprint, face or phone PIN to open Bulsa"
-          value={appLock} disabled={saving} onValueChange={value => { interactionSound('toggle'); setAppLock(value); setMessage(''); setNotice(''); }} />
+      <View style={[card, { paddingHorizontal: 16 }]}>
+        <SwitchRow icon={icons.fingerprint} title="App Lock" text="Ask for your fingerprint, face or phone PIN to open Bulsa" value={appLock} disabled={saving} onChange={value => { setAppLock(value); setMessage(''); setNotice(''); }} last />
       </View>
     </View>
 

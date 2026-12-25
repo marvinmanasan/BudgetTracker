@@ -80,7 +80,7 @@ Object.assign(native, {
   './money-text': { amountFont() {}, fitAmount: () => 1, POCKET_AMOUNT: { size: 42, lineHeight: 48 }, POCKET_AMOUNT_SHIFT: { stitched: { overview: -4 } } },
 });
 const { paydayResource } = load('src/hooks/daily-store.ts'), hook = load('src/hooks/use-payday.ts');
-const { default: Payday } = loadScreen('src/app/payday.tsx', native, load), { PaydayLowCard } = loadScreen('src/components/payday-card.tsx', native, load);
+const { default: Payday } = loadScreen('src/app/payday.tsx', native, load);
 const { PaydayForm, paydayDraft, draftPlan } = loadScreen('src/components/payday-form.tsx', native, load), { sobreLayout } = loadScreen('src/components/payday-sobres.tsx', native, load);
 
 const plan = (more = {}) => ({ cadence: 'semimonthly', anchorDate: '2026-12-31', lowPerDayCentavos: 15000, showLowFirst: true, ...more });
@@ -147,11 +147,7 @@ const envelopes = () => look().find(node => node.props.accessibilityRole === 'im
   fail = true; flip().props.onPress(); assert.equal(flip().props.accessibilityState.checked, false); flip().props.onPress(); assert.equal(saves.length, 1, 'One save at a time'); await settle(); assert.equal(flip().props.accessibilityState.checked, true); assert.match(text(), /Disk full/); fail = false;
   flip().props.onPress(); await settle(); assert.equal(paydayResource.get().data.showLowFirst, false); assert.equal(flip().props.accessibilityState.checked, false); saves = [];
 
-  // The card on Overview.
-  records({ spent: 877450 }); open(PaydayLowCard); assert.deepEqual(look(), [], 'Switch off'); paydayResource.put(plan({ lowPerDayCentavos: 12200 })); assert.deepEqual(look(), [], '₱122.55 is not below ₱122');
-  paydayResource.put(plan()); assert.match(text(), /Petsa de peligro₱122 a day\. 9 days until sahod\./); look()[1].props.onPress?.(); label('Petsa de peligro').props.onPress(); assert.deepEqual(routes.pop(), ['push', '/payday']);
-  hidden = true; for (const spent of [877450, 1064050]) { records({ spent }); assert.match(text(), /₱•••• a day\. 9 days/); const said = text() + look().map(node => node.props.accessibilityLabel ?? '').join(); assert.doesNotMatch(said, /₱\d|limit/, 'No amount, and no hint that it is over'); assert(label('Petsa de peligro, Amount hidden.')); }
-  hidden = false; paydayResource.put(null); assert.deepEqual(look(), []);
+  paydayResource.put(null);
 
   // The setup form.
   const preview = (cadence, anchorDate, from = '2026-12-22') => hook.paydayPreview({ cadence, anchorDate }, from).text;

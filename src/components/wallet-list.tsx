@@ -5,7 +5,7 @@ import { amountText, HIDDEN_AMOUNT, HIDDEN_LABEL, useMoneyHidden } from '../hook
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import { formatCentavos } from '../lib/money';
+import { formatCentavos, shortPesos } from '../lib/money';
 import { estimateTextWidth } from '../lib/responsive';
 import { withInteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -15,12 +15,14 @@ import { Press, useAmountFont } from './overview-parts';
 
 type WalletRowProps = {
   id: string; name: string; balanceCentavos: number; configured: boolean; included: boolean; hidden: boolean; first: boolean;
+  /** Its low amount while it is under it. */
+  lowCentavos?: number | null;
   /** Only in the list of hidden wallets. */
   onRestore?: (id: string) => void; busy: boolean;
 };
 
 /** One wallet. Its props are plain values, so a saved record redraws only the wallet it changed, and hiding money only the amounts. */
-export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, configured, included, hidden, first, onRestore, busy }: WalletRowProps) {
+export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, configured, included, hidden, first, lowCentavos = null, onRestore, busy }: WalletRowProps) {
   const router = useSafeRouter();
   const { colors: C, preferences } = useBulsaTheme();
   const secret = useMoneyHidden(), font = useAmountFont();
@@ -33,15 +35,20 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   const under = configured && nameBasis + amountEm(secret ? HIDDEN_AMOUNT : formatCentavos(balanceCentavos), font) * 16 * fontScale + 24 + 20 * Math.max(1, fontScale) > contentWidth - 32;
   const amount = configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;
   const balance = configured ? `${secret ? HIDDEN_LABEL : amountText(balanceCentavos, false)} recorded balance` : 'Starting balance not set';
+  const low = lowCentavos === null ? '' : secret ? 'Low' : `Below ${shortPesos(lowCentavos)}`;
   return <>
     {!first && <View style={[styles.divider, { marginLeft: 16 + indent, backgroundColor: C.track }]} />}
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}. ${balance}. ${included ? 'Included in' : 'Excluded from'} Total Budget${hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet."
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}. ${balance}. ${low ? `${low}. ` : ''}${included ? 'Included in' : 'Excluded from'} Total Budget${hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet."
         onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id } }), 'open')} style={({ pressed }) => [styles.open, !configured && { flexBasis: nameBasis, minWidth: Math.min(nameBasis, contentWidth - 32) }, pressed && styles.pressed]}>
         <IconTile icon={walletIdIcon(id)} />
         <View style={styles.words}>
           <Text style={[styles.name, { color: C.text }]}>{name}</Text>
           {under && amount}
+          {!!low && <View style={styles.low}>
+            <BulsaSymbol filled name={Icons.low} size={16} tintColor={C.warning} accessible={false} />
+            <Text style={[styles.note, styles.lowText, { color: C.warning }]}>{low}</Text>
+          </View>}
           {!included && <Text style={[styles.note, { color: C.muted }]}>Not included</Text>}
           {hidden && <Text style={[styles.note, { color: C.muted }]}>Hidden from new entries</Text>}
         </View>
@@ -76,6 +83,8 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   name: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
+  low: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lowText: { flexShrink: 1, fontWeight: '600' },
   chevron: { marginRight: -7 },
   setup: { marginLeft: 'auto', paddingVertical: 4 },
   restore: { width: '100%', paddingBottom: 12, flexDirection: 'row' },

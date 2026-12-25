@@ -15,31 +15,15 @@ import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { Chip, IconTile, Icons, ListRow } from './bulsa-ui';
-import { ManageIcons, ManageRow } from './manage-row';
+import { ManageIcons, ManageRow, ManageSection } from './manage-row';
 import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
 import { SoftButton, SpendingProgress, SpentLine } from './monthly-limit-notice';
-
-/** The one Manage card: rows from several components sit inside it. The first row's line falls outside the clipped edge. */
-export function ManageCard({ children }: { children: ReactNode }) {
-  const ui = useUI();
-  return <View style={[ui.card, { paddingVertical: 0, paddingHorizontal: 16, gap: 0 }]}>
-    <View style={{ overflow: 'hidden' }}>{children}</View>
-  </View>;
-}
-
-export function ManageSection({ children }: { children: ReactNode }) {
-  const ui = useUI();
-  return <>
-    <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Manage</Text>
-    <ManageCard>{children}</ManageCard>
-  </>;
-}
 
 // Budgets layout (2026-12 redesign): the active limit's status card, the month line (`status`),
 // then one Manage card of rows, then New limit / Custom dates.
 // `status` is the month line or a chosen older plan; `manage(ruleActive)` draws the rows that belong to it;
-// `rows` are the rows every state shows (Savings goals, History).
-export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; manage?: (ruleActive: boolean) => ReactNode; rows?: ReactNode }) {
+// `sahod` stands under the limits; `lead` and `rows` are the first and last rows of every state (Bills; Alkansya, History).
+export function SpendingLimitsPanel({ data, periods, status, sahod, manage, lead, rows }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; sahod?: ReactNode; manage?: (ruleActive: boolean) => ReactNode; lead?: ReactNode; rows?: ReactNode }) {
   const { rules, loaded, loading, error, reload } = useSpendingLimits();
   const [list, setList] = useState(false);
   const [categories, setCategories] = useState(false);
@@ -49,10 +33,10 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
   const { fontScale } = useResponsive();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
-  // Spending limits never hide the rest of Manage: a failed read keeps Savings and History reachable.
+  // Spending limits never hide the rest of Manage: a failed read keeps Bills, Alkansya and History reachable.
   if (error || !loaded) return <View style={{ gap: 16 }}>
     <ReadState loading={loading} error={error} retry={reload} />
-    <ManageSection>{manage?.(false)}{rows}</ManageSection>
+    <ManageSection>{lead}{manage?.(false)}{rows}</ManageSection>
   </View>;
   let allocations: ReturnType<typeof limitAllocations> = [];
   let allocationError = '';
@@ -67,7 +51,9 @@ export function SpendingLimitsPanel({ data, periods, status, manage, rows }: { d
   return <View style={{ gap: 16 }}>
     {active && rule && <SpendingLimitCard data={data} period={active} rule={rule} />}
     {status}
+    {sahod}
     <ManageSection>
+      {lead}
       <ManageRow icon={ManageIcons.limits} title="Spending limits" value={summary}
         onPress={() => rules.length ? setList(true) : router.push('/spending-limit')} />
       {/* Category limits that apply today: the active limit's own caps. The monthly plan's row comes in `manage`. */}

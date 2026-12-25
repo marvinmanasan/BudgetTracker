@@ -8,6 +8,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { nextSeasons, PATCHES, seasonText } from '../lib/patches';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { useUI } from './bulsa-form';
+import { EndLink, SectionTop } from './overview-parts';
 import { PatchCell } from './patch-cell';
 import { patchState, sewnText, useMovingPatches } from './patch-collection';
 import { PatchPanel, usePanelLook } from './patch-panel';
@@ -41,7 +42,7 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
   const openAll = useCallback(() => router.push('/patches'), [router]);
   const size = Math.min(88, Math.floor((contentWidth - 48) / 3));
   return <View style={styles.part}>
-    <Text accessibilityRole="header" style={ui.heading}>Patches</Text>
+    <SectionTop title="Patches"><EndLink title="All patches" onPress={openAll} /></SectionTop>
     <PatchPanel style={[styles.row, fontScale > 1.3 && styles.stacked]}>
       {shown.map(id => {
         const patch = PATCHES.find(item => item.id === id)!, state = patchState(id, earned, sewing);

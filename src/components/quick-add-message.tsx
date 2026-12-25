@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMoneyHidden } from '../hooks/money-privacy';
-import { undoQuickAdd, useQuickAddNews } from '../hooks/use-quick-add';
+import { dismissQuickAddNews, undoQuickAdd, useQuickAddNews } from '../hooks/use-quick-add';
 import { useResponsive } from '../hooks/use-responsive';
 import { quickAddMessage } from '../lib/quick-adds';
 import { UndoMessage } from './undo-message';
@@ -17,5 +17,5 @@ export function QuickAddMessage() {
   const bar = insets.bottom + (oneRow ? 52 + 16 * fontScale : 12 + 2 * Math.max(52, 28 + 16 * fontScale));
   const saved = news?.saved;
   const message = saved ? quickAddMessage({ record: saved.record, name: saved.record.note ?? saved.record.category, walletName: saved.walletName, hidden, passed: saved.passed }) : news?.error ?? '';
-  return <UndoMessage message={message} bottom={bar + 12} onUndo={saved ? undo : undefined} />;
+  return <UndoMessage message={message} strong={saved?.warning?.say(hidden)} onDismiss={saved?.warning ? dismissQuickAddNews : undefined} bottom={bar + 12} onUndo={saved ? undo : undefined} />;
 }

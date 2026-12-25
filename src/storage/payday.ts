@@ -19,7 +19,7 @@ export async function savePaydayPlan(plan: PaydayPlan, name = 'bulsa.db'): Promi
   validateDate(plan.anchorDate);
   validateCentavos(plan.lowPerDayCentavos);
   if (plan.lowPerDayCentavos < 0) throw new Error('Enter a daily amount of zero or more.');
-  if (typeof plan.showLowFirst !== 'boolean') throw new Error('Choose whether a low day shows first.');
+  if (typeof plan.showLowFirst !== 'boolean') throw new Error('Choose whether a low day turns red.');
   return withDatabase(name, async db => {
     await db.runAsync('INSERT INTO payday(id,cadence,anchorDate,lowPerDayCentavos,showLowFirst) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET cadence=excluded.cadence,anchorDate=excluded.anchorDate,lowPerDayCentavos=excluded.lowPerDayCentavos,showLowFirst=excluded.showLowFirst',
       plan.cadence, plan.anchorDate, plan.lowPerDayCentavos, plan.showLowFirst ? 1 : 0);

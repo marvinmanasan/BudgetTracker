@@ -8,14 +8,6 @@ const PUSHED = Motion.pressWide.look.transform[0].scale;
 // Small moving parts shared by the UI kit. Each one starts at its value (nothing plays when a screen
 // opens) and moves only when the value changes. Reanimated skips the movement with Reduce Motion on.
 
-/** Fill of a rounded track, 0–1. It slides instead of stretching, so its end stays round. The track must hide overflow. */
-export function ProgressFill({ ratio, color, height }: { ratio: number; color: string; height: number }) {
-  const value = useSharedValue(ratio);
-  useEffect(() => { value.set(withTiming(ratio, Motion.value)); }, [ratio, value]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: `${(value.get() - 1) * 100}%` }] }));
-  return <Animated.View accessible={false} style={[{ height, width: '100%', borderRadius: height / 2, backgroundColor: color }, slide]} />;
-}
-
 /** A mark of the selected choice. It fades in when chosen and out when another is. */
 export function SelectionFade({ visible, style, children }: PropsWithChildren<{ visible: boolean; style?: StyleProp<ViewStyle> }>) {
   const opacity = useSharedValue(visible ? 1 : 0);

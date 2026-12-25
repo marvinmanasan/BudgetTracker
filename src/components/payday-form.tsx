@@ -26,7 +26,7 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { ConfirmPopup } from './confirm-popup';
 import { HeaderDeleteButton } from './header-delete-button';
-import { PaydayCard, PaydayDivider, PaydayIcons, PaydayRowText, PaydaySwitch, PaydayTile } from './payday-rows';
+import { AmountInputRow, PaydayCard, PaydayDivider, PaydayIcons, PaydayRowText, PaydaySwitch, PaydayTile } from './payday-rows';
 import { showSavedMessage } from './saved-toast';
 
 type Draft = { cadence: PaydayCadence; date: string; low: string; showLowFirst: boolean };
@@ -84,9 +84,6 @@ export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
   } catch (cause) { preview = cause instanceof Error ? cause.message : 'Choose a date.'; }
   const low = parseBalance(draft.low), typing = Platform.OS !== 'android';
 
-  // The box grows with the number, which would otherwise scroll out of sight.
-  const lowWidth = Math.max(88, 46 + 13 * draft.low.length) * Math.max(1, fontScale);
-
   function leave(message: string, first: boolean) {
     allowLeave();
     showSavedMessage(message);
@@ -141,19 +138,9 @@ export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
 
     <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Petsa de peligro</Text>
     <PaydayCard>
-      <View style={{ minHeight: 72, paddingVertical: 12, flexDirection: fontScale > 1.3 ? 'column' : 'row', alignItems: fontScale > 1.3 ? 'flex-start' : 'center', gap: 12 }}>
-        <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PaydayTile icon={PaydayIcons.cash} hue="green" />
-          <PaydayRowText title="Low amount" text="For one day" />
-        </View>
-        <View style={{ width: lowWidth, maxWidth: '100%', minHeight: 48, paddingHorizontal: 11, borderRadius: 12, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <Text accessible={false} style={{ ...displayText(C, 20), color: C.text }}>₱</Text>
-          <TextInput accessibilityLabel="Low amount for one day, in pesos" value={draft.low} onChangeText={text => { typingSound(draft.low, text); change({ low: text }); }} editable={!busy} maxLength={10} keyboardType="decimal-pad" selectTextOnFocus
-            style={{ flex: 1, minWidth: 0, minHeight: 46, padding: 0, ...displayText(C, 20), letterSpacing: 0, color: C.text, fontVariant: ['tabular-nums', 'lining-nums'] }} />
-        </View>
-      </View>
+      <AmountInputRow title="Low amount" text="For one day" label="Low amount for one day, in pesos" value={draft.low} disabled={busy} onChange={text => change({ low: text })} />
       <PaydayDivider />
-      <PaydaySwitch title="Show it first" text={`Put Until sahod on top when I have less than ${shortPesos(low !== null && low >= 0 ? low : 0)} a day`} value={draft.showLowFirst} disabled={busy} onChange={showLowFirst => change({ showLowFirst })} />
+      <PaydaySwitch title="Warn me" text={`Turn Until sahod red in Budgets when I have less than ${shortPesos(low !== null && low >= 0 ? low : 0)} a day`} value={draft.showLowFirst} disabled={busy} onChange={showLowFirst => change({ showLowFirst })} />
     </PaydayCard>
 
     {clearing && <ConfirmPopup title="Clear payday?" message="Your schedule and low amount are removed. Your records stay as they are." confirmLabel={busy ? 'Clearing…' : 'Clear Payday'} keepLabel="Keep Payday" busy={busy} error={error}

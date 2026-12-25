@@ -7,13 +7,13 @@ import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { interactionSound } from '../services/feedback';
 
 /** The message of quick add, with only Undo in it. It comes up and fades out again; the screen decides where. message: '' while there is none. */
-export const UndoMessage = memo(function UndoMessage({ message, bottom, onUndo }: { message: string; bottom: number; onUndo?: () => void }) {
+export const UndoMessage = memo(function UndoMessage({ message, strong = '', bottom, onUndo, onDismiss }: { message: string; /** A bold line under it. */ strong?: string; bottom: number; onUndo?: () => void; /** The message stays until it is tapped. */ onDismiss?: () => void }) {
   const { colors: C } = useBulsaLook();
   const colors = messageColors(C);
   const still = useReducedMotion();
   // What it said last stays readable while it fades out.
-  const [last, setLast] = useState({ message, undo: !!onUndo });
-  if (message && (message !== last.message || !!onUndo !== last.undo)) setLast({ message, undo: !!onUndo });
+  const [last, setLast] = useState({ message, strong, undo: !!onUndo });
+  if (message && (message !== last.message || strong !== last.strong || !!onUndo !== last.undo)) setLast({ message, strong, undo: !!onUndo });
   const y = useSharedValue(message ? 0 : 12), opacity = useSharedValue(message ? 1 : 0);
   const shown = !!message;
   useEffect(() => {
@@ -21,10 +21,10 @@ export const UndoMessage = memo(function UndoMessage({ message, bottom, onUndo }
     opacity.set(still ? Number(shown) : withTiming(Number(shown), Motion.fade));
   }, [shown, still, y, opacity]);
   const look = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateY: y.get() }] }));
-  const said = message || last.message, undo = message ? !!onUndo : last.undo;
+  const said = message || last.message, bold = message ? strong : last.strong, undo = message ? !!onUndo : last.undo;
   return <Animated.View pointerEvents={shown ? 'auto' : 'none'} accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[styles.bar, { bottom, backgroundColor: colors.face }, look]}>
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.message, { color: colors.ink }]}>{said}</Text>
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint={onDismiss && 'Tap to dismiss'} onPress={onDismiss} style={[styles.message, !!bold && styles.two, { color: colors.ink }]}>{said}{!!bold && <Text style={styles.strong}>{`\n${bold}`}</Text>}</Text>
     {undo && <Pressable accessibilityRole="button" accessibilityLabel="Undo" disabled={!shown} onPress={() => { onUndo?.(); interactionSound('undo'); }}
       style={({ pressed }) => [styles.undo, pressed && styles.pressed]}>
       <Text style={[styles.undoText, { color: colors.ink }]}>Undo</Text>
@@ -38,6 +38,8 @@ const styles = StyleSheet.create({
     paddingLeft: 16, paddingRight: 4, borderRadius: 16, boxShadow: MESSAGE_SHADOW,
   },
   message: { flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  two: { paddingVertical: 10 },
+  strong: { fontWeight: '700' },
   undo: { minWidth: 48, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   undoText: { fontSize: 14, lineHeight: 20, fontWeight: '700', textDecorationLine: 'underline' },
   pressed: { opacity: 0.7 },

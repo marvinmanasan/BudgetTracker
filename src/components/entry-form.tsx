@@ -17,6 +17,7 @@ import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, S
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { billsResource } from '../hooks/daily-store';
+import { shownAfter, warningAfter } from '../hooks/limit-warnings';
 import { afterClosing, ledgerResource, showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
@@ -27,6 +28,7 @@ import { displayDate, monthName, parseDisplayDate } from '../lib/display-date';
 import { deleteTransaction, saveTransaction, updateTransaction } from '../storage/transactions';
 import { transactionDraft, editedTransaction, editPreview, balanceEffectsSignature } from '../lib/editing';
 import type { Transaction } from '../types/transaction';
+import type { Ledger } from '../types/wallet';
 import type { EntryStart } from '../lib/entry-params';
 import { nextBillDate } from '../lib/bills';
 import { monthDay, shortDay } from '../lib/day-names';
@@ -40,7 +42,6 @@ const ENTRY_TYPES: Segment<Transaction['type']>[] = [
   { value: 'income', label: 'Income', icon: Icons.income },
 ];
 
-export const CopyIcon: SymbolName = { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' };
 const NOT_ENOUGH = 'Not enough money in this wallet. Choose another wallet or lower the expense.';
 
 export function EntryForm({ original, start }: { original?: Transaction; start?: EntryStart }) {
@@ -77,7 +78,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   // and the closing review must not count this entry a second time.
   const [held, setHeld] = useState<typeof ledger | null>(null);
   // A paid bill says so before the form closes, with a way back.
-  const [paid, setPaid] = useState<{ show: () => void } | null>(null);
+  const [paid, setPaid] = useState<{ close: () => void } | null>(null);
   const { data, balances, loading, error: readError, reload } = held ?? ledger;
   const { busy, error, run, clearError } = useSaveAction();
   const blocked = busy || choicesBusy;
@@ -161,8 +162,8 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   async function save() {
     if (choicesBusy) return;
     setHeld(ledger);
-    let showRecords = () => {};
-    const saved = await run(async () => {
+    let showRecords = () => {}, saved: { records: Ledger; record: Transaction } | null = null;
+    const done = await run(async () => {
       if (original) {
         if (!preview) throw new Error('Review your changes before saving.');
         const records = await updateTransaction(editedTransaction(original, draft), 'bulsa.db', original, balanceEffectsSignature(preview));
@@ -173,26 +174,36 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
-      const records = await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }, 'bulsa.db', bill && { billId: bill.bill.id, month: bill.month });
+      const record: Transaction = { id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined };
+      const records = await saveTransaction(record, 'bulsa.db', bill && { billId: bill.bill.id, month: bill.month });
+      saved = { records, record };
       showRecords = () => { showSavedEntry(records, type); if (bill) void billsResource.refreshIfStale(); };
     });
     // Not saved, or saved after this form lost the screen: then the records show right away.
-    if (!saved) { setHeld(null); showRecords(); return; }
+    if (!done) { setHeld(null); showRecords(); return; }
     // Saved: go back to where the user came from and say so there (no discard question).
     if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); afterClosing(showRecords); return; }
-    if (bill) { feedback('success'); setPaid({ show: showRecords }); return; }
-    allowLeave();
-    showSavedMessage(`${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.`);
-    leave();
-    afterClosing(() => {
-      showRecords();
-      // Remember this wallet for the next entry of this type (only after the entry is saved). A bill has its own.
-      if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
-    });
+    const text = bill ? `${bill.bill.name} is paid.` : `${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.`;
+    const close = () => {
+      const { records, record } = saved!, warning = type === 'expense' ? warningAfter(records, record, preferences) : null;
+      allowLeave();
+      if (warning) showSavedMessage(text, { strong: warning.say, stay: true }); else if (!bill) showSavedMessage(text);
+      leave();
+      afterClosing(() => {
+        showRecords();
+        void savePreferences({
+          // Remember this wallet for the next entry of this type (only after the entry is saved). A bill has its own.
+          ...(!bill && selectedWalletId ? type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId } : null),
+          ...(warning?.keys.length ? { limitWarningsShown: shownAfter(preferences.limitWarningsShown, warning.keys) } : null),
+        });
+      });
+    };
+    // The payment can still be taken back, so what it means for the limits is said when it closes.
+    if (bill) { feedback('success'); setPaid({ close }); } else close();
   }
   function finish() {
     if (!paid || busy) return;
-    allowLeave(); leave(); afterClosing(paid.show);
+    paid.close();
   }
   /** Takes the payment back. The form is still filled in, and the bill is due again. */
   async function takeBack() {
@@ -265,7 +276,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   </> : undefined}>
     <Text accessibilityRole="header" style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
     {bill && <StartNote tile={<BillTile bill={bill.bill} />} title={`${bill.bill.name}, due ${shortDay(bill.dueDate, today)}`} text={`Saving this marks ${monthName(bill.month).split(' ')[0]} paid.`} />}
-    {copyOf && <StartNote tile={<HueTile icon={CopyIcon} hue="red" />} title={`Copy of ${copyOf.category}, ${monthDay(copyOf.date, true)}`} text="Dated today. The first one stays." />}
+    {copyOf && <StartNote tile={<HueTile icon={Icons.copy} hue="red" />} title={`Copy of ${copyOf.category}, ${monthDay(copyOf.date, true)}`} text="Dated today. The first one stays." />}
     {!original && !bill && !copyOf && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
       onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); setIssue(null); }} />}
     {!loaded ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
