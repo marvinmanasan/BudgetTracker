@@ -120,6 +120,12 @@ const find = { title: '9th ride this week.', text: '₱117 so far', open: false,
 states = []; assert.equal(paper(draw({ find }).all).props.accessibilityLabel, 'Note from your pocket');
 states = []; assert.equal(paper(draw({ find: { ...find, open: true } }).all).props.accessibilityLabel, '9th ride this week. ₱117 so far');
 
+// The whole note is read. One line covers the line above the pocket; a taller note moves the pocket down by the rest and 8.
+states = []; const noted = { find: { ...find, open: true } }, text = draw(noted).all.find(node => node.type === 'Text' && node.props.onTextLayout);
+assert.equal(text.props.numberOfLines, undefined);
+const lowered = (height, line) => { text.props.onLayout({ nativeEvent: { layout: { height } } }); text.props.onTextLayout({ nativeEvent: { lines: [{ height: line }] } }); draw(noted); effects.forEach(run => run()); return Math.max(...sets.map(set => set?.to ?? 0)); };
+assert.equal(lowered(20, 20), 0); assert.equal(lowered(40, 20), 28); assert.equal(lowered(60, 30), 38, 'Large text');
+
 // The eye is the named button; the big area behind it is not a second one.
 assert.equal(PocketEye({ look: leather, onPress() {} }).props.accessibilityLabel, 'Hide amounts'); hidden = true; assert.equal(PocketEye({ look: leather, onPress() {} }).props.accessibilityLabel, 'Show amounts');
 states = []; assert.equal(draw({ onPress() {} }).all.find(node => node.type === 'Pressable').props.accessible, false);

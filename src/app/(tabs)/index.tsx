@@ -38,13 +38,19 @@ export default function Index() {
   // After a save the pocket shows the new total first. The parts under it follow right after.
   const records = useDeferredValue(data);
   if (data && balances && !loading && !error && needsIntroduction(preferences.onboardingComplete, data)) return <Introduction wallets={balances.wallets} />;
-  return <BulsaScreen>
-    <TopBar />
-    <RefreshError error={staleError} retry={() => void reload()} />
-    {loading || error || !balances || !records ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
-      <PaydayLowCard />
-      <Greeting name={preferences.displayName} />
-      <OverviewPocket totalCentavos={balances.totalCentavos} />
+  const read = !loading && !error && balances && records;
+  return <BulsaScreen steadyFrom={1}>
+    {/* One part, so everything under the pocket stays in place when a tall note pushes the pocket down. */}
+    <View style={styles.top}>
+      <TopBar />
+      <RefreshError error={staleError} retry={() => void reload()} />
+      {read && <>
+        <PaydayLowCard />
+        <Greeting name={preferences.displayName} />
+        <OverviewPocket totalCentavos={balances.totalCentavos} />
+      </>}
+    </View>
+    {!read ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <OverviewActions />
       <UpdateCard />
       {!balances.wallets.some(wallet => wallet.configured) && <SetUpWallets />}
@@ -92,6 +98,7 @@ const SetUpWallets = memo(function SetUpWallets() {
 });
 
 const styles = StyleSheet.create({
+  top: { gap: 16 },
   brand: { fontWeight: '700' },
   // The denim font sits higher in its line.
   lower: { top: 2 },

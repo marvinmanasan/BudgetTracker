@@ -37,6 +37,22 @@ async function read(db: SQLite.SQLiteDatabase): Promise<Preferences> {
   if (value.soundProfile === undefined && merged.sounds) merged.soundProfile = 'immersive';
   return repairPreferences(merged);
 }
+/**
+ * The saved look, read at once so the very first frame has it. null on a first start or when it
+ * cannot be read; getPreferences then says what is wrong. It never writes.
+ */
+export function readLookNow(name = 'bulsa-settings.db'): Pick<Preferences, 'appearance' | 'themeStyle'> | null {
+  try {
+    const db = SQLite.openDatabaseSync(name, { useNewConnection: true });
+    try {
+      const row = db.getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE id=1');
+      if (!row) return null;
+      const { appearance, themeStyle } = repairPreferences({ ...DEFAULT_PREFERENCES, ...JSON.parse(row.value) });
+      return { appearance, themeStyle };
+    } finally { db.closeSync(); }
+  } catch { return null; }
+}
+
 export function getPreferences(name = 'bulsa-settings.db') { return queued(name, read); }
 
 export async function updatePreferences(patch: Partial<Preferences>, name = 'bulsa-settings.db'): Promise<Preferences> {

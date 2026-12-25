@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { Appearance, Pressable, Text, useColorScheme, View } from 'react-native';
+import { Appearance, Image, Pressable, Text, useColorScheme, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { startMoneyPrivacy } from './money-privacy';
-import { getPreferences, updatePreferences } from '../storage/preferences';
+import { getPreferences, readLookNow, updatePreferences } from '../storage/preferences';
 import { DEFAULT_PREFERENCES, resolveAppearance, samePreferences, type Preferences } from '../lib/preferences';
 import { lastLook, LightColors, THEME_COLORS, type BulsaColors } from '../constants/bulsa';
 import { DISPLAY_FONT_FILES } from '../constants/fonts';
 import { LOOK_FONTS } from '../constants/type';
+
+const APP_ICON = require('../../assets/images/bulsa-icon.png');
 
 type ThemeState = { colors: BulsaColors; dark: boolean; preferences: Preferences; saving: boolean; error: string; save: (patch: Partial<Preferences>) => Promise<boolean> };
 const ThemeContext = createContext<ThemeState>({ colors: LightColors, dark: false, preferences: DEFAULT_PREFERENCES, saving: false, error: '', save: async () => false });
@@ -27,6 +29,8 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
   // The newest saved settings. A save may start before the screen that asks for it is redrawn.
   const latest = useRef<Preferences | null>(null);
   const system = useColorScheme();
+  // The look from last time, so loading is not light for someone who uses dark.
+  const [before] = useState(readLookNow);
   const reload = useCallback(async () => {
     const version = ++request.current;
     setLoading(true); setError('');
@@ -46,9 +50,9 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (preferences) Appearance.setColorScheme(preferences.appearance === 'system' ? 'auto' : preferences.appearance);
   }, [preferences]);
-  const dark = resolveAppearance(preferences?.appearance ?? 'light', system) === 'dark';
+  const dark = resolveAppearance((preferences ?? before ?? DEFAULT_PREFERENCES).appearance, system) === 'dark';
   const [fontsLoaded] = useFonts(DISPLAY_FONT_FILES);
-  const themeStyle = preferences?.themeStyle ?? DEFAULT_PREFERENCES.themeStyle;
+  const themeStyle = (preferences ?? before ?? DEFAULT_PREFERENCES).themeStyle;
   // Colors and font travel together, so a new look needs one redraw and no screen is mounted again.
   const colors = useMemo<BulsaColors>(() => ({ ...THEME_COLORS[themeStyle][dark ? 'dark' : 'light'], font: fontsLoaded ? LOOK_FONTS[themeStyle] : undefined }), [themeStyle, dark, fontsLoaded]);
   const look = useMemo<Look>(() => ({ colors, dark }), [colors, dark]);
@@ -62,10 +66,10 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
     catch (cause) { if (alive.current) setError(cause instanceof Error ? cause.message : 'Could not save settings.'); return false; }
     finally { pending.current = false; if (alive.current) setSaving(false); }
   }
-  if (!preferences) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><View style={{ padding: 24, gap: 16 }}>
-    <Text style={{ color: colors.text, fontSize: 24 }}>Bulsa</Text>
-    <Text accessibilityLiveRegion="polite" style={{ color: error ? colors.warning : colors.text, fontSize: 16 }}>{loading ? 'Reading your settings…' : error}</Text>
-    {!loading && <Pressable accessibilityRole="button" onPress={() => void reload()} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.accent, fontSize: 18 }}>Try Again</Text></Pressable>}
+  if (!preferences) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 24 }}>
+    <Image source={APP_ICON} fadeDuration={0} accessible={false} style={{ width: 96, height: 96, borderRadius: 24, boxShadow: '0px 4px 12px rgba(0,0,0,0.25)' }} />
+    <Text accessibilityLiveRegion="polite" style={{ color: error ? colors.warning : colors.muted, fontSize: 16, lineHeight: 24, textAlign: 'center' }}>{loading ? 'Reading your settings…' : error}</Text>
+    {!loading && <Pressable accessibilityRole="button" onPress={() => void reload()} style={{ minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' }}><Text style={{ color: colors.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>Try Again</Text></Pressable>}
   </View></SafeAreaView>;
   return <ThemeContext.Provider value={{ colors, dark, preferences, saving, error, save }}><LookContext.Provider value={look}>{children}</LookContext.Provider></ThemeContext.Provider>;
 }

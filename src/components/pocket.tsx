@@ -1,6 +1,6 @@
 import { memo, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Image, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
@@ -192,23 +192,30 @@ const MovingBill = memo(function MovingBill({ width, move, ref }: { width: numbe
 export type PocketFind = { title: string; text?: string; open: boolean; onPress: () => void };
 
 const PAPER_LINE = 20;
-const FindPaper = memo(function FindPaper({ find, width }: { find?: PocketFind | null; width: number }) {
+const PAPER_AIR = 8; // between a tall paper and the line above it
+const FindPaper = memo(function FindPaper({ find, width, room }: { find?: PocketFind | null; width: number; /** Set to how far the pocket must go down for this paper. */ room: SharedValue<number> }) {
   // The last text stays while its paper slides back in after the fact is gone.
   const [last, setLast] = useState(find ?? null);
   if (find && find !== last) setLast(find);
   const shown = find ?? last;
-  const [textHeight, setTextHeight] = useState(PAPER_LINE);
+  const [textHeight, setTextHeight] = useState(PAPER_LINE), [line, setLine] = useState(PAPER_LINE);
   // Open: out by its own text. Closed, or no fact yet (null): a blank edge peeks out. A pocket without find has no paper.
   const y = find?.open ? -(textHeight + 16) : -8;
   const top = useSharedValue(y);
-  useEffect(() => { top.set(withDelay(find?.open ? Motion.paperWait : 0, withTiming(y, Motion.paper))); }, [find?.open, top, y]);
+  // One line fits over the line above the pocket, which fades out for it. A taller paper needs its own room.
+  const down = find?.open && textHeight > line ? textHeight - line + PAPER_AIR : 0;
+  useEffect(() => {
+    const wait = find?.open ? Motion.paperWait : 0;
+    top.set(withDelay(wait, withTiming(y, Motion.paper)));
+    room.set(withDelay(wait, withTiming(down, Motion.paper)));
+  }, [down, find?.open, room, top, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: top.get() }] }));
   if (find === undefined) return null;
   return <Animated.View pointerEvents={find ? 'auto' : 'none'} accessibilityElementsHidden={!find} importantForAccessibility={find ? 'auto' : 'no-hide-descendants'}
     style={[styles.paper, { width: width - 48, height: textHeight + 44 }, slide]}>
     {shown && <Pressable accessibilityRole="button" accessibilityLabel={shown.open ? [shown.title, shown.text].filter(Boolean).join(' ') : 'Note from your pocket'}
       accessibilityState={{ expanded: shown.open }} hitSlop={{ top: shown.open ? 4 : 24 }} onPress={shown.onPress} style={styles.paperButton}>
-      <Text onLayout={event => setTextHeight(Math.max(PAPER_LINE, Math.ceil(event.nativeEvent.layout.height)))} numberOfLines={2}
+      <Text onLayout={event => setTextHeight(Math.max(PAPER_LINE, Math.ceil(event.nativeEvent.layout.height)))} onTextLayout={event => { const first = event.nativeEvent.lines[0]; if (first) setLine(Math.ceil(first.height)); }}
         style={[styles.paperText, !shown.open && styles.blank]}><Text style={styles.paperTitle}>{shown.title}</Text>{shown.text ? ` ${shown.text}` : ''}</Text>
     </Pressable>}
   </Animated.View>;
@@ -249,10 +256,12 @@ export type PocketProps = {
 
 export function Pocket({ look, width, minHeight = POCKET_HEIGHT.overview, children, onPress, move, find, hidden, ref }: PocketProps) {
   const [height, setHeight] = useState(minHeight);
+  const room = useSharedValue(0);
+  const lower = useAnimatedStyle(() => ({ marginTop: room.get() }));
   const measure = (event: LayoutChangeEvent) => setHeight(Math.max(minHeight, Math.ceil(event.nativeEvent.layout.height)));
   // accessible={false}: the eye is the named button. This one only makes the whole pocket easy to hit.
-  return <View style={{ width, minHeight }}>
-    <FindPaper find={find} width={width} />
+  return <Animated.View style={[{ width, minHeight }, lower]}>
+    <FindPaper find={find} width={width} room={room} />
     <Pressable accessible={false} disabled={!onPress} onPress={onPress} style={({ pressed }) => pressed && styles.pressed}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
         <Bills width={width} hidden={hidden} />
@@ -261,7 +270,7 @@ export function Pocket({ look, width, minHeight = POCKET_HEIGHT.overview, childr
       <PocketFace width={width} height={Math.max(minHeight, height)} look={look} />
       <View onLayout={measure} style={[styles.content, { minHeight }]}>{children}</View>
     </Pressable>
-  </View>;
+  </Animated.View>;
 }
 
 const styles = StyleSheet.create({

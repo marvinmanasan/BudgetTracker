@@ -29,7 +29,7 @@ export const PageGrain = memo(function PageGrain() {
 });
 
 // footer: the screen's one primary action, pinned below the scrolling content (redesign rule).
-export function BulsaScreen({ children, scrollable = true, header, scrollRef, footer }: PropsWithChildren<{ scrollable?: boolean; header?: ReactNode; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; footer?: ReactNode }>) {
+export function BulsaScreen({ children, scrollable = true, header, scrollRef, footer, steadyFrom }: PropsWithChildren<{ /** When a part above this child grows, the screen scrolls along, so this child and those under it stay under the finger. */ steadyFrom?: number; scrollable?: boolean; header?: ReactNode; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; footer?: ReactNode }>) {
   const styles = useBulsaStyles(createStyles);
   // Side padding shrinks to 16 dp on narrow phones so content keeps its room; wider phones keep 24 dp.
   const { screenPadding } = useResponsive();
@@ -39,7 +39,7 @@ export function BulsaScreen({ children, scrollable = true, header, scrollRef, fo
       <PageGrain />
       {header && <View style={[styles.header, sides]}>{header}</View>}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        {scrollable ? <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, sides, !!header && styles.withHeader]}>{children}</ScrollView> : <View style={[styles.content, sides, !!header && styles.withHeader, { flex: 1 }]}>{children}</View>}
+        {scrollable ? <ScrollView ref={scrollRef} maintainVisibleContentPosition={steadyFrom === undefined ? undefined : { minIndexForVisible: steadyFrom }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, sides, !!header && styles.withHeader]}>{children}</ScrollView> : <View style={[styles.content, sides, !!header && styles.withHeader, { flex: 1 }]}>{children}</View>}
         {!!footer && <View style={styles.footer}><View style={[styles.footerContent, sides]}>{footer}</View></View>}
       </KeyboardAvoidingView>
     </SafeAreaView>

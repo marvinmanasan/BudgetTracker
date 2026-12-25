@@ -5,7 +5,7 @@ const { createLoader } = require('./load-typescript.cjs');
 async function main() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(),'bulsa-prefs-'));
   const opened = new Set(); let failWrite = false, failRead = false;
-  const fresh = () => createLoader({'expo-sqlite': {openDatabaseAsync: async name => {
+  const fresh = () => createLoader({'expo-sqlite': {openDatabaseSync: name => {const db=new DatabaseSync(path.join(folder,name));return {getFirstSync:sql=>db.prepare(sql).get()??null,closeSync:()=>db.close()};}, openDatabaseAsync: async name => {
     assert.equal(name,'settings-test.db','Settings must not open financial or personal databases');
     const db = new DatabaseSync(path.join(folder,name)); opened.add(db);
     return {
@@ -78,6 +78,12 @@ async function main() {
     assert.deepEqual([badLook.themeStyle,badLook.appearance,badLook.displayName],['stitched','dark','Ana'],'An unknown look falls back alone');
     assert.equal((await damage(JSON.stringify({displayName:'x'.repeat(61),appearance:'dark'}))).displayName,'');
     assert.equal((await damage(JSON.stringify({appLock:null}))).appLock,true,'An unreadable App Lock never opens the records');
+    // The first frame reads the look at once. Anything unreadable gives nothing, and nothing is written.
+    const {readLookNow}=fresh()('src/storage/preferences.ts');
+    assert.equal(readLookNow('never-opened.db'),null);
+    await damage(JSON.stringify({appearance:'dark',themeStyle:'denim',displayName:'Ana'}));assert.deepEqual(readLookNow(name),{appearance:'dark',themeStyle:'denim'});
+    await damage(JSON.stringify({appearance:'blue',themeStyle:'denim'}));assert.deepEqual(readLookNow(name),{appearance:'light',themeStyle:'denim'});
+    await assert.rejects(damage('{broken'));assert.equal(readLookNow(name),null);
     await assert.rejects(damage('{broken'));await assert.rejects(damage('[]'),/Could not read saved settings/);
     console.log('Preferences SQLite checks passed: defaults, legacy JSON compatibility, independent database, validation, bound values, concurrent patches, rollback/read errors and reopen.');
   } finally {for(const db of opened)db.close();fs.rmSync(folder,{recursive:true,force:true});}
