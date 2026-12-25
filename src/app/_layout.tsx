@@ -68,7 +68,8 @@ function Navigation() {
     <ThemeProvider value={navigationTheme}>
       {/* Going back, the old screen is gone just before the next one is drawn. Without this color that moment is white. */}
       <View style={{ flex: 1, backgroundColor: LightColors.background }}>
-        <Stack screenOptions={{ headerShown: false }}>
+        {/* A slide of 0.2 s. Android's own one takes 0.45 s, and every screen felt late with it. */}
+        <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
           <Stack.Screen name="(tabs)" />
         </Stack>
       </View>

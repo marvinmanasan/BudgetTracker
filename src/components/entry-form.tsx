@@ -16,7 +16,7 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
+import { afterClosing, showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { formatCentavos, parseAmountToCentavos } from '../lib/money';
@@ -147,26 +147,33 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   async function save() {
     if (choicesBusy) return;
     setHeld(ledger);
+    let showRecords = () => {};
     const saved = await run(async () => {
       if (original) {
         if (!preview) throw new Error('Review your changes before saving.');
-        showSavedLedger(await updateTransaction(editedTransaction(original, draft), 'bulsa.db', original, balanceEffectsSignature(preview)));
+        const records = await updateTransaction(editedTransaction(original, draft), 'bulsa.db', original, balanceEffectsSignature(preview));
+        showRecords = () => showSavedLedger(records);
         return;
       }
       const storedDate = parseDisplayDate(date);
       const amountCentavos = parseAmountToCentavos(amount);
       if (amountCentavos === null) throw new Error('Enter an amount greater than zero, with up to two decimal places.');
       if (type === 'expense' && selected && selected.balanceCentavos < amountCentavos) throw new Error(NOT_ENOUGH);
-      showSavedEntry(await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined }), type);
+      const records = await saveTransaction({ id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined });
+      showRecords = () => showSavedEntry(records, type);
     });
-    if (!saved) { setHeld(null); return; }
+    // Not saved, or saved after this form lost the screen: then the records show right away.
+    if (!saved) { setHeld(null); showRecords(); return; }
     // Saved: go back to where the user came from and say so there (no discard question).
-    if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); return; }
-    // Remember this wallet for the next entry of this type (only after the entry is saved).
-    if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
+    if (original) { allowLeave(); showSavedMessage('Changes saved.'); leave(); afterClosing(showRecords); return; }
     allowLeave();
     showSavedMessage(`${type === 'expense' ? 'Expense saved' : 'Income saved'} to ${selected?.name ?? 'Cash'}.`);
     leave();
+    afterClosing(() => {
+      showRecords();
+      // Remember this wallet for the next entry of this type (only after the entry is saved).
+      if (selectedWalletId) void savePreferences(type === 'expense' ? { lastExpenseWalletId: selectedWalletId } : { lastIncomeWalletId: selectedWalletId });
+    });
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>

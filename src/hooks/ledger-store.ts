@@ -21,3 +21,9 @@ export function showSavedEntry(saved: Ledger, kind: MoneyMoveKind) {
   if (shown) moneyMoved(kind, sharedBalances(shown).totalCentavos, sharedBalances(saved).totalCentavos);
   showSavedLedger(saved);
 }
+
+// For a form that closes after its save: the closing slide starts first, and the saved records show
+// one frame later. Drawing Overview again before the slide made Confirm feel stuck.
+export function afterClosing(show: () => void) {
+  requestAnimationFrame(() => { setTimeout(show, 0); });
+}

@@ -32,7 +32,7 @@ const entryMocks = {
   '../lib/category-icons': load('src/lib/category-icons.ts'),
   '../storage/transactions': { saveTransaction: async row => { if (entrySaveFailure) throw new Error(entrySaveFailure); written.push(row); return { ...ledger, transactions: [row] }; } },
   // The saved records reach every screen at once, this form included.
-  '../hooks/ledger-store': { showSavedLedger: next => { shownLedgers.push(next); ledger = next; }, showSavedEntry: (next, kind) => { shownLedgers.push(next); shownKinds.push(kind); ledger = next; } },
+  '../hooks/ledger-store': { showSavedLedger: next => { shownLedgers.push(next); ledger = next; }, afterClosing:show=>show(),showSavedEntry: (next, kind) => { shownLedgers.push(next); shownKinds.push(kind); ledger = next; } },
   // After a save the form allows leaving, shows the saved message and goes back (no new Activity tab).
   '../hooks/use-safe-router': { useSafeRouter: () => ({ push: r => routes.push(r), replace: r => routes.push(r), back: () => { entryExits.push('back'); routes.push('back'); }, canGoBack: () => true }) },
   '../hooks/use-discard-guard': { useDiscardGuard: () => ({ discardPopup: null, allowLeave: () => entryExits.push('allowLeave') }) },
