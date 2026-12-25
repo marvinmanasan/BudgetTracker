@@ -51,7 +51,7 @@ Rules:
   - `bulsa.db` holds financial records.
   - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
-- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 15).
+- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 16).
 
 ## A money change
 
@@ -142,11 +142,15 @@ Rules for new UI:
 | `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. Never add `fontWeight` to it, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
 | `src/hooks/use-bulsa-theme.tsx` | Gives screens the colors and font of the saved look (`themeStyle`) and Light/Dark choice in one object, so a new look needs one redraw |
 | `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
+| `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |
+| `src/components/stitches.tsx` | Stitches, stars and `SewnBar` |
+| `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday and patches, read behind the splash screen |
+| `src/hooks/money-privacy.ts`, `src/hooks/money-moved.ts` | The hide switch, and the one-time bill after a saved record. Both sit outside the settings so a tap redraws only the amounts |
 | `src/components/emoji-glyph.tsx` | `EmojiGlyph`: an emoji in one color, using the bundled Noto Emoji font. `BulsaSymbol` draws it when a symbol has `emoji` |
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 
-Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it.
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features (see [data model](data-model.md)).
 
 ## Platforms
 

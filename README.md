@@ -15,13 +15,15 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 - Multiple savings goals with optional target dates and separate contribution histories.
 - Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
 - App Lock with your phone's fingerprint, face or PIN.
-- Light, dark and system appearance, with optional sounds and vibration.
+- Quick add with Undo, a daily thread with no-spend days, and a countdown to payday.
+- An alkansya for each savings goal, a 52-week ipon, a shareable month wrap, and patches to earn.
+- Two themes, Stitched leather and Denim pocket, in light and dark, with optional sounds and vibration.
 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
 ## Download
 
-Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The next version is 2.2.0. Its APK is not published yet, so the newest features in the list above, such as App Lock and emojis, are not in the download.
+Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. Versions 2.2.0 and 3.0.0 have no published APK yet, so the newest features in the list above, such as the two themes, quick add, App Lock and emojis, are not in the download.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
