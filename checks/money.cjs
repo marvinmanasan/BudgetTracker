@@ -5,6 +5,7 @@ const {
   formatCentavos,
   spendingLimitProgressPercent,
   percentLabel,
+  shortPesos,
 } = require("../src/lib/money.ts");
 
 assert.equal(parseAmountToCentavos("180.50"), 18050);
@@ -48,4 +49,8 @@ assert.throws(() => spendingLimitProgressPercent(1, Number.MAX_SAFE_INTEGER + 1)
 // Shares round down and never claim 100% early.
 assert.deepEqual([[8774, 10000], [9999, 10000], [10000, 10000], [12000, 10000], [1, 100000], [0, 100], [5, 0]].map(([part, whole]) => percentLabel(part, whole)), ["87%", "99%", "100%", "120%", "<1%", "0%", ""]);
 assert.throws(() => percentLabel(-1, 100));
+assert.deepEqual([600000, 122550, 5, 0, -4500, -4550].map(shortPesos), ["₱6,000", "₱1,225.50", "₱0.05", "₱0", "-₱45", "-₱45.50"]);
+// Every screen writes short amounts with this one helper.
+const load = require("./load-typescript.cjs").createLoader();
+for (const file of ["alkansya", "quick-adds"]) assert.equal(load(`src/lib/${file}.ts`).shortPesos, load("src/lib/money.ts").shortPesos, file);
 console.log("Money boundary checks passed");

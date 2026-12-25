@@ -1,19 +1,16 @@
 import type { SavingsContribution, SavingsGoal } from '../storage/savings';
 import type { SavingsGoalKind } from '../types/daily';
 import { readableDateRange } from './display-date';
-import { formatCentavos } from './money';
+import { shortPesos } from './money';
 import { validateCentavos } from './validation';
+
+export { shortPesos };
 
 export type AlkansyaGoal = SavingsGoal & { kind?: SavingsGoalKind; brokenOn?: string | null };
 export type AlkansyaState = 'filling' | 'ready' | 'broken';
 
 const COINS_CENTAVOS = [20, 50, 100, 500, 1000, 5000, 10000].map(pesos => pesos * 100);
 const MARKS = ['a quarter', 'halfway', 'three quarters', 'full'];
-
-/** "₱6,000", or "₱1,225.50" when there are centavos. */
-export function shortPesos(centavos: number): string {
-  return formatCentavos(centavos).replace(/\.00$/, '');
-}
 
 export function sumSavings(records: { amountCentavos: number }[]): number {
   let total = 0;

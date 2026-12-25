@@ -1,9 +1,9 @@
 import type { SavingsContribution } from '../storage/savings';
-import { shortPesos, sumSavings, type AlkansyaGoal } from './alkansya';
+import { sumSavings, type AlkansyaGoal } from './alkansya';
+import { IPON_TARGET_CENTAVOS, IPON_WEEKS, iponWeekCentavos } from './daily-records';
+import { shortPesos } from './money';
 
-export const IPON_WEEKS = 52;
-const WEEK_STEP_CENTAVOS = 5000;
-export const IPON_TARGET_CENTAVOS = WEEK_STEP_CENTAVOS * IPON_WEEKS * (IPON_WEEKS + 1) / 2;
+export { IPON_TARGET_CENTAVOS, IPON_WEEKS };
 
 export type IponPunch = SavingsContribution & { week?: number | null };
 /** amountCentavos is what the week asks for. savedCentavos is what was recorded for it, also after a correction. */
@@ -13,7 +13,7 @@ const isWeek = (week: unknown): week is number => Number.isInteger(week) && (wee
 
 export function iponWeekAmount(week: number): number {
   if (!isWeek(week)) throw new Error('Choose a week from 1 to 52.');
-  return week * WEEK_STEP_CENTAVOS;
+  return iponWeekCentavos(week);
 }
 
 /** The ipon that is open now. Only one runs at a time, and a broken one makes room for the next. */

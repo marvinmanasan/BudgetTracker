@@ -267,17 +267,21 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
 } & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder' | 'keyboardType'>) {
   const { colors: C } = useBulsaTheme();
   const [focused, setFocused] = useState(false);
-  const { fontScale } = useResponsive();
+  const { contentWidth, fontScale } = useResponsive();
+  const [row, setRow] = useState(0);
+  // A field cannot shrink its own text, so a long amount or large text gets a size that fits the row, beside the ₱.
+  const ems = [...(value || (props.placeholder ?? '0.00'))].reduce((sum, char) => sum + (char === '.' || char === ',' ? 0.25 : 0.63), 0);
+  const size = Math.max(16, Math.min(36, Math.floor(((row || contentWidth - 32) - 8 - 26 * fontScale - 4) / (ems * fontScale))));
   const accent = tone ? C[tone] : C.text;
   return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 14, gap: 8, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
     <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{label}</Text>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text accessible={false} style={{ ...displayText(C, 36, 40), color: tone ? C[tone] : C.progress }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
         /* The row stands 40 high, and the field reaches 4 past it on both sides, so it is easy to touch. */
-        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, 36), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, paddingVertical: 0, textAlignVertical: 'center' }} />
+        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, size), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, paddingVertical: 0, textAlignVertical: 'center' }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
     {footer}

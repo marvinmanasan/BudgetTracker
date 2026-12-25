@@ -11,6 +11,13 @@ const cash = more => wallet('wallet-cash', { name: 'Cash', ...more });
 assert.equal(validateQuickAdd(chip('  Kape '), []).name, 'Kape');
 assert.throws(() => validateQuickAdd(chip('   '), []), /name/);
 assert.throws(() => validateQuickAdd(chip('K'.repeat(25)), []), /24/);
+{ // A restored chip may have a longer name. Its price can change, but no other long name gets in.
+  const long = { ...chip('K'.repeat(60)), id: 'restored' };
+  assert.equal(validateQuickAdd({ ...long, amountCentavos: 999 }, [long]).name, long.name);
+  assert.throws(() => validateQuickAdd({ ...long, name: 'K'.repeat(59) }, [long]), /24/, 'Not another long name');
+  assert.throws(() => validateQuickAdd({ ...long, id: 'new' }, [long]), /24/, 'Not on another chip');
+  assert.equal(validateQuickAdd(chip('e\u0301'.repeat(24)), []).name, '\u00e9'.repeat(24), 'An accented letter counts once, as in the records');
+}
 assert.throws(() => validateQuickAdd(chip(' kApE ', { id: 'new' }), [chip()]), /already/);
 assert.throws(() => validateQuickAdd(chip('PIN\u0303A', { id: 'new' }), [chip('piña')]), /already/, 'Two ways to type ñ are one name');
 assert.equal(validateQuickAdd(chip('KAPE', { id: 'Kape' }), [chip()]).name, 'KAPE', 'A chip never clashes with itself');

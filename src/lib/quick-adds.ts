@@ -4,23 +4,20 @@ import type { Transaction } from '../types/transaction';
 import type { Ledger, Wallet } from '../types/wallet';
 import { periodSpending, type BudgetPeriod } from './budget-periods';
 import { PRESET_CHOICES, categoryRenames, choiceKey, limitCategory, type CustomChoice } from './choices';
+import { MAX_QUICK_ADDS, QUICK_ADD_NAME_MAX_LENGTH } from './daily-records';
 import { monthlyTotals } from './ledger';
-import { formatCentavos } from './money';
+import { shortPesos } from './money';
 import { limitAllocations, limitWindow, resolveSpendingLimit, type SpendingLimit } from './spending-limits';
 
-export const MAX_QUICK_ADDS = 6;
-export const QUICK_ADD_NAME_MAX_LENGTH = 24;
-
-/** "₱45", and "₱45.50" only when there are centavos. For short messages. */
-export function shortPesos(centavos: number): string {
-  return formatCentavos(centavos).replace(/\.00$/, '');
-}
+export { MAX_QUICK_ADDS, QUICK_ADD_NAME_MAX_LENGTH, shortPesos };
 
 /** The chip ready to save, with its name trimmed. `chips` are the saved ones, with or without this one. */
 export function validateQuickAdd(chip: QuickAdd, chips: readonly QuickAdd[]): QuickAdd {
-  const name = typeof chip.name === 'string' ? chip.name.trim() : '';
+  const name = typeof chip.name === 'string' ? chip.name.trim().normalize('NFC') : '';
   if (!name) throw new Error('Enter a name.');
-  if (name.length > QUICK_ADD_NAME_MAX_LENGTH) throw new Error(`Use ${QUICK_ADD_NAME_MAX_LENGTH} characters or fewer for the name.`);
+  // A backup may hold a longer name. It stays as it is, so its price can still be changed.
+  const kept = chips.some(other => other.id === chip.id && other.name === name);
+  if (name.length > QUICK_ADD_NAME_MAX_LENGTH && !kept) throw new Error(`Use ${QUICK_ADD_NAME_MAX_LENGTH} characters or fewer for the name.`);
   const others = chips.filter(other => other.id !== chip.id);
   if (others.some(other => choiceKey(other.name) === choiceKey(name))) throw new Error('You already have a quick add with that name.');
   if (others.length >= MAX_QUICK_ADDS) throw new Error(`You can have up to ${MAX_QUICK_ADDS} quick adds.`);

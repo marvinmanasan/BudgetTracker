@@ -67,3 +67,8 @@ export function spendingPlanResult(remaining: number, ended: boolean): string {
   if (remaining < 0) return `${formatCentavos(-remaining)} over your limit`;
   return 'You have reached your spending limit';
 }
+
+/** "₱45", and "₱45.50" only when there are centavos. For short lines and messages. */
+export function shortPesos(centavos: number): string {
+  return formatCentavos(centavos).replace(/\.00$/, '');
+}

@@ -9,6 +9,11 @@ const punch = (week, more = {}) => ({ id: `w${week}`, goalId: 'ipon', amountCent
 const upTo = weeks => Array.from({ length: weeks }, (_, i) => punch(i + 1));
 
 assert.equal(IPON_WEEKS, 52); assert.equal(IPON_TARGET_CENTAVOS, 6890000);
+{ // The rules, the records and the backups use one set of numbers.
+  const records = createLoader()('src/lib/daily-records.ts');
+  assert.deepEqual([records.IPON_WEEKS, records.IPON_TARGET_CENTAVOS], [IPON_WEEKS, IPON_TARGET_CENTAVOS]);
+  for (let week = 1; week <= IPON_WEEKS; week++) assert.equal(records.iponWeekCentavos(week), iponWeekAmount(week));
+}
 assert.deepEqual([1, 9, 52].map(iponWeekAmount), [5000, 45000, 260000]);
 let sum = 0; for (let week = 1; week <= 52; week++) sum += iponWeekAmount(week);
 assert.equal(sum, IPON_TARGET_CENTAVOS, 'All weeks make the target');
