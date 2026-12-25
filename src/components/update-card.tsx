@@ -1,8 +1,12 @@
-import { memo } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 import { THEME_COLORS } from '../constants/bulsa';
+import { pocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
+import { buttonShadow } from '../constants/raised';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -12,7 +16,7 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { useUI } from './bulsa-form';
 import { Icons } from './bulsa-ui';
 import { SelectionFade } from './motion-views';
-import { cardLook, EndLink } from './overview-parts';
+import { cardLook, EndLink, Press } from './overview-parts';
 
 const POCKET = 'M22 34 Q72.5 42 123 34 Q126 34 126 37 V59 Q126 72 113 72 H32 Q19 72 19 59 V37 Q19 34 22 34 Z';
 const LOOKS = [
@@ -22,15 +26,32 @@ const LOOKS = [
 
 /** Shown once to people who update: the new look, their choice of it, and the way to the list of new things. */
 export const UpdateCard = memo(function UpdateCard() {
+  const { preferences: { whatsNewSeen } } = useBulsaTheme();
+  const [gone, setGone] = useState(!!whatsNewSeen);
+  const hide = useCallback(() => setGone(true), []);
+  return gone ? null : <NewsCard onGone={hide} />;
+});
+
+function NewsCard({ onGone }: { onGone: () => void }) {
   const router = useSafeRouter(), ui = useUI();
   const { colors: C, dark, preferences, error, save } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
-  if (preferences.whatsNewSeen) return null;
-  const seen = () => { void save({ whatsNewSeen: true }); };
+  const still = useReducedMotion();
+  const [closed, setClosed] = useState(false), away = closed || !!preferences.whatsNewSeen;
+  const opacity = useSharedValue(1);
+  // It fades first, and only then the parts under it move up.
+  useEffect(() => {
+    if (!away) { opacity.set(1); return; }
+    if (still) { if (preferences.whatsNewSeen) onGone(); return; }
+    opacity.set(withTiming(0, Motion.fade, finished => { 'worklet'; if (finished && preferences.whatsNewSeen) scheduleOnRN(onGone); }));
+  }, [away, preferences.whatsNewSeen, still, onGone, opacity]);
+  const look = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  // Not saved: it comes back and says why.
+  const seen = () => { setClosed(true); void save({ whatsNewSeen: true }).then(saved => { if (!saved) setClosed(false); }); };
   // The longest label is about 100 wide at normal text size, beside the check.
   const sideBySide = (contentWidth - 32 - 8) / 2 - 16 - 24 >= 104 * fontScale;
-  return <View style={[cardLook(C), styles.card]}>
-    <View>
+  return <Animated.View pointerEvents={away ? 'none' : 'auto'} style={[cardLook(C), styles.card, look]}>
+    <View style={styles.heading}>
       <View style={styles.top}>
         <Text accessibilityRole="header" style={[ui.heading, styles.grow]}>Bulsa has a new look</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={withInteractionSound(seen, 'close')} style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}>
@@ -42,16 +63,16 @@ export const UpdateCard = memo(function UpdateCard() {
     <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={[styles.looks, !sideBySide && styles.column]}>
       {LOOKS.map(({ style, label, grain, stitch, dash, thread }) => {
         const selected = preferences.themeStyle === style, P = THEME_COLORS[style][dark ? 'dark' : 'light'];
-        return <Pressable key={style} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }}
+        return <Press key={style} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }}
           onPress={() => { if (selected) return; feedback('selection'); void save({ themeStyle: style }); }}
-          style={({ pressed }) => [styles.look, sideBySide && styles.grow, { backgroundColor: C.surface, boxShadow: `0px 0px 0px 1px ${C.ring}, 0px 1px 2px ${C.shadow}` }, pressed && Motion.pressWide.look]}>
+          style={[styles.look, sideBySide && styles.grow, { backgroundColor: C.surface, boxShadow: selected ? undefined : `inset ${buttonShadow(C)}` }]}>
           <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.preview}>
             <Svg width="100%" height="100%" viewBox="4.5 22 136 56">
               <Defs><ClipPath id={`news-${style}`}><Path d={POCKET} /></ClipPath></Defs>
               <Rect x={4.5} y={22} width={136} height={56} fill={P.background} />
               <Rect x={46} y={28} width={52} height={20} rx={2} fill="#C3A5DB" />
               <Path d={POCKET} fill={P.summary} />
-              <G clipPath={`url(#news-${style})`} opacity={0.85}>
+              <G clipPath={`url(#news-${style})`} opacity={pocketLook('theme', style, dark).imageOpacity}>
                 <Image href={grain} width={100} height={100} />
                 <Image href={grain} x={100} width={100} height={100} />
               </G>
@@ -67,27 +88,29 @@ export const UpdateCard = memo(function UpdateCard() {
               </Svg>
             </SelectionFade>
           </View>
-          <SelectionFade visible={selected} style={[styles.outline, { borderColor: C.accent }]} />
-        </Pressable>;
+          <SelectionFade visible={selected} style={[styles.outline, { boxShadow: `inset 0px 0px 0px 2px ${C.accent}` }]} />
+        </Press>;
       })}
     </View>
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     <View style={styles.link}><EndLink title="See what’s new" onPress={() => { router.push('/whats-new'); seen(); }} /></View>
-  </View>;
-});
+  </Animated.View>;
+}
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 16 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
+  heading: { gap: 4 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },
-  close: { width: 48, height: 48, marginVertical: -12, marginRight: -14, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 48, height: 48, marginVertical: -12, marginRight: -18, alignItems: 'center', justifyContent: 'center' },
   small: { fontSize: 14, lineHeight: 20 },
   looks: { flexDirection: 'row', gap: 8 },
   column: { flexDirection: 'column' },
   look: { padding: 8, gap: 8, borderRadius: 16 },
-  preview: { width: '100%', aspectRatio: 136 / 56, borderRadius: 8, overflow: 'hidden' },
+  preview: { width: '100%', aspectRatio: 136 / 56, borderRadius: 10, overflow: 'hidden' },
   name: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 20 },
   label: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  outline: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 16, borderWidth: 2 },
+  outline: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 16 },
+  // The link's own room for the finger.
   link: { alignSelf: 'flex-start', marginLeft: -8 },
 });
