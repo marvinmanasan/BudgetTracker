@@ -11,7 +11,7 @@ const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof
 let params={},renames=new Map(),saved;
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
- 'react-native':{useWindowDimensions:()=>({width:390,height:900,fontScale:1}),Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
+ '../components/bulsa-switch':{BulsaSwitch:'Switch'}, 'react-native':{useWindowDimensions:()=>({width:390,height:900,fontScale:1}),Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>params,useRouter:()=>({back:()=>backs++,replace:()=>backs++,dismissTo:x=>dismissed.push(x)}),useFocusEffect:f=>f()},
  '../components/confirm-popup':{ConfirmPopup:'ConfirmPopup'},'../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
  '../hooks/use-discard-guard':{useDiscardGuard:(dirty,options)=>{guard={dirty,options};return{discardPopup:dirty?'DiscardPopup':null,allowLeave(){leaves++;}};}},

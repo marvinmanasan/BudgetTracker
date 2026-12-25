@@ -39,7 +39,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     <View style={{ alignItems: 'center', gap: 12 }}>
       <IconTile icon={LOCK_ICON} size={72} />
       <Text accessibilityRole="header" style={[ui.title, { textAlign: 'center' }]}>Bulsa Is Locked</Text>
-      <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>{adding ? `Unlock to add an ${adding}. Your amounts stay hidden until then.` : 'Use your fingerprint, face or phone PIN to open it.'}</Text>
+      <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>{adding ? `Unlock to add ${adding === 'expense' ? 'an expense' : 'income'}. Your amounts stay hidden until then.` : 'Use your fingerprint, face or phone PIN to open it.'}</Text>
     </View>
     <View style={{ gap: 12 }}>
       <BulsaButton title="Unlock" disabled={busy} onPress={() => void check()} />

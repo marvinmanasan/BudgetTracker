@@ -8,7 +8,7 @@ const mocks={
  '../hooks/daily-store':{quickAddsResource:'quickAdds',paydayResource:'payday'},'../hooks/shared-data':{useSharedResource:name=>({data:daily[name],loaded:daily[name]!==null||daily[name+'Read'],})},
  '../lib/payday-text':require('./load-typescript.cjs').createLoader()('src/lib/payday-text.ts'),
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
+ './bulsa-switch':{BulsaSwitch:'Switch'}, 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving}),useBulsaLook:()=>({...theme,saving})},
  // Guarded router: push opens a screen; goToTab returns to the existing tab bar.

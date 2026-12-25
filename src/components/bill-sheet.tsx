@@ -23,7 +23,8 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons } from './bulsa-ui';
 import { CenteredPopup } from './centered-popup';
 import { MoneyText } from './money-text';
-import { categoryHue, HueTile, RowLine, useAmountFont } from './overview-parts';
+import { RowLine } from './flow-parts';
+import { categoryHue, HueTile, useAmountFont } from './overview-parts';
 import { showSavedMessage } from './saved-toast';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -97,7 +98,7 @@ export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Sh
     {problem}
   </CenteredPopup>;
 
-  return <CenteredPopup plain dismissOnBackdropPress busy={busy} onClose={onClose} footer={<BulsaButton secondary sound="close" title="Close" disabled={busy} onPress={onClose} />}>
+  return <CenteredPopup plain dismissOnBackdropPress busy={busy} onClose={onClose}>
     <View style={styles.top}>
       <View style={styles.words}>
         <Text accessibilityRole="header" style={ui.heading}>{name}</Text>
@@ -118,6 +119,7 @@ export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Sh
       </> : <Option first icon={OPTIONS.back} title="Bring it back" text="The bill is due again" disabled={busy} onPress={dueAgain} />}
     </View>
     {problem}
+    <BulsaButton secondary sound="close" title="Close" disabled={busy} onPress={onClose} />
   </CenteredPopup>;
 }
 

@@ -77,13 +77,6 @@ export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 
   </View>;
 });
 
-/** The line over a row. It starts under the text, after the row's tile. */
-export function RowLine({ inset = 0 }: { inset?: number }) {
-  const { colors: C } = useBulsaLook();
-  const { fontScale } = useResponsive();
-  return <View style={{ position: 'absolute', top: 0, left: inset + Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: inset, height: 1, backgroundColor: C.track }} />;
-}
-
 const CATEGORY_HUES: Record<string, TileHue> = { food: 'red', transport: 'blue', bills: 'gold', shopping: 'plum', school: 'teal', other: 'slate' };
 export const categoryHue = (category: string): TileHue => Object.hasOwn(CATEGORY_HUES, choiceKey(category)) ? CATEGORY_HUES[choiceKey(category)] : 'slate';
 

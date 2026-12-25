@@ -1,10 +1,11 @@
 import { withInteractionSound } from '../services/feedback';
 import { useCanGoBack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Switch, Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
 import { BackButton, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
+import { BulsaSwitch } from './bulsa-switch';
 import { HeaderDeleteButton } from './header-delete-button';
 import { ConfirmPopup } from './confirm-popup';
 import { showSavedMessage } from './saved-toast';
@@ -25,7 +26,7 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
   const router = useSafeRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
-  const { preferences, saving: preferenceSaving, save: savePreference, colors } = useBulsaTheme();
+  const { preferences, saving: preferenceSaving, save: savePreference } = useBulsaTheme();
   const [deleteReview, setDeleteReview] = useState<number | null>(null);
   const [amount, setAmount] = useState(initial === null ? '' : centavosInput(initial));
   // "Show on expense form" is part of the form: it is saved with the limit, on Save.
@@ -93,16 +94,11 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     <View style={[ui.card, { gap: 4, paddingHorizontal: 16, paddingVertical: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
-        <Switch
+        <BulsaSwitch
           value={showOnExpense}
-          accessibilityRole="switch"
           accessibilityLabel="Show on expense form"
           accessibilityHint="Saved with the limit"
-          accessibilityState={{ checked: showOnExpense, disabled: preferenceSaving || busy }}
           disabled={preferenceSaving || busy}
-          trackColor={{ false: colors.track, true: colors.accent }}
-          thumbColor={showOnExpense ? colors.switchThumb : colors.muted}
-          ios_backgroundColor={colors.track}
           onValueChange={withInteractionSound(setShowOnExpense, 'toggle')}
         />
       </View>

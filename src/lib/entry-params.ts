@@ -1,4 +1,4 @@
-import { centavosInput } from './editing';
+import { groupedInput } from './editing';
 import { displayDate } from './display-date';
 import { billsIn, type DueBill } from './bills';
 import { choiceKey } from './choices';
@@ -39,7 +39,7 @@ export function entryStart(params: EntryParams, known: readonly string[] | null,
 function typedStart(params: EntryParams, known: readonly string[] | null, today = localDate()): EntryStart {
   const start: EntryStart = { type: params.type === 'income' ? 'income' : 'expense' };
   const { amount, date } = params;
-  if (typeof amount === 'string' && /^\d+$/.test(amount) && accepted(() => validateCentavos(Number(amount), true))) start.amount = centavosInput(Number(amount));
+  if (typeof amount === 'string' && /^\d+$/.test(amount) && accepted(() => validateCentavos(Number(amount), true))) start.amount = groupedInput(Number(amount));
   if (typeof date === 'string' && date <= today && accepted(() => validateDate(date))) start.date = displayDate(date);
   const category = typeof params.category === 'string' ? params.category.trim() : '';
   if (category && category.length <= LONGEST_CATEGORY && choiceKey(category) !== 'everything else') {

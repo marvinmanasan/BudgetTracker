@@ -45,9 +45,9 @@ export function Divider() {
 }
 
 /** The line above a row with an icon tile. It starts under the text, not under the tile. */
-export function RowLine({ top = 0 }: { top?: number }) {
+export function RowLine({ top = 0, inset = 0 }: { top?: number; inset?: number }) {
   const { colors: C } = useBulsaLook();
   const { fontScale } = useWindowDimensions();
   // The tile grows with the text up to 1.5 times (see IconTile); 12 is the gap after it.
-  return <View pointerEvents="none" style={{ position: 'absolute', top, left: Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: 0, height: 1, backgroundColor: C.track }} />;
+  return <View pointerEvents="none" style={{ position: 'absolute', top, left: inset + Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: inset, height: 1, backgroundColor: C.track }} />;
 }

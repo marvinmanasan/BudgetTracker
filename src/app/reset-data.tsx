@@ -3,10 +3,11 @@ import { CenteredPopup } from '../components/centered-popup';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
+import { BackHandler, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
+import { BulsaSwitch } from '../components/bulsa-switch';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { Chip, ChipGrid, IconTile, Icons, walletIdIcon, type SymbolName } from '../components/bulsa-ui';
@@ -183,7 +184,7 @@ export default function ResetSelectedData() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
           <Text style={[ui.body, { flex: 1, minWidth: 0, color: C.muted }]}>Reset Starting Balances</Text>
-          <Switch hitSlop={12} accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
+          <BulsaSwitch accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} />
         </View>
         <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.{scope === 'all' ? ' For All Wallets this is a full reset: it also removes your no-spend days and patches.' : ''}</Text>
       </View>

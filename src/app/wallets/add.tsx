@@ -2,9 +2,10 @@ import { withInteractionSound } from '../../services/feedback';
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BackButton, Field, useUI } from '../../components/bulsa-form';
 import { BulsaButton } from '../../components/bulsa-button';
+import { BulsaSwitch } from '../../components/bulsa-switch';
 import { BulsaScreen } from '../../components/bulsa-screen';
 import { BulsaSymbol } from '../../components/bulsa-symbol';
 import { AmountCard, IconTile, Icons, InfoHint } from '../../components/bulsa-ui';
@@ -58,7 +59,7 @@ export default function AddWallet() {
     {setup === 'intro' && <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />}
     <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
       <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>Include in Total Budget</Text>
-      <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget" value={included} onValueChange={withInteractionSound(setIncluded, 'toggle')} disabled={busy} />
+      <BulsaSwitch accessibilityLabel="Include in Total Budget" value={included} onValueChange={withInteractionSound(setIncluded, 'toggle')} disabled={busy} />
     </View>
     {setup !== 'intro' && <View style={[ui.card, { padding: 16, flexDirection: 'row', gap: 12 }]}>
       <BulsaSymbol name={Icons.info} size={20} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />

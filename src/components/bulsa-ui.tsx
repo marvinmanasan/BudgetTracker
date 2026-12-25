@@ -235,7 +235,9 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const hasIcons = options.some(option => option.icon);
   const iconWidth = hasIcons ? Math.ceil(20 * Math.max(1, fontScale)) + 6 : 0;
   const oneRow = columnWidth(row, 4, options.length);
-  const inline = oneRow >= longestLabel + iconWidth + 16;
+  // Labels alone may sit closer to the edge, so three words still share one row on a small phone.
+  const side = hasIcons ? 8 : 4;
+  const inline = oneRow >= longestLabel + iconWidth + side * 2;
   const stacked = !inline && hasIcons && oneRow >= longestLabel + 12;
   const fit = inline || stacked ? options.length : fitColumns({ available: row, gap: 4, minItemWidth: longestLabel + iconWidth + 16, max: options.length });
   const columns = fit >= options.length ? options.length : Math.max(1, Math.min(fit, Math.ceil(options.length / 2)));
@@ -256,7 +258,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
         disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
-        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : side, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={20} tintColor={active ? C.accent : C.muted} accessible={false} />}
         <Text numberOfLines={1} style={{ fontSize: small ? 14 : 16, fontWeight: active && !small ? '700' : '600', color: active ? C.accent : C.muted, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;

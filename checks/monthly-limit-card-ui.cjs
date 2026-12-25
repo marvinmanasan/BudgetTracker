@@ -9,7 +9,7 @@ const ledgerData={wallets:[],transactions:[],transfers:[],changes:[]};
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},
  'react':react,'./bulsa-symbol':{BulsaSymbol:'Symbol'},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},'react/jsx-runtime':jsx,'expo-symbols':{SymbolView:'Symbol'},
- 'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',Switch:'Switch',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
+ './bulsa-switch':{BulsaSwitch:'Switch'}, 'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
  'expo-router':{useCanGoBack:()=>true,useRouter:()=>({back(){},replace(){},push(){},canGoBack:()=>true}),useFocusEffect(){}},
  '../hooks/use-safe-router':{useSafeRouter:()=>({back(){},replace(){},push(){},goToTab(){},canGoBack:()=>true})},'../hooks/use-discard-guard':{useDiscardGuard:()=>({discardPopup:null,allowLeave(){}})},'./saved-toast':{showSavedMessage(){}},
  './header-delete-button':{HeaderDeleteButton:'DeleteButton'},'./bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'./bulsa-button':{BulsaButton:'Button'},
@@ -34,9 +34,7 @@ const setting=nodes(tree).find(node=>node.type==='Switch');
 assert(!nodes(tree.props.header).some(node=>node.props?.accessibilityLabel==='Delete spending limit'),'No delete control before a limit exists');
 assert(setting,'Monthly Spending Limit screen has a visible show/hide switch');
 assert.equal(setting.props.value,false,'The card is hidden by default');
-assert.equal(setting.props.accessibilityRole,'switch');
 assert.equal(setting.props.accessibilityLabel,'Show on expense form');
-assert.deepEqual(setting.props.trackColor,{false:colors.track,true:colors.accent});
  assert(nodes(tree).some(node=>node.type==='Text'&&String(node.props.children).toLowerCase().includes('limit for its date')),'The helper copy makes the app-wide scope obvious from a month-specific screen');
 (async()=>{
  const entry=component('src/components/entry-form.tsx','EntryFields');
@@ -62,8 +60,6 @@ assert.deepEqual(setting.props.trackColor,{false:colors.track,true:colors.accent
  assert(!nodes(form).some(node=>node.type==='LimitNotice'),'Income form remains free of the expense limit card');
  slots=[];dark=true;colors={accent:'#D8AD8D',track:'#685348',selected:'#49382E',switchThumb:'#F8F1E9',muted:'#D6C6B9'};tree=monthlyForm({month:'2026-12',initial:0,sourceError:'',sourceLoading:false,retry(){}});
  const darkSetting=nodes(tree).find(node=>node.type==='Switch');
- assert.deepEqual(darkSetting.props.trackColor,{false:colors.track,true:colors.accent},'Switch colors use shared semantic tokens in dark mode too');
- assert.equal(darkSetting.props.thumbColor,colors.switchThumb,'Dark mode thumb uses the shared switch token');
  saved=false;const oldValue=preferences.showMonthlyLimitOnExpense;darkSetting.props.onValueChange(false);
  tree=monthlyForm({month:'2026-12',initial:0,sourceError:'',sourceLoading:false,retry(){}});
  nodes(tree).find(node=>node.props?.title==='Save Limit').props.onPress();await new Promise(r=>setImmediate(r));

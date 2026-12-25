@@ -22,7 +22,7 @@ import { useSaveAction } from '../hooks/use-ledger';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { BILL_NAME_MAX_LENGTH, nextDatesText } from '../lib/bills';
-import { centavosInput } from '../lib/editing';
+import { groupedInput } from '../lib/editing';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
@@ -49,7 +49,7 @@ function BillForm({ original: incoming, wallets, today }: { original?: Bill; wal
   const { contentWidth } = useResponsive();
   // Deleting takes the bill out of the list while this screen still closes.
   const [original] = useState(incoming), [id] = useState(() => incoming?.id ?? newRecordId('bill'));
-  const [name, setName] = useState(original?.name ?? ''), [amount, setAmount] = useState(original ? centavosInput(original.amountCentavos) : '');
+  const [name, setName] = useState(original?.name ?? ''), [amount, setAmount] = useState(original ? groupedInput(original.amountCentavos) : '');
   const [category, setCategory] = useState(original?.category ?? 'Bills'), [walletId, setWalletId] = useState<string | null>(original?.walletId ?? null);
   const [dueDay, setDueDay] = useState(original?.dueDay ?? Number(today.slice(8))), [remind, setRemind] = useState(original?.remind ?? true);
   const [step, setStep] = useState<'form' | 'category' | 'wallet'>('form'), [choicesBusy, setChoicesBusy] = useState(false);

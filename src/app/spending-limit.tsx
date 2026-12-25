@@ -1,10 +1,11 @@
 import { withInteractionSound } from '../services/feedback';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
+import { BulsaSwitch } from '../components/bulsa-switch';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, type Segment } from '../components/bulsa-ui';
 import { CategoryPicker } from '../components/category-picker';
@@ -282,8 +283,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     </View>
     <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }]}>
       <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
-      <Switch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
-        trackColor={{ false: colors.track, true: colors.accent }} thumbColor={colors.switchThumb} ios_backgroundColor={colors.track}
+      <BulsaSwitch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
         onValueChange={withInteractionSound(value => { setShowOnExpense(value); clearError(); }, 'toggle')} />
     </View>
     <InfoHint text="Doesn't move wallet money" />

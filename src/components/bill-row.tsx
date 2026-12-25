@@ -12,7 +12,8 @@ import { withInteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { MoneyText } from './money-text';
-import { categoryHue, HueTile, RowLine, useAmountFont } from './overview-parts';
+import { RowLine } from './flow-parts';
+import { categoryHue, HueTile, useAmountFont } from './overview-parts';
 
 /** The picture of a bill, from its name or else its category. */
 export function BillTile({ bill }: { bill: Pick<Bill, 'name' | 'category'> }) {

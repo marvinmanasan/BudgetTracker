@@ -1,7 +1,7 @@
 import type { Transaction } from '../types/transaction';
 import type { Ledger } from '../types/wallet';
 import { displayDate, parseDisplayDate } from './display-date';
-import { parseAmountToCentavos } from './money';
+import { formatCentavos, parseAmountToCentavos } from './money';
 import { validateTransaction } from './validation';
 import { deriveBalances, monthlyTotalsByMonth } from './ledger';
 
@@ -21,6 +21,8 @@ export function centavosInput(value: number) {
   const absolute = Math.abs(value);
   return `${value < 0 ? '-' : ''}${Math.trunc(absolute / 100)}.${String(absolute % 100).padStart(2, '0')}`;
 }
+/** The same, with commas, for a field that starts filled in. */
+export function groupedInput(value: number) { return formatCentavos(value).replace('₱', ''); }
 export type TransactionDraft = { amount: string; category: string; date: string; walletId: string | null; payment: string; note: string };
 export function transactionDraft(record: Transaction): TransactionDraft {
   return { amount: centavosInput(record.amountCentavos), category: record.category, date: displayDate(record.date), walletId: record.walletId ?? null, payment: record.paymentMethod, note: record.note ?? '' };

@@ -4,7 +4,9 @@ import { BackButton, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { Icons } from '../components/bulsa-ui';
-import { cardLook, DailyIcons, HueTile, RowLine } from '../components/overview-parts';
+import { RowLine } from '../components/flow-parts';
+import { ManageIcons } from '../components/manage-row';
+import { cardLook, DailyIcons, HueTile } from '../components/overview-parts';
 import type { TileHue } from '../constants/bulsa';
 import { paydayResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
@@ -14,12 +16,23 @@ import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound } from '../services/feedback';
 
 type News = { icon: SymbolName; hue: TileHue; title: string; text: string; route?: string };
-const NEWS: News[] = [
+// The newest version comes first.
+const NEW_IN_3_1: News[] = [
+  { icon: ManageIcons.bills, hue: 'gold', title: 'Bills', text: 'List your monthly bills and see what is still to pay before sahod. Money moves only when you record the payment.', route: '/bills' },
+  { icon: ManageIcons.warnings, hue: 'red', title: 'Early warnings', text: 'Hear from Bulsa at 80% and 90% of a limit. Turn it on in Budgets.', route: '/limit-warnings' },
+  { icon: Icons.low, hue: 'orange', title: 'Low wallet amount', text: 'Set a low amount in a wallet, and Bulsa tells you when it drops below it.', route: '/wallets' },
+  { icon: Icons.calendar, hue: 'blue', title: 'Calendar and Compare', text: 'See each day of a month, or this month beside an earlier one, in Activity.', route: '/activity' },
+  { icon: Icons.copy, hue: 'teal', title: 'Duplicate', text: 'Open a record and copy it. The copy is dated today, and you review it first.' },
+  { icon: DailyIcons.thread, hue: 'plum', title: 'Stars in your thread', text: 'A day within budget gets a star. One missed day in seven no longer breaks your streak.', route: '/thread' },
+  { icon: Icons.filter, hue: 'green', title: 'Cleaner Overview', text: 'Until sahod, Bills and Alkansya are now in Budgets. Hide bills or your thread in Settings.', route: '/settings' },
+  { icon: DailyIcons.tap, hue: 'slate', title: 'Shortcuts on the app icon', text: 'Hold the Bulsa icon to add an expense or income right away.' },
+];
+const NEW_IN_3_0: News[] = [
   { icon: DailyIcons.look, hue: 'plum', title: 'Two looks', text: 'Stitched leather or Denim pocket, each in light and dark. Choose in Settings.', route: '/settings' },
   { icon: Icons.hide, hue: 'slate', title: 'Hide your money', text: 'Tap the pocket to hide the amounts on Overview and Wallets. Tap again to show them.' },
   { icon: DailyIcons.tap, hue: 'blue', title: 'Quick add', text: 'One tap saves an everyday expense, such as a jeep ride. Undo stays for 5 seconds.', route: '/quick-adds' },
   { icon: DailyIcons.note, hue: 'gold', title: 'Notes in the pocket', text: 'After a quick add, a small paper can tell you how often you did it this week.' },
-  { icon: DailyIcons.thread, hue: 'red', title: 'Your thread', text: 'Every day with a record gets a stitch. You can also mark a day without spending.', route: '/thread' },
+  { icon: DailyIcons.thread, hue: 'red', title: 'Your thread', text: 'Every day with a record gets a stitch. On a day without spending, tap Spent nothing today.', route: '/thread' },
   { icon: DailyIcons.payday, hue: 'orange', title: 'Until sahod', text: 'See how much you can spend each day until your next payday.', route: '/payday' },
   { icon: DailyIcons.alkansya, hue: 'green', title: 'Alkansya and 52-week ipon', text: 'Drop coins into your savings goals, or save a little more every week.', route: '/savings' },
   { icon: DailyIcons.wrap, hue: 'gold', title: 'Month wrap', text: 'A receipt of your month, ready on the first day of the next one. You can share it as a picture.', route: '/month-wrap' },
@@ -28,7 +41,7 @@ const NEWS: News[] = [
 
 /** Everything that is new in this version, in plain words. */
 export default function WhatsNew() {
-  const router = useSafeRouter(), ui = useUI();
+  const ui = useUI();
   const { colors: C } = useBulsaLook();
   const { data: payday } = useSharedResource(paydayResource);
   return <BulsaScreen header={<BackButton />}>
@@ -36,22 +49,30 @@ export default function WhatsNew() {
       <Text accessibilityRole="header" style={ui.title}>What’s New</Text>
       <Text style={[styles.text, { color: C.muted }]}>Your records are the same as before.</Text>
     </View>
-    <View style={[cardLook(C), styles.card]}>
-      {NEWS.map(({ icon, hue, title, text, route }, index) => {
-        const to = route === '/payday' && !payday ? '/payday-setup' : route;
-        return <Pressable key={title} accessible accessibilityRole={to ? 'button' : 'text'} accessibilityLabel={`${title}. ${text}`} disabled={!to}
-          onPress={to ? withInteractionSound(() => router.push(to as Href), 'open') : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
-          {index > 0 && <RowLine />}
-          <HueTile icon={icon} hue={hue} />
-          <View style={styles.words}>
-            <Text style={[styles.title, { color: C.text }]}>{title}</Text>
-            <Text style={[styles.text, { color: C.muted }]}>{text}</Text>
-          </View>
-          {to ? <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} /> : null}
-        </Pressable>;
-      })}
-    </View>
+    <NewsList news={NEW_IN_3_1} payday={!!payday} />
+    <Text accessibilityRole="header" style={ui.heading}>From 3.0</Text>
+    <NewsList news={NEW_IN_3_0} payday={!!payday} />
   </BulsaScreen>;
+}
+
+function NewsList({ news, payday }: { news: readonly News[]; payday: boolean }) {
+  const router = useSafeRouter();
+  const { colors: C } = useBulsaLook();
+  return <View style={[cardLook(C), styles.card]}>
+    {news.map(({ icon, hue, title, text, route }, index) => {
+      const to = route === '/payday' && !payday ? '/payday-setup' : route;
+      return <Pressable key={title} accessible accessibilityRole={to ? 'button' : 'text'} accessibilityLabel={`${title}. ${text}`} disabled={!to}
+        onPress={to ? withInteractionSound(() => router.push(to as Href), 'open') : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+        {index > 0 && <RowLine />}
+        <HueTile icon={icon} hue={hue} />
+        <View style={styles.words}>
+          <Text style={[styles.title, { color: C.text }]}>{title}</Text>
+          <Text style={[styles.text, { color: C.muted }]}>{text}</Text>
+        </View>
+        {to ? <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} /> : null}
+      </Pressable>;
+    })}
+  </View>;
 }
 
 const styles = StyleSheet.create({

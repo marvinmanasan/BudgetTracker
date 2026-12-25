@@ -66,6 +66,9 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
   const percent = value <= 0 ? 0 : whole <= 0 ? 100 : Math.floor(value / whole * 100);
   const fill = over && overColor ? overColor : color;
   const { text: markColor, muted } = useBulsaLook().colors;
+  const window = useWindowDimensions();
+  // 80% and 90% sit close together, so on a small phone or with large text each number moves a little aside.
+  const aside = marks?.length === 2 ? Math.max(0, Math.ceil((24 * window.fontScale + 6 - (window.width - 64) * (marks[1] - marks[0]) / 100) / 2)) : 0;
   const bar = <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.min(100, percent), text: valueText ?? (over ? `${percent}%, over` : value > 0 && percent === 0 ? 'Less than 1%' : `${percent}%`) }}
     style={styles.bar}>
@@ -79,8 +82,8 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
   return marks?.length ? <View accessible={false}>
     {bar}
     {marks.map(mark => <View key={mark} pointerEvents="none" style={[styles.barMark, { left: `${mark}%`, backgroundColor: markColor }]} />)}
-    <View importantForAccessibility="no-hide-descendants" style={styles.barNumbers}>
-      {marks.map(mark => <Text key={mark} numberOfLines={1} style={[styles.barNumber, { left: `${mark}%`, color: muted }]}>{mark}%</Text>)}
+    <View importantForAccessibility="no-hide-descendants" style={{ height: 8 + Math.ceil(18 * window.fontScale) }}>
+      {marks.map((mark, at) => <Text key={mark} numberOfLines={1} style={[styles.barNumber, { left: `${mark}%`, marginLeft: -40 + (at ? aside : -aside), color: muted }]}>{mark}%</Text>)}
     </View>
   </View> : bar;
 });
@@ -197,8 +200,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 5, height: 8, alignSelf: 'stretch' },
   // Across the bar, with the numbers centered under it.
   barMark: { position: 'absolute', top: -4, width: 2, height: 18, marginLeft: -1, borderRadius: 1 },
-  barNumbers: { height: 26 },
-  barNumber: { position: 'absolute', top: 8, width: 40, marginLeft: -20, textAlign: 'center', fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  barNumber: { position: 'absolute', top: 8, width: 80, textAlign: 'center', fontSize: 12, lineHeight: 18, fontWeight: '600' },
   barStitch: { flexGrow: 1, flexBasis: 0, height: 8, borderRadius: 4 },
   barThread: { height: 8, borderRadius: 4 },
   barLight: { position: 'absolute', left: '25%', width: '50%', top: 1.5, height: 1.5, borderRadius: 0.75, backgroundColor: 'rgba(255,255,255,0.28)' },

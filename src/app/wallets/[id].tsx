@@ -3,9 +3,10 @@ import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { Divider, raised, RealMoney } from '../../components/flow-parts';
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { BackButton, Field, ReadState, useUI } from "../../components/bulsa-form";
 import { BulsaButton } from "../../components/bulsa-button";
+import { BulsaSwitch } from "../../components/bulsa-switch";
 import { BulsaScreen } from "../../components/bulsa-screen";
 import { BulsaSymbol } from "../../components/bulsa-symbol";
 import { AmountCard, IconTile, Icons, InfoHint, ListRow, walletIdIcon } from "../../components/bulsa-ui";
@@ -140,14 +141,16 @@ export default function WalletDetails() {
 
           <View style={ui.card}>
             <Text style={ui.caption}>Recorded Balance</Text>
-            {wallet.configured ? <RealMoney centavos={wallet.balanceCentavos} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={wallet.balanceCentavos < 0 ? C.warning : C.text} maxWidth={contentWidth - 36} />
-              : <Text style={ui.amount}>Not Set</Text>}
-            {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}
-            <BelowLowAmount wallet={wallet} />
+            <View style={{ gap: 8 }}>
+              {wallet.configured ? <RealMoney centavos={wallet.balanceCentavos} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={wallet.balanceCentavos < 0 ? C.warning : C.text} maxWidth={contentWidth - 36} />
+                : <Text style={ui.amount}>Not Set</Text>}
+              {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}
+              <BelowLowAmount wallet={wallet} />
+            </View>
             <Divider />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
               <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, fontWeight: "500", color: C.text }}>Include in Total Budget</Text>
-              <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget"
+              <BulsaSwitch accessibilityLabel="Include in Total Budget"
                 disabled={busy} value={pendingIncluded ?? wallet.included} onValueChange={withInteractionSound((included) => void flags({ included }), 'toggle')} />
             </View>
             <Text style={ui.caption}>Changes the total shown. Records stay the same.</Text>

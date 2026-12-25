@@ -96,7 +96,7 @@ export const ActivityCompare = memo(function ActivityCompare({ data }: { data: L
       <TotalCard title="Expenses" icon={Icons.expense} tone="warning" centavos={mine.spentCentavos} note={note(mine.spentCentavos - (theirs?.spentCentavos ?? 0))} />
     </View>
     <View style={[ui.card, { paddingVertical: 4, gap: 0 }]}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 48 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 48 }}>
         <Text accessibilityRole="header" style={ui.heading}>Categories</Text>
         <View style={{ flexDirection: 'row', gap: 12 }}><Legend name={now} /><Legend outlined name={then} /></View>
       </View>

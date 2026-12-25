@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { lowAmountsResource, showSaved } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
-import { centavosInput } from '../lib/editing';
+import { groupedInput } from '../lib/editing';
 import { parseBalance } from '../lib/form-money';
 import { lowNow } from '../lib/limit-warnings';
 import { formatCentavos } from '../lib/money';
@@ -33,7 +33,7 @@ export function LowBalance({ walletId }: { walletId: string }) {
   const saved = data?.find(item => item.walletId === walletId);
   // What was changed here, until the saved copy says the same.
   const [warn, setWarn] = useState<boolean | null>(null), [typed, setTyped] = useState<string | null>(null), [error, setError] = useState('');
-  const on = warn ?? saved?.warn ?? false, text = typed ?? (saved ? centavosInput(saved.amountCentavos).replace(/\.00$/, '') : '');
+  const on = warn ?? saved?.warn ?? false, text = typed ?? (saved ? groupedInput(saved.amountCentavos).replace(/\.00$/, '') : '');
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void } | null>(null);
   async function keep(low: LowAmount) {
     setError('');

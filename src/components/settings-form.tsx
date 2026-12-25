@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { BackHandler, Linking, Switch, Text, TextInput, View } from 'react-native';
+import { BackHandler, Linking, Text, TextInput, View } from 'react-native';
 import { cardShadow } from '../constants/raised';
 import { paydayResource, quickAddsResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
@@ -10,6 +10,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { feedback, interactionSound, previewSoundProfile, setFeedbackSettings, typingSound } from '../services/feedback';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
+import { BulsaSwitch } from './bulsa-switch';
 import { BackButton, useUI } from './bulsa-form';
 import { IconTile, ListRow, SegmentedControl, type Segment, type SymbolName } from './bulsa-ui';
 import { ThemePicker } from './theme-picker';
@@ -61,7 +62,7 @@ function SwitchRow({ icon, title, text, value, disabled, quietOff = false, last 
       <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
       <Text style={ui.caption}>{text}</Text>
     </View>
-    <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel={title} accessibilityHint={text}
+    <BulsaSwitch accessibilityLabel={title} accessibilityHint={text}
       value={value} disabled={disabled} onValueChange={next => { if (!quietOff || next) interactionSound('toggle'); onChange(next); }} />
   </View>;
 }

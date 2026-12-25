@@ -24,7 +24,7 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
           <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: plain ? 20 : 8, gap: 16 }}>
             {children}
           </ScrollView>
-          {!!footer && <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}
+          {!!footer && <View style={{ paddingVertical: 16, paddingHorizontal: 20, gap: 12, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

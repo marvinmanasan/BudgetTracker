@@ -20,7 +20,7 @@ export const ManageIcons = {
 } satisfies Record<string, SymbolName>;
 
 /**
- * A row of the Manage card on Budgets: the title keeps its room and a long value wraps under itself.
+ * A row of the Manage card on Budgets: the title keeps its room and a value that is too long wraps in what is left.
  * The line sits above each row, so the card hides the first one.
  */
 export function ManageRow({ icon, title, value, onPress, warning = false }: { icon: SymbolName; title: string; value: string; onPress: () => void; warning?: boolean }) {
@@ -32,8 +32,8 @@ export function ManageRow({ icon, title, value, onPress, warning = false }: { ic
     <IconTile icon={icon} />
     <RowLine top={-1} />
     <View style={[styles.text, stack && styles.stacked]}>
-      <Text style={[styles.title, !stack && styles.wide, { color: C.text }]}>{title}</Text>
-      <Text style={[styles.value, !stack && { maxWidth: 96 * fontScale, textAlign: 'right' }, { color: warning ? C.warning : C.muted }]}>{value}</Text>
+      <Text style={[styles.title, !stack && styles.keeps, { color: C.text }]}>{title}</Text>
+      <Text style={[styles.value, !stack && styles.right, { color: warning ? C.warning : C.muted }]}>{value}</Text>
     </View>
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />
   </Pressable>;
@@ -81,6 +81,8 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   wide: { flex: 1 },
+  keeps: { flexShrink: 0, maxWidth: '65%' },
+  right: { flex: 1, textAlign: 'right' },
   chevron: { marginRight: -7 },
   tall: { minHeight: 72, paddingVertical: 10 },
   door: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },

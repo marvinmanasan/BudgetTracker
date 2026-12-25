@@ -10,7 +10,8 @@ import { withInteractionSound } from '../services/feedback';
 import type { QuickAddChip } from '../storage/quick-adds';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
-import { DailyIcons, HueTile, Press, quickAddTile, RowLine } from './overview-parts';
+import { RowLine } from './flow-parts';
+import { DailyIcons, HueTile, Press, quickAddTile } from './overview-parts';
 
 const MOVE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) };
 // The paper a held row lies on.

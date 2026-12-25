@@ -45,7 +45,7 @@ export const OverviewBills = memo(function OverviewBills() {
 const styles = StyleSheet.create({
   section: { gap: 16, marginTop: 8 },
   card: { paddingHorizontal: 16 },
-  total: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
+  total: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: 12 },
   when: { fontSize: 14, lineHeight: 20 },
   more: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1 },
   moreText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
