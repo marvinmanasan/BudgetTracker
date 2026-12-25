@@ -1,15 +1,44 @@
 # Bulsa features
 
-What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
-- Total Budget across included wallets.
+- Total Budget pocket across included wallets. A tap on it hides or shows every amount on Overview and Wallets, also after a restart.
+- After a saved expense or income, its bill moves out of or into the pocket and the total counts to its new value. Bulsa stays on the screen the entry was started from.
 - Add Expense and Add Income buttons.
+- **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week.
+- **Your thread:** the last 7 days, the days sewn, and **No-spend day**.
+- Shortcuts to the month wrap, Until sahod, alkansya and patches, each with its state.
 - Income and expense summary by Day, Week, Month or Year, starting with Today. Date arrows and written date ranges.
 - Cards for the active spending limit and the first savings goal, with a bar and the share used or saved.
 - Backup reminder when a backup is due.
+- A card about the new version, once after an update. **What's New** in Settings opens the list again.
 - Settings icon button at the top right.
+
+## Your thread
+
+- A month of days. A day with an expense, income, transfer or savings record is sewn. Balance corrections do not count. A no-spend day has its own star. A past day without records is loose.
+- Mark today or a loose day as a no-spend day, or add what was missed on that date.
+- A missed day never resets the month.
+
+## Until sahod
+
+- Weekly, every two weeks, 15th and end of the month, monthly, or one date.
+- The amount per day is the smaller of two shares: what is left of the spending limit in use over the days it still covers, and Total Budget over the days until payday.
+- What-if amounts for today. On payday, **Sahod today** offers Add Income.
+- **Petsa de peligro:** below the chosen amount per day, the card moves to the top of Overview, if switched on.
+
+## Month wrap
+
+- A receipt of a finished month: top category, cheapest week, days sewn and more. Months without records are skipped.
+- Amounts start hidden. **Share Picture** shares exactly what is on the screen, and Bulsa deletes its own copy afterwards.
+
+## Patches and fabrics
+
+- 8 patches: 7-day streak, ₱10,000 saved, 3 days at ₱0, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan.
+- A new patch waits until it is tapped to be sewn on. A sewn patch stays, even if a record is removed later.
+- Pocket fabrics: the theme's own leather or blue denim, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
 
 ## Wallets
 
@@ -70,6 +99,9 @@ What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See t
 
 ## Savings
 
+- Each goal is a bamboo alkansya. Coins for set amounts save at once, with Undo for 5 seconds. **Record Savings** takes any amount, date and note.
+- A full alkansya can be broken open. It moves to the opened goals and can be opened again.
+- **52-week ipon:** ₱50 in week 1, ₱50 more each week, ₱68,900 in all. A late week waits. One runs at a time.
 - Multiple goals, each with a name, target amount, and optional deadline.
 - Separate progress and contribution history for each goal.
 - Contributions have an amount, date, and optional note. They can be edited or deleted individually.
@@ -80,7 +112,8 @@ What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See t
 ## Settings
 
 - Optional display name for the greeting.
-- Light, Dark or System appearance.
+- Theme: Stitched leather or Denim pocket, each in Light, Dark or System.
+- Shortcuts to the quick add editor and the payday setup.
 - Text size follows the phone.
 - Links to Manage Wallets, Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
@@ -92,7 +125,7 @@ What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See t
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
-- Backup format version 7 includes spending timelines, deleted-month settings, category icons and previous category names. Versions 1 through 6 still restore.
+- Backup format version 8 also includes quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 7 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - After a restore, the newest 3 safety copies stay and older ones are deleted.
@@ -121,4 +154,4 @@ What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See t
 - Pesos only.
 - Manual entry only. No bank connection, sync or cloud backup.
 - Records live only on the phone. Uninstalling or clearing app data deletes them unless you have a backup.
-- Undo covers an expense or income deleted from its details, until the app closes, and a removed monthly category limit, until you leave that screen.
+- Undo covers a quick add, an alkansya coin and an ipon week for 5 seconds. It also covers an expense or income deleted from its details, until the app closes, and a removed monthly category limit, until you leave that screen.

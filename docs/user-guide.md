@@ -4,7 +4,7 @@ Bulsa helps you record money by hand, plan spending and track savings. Everythin
 
 - Amounts are in pesos (PHP). Type `1000.50` or `1,000.50`, without a peso sign.
 - Dates show on a chip, such as **Today** or **Dec 10**. On Android, tap the chip to open a calendar. Where there is no calendar, type the date as MM-DD-YYYY.
-- Most money changes show a review screen first. Nothing is saved until you confirm.
+- Most money changes show a review screen first. Nothing is saved until you confirm. Quick add, alkansya coins and ipon weeks save in one tap and show **Undo** for 5 seconds.
 
 The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. Settings opens from the settings icon button at the top right of Overview.
 
@@ -18,6 +18,8 @@ The app has four tabs: **Overview**, **Wallets**, **Budgets** and **Activity**. 
 - [Transfers and corrections](#transfers-and-corrections)
 - [Activity](#activity)
 - [Budgets](#budgets)
+- [Until sahod](#until-sahod)
+- [Month wrap, patches and fabrics](#month-wrap-patches-and-fabrics)
 - [Savings](#savings)
 - [Moving around the app](#moving-around-the-app)
 - [Settings](#settings)
@@ -54,11 +56,14 @@ Example: Cash 500 and GCash 1,000, both included, make Total Budget 1,500. Spend
 From top to bottom, Overview shows:
 
 1. **Settings icon button** at the top right. It opens Settings.
-2. **Total Budget** card: the total across your included wallets.
+2. **Total Budget** pocket: the total across your included wallets. Tap it to hide every amount on Overview and Wallets. Tap it again to show them.
 3. **Add Expense** and **Add Income**, each with its own icon.
-4. **Income and expense summary.** Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
-5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
-6. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
+4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Tap **Edit** to add, change, order or remove chips. You can have 6.
+5. **Your thread.** Each day with a record gets a stitch. Tap **No-spend day** if you spent nothing today. Tap the month to see the whole month, and tap a loose day to add what you missed.
+6. **Shortcuts** to your month wrap, Until sahod, alkansya and patches.
+7. **Income and expense summary.** Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
+8. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
+9. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. With no goal yet, it shows **Savings Goals** and asks you to set one. Tap **Savings ›** to open your goals, or to set your first goal.
 
 When a backup is due, **Back Up Your Records** shows above the summary. See [Backup and restore](#backup-and-restore).
 
@@ -311,7 +316,33 @@ If you have named spending plans, open **Spending plans** and pick one to show i
 
 When you come back to Budgets, it refreshes quietly: what you see stays on screen. If a refresh fails, the figures stay and a short **Could not refresh** line with **Try Again** appears.
 
+## Until sahod
+
+1. Tap **Until sahod** on Overview, or **Payday** in Settings.
+2. Choose how often you get paid and your next payday. Tap **Save Payday**.
+3. The screen shows the days left and how much you can spend each day. Tap an amount under **If you spend today** to see what the other days would get.
+
+The amount per day uses the smaller of two numbers: what is left of your spending limit, or your Total Budget. **Petsa de peligro** shows this card first on Overview when the amount per day gets low.
+
+## Month wrap, patches and fabrics
+
+- **Month wrap** opens on Overview once a month is over. Amounts start hidden. **Share Picture** shares what you see on the screen.
+- **Patches** are earned from your records, such as 7 days in a row. Tap a new patch to sew it on.
+- **Fabrics** change your pocket. Banig opens after 5 sewn patches.
+
 ## Savings
+
+### Drop coins in your alkansya
+
+1. Open **Alkansya** on Overview, and pick a goal.
+2. Tap a coin. Its amount is saved at once. Tap **Undo** within 5 seconds to take it back.
+3. When the alkansya is full, tap **Break It Open**. The goal moves to your opened goals. You can open it again later.
+
+### Save with the 52-week ipon
+
+Tap **Start 52-Week Ipon**, then punch one week at a time. Week 1 is ₱50, and each week adds ₱50. A late week waits for you. All 52 make ₱68,900.
+
+Savings never move wallet money.
 
 ### Set or edit a savings goal
 
@@ -358,7 +389,8 @@ Progress updates from the corrected history. The savings goal, other contributio
 Open Settings with the settings icon button at the top right of Overview.
 
 - **Display Name (Optional):** shown in the greeting.
-- **Appearance:** use the **Light**, **Dark** or **System** switch. **System** follows your phone. Your choice applies when you tap **Save Settings**.
+- **Theme:** pick **Stitched leather** or **Denim pocket**, then **Light**, **Dark** or **System**. **System** follows your phone. Your choice applies when you tap **Save Settings**.
+- **Shortcuts:** **Quick add** opens the chip editor and **Payday** opens your payday schedule.
 - Text size follows your phone's setting.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
 - **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
@@ -368,7 +400,7 @@ Open Settings with the settings icon button at the top right of Overview.
 - **Credits and Licenses:** the open-source software, font and sounds in Bulsa, with their licences.
 - **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.
 
-Tap **Save Settings** at the bottom to save your name, appearance, sound and vibration. "Settings saved." confirms it.
+Tap **Save Settings** at the bottom to save your name, theme, sound and vibration. "Settings saved." confirms it.
 
 ## Backup and restore
 

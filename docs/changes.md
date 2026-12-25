@@ -4,6 +4,23 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — Bulsa 3.0.0: the new design and the daily features (parts 3 to 13)
+
+- Why: the owner approved the drawings of every screen and asked for them 1 to 1, working, fast and with good transitions.
+- **Design:** every screen uses the leather or denim look: pocket, stitches, solid icon tiles, thin icon strokes, soft shadows and one spacing scale.
+- **New screens:** `/thread`, `/payday`, `/payday-setup`, `/month-wrap`, `/patches`, `/quick-adds`, `/whats-new`. Savings has the alkansya and the 52-week ipon.
+- **Overview and Wallets:** Total Budget pocket with hidden amounts, bills that move after a saved record, quick add, thread and shortcuts. No bar chart, as decided earlier.
+- **Without a review, with Undo for 5 seconds:** quick add, alkansya coins and ipon weeks. See decisions.
+- **Data:** database version 16 and backup version 8. Old records do not change. Reset Selected Data keeps chips and patches.
+- **New package:** `react-native-view-shot` for Share Picture (native code, so an installed app needs a new build).
+- **Version:** 3.0.0, Android build 24.
+- Differences from the drawings: a darker Banig gold for readable text; the amount per day follows the rule in the plan, where a drawing showed a sample number; Back, month arrows and deletes that the drawings leave out.
+- `npm test` now runs every file in `checks/` by itself, 4 at a time.
+- Checks: all 105 pass, with typecheck and lint. The joined app was tapped through in a web harness with a real SQLite database. Text, boxes and icons of the drawn screens were measured against the drawings at 390 px in all four looks.
+- Still open: a real phone.
+
+---
+
 ## 2026-12-25 — Two looks, their fonts and the theme picker (3.0.0, part 2)
 
 - Why: Bulsa 3.0.0 has two looks, Stitched leather (the default) and Denim pocket, each in light and dark.

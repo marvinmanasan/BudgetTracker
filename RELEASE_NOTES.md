@@ -1,5 +1,34 @@
 # Bulsa Release Notes
 
+## 3.0.0 — Android Build 24
+
+Source version only. No published APK yet.
+
+**Save a backup before you update.** This version adds new kinds of records. Older versions cannot open them afterwards, and cannot restore a backup made with 3.0.0. Your records themselves do not change.
+
+### A new look
+
+- **Two themes, light and dark:** Stitched leather (the default) and Denim pocket. Choose in Settings.
+- **Total Budget is a pocket.** After you save an expense or income, its bill leaves or enters the pocket.
+- **Hide your money.** Tap the pocket to hide every amount on Overview and Wallets. It stays hidden until you tap again.
+
+### Every day
+
+- **Quick add.** One tap saves an everyday expense, such as a jeep ride. Undo stays for 5 seconds. You choose the chips.
+- **Your thread.** Each day with a record gets a stitch. You can mark a no-spend day, and add what you missed on a loose day.
+- **Until sahod.** Set your payday and see how much you can spend each day.
+
+### Savings and rewards
+
+- **Alkansya.** Drop coins into a savings goal and break it open when it is full.
+- **52-week ipon.** Save ₱50 in week 1 and ₱50 more each week.
+- **Month wrap.** A receipt of last month that you can share as a picture. Amounts are hidden until you show them.
+- **Patches and pocket fabrics.** Earn patches to sew on, and pick the fabric of your pocket.
+
+### Speed
+
+- New totals show as soon as a record is saved, without a full re-read.
+
 ## 2.2.0 — Android Build 23
 
 Source version only. No published APK yet.
