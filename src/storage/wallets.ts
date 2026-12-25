@@ -10,8 +10,14 @@ import { withDatabase } from './database';
 export async function readLedger(db: SQLiteDatabase): Promise<Ledger> {
   const rows = await db.getAllAsync<Omit<Wallet, 'included' | 'hidden'> & { included: number; hidden: number }>('SELECT id,name,included,hidden FROM wallets ORDER BY rowid');
   const raw = await db.getAllAsync<Omit<Transaction, 'note'> & { note: string | null }>('SELECT id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt FROM transactions ORDER BY date DESC,id DESC');
-  const transactions = raw.map(row => ({ ...row, note: row.note ?? undefined, walletId: row.walletId ?? undefined }));
-  transactions.forEach(validateTransaction);
+  const transactions = raw.map(row => {
+    const record = {
+      id: row.id, type: row.type, amountCentavos: row.amountCentavos, category: row.category, date: row.date,
+      paymentMethod: row.paymentMethod, note: row.note ?? undefined, walletId: row.walletId ?? undefined, createdAt: row.createdAt,
+    };
+    validateTransaction(record);
+    return record;
+  });
   const changes = await db.getAllAsync<BalanceChange>('SELECT id,walletId,kind,deltaCentavos,date,reason,targetCentavos,createdAt FROM balance_changes ORDER BY rowid');
   const transfers = await db.getAllAsync<Transfer>('SELECT id,fromWalletId,toWalletId,amountCentavos,date,note,createdAt FROM transfers ORDER BY rowid');
   const activityOrder = await db.getAllAsync<ActivityOrder>(`SELECT sequence,recordType,recordId FROM activity_order o WHERE

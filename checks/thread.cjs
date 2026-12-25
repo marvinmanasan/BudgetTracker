@@ -101,6 +101,13 @@ assert.equal(budgeted([], planned([])).leftOn('2026-12-02'), 5000);
 assert.equal(budgeted([], planned([{ billId: 'net', month: '2026-12', movedTo: null, status: 'skipped', transactionId: null }])).leftOn('2026-12-02'), 10000);
 const paidBill = budgeted([cost('net-paid', '23', 1550), cost('f', '23', 50)], planned([{ billId: 'net', month: '2026-12', movedTo: null, status: 'paid', transactionId: 'net-paid' }]));
 assert.equal(paidBill.leftOn('2026-12-23'), 0, 'Paying a listed bill does not use up the day'); assert.equal(dayState(paidBill, '2026-12-23', '2026-12-24'), 'star');
+// Read in both directions across creation, deletion and a change of month.
+const ended = budgeted([], { monthlyLimits: [...month, { month: '2027-01', limitCentavos: 310000 }],
+  bills: { bills: [{ ...bill, endedOn: '2026-12-28' }, { ...bill, id: 'water', amountCentavos: 31000, createdOn: '2026-12-15' }],
+    months: [{ billId: 'water', month: '2027-01', status: 'skipped' }] } });
+assert.deepEqual(['2026-12-20', '2026-12-27', '2026-12-28', '2026-12-31', '2027-01-01', '2026-12-31',
+  '2026-12-15', '2026-12-14', '2026-12-02', '2026-12-01', '2026-12-02'].map(ended.leftOn),
+  [4000, 4000, 9000, 9000, 10000, 9000, 4000, 5000, 5000, 10000, 5000]);
 const weekly = budgeted([cost('w', '08', 100)], { rules: [{ id: 'r', cadence: 'Weekly', startDate: '2026-12-07', endDate: null, limitCentavos: 70000, allocations: '[]' }] });
 assert.equal(weekly.leftOn('2026-12-09'), 10000, 'A weekly limit is shared over its seven days');
 

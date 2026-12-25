@@ -4,6 +4,14 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-26 — Faster budget history, ledger reads and month filters (3.1.0)
+
+- Daily budget history recalculated the same bill amounts for each date. A single snapshot now keeps the last total within the same spending window and active bill dates. New or deleted bills still change the amount on the correct day.
+- The ledger reader constructs and validates each transaction in a single pass. Activity filters out whole days outside the chosen month and reuses unchanged sections.
+- With 10,000 records on Windows, the median time to calculate 730 days with 25 bills fell from 47.4 to 3.3 ms. A month filter fell from 0.128 to 0.011 ms. In three rounds of seven Node SQLite runs, the middle read time fell from 36.3 to 29.6 ms and the middle save time from 41.4 to 33.2 ms.
+- All 108 checks, lint and type checking passed. Added coverage for date boundaries in both directions and combined filters. A separate comparison found all 16,560 bill totals matched the prior implementation.
+- The web preview with 3,000 expenses and 25 bills added 550 bytes of JavaScript. Browser tap results varied by screen. Android startup, frame timing and APK size remain unmeasured.
+
 ## 2026-12-25 — Bulsa 3.1.0 (Android build 26, not published)
 
 - Bills and early warnings help people plan payments and spot low balances. A bill can link to a recorded expense without charging the wallet again.

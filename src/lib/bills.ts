@@ -134,12 +134,26 @@ export function linkChoices({ bill, dueDate }: DueBill, months: readonly BillMon
 export function billsInWindow({ bills, months }: Bills, transactions: readonly Transaction[]) {
   const rows = new Map(months.map(row => [billKey(row), row])), paid = payments(transactions, months);
   const paying: ReadonlySet<string> = new Set(paid.keys());
+  // One thread snapshot visits many days in the same limit window. Only a bill starting
+  // or ending changes that window's total. Keep the inclusive range valid in either direction.
+  let last: { startDate: string; endDate: string; from: string; through: string; sum: number } | undefined;
   return {
     paying,
     centavosOn(day: string, startDate: string, endDate: string): number {
-      let sum = 0;
+      if (!bills.length) return 0;
+      if (last && last.startDate === startDate && last.endDate === endDate && day >= last.from && day <= last.through) return last.sum;
+      let sum = 0, from = startDate, through = endDate;
       for (const bill of bills) {
-        if (bill.createdOn > day || (bill.endedOn && bill.endedOn <= day)) continue;
+        if (bill.createdOn > day) {
+          if (bill.createdOn <= through) through = shiftLimitDate(bill.createdOn, -1);
+          continue;
+        }
+        if (bill.endedOn && bill.endedOn <= day) {
+          if (bill.endedOn > from) from = bill.endedOn;
+          continue;
+        }
+        if (bill.createdOn > from) from = bill.createdOn;
+        if (bill.endedOn && bill.endedOn <= through) through = shiftLimitDate(bill.endedOn, -1);
         // A moved bill can leave its own month.
         for (let month = shiftMonth(startDate.slice(0, 7), -1); month <= endDate.slice(0, 7); month = shiftMonth(month, 1)) {
           const row = rows.get(billKey({ billId: bill.id, month })), payment = row?.transactionId ? paid.get(row.transactionId) : undefined;
@@ -148,6 +162,7 @@ export function billsInWindow({ bills, months }: Bills, transactions: readonly T
           sum += payment?.amountCentavos ?? bill.amountCentavos;
         }
       }
+      last = { startDate, endDate, from, through, sum };
       return sum;
     },
   };

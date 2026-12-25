@@ -84,8 +84,10 @@ export function filterActivityList(sections: ActivitySection[], filters: Omit<Ac
   const query = filters.query?.trim().toLocaleLowerCase();
   // Nothing to filter by: keep the same list, so the screen has nothing to redraw.
   if (!query && !filters.month && !filters.type && !filters.category && !filters.payment) return sections;
-  return sections.map(section => ({ ...section, data: section.data.filter(row => {
-    if (filters.month && row.date.slice(0, 7) !== filters.month) return false;
+  // Every row in a section shares its date. Skip entire days outside the chosen month.
+  const days = filters.month ? sections.filter(section => section.date.slice(0, 7) === filters.month) : sections;
+  if (!query && !filters.type && !filters.category && !filters.payment) return days;
+  return days.map(section => ({ ...section, data: section.data.filter(row => {
     if (filters.type && row.type !== filters.type) return false;
     if (filters.category && (!['expense', 'income'].includes(row.type) || row.title !== filters.category)) return false;
     if (filters.payment && !row.fields.some(f => f.label === 'Payment Method' && f.value === filters.payment)) return false;

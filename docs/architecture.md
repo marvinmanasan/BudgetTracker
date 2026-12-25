@@ -51,6 +51,7 @@ Rules:
   - `bulsa.db` holds financial records.
   - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
+- The ledger reader normalizes and validates each transaction in one pass. Keep the field list in sync with the SELECT and the saved transaction snapshot. Transfer review compares serialized records, so field order matters.
 - Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 17).
 
 ## A money change
@@ -133,7 +134,7 @@ Rules for new UI:
 
 ## Daily features
 
-The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode.
+The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections.
 
 `src/app/+native-intent.tsx` handles shortcuts while the app is open. `src/services/app-shortcuts.ts` registers the two Android actions through `modules/bulsa-shortcuts/`. The shortcuts carry no amounts. App Lock gates the entry screen. For bills and duplicates, `src/lib/entry-params.ts` fills the draft from saved data and leaves confirmation to the entry form.
 
@@ -145,7 +146,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | Feature | Screens | Rules and saving | What to know |
 |---|---|---|---|
 | Quick add | `quick-adds.tsx` (editor), chips on Overview | `src/lib/quick-adds.ts`, `src/hooks/use-quick-add.ts`, `src/storage/quick-adds.ts` | The Undo and its message live outside every screen, so they stay when the tab changes. They are separate from the Undo of deleted records. `src/lib/pocket-finds.ts` writes the note in the pocket. |
-| Your thread | `thread.tsx` | `src/lib/thread.ts`, `src/hooks/use-thread.ts`, `src/hooks/no-spend-actions.ts`, `src/storage/no-spend.ts` | `sharedThreadIndex` goes through the records once per copy of them. Every screen, the patches and the month wrap use that result. |
+| Your thread | `thread.tsx` | `src/lib/thread.ts`, `src/hooks/use-thread.ts`, `src/hooks/no-spend-actions.ts`, `src/storage/no-spend.ts` | `sharedThreadIndex` goes through the records once per copy of them. Every screen, the patches and the month wrap use that result. Within that snapshot, bill totals can be reused for the same limit window until a bill starts or ends. The cached date range works in both directions. |
 | Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Budgets and the payday screen share one result, so they show the same numbers. |
 | Month wrap | `month-wrap.tsx` | `src/lib/month-wrap.ts`, `src/services/share-picture.ts` | `wrapLines` leaves out the amounts while they are hidden. The picture is taken from what is drawn, and its file is deleted a minute after the share sheet closes. |
 | Patches and fabrics | `patches.tsx`, new patches in Budgets | `src/lib/patches.ts`, `src/hooks/patch-check.ts`, `src/hooks/use-patches.ts`, `src/storage/patches.ts` | `startPatchCheck` looks for new patches when the phone is idle, and never while a quick add can still be undone. |

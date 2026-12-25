@@ -78,6 +78,12 @@ const typedRows=typedList.flatMap(section=>section.data).length;
 for(const query of ['s','sa','sal','missing'])filterActivityList(typedList,{query});
 assert.equal(fieldReads,typedRows,'Each row is prepared for searching once');
 assert.equal(filterActivityList(typedList,{query:'  '}),typedList,'With no filters the same list is shown');
+const month = typedList[0].date.slice(0, 7);
+const inMonth = filterActivityList(typedList, { month });
+assert.deepEqual(inMonth, typedList.filter(day => day.date.startsWith(month)));
+assert.equal(inMonth[0], typedList[0], 'Month-only filters reuse the original day and rows');
+assert.deepEqual(filterActivityList(typedList, { month, type: 'expense' }).flatMap(day => day.data),
+  typedList.flatMap(day => day.data).filter(row => row.date.startsWith(month) && row.type === 'expense'));
 let orderReads=0;
 Object.defineProperty(large,'activityOrder',{get(){orderReads++;return [];}});
 activityRecord(large,'transaction-999');
