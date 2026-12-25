@@ -2,10 +2,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {createLoader}=require('./load-typescript.cjs');
 const palettes=createLoader()('src/constants/bulsa.ts');let colors=palettes.LightColors;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+const push={style:{pushed:true},onPressIn(){},onPressOut(){}};
 const mocks={
  react:{useEffect() {}},
- '@/constants/motion':{Motion:{pressWide:{look:{opacity:0.75}}}},
- './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},
+ './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight',PressableMoves:'Button',usePushIn:()=>push},
  '@/services/feedback':{interactionSound() {}},
  '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
@@ -36,10 +36,11 @@ for(const palette of everyPalette){
  assert(formStyles.selected.boxShadow.endsWith('2px '+palette.accent));
  assert.notEqual(formStyles.selected.boxShadow,formStyles.choice.boxShadow,'Selection remains distinguishable even when dark fills match');
  const primary=button({title:'Save',onPress(){}});
- assert.equal(primary.props.style({pressed:false})[0].backgroundColor,palette.primary);
+ assert.equal(primary.props.style[0].backgroundColor,palette.primary);
  assert.equal(primary.props.children.props.style[0].color,palette.onPrimary);
+ assert.equal(primary.props.style.at(-1),push.style,'The push-in comes last, so no other style stops it');assert.equal(primary.props.onPressIn,push.onPressIn);assert.equal(primary.props.onPressOut,push.onPressOut);
  const secondary=button({title:'Cancel',secondary:true,disabled:true,selected:true,onPress(){}});
- assert.equal(secondary.props.style({pressed:false})[1].backgroundColor,palette.button);
+ assert.equal(secondary.props.style[1].backgroundColor,palette.button);
  assert.equal(secondary.props.children.props.style[1].color,palette.accent);
  assert.equal(secondary.props.accessibilityState.disabled,true);assert.equal(secondary.props.accessibilityState.selected,true);
  const selectedPrimary=button({title:'Selected',selected:true,onPress(){}});
@@ -48,7 +49,7 @@ for(const palette of everyPalette){
  const amountText=card=>card.props.children[1].props.children.props.children;
  assert.equal(amountText(income),'+₱1.25');assert.equal(income.props.children[0].props.children[0].props.tone,'income','Income card shows its income-toned icon');
  const expense=summary({label:'Expenses',tone:'expense',amountCentavos:125});
- assert.equal(amountText(expense),'-₱1.25');assert.equal(expense.props.children[0].props.children[0].props.tone,'warning');
+ assert.equal(amountText(expense),'−₱1.25');assert.equal(expense.props.children[0].props.children[0].props.tone,'warning');
  assert.equal(amountText(summary({label:'Expenses',tone:'expense',amountCentavos:0})),'₱0.00','Zero has no sign');
  const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];
  // The card passes its numbers to the shared bar; render that bar to read what it announces.

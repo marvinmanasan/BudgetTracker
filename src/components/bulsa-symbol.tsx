@@ -1,4 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import light from 'expo-symbols/androidWeights/light';
 import { loadAsync, useFonts } from 'expo-font';
 import type { ReactElement } from 'react';
 import { Platform, Text, useWindowDimensions, View } from 'react-native';
@@ -6,8 +7,11 @@ import { FILLED_FONT, FILLED_SYMBOLS } from '../constants/filled-symbols';
 import type { SymbolName } from '../lib/category-icons';
 import { EmojiGlyph } from './emoji-glyph';
 
-// Loaded from the first moment, behind the splash screen, so solid icons do not appear late.
-void loadAsync(FILLED_FONT).catch(() => {});
+// Loaded from the first moment, behind the splash screen, so icons do not appear late.
+void loadAsync({ ...FILLED_FONT, [light.name]: light.font }).catch(() => {});
+
+// The thin strokes of the drawings.
+const THIN: SymbolViewProps['weight'] = { ios: 'light', android: light };
 
 /** The solid drawing of an icon, for the colored tiles. The box already follows the phone font setting. */
 function FilledGlyph({ glyph, box, tintColor, style, outline }: { glyph: number; box: number; outline: ReactElement } & Pick<SymbolViewProps, 'tintColor' | 'style'>) {
@@ -35,7 +39,7 @@ export function BulsaSymbol({ size = 24, style, name, filled = false, ...props }
   const { fontScale } = useWindowDimensions();
   const box = symbolBox(size, fontScale);
   if (typeof name === 'object' && 'emoji' in name && name.emoji) return <EmojiGlyph emoji={name.emoji} box={box} color={props.tintColor} style={style} />;
-  const outline = <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} {...props} />;
+  const outline = <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} weight={THIN} {...props} />;
   const glyph = filled && Platform.OS !== 'ios' && typeof name === 'object' && name.android ? FILLED_SYMBOLS[name.android as string] : undefined;
   return glyph ? <FilledGlyph glyph={glyph} box={box} tintColor={props.tintColor} style={style} outline={outline} /> : outline;
 }

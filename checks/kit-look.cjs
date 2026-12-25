@@ -24,7 +24,7 @@ const mocks = {
   'react-native': { Platform: { OS: 'android' }, Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', View: 'View' },
   './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './budget-calendar': {}, './motion-views': { SegmentHighlight: 'Highlight' },
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => theme }, '../hooks/use-current-date': {}, '../hooks/use-responsive': { useResponsive: () => ({ contentWidth: width - 48, fontScale, width, compact: width < 380 }) },
-  '../services/feedback': {},
+  '../services/feedback': {}, '../constants/motion': { Motion: { pressWide: { look: { transform: [{ scale: 0.97 }] } } } },
 };
 const module_ = { exports: {} };
 const code = ts.transpileModule(fs.readFileSync('src/components/bulsa-ui.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
@@ -68,6 +68,7 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   const control = SegmentedControl({ label: 'Period', options: [{ value: 'a', label: 'Day' }, { value: 'b', label: 'Week' }], value: 'a', onChange() {} });
   assert.equal(styleOf(control).backgroundColor, C.groove);
   assert(contrast(C.groove, dark ? C.segment : C.background) >= 1.3, `${at} groove: against the page in light, against its chosen piece in dark`);
+  if (!dark) assert(contrast(C.groove, C.segment) >= 1.3, `${at} groove: against its chosen piece`);
   const [day, week] = nodes(control).filter(n => n.type === 'Text');
   readable(styleOf(day).color, C.segment, 4.5, `${at} chosen segment`); readable(styleOf(week).color, C.groove, 4.5, `${at} other segment`);
 
@@ -100,13 +101,16 @@ assert.equal(rowLines(true).length, 0); assert.equal(styleOf(rowLines(false)[0])
 
 // The saved message stays above the tab bar, also when large text gives the bar two rows.
 {
-  const listeners = []; let index = 0;
+  const listeners = []; let index = 0, path = '/backup';
   const own = { ...mocks, react: { useEffect() {}, useSyncExternalStore: (subscribe, read) => { listeners[index++] ??= subscribe(() => {}); return read(); } },
-    'react-native-reanimated': { default: { View: 'Moving' }, FadeInDown: { duration() {} }, FadeOut: { duration() {} } }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 24 }) },
+    'expo-router': { usePathname: () => path }, './motion-views': { MessageMotion: 'Moving' },
+    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 24 }) },
     './bulsa-ui': { Icons }, '../services/feedback': { feedback() {}, withInteractionSound: run => run }, '../constants/raised': raised };
   const toast = { exports: {} };
   vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/components/saved-toast.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => own[name] ?? require(name), toast, toast.exports);
   const bottom = () => { index = 0; return styleOf(toast.exports.SavedToastHost()).bottom; };
   assert.equal(bottom(), 120); toast.exports.liftSavedMessage(93); assert.equal(bottom(), 120); toast.exports.liftSavedMessage(170); assert.equal(bottom(), 182);
+  // On a tab nothing is pinned above the bar, so the message sits 12 above it, as drawn.
+  path = '/wallets'; assert.equal(bottom(), 182); toast.exports.liftSavedMessage(92); assert.equal(bottom(), 104); path = '/entry'; assert.equal(bottom(), 120);
 }
 console.log('Shared look checks passed: tile colors, solid icons in the font, readable labels in four looks, stable chip size, message above the tab bar.');

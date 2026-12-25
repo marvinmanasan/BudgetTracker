@@ -16,6 +16,7 @@ import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { formatCentavos } from '../lib/money';
 import { tileHue, type SymbolName } from '../lib/category-icons';
+import { Motion } from '../constants/motion';
 import { SegmentHighlight } from './motion-views';
 import { feedback, interactionSound, typingSound } from '../services/feedback';
 
@@ -176,8 +177,8 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
       minHeight: stacked ? 64 : 44, maxWidth: '100%', paddingHorizontal: pad, paddingVertical: stacked ? pad - 1 : 6, borderRadius: 16,
       flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 8,
       backgroundColor: on ? tint : kind === 'value' ? C.button : kind === 'add' ? 'transparent' : C.surface,
-      opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
-    }, border, style]}>
+      opacity: disabled ? 0.45 : 1,
+    }, border, pressed && Motion.pressWide.look, style]}>
     {stacked ? <>
       {leading && <BulsaSymbol filled name={leading} size={24} tintColor={ink} accessible={false} />}
       {/* The check sits before the label, and wraps above it when a narrow chip has no room, so the label never splits. */}
@@ -215,8 +216,9 @@ export type Segment<T extends string> = { value: T; label: string; icon?: Symbol
  * in a groove marks the active segment. All segments sit in one row when the longest label fits, otherwise
  * they wrap into a grid (2×2 for four) so nothing scrolls off-screen.
  */
-export function SegmentedControl<T extends string>({ label, options, value, onChange, disabled = false }: {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, disabled = false, small = false }: {
   label: string; options: Segment<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean;
+  /** Smaller labels, for the choices in Settings. */ small?: boolean;
 }) {
   const { colors: C, dark } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
@@ -225,7 +227,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const row = (measured || contentWidth) - 8;
   // Layouts tried in order, so the switch stays one tidy row whenever possible:
   // 1. one row, icon beside label; 2. one row, icon above label (narrower); 3. a grid (2×2 for four).
-  const longestLabel = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, 16, fontScale, true)), 0);
+  const longestLabel = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, small ? 14 : 16, fontScale, true)), 0);
   const hasIcons = options.some(option => option.icon);
   const iconWidth = hasIcons ? Math.ceil(20 * Math.max(1, fontScale)) + 6 : 0;
   const oneRow = columnWidth(row, 4, options.length);
@@ -243,7 +245,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     const next = Math.floor(nativeEvent.layout.width), height = nativeEvent.layout.height;
     setMeasured(previous => (previous === next ? previous : next));
     setMeasuredHeight(previous => (previous === height ? previous : height));
-  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.groove, boxShadow: `inset 0px 1px 3px rgba(0,0,0,${dark ? 0.5 : 0.14})` }}>
+  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.groove, boxShadow: small ? undefined : `inset 0px 1px 3px rgba(0,0,0,${dark ? 0.5 : 0.14})` }}>
     {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.segment} radius={12} width={width} height={rowHeight}
       x={4 + (activeIndex % columns) * (width + 4)} y={4 + Math.floor(activeIndex / columns) * (rowHeight + 4)} />}
     {options.map(option => {
@@ -252,7 +254,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
         style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={20} tintColor={active ? C.accent : C.muted} accessible={false} />}
-        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: active ? '700' : '600', color: active ? C.accent : C.muted, flexShrink: 1 }}>{option.label}</Text>
+        <Text numberOfLines={1} style={{ fontSize: small ? 14 : 16, fontWeight: active && !small ? '700' : '600', color: active ? C.accent : C.muted, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;
     })}
   </View>;
@@ -265,15 +267,17 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
 } & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder' | 'keyboardType'>) {
   const { colors: C } = useBulsaTheme();
   const [focused, setFocused] = useState(false);
+  const { fontScale } = useResponsive();
   const accent = tone ? C[tone] : C.text;
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 14, gap: 4, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
+  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 14, gap: 8, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
     <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text accessible={false} style={{ ...displayText(C, 36), color: tone ? C[tone] : C.progress }}>₱</Text>
+      <Text accessible={false} style={{ ...displayText(C, 36, 40), color: tone ? C[tone] : C.progress }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
-        style={{ flex: 1, minWidth: 0, ...displayText(C, 36), color: accent, paddingVertical: 4 }} />
+        /* The row stands 40 high, and the field reaches 4 past it on both sides, so it is easy to touch. */
+        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, 36), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, paddingVertical: 0, textAlignVertical: 'center' }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
     {footer}
@@ -289,7 +293,7 @@ export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLa
   const stack = compact && fontScale > 1.15;
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
     disabled={disabled || !onPress} onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
-    style={({ pressed }) => ({ minHeight: 64, paddingVertical: subtitle ? 12 : 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: subtitle ? 12 : 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.45 : 1, ...(pressed && Motion.pressWide.look) })}>
     {icon && <IconTile icon={icon} tone={tone} />}
     <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
       {subtitle ? <View style={{ flex: 1, minWidth: 0 }}>
@@ -308,7 +312,7 @@ export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLa
 export function InfoHint({ text }: { text: string }) {
   const { colors: C } = useBulsaTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-    <BulsaSymbol name={Icons.info} size={18} tintColor={C.muted} accessible={false} />
+    <BulsaSymbol name={Icons.info} size={20} tintColor={C.muted} accessible={false} />
     <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{text}</Text>
   </View>;
 }

@@ -1,9 +1,9 @@
 import { useBulsaStyles } from '@/hooks/use-bulsa-theme';
 import { interactionSound, type InteractionSound } from '@/services/feedback';
-import { Motion } from '@/constants/motion';
 import type { BulsaColors } from '@/constants/bulsa';
 import { buttonShadow, primaryFace, primaryShadow } from '@/constants/raised';
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { PressableMoves, usePushIn } from './motion-views';
 
 type BulsaButtonProps = {
   title: string;
@@ -27,27 +27,30 @@ export function BulsaButton({
   sound = destructive ? 'delete' : 'tap',
 }: BulsaButtonProps) {
   const styles = useBulsaStyles(createStyles);
+  const push = usePushIn();
   return (
-    <Pressable
+    <PressableMoves
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={() => { if (sound) interactionSound(sound); onPress(); }}
-      style={({ pressed }) => [
+      onPressIn={push.onPressIn}
+      onPressOut={push.onPressOut}
+      style={[
         styles.button,
         secondary && styles.secondary,
         selected && styles.selected,
         destructive && styles.destructive,
         !secondary && !selected && !destructive && styles.main,
-        pressed && styles.pressed,
         disabled && styles.disabled,
+        push.style,
       ]}
     >
       <Text style={[styles.label, secondary && styles.secondaryLabel, selected && styles.selectedLabel, destructive && styles.destructiveLabel]}>
         {title}
       </Text>
-    </Pressable>
+    </PressableMoves>
   );
 }
 
@@ -68,7 +71,6 @@ const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   destructive: { backgroundColor: LightColors.button, borderWidth: 1.5, borderColor: LightColors.warning },
   selectedLabel: { color: LightColors.text },
   destructiveLabel: { color: LightColors.warning },
-  pressed: Motion.pressWide.look,
   disabled: { opacity: 0.75 },
   label: { fontSize: 16, lineHeight: 24, fontWeight: "600", textAlign: "center", color: LightColors.onPrimary },
   secondaryLabel: { color: LightColors.accent },

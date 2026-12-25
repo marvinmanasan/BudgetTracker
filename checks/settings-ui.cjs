@@ -18,6 +18,7 @@ const mocks={
  '../constants/feedback':{APP_VERSION:'9.9.9',feedbackUrl:()=>'https://feedback'},
  '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);await checkWait;return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
+ '../constants/motion':{Motion:{pressWide:{look:{transform:[{scale:0.97}]}}}},
  './theme-picker':{ThemePicker:'ThemePicker'},
  './bulsa-ui':{Icons:{},walletIdIcon:id=>id,IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };

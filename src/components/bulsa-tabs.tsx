@@ -10,10 +10,10 @@ import { liftSavedMessage } from '@/components/saved-toast';
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const destinations = [
-  { name: 'index', title: 'Overview', icon: require('../../assets/icons/overview.png') },
-  { name: 'wallets', title: 'Wallets', icon: require('../../assets/icons/wallets.png') },
-  { name: 'budgets', title: 'Budgets', icon: require('../../assets/icons/budgets.png') },
-  { name: 'activity', title: 'Activity', icon: require('../../assets/icons/activity.png') },
+  { name: 'index', title: 'Overview', icon: require('../../assets/icons/overview.png'), iconOn: require('../../assets/icons/overview-on.png') },
+  { name: 'wallets', title: 'Wallets', icon: require('../../assets/icons/wallets.png'), iconOn: require('../../assets/icons/wallets-on.png') },
+  { name: 'budgets', title: 'Budgets', icon: require('../../assets/icons/budgets.png'), iconOn: require('../../assets/icons/budgets-on.png') },
+  { name: 'activity', title: 'Activity', icon: require('../../assets/icons/activity.png'), iconOn: require('../../assets/icons/activity-on.png') },
 ] as const;
 
 type TabButtonProps = {
@@ -53,7 +53,7 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
   const labelWidth = measurement.scale === fontScale ? measurement.width : 58 * fontScale;
   const columns = available / 4 >= Math.max(48, labelWidth + 12) ? 4 : 2;
   return <View onLayout={({ nativeEvent }) => liftSavedMessage(nativeEvent.layout.height)}
-    style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.ring, paddingLeft: insets.left + 8, paddingRight: insets.right + 8, paddingTop: 6, paddingBottom: insets.bottom + 6 }}>
+    style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.ring, paddingLeft: insets.left + 8, paddingRight: insets.right + 8, paddingTop: 5, paddingBottom: insets.bottom + 6 }}>
     <Text key={fontScale} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.label, styles.labelOn, styles.measure]} onLayout={({ nativeEvent }) => {
         const measured = Math.ceil(nativeEvent.layout.width);
@@ -86,8 +86,12 @@ export default function BulsaTabs() {
     screenOptions={{ headerShown: false, lazy: false, freezeOnBlur: true, sceneStyle: { backgroundColor: colors.background },
       tabBarActiveTintColor: colors.onSummary, tabBarInactiveTintColor: colors.muted,
       tabBarActiveBackgroundColor: colors.summary, tabBarStyle: { backgroundColor: colors.surface } }}>
-    {destinations.map(({ name, title, icon }) => <Tabs.Screen key={name} name={name} options={{ title,
-      tabBarIcon: ({ focused, size }) => <Image source={icon} resizeMode="contain" style={{ width: size, height: size, tintColor: focused ? colors.thread : colors.muted }} accessible={false} />,
+    {destinations.map(({ name, title, icon, iconOn }) => <Tabs.Screen key={name} name={name} options={{ title,
+      tabBarIcon: ({ focused, size }) => <View style={{ width: size, height: size }}>
+        {/* Both drawings are ready, so the filled one shows in the same frame as the switch. */}
+        <Image source={icon} fadeDuration={0} resizeMode="contain" style={{ width: size, height: size, tintColor: colors.muted, opacity: focused ? 0 : 1 }} accessible={false} />
+        <Image source={iconOn} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', width: size, height: size, tintColor: colors.thread, opacity: focused ? 1 : 0 }} accessible={false} />
+      </View>,
     }} />)}
   </Tabs>;
 }

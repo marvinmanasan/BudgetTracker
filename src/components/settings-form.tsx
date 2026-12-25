@@ -97,11 +97,13 @@ export function SettingsForm() {
   }
   const card = { backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C) };
   const section = { gap: 12, paddingTop: 8 };
+  // The drawing of this screen keeps its headings where the font puts them.
+  const heading = [ui.heading, { top: 0 }];
   const footer = <>
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={ui.error}>{notice}</Text>}
     {!!message && <Text accessibilityLiveRegion="polite" style={ui.body}>{message}</Text>}
-    <BulsaButton title={saving ? 'Saving…' : 'Save Settings'} disabled={saving} onPress={() => void submit()} />
+    <View style={{ paddingBottom: 8 }}><BulsaButton title={saving ? 'Saving…' : 'Save Settings'} disabled={saving} onPress={() => void submit()} /></View>
   </>;
   return <BulsaScreen header={<BackButton disabled={saving} />} footer={footer}>
     <Text accessibilityRole="header" style={ui.title}>Settings</Text>
@@ -110,21 +112,21 @@ export function SettingsForm() {
       <IconTile icon={icons.person} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={ui.caption}>{NAME_LABEL}</Text>
-        <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
-          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.outline, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
+        <TextInput hitSlop={{ top: 16, bottom: 16 }} accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
+          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 44, borderBottomWidth: 1, borderBottomColor: C.outline, paddingVertical: 2, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
       </View>
     </View>
 
     <View style={section}>
-      <Text accessibilityRole="header" style={ui.heading}>Theme</Text>
+      <Text accessibilityRole="header" style={heading}>Theme</Text>
       {/* While Bulsa is set to Light or Dark, the phone's own choice is not known, so System previews what shows now. */}
       <ThemePicker value={themeStyle} dark={appearance === 'system' ? dark : appearance === 'dark'} disabled={saving} onChange={look => { setThemeStyle(look); setMessage(''); }} />
-      <SegmentedControl label="Appearance" options={APPEARANCE} value={appearance} disabled={saving} onChange={choice => { setAppearance(choice); setMessage(''); }} />
+      <SegmentedControl small label="Appearance" options={APPEARANCE} value={appearance} disabled={saving} onChange={choice => { setAppearance(choice); setMessage(''); }} />
       <Text style={ui.caption}>Text size follows your phone. Your choice applies when you save.</Text>
     </View>
 
     <View style={section}>
-      <Text accessibilityRole="header" style={ui.heading}>Shortcuts</Text>
+      <Text accessibilityRole="header" style={heading}>Shortcuts</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         <ListRow icon={icons.quickAdd} title="Quick add" subtitle={quickAdds ? quickAdds.map(chip => chip.name).join(', ') || 'Add your first one' : undefined} disabled={saving} onPress={() => router.push('/quick-adds')} />
         <ListRow icon={icons.payday} title="Payday" subtitle={payday ? paydayPlanText(payday) : paydayRead ? 'Set your payday' : undefined} disabled={saving} onPress={() => router.push('/payday-setup')} last />
@@ -132,10 +134,10 @@ export function SettingsForm() {
     </View>
 
     <View style={section}>
-      <Text accessibilityRole="header" style={ui.heading}>Sound and Vibration</Text>
-      <SegmentedControl label="Sound profile" options={PROFILES} value={soundProfile} disabled={saving} onChange={choice => { setSoundProfile(choice); setMessage(''); }} />
+      <Text accessibilityRole="header" style={heading}>Sound and Vibration</Text>
+      <SegmentedControl small label="Sound profile" options={PROFILES} value={soundProfile} disabled={saving} onChange={choice => { setSoundProfile(choice); setMessage(''); }} />
       <Text style={ui.caption}>{PROFILE_DETAILS[soundProfile]}</Text>
-      <SegmentedControl label="Sound style" options={STYLES} value={soundStyle} disabled={saving} onChange={choice => { setSoundStyle(choice); setMessage(''); }} />
+      <SegmentedControl small label="Sound style" options={STYLES} value={soundStyle} disabled={saving} onChange={choice => { setSoundStyle(choice); setMessage(''); }} />
       <Text style={ui.caption}>{STYLE_DETAILS[soundStyle]}</Text>
       <BulsaButton title="Preview Sound" secondary sound={false} disabled={saving || !sounds} onPress={() => previewSoundProfile(soundProfile, sounds, soundStyle)} />
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
@@ -158,7 +160,7 @@ export function SettingsForm() {
     </View>
 
     <View style={section}>
-      <Text accessibilityRole="header" style={ui.heading}>Security</Text>
+      <Text accessibilityRole="header" style={heading}>Security</Text>
       <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12, paddingHorizontal: 16 }]}>
         <IconTile icon={icons.fingerprint} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -171,7 +173,7 @@ export function SettingsForm() {
     </View>
 
     <View style={section}>
-      <Text accessibilityRole="header" style={ui.heading}>Your Records</Text>
+      <Text accessibilityRole="header" style={heading}>Your Records</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         <ListRow icon={icons.wallet} title="Manage Wallets" disabled={saving} onPress={() => router.goToTab('/wallets')} />
         <ListRow icon={icons.reset} tone="warning" title="Reset Selected Data" disabled={saving} onPress={() => router.push('/reset-data')} />

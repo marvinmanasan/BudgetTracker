@@ -10,8 +10,12 @@ const lift = Easing.bezier(0.3, 0.7, 0.3, 1);
 export const Motion = {
   /** Pressed look of a tab, shown on touch-down (matches the app's pressed buttons). */
   press: { scale: 0.96, opacity: 0.75 },
-  /** Pressed look of wide buttons: the same idea, with a smaller scale because they are larger. */
-  pressWide: { look: { opacity: 0.75, transform: [{ scale: 0.98 }] } },
+  /** Pressed look of wide buttons, cards and rows: pushed in a little, as on the drawings. */
+  pressWide: { look: { transform: [{ scale: 0.97 }] } },
+  /** The main and second buttons move into and out of that look. It starts on touch-down. */
+  pushIn: { duration: 120, easing: Easing.out(Easing.quad) },
+  /** A message coming up from below: it moves, and fades faster than it moves. */
+  message: { move: { duration: 240, easing: settle }, fade: { duration: 160, easing: Easing.out(Easing.quad) }, from: 12 },
   /** Bars and the segment highlight moving to a new value. */
   value: { duration: 220, easing: Easing.out(Easing.cubic) },
   /** Selected tab highlight fading and growing in (plan target 120–180 ms). */

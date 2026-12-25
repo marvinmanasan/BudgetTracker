@@ -16,7 +16,7 @@ type SummaryCardProps = { label: string; tone?: 'income' | 'expense'} & (
 export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCardProps) {
   const styles = useBulsaStyles(createStyles);
   const { colors } = useBulsaTheme();
-  const prefix = amountCentavos !== undefined && amountCentavos > 0 ? tone === 'income' ? '+' : tone === 'expense' ? '-' : '' : '';
+  const prefix = amountCentavos !== undefined && amountCentavos > 0 ? tone === 'income' ? '+' : tone === 'expense' ? '−' : '' : '';
   const display = amountCentavos !== undefined ? prefix + formatCentavos(amountCentavos) : `₱${amount.toLocaleString('en-PH')}`;
   return (
     <View style={styles.card}>

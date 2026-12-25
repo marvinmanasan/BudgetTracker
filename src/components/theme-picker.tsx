@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 import { THEME_COLORS } from '../constants/bulsa';
+import { Motion } from '../constants/motion';
 import { cardShadow } from '../constants/raised';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
@@ -44,16 +45,16 @@ function Preview({ look, dark }: { look: ThemeStyle; dark: boolean }) {
 export function ThemePicker({ value, dark, disabled = false, onChange }: { value: ThemeStyle; dark: boolean; disabled?: boolean; onChange: (value: ThemeStyle) => void }) {
   const { colors: C } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
-  // The longer label needs about 112 px at normal text size, beside the check (20) and its gap (4).
-  const sideBySide = (contentWidth - 12) / 2 - 20 - 24 >= 112 * Math.max(1, fontScale);
+  // The longer label needs about 108 px at normal text size, beside the check (20) and its gap (8).
+  const sideBySide = (contentWidth - 12) / 2 - 20 - 28 >= 108 * Math.max(1, fontScale);
   return <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={{ flexDirection: sideBySide ? 'row' : 'column', gap: 12 }}>
     {THEME_STYLES.map(look => {
       const selected = look === value;
       return <Pressable key={look} accessibilityRole="radio" accessibilityLabel={LABELS[look]} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
         onPress={() => { if (!selected) feedback('selection'); onChange(look); }}
-        style={({ pressed }) => ({ flex: sideBySide ? 1 : undefined, minWidth: 0, padding: 10, gap: 10, borderRadius: 20, backgroundColor: C.surface, boxShadow: cardShadow(C), opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ flex: sideBySide ? 1 : undefined, minWidth: 0, padding: 10, gap: 10, borderRadius: 20, backgroundColor: C.surface, boxShadow: cardShadow(C), ...(pressed && Motion.pressWide.look) })}>
         <Preview look={look} dark={dark} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
           <Text style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text }}>{LABELS[look]}</Text>
           <SelectionFade visible={selected}>
             <Svg width={20} height={20} viewBox="0 0 24 24">
