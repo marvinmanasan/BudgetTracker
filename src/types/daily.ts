@@ -8,7 +8,7 @@ export type QuickAdd = {
 /** A day marked as spent ₱0. It counts only while that date has no expense. */
 export type NoSpendDay = { date: string; createdAt: string };
 
-export const PATCH_IDS = ['streak-7', 'saved-10000', 'no-spend-3', 'alkansya-full', 'under-limit', 'parol', 'saranggola', 'tag-ulan'] as const;
+export const PATCH_IDS = ['streak-7', 'saved-10000', 'no-spend-3', 'alkansya-full', 'under-limit', 'parol', 'saranggola', 'tag-ulan', 'within-budget-7'] as const;
 export type PatchId = typeof PATCH_IDS[number];
 /** An earned patch is never taken away. sewnOn is null while it lies loose. */
 export type EarnedPatch = { patchId: PatchId; earnedOn: string; sewnOn: string | null };

@@ -9,7 +9,7 @@ export type ResetSelection = {
   resetStartingBalances: boolean;
 };
 
-/** Records only a full reset with starting balances clears. Quick add chips and the payday schedule always stay. */
+/** Records only a full reset with starting balances clears. Quick add chips, bills and the payday schedule always stay. */
 export type ResetDaily = { noSpendDays: NoSpendDay[]; patches: EarnedPatch[] };
 
 export type ResetPreview = {

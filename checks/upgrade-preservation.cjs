@@ -247,7 +247,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -382,7 +382,7 @@ async function fromVersion15() {
     failOn = null; sql.length = 0;
     let load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 16);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
     assert.deepEqual(read(), before, 'Every version 15 record is equal after the upgrade');
     assert(!sql.some(text => /\btransactions\b|\btransfers\b|\bbalance_changes\b|\bactivity_order\b/.test(text)), 'The upgrade never reads the long tables, so its time does not grow with them');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);

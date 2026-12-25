@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMoneyHidden } from '../hooks/money-privacy';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -12,15 +13,13 @@ import { weekThread } from '../lib/overview';
 import type { ThreadIndex } from '../lib/thread';
 import { feedback, withInteractionSound } from '../services/feedback';
 import { useUI } from './bulsa-form';
-import { cardLook, EndLink, Press, SectionTop } from './overview-parts';
+import { cardLook, EndLink, SectionTop } from './overview-parts';
 import { FabricPanel } from './pocket';
 import { WeekThread } from './stitches';
 
-// A day marked as ₱0 is green, as its star is.
-const MARKED = { light: { fill: '#DAEDDD', ring: '#2C6A46', ink: '#1F5535' }, dark: { fill: '#1E3B29', ring: '#93D3A6', ink: '#93D3A6' } };
 const ROW_HEIGHT = 88;
 
-/** The last seven days as one sewn line, with the ₱0 button for today. */
+/** The last seven days as one sewn line. While today has no expense, one tap marks it as nothing spent. */
 export const OverviewThread = memo(function OverviewThread() {
   const index = useThreadIndex();
   return index && <ThreadCard index={index} />;
@@ -28,18 +27,17 @@ export const OverviewThread = memo(function OverviewThread() {
 
 function ThreadCard({ index }: { index: ThreadIndex }) {
   const router = useSafeRouter(), today = useCurrentDate(), look = usePocketLook(), ui = useUI();
-  const { colors: C, dark } = useBulsaLook();
+  const { colors: C } = useBulsaLook(), hidden = useMoneyHidden();
   const { contentWidth: width } = useResponsive();
   const [height, setHeight] = useState(ROW_HEIGHT);
   const [error, setError] = useState('');
-  const week = weekThread(index, today), marked = week.noSpend === 'unmark', logged = !week.noSpend;
+  const week = weekThread(index, today, hidden), marked = week.noSpend === 'unmark';
   const open = withInteractionSound(() => router.push('/thread' as Parameters<typeof router.push>[0]), 'open');
   async function markToday() {
     setError('');
     try { if (await (marked ? unmarkNoSpend : markNoSpend)(today)) feedback(marked ? 'selection' : 'success'); }
     catch (cause) { feedback('error'); setError(cause instanceof Error ? cause.message : 'Could not save this day. Try again.'); }
   }
-  const tone = marked ? MARKED[dark ? 'dark' : 'light'] : { fill: C.button, ring: C.ring, ink: logged ? C.muted : C.accent };
   return <View style={styles.section}>
     <SectionTop title="Your thread"><EndLink title={monthName(today.slice(0, 7)).split(' ')[0]} accessibilityLabel="Open your thread" onPress={open} /></SectionTop>
     <View style={[cardLook(C), styles.card]}>
@@ -53,11 +51,10 @@ function ThreadCard({ index }: { index: ThreadIndex }) {
           <Text style={[styles.count, { color: C.text }]}>{week.countText}</Text>
           <Text style={[styles.today, { color: C.muted }]}>{week.todayText}</Text>
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={logged ? 'Today has an expense' : 'No-spend day'} accessibilityState={{ selected: marked, disabled: logged }}
-          accessibilityHint={logged ? undefined : marked ? 'Takes it back.' : 'Marks today as spent ₱0.'} disabled={logged} hitSlop={2} onPress={() => void markToday()}
-          style={[styles.button, { backgroundColor: tone.fill, boxShadow: `0px 0px 0px 1px ${tone.ring}` }]}>
-          <Text style={[styles.buttonText, { color: tone.ink }]}>{marked ? '₱0 today' : logged ? 'Logged' : 'No-spend day'}</Text>
-        </Press>
+        {week.noSpend && <Pressable accessibilityRole="button" accessibilityLabel={marked ? 'Spent nothing today. Undo' : 'Spent nothing today'} onPress={() => void markToday()}
+          style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+          <Text style={[styles.linkText, { color: C.accent }]}>{marked ? 'Undo' : 'Spent nothing today'}</Text>
+        </Pressable>}
       </View>
       {!!error && <Text accessibilityLiveRegion="polite" style={[ui.error, styles.error]}>{error}</Text>}
     </View>
@@ -70,10 +67,10 @@ const styles = StyleSheet.create({
   week: { minHeight: ROW_HEIGHT },
   pressed: { opacity: 0.85 },
   bottom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16 },
-  words: { flexShrink: 1 },
+  words: { flexGrow: 1, flexShrink: 1 },
   count: { fontSize: 16, lineHeight: 24, fontWeight: '600', fontVariant: ['tabular-nums'] },
   today: { fontSize: 14, lineHeight: 20 },
-  button: { minWidth: 140, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' },
+  link: { minWidth: 48, minHeight: 48, marginVertical: -2, justifyContent: 'center', alignItems: 'flex-end' },
+  linkText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   error: { paddingHorizontal: 16, paddingBottom: 16 },
 });

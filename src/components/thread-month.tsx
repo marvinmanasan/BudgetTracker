@@ -16,7 +16,7 @@ const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MARK = 32;
 // As approved: a mark shows in 160 ms while it lands on the cloth in 320 ms.
 const FADE = { duration: 160, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }, LAND = { duration: 320, easing: Easing.bezier(0.16, 1, 0.3, 1) };
-const WORDS: Record<DayState, string> = { sewn: 'sewn', star: 'no spending', loose: 'loose', open: 'today, nothing yet', blank: 'blank' };
+const WORDS: Record<DayState, string> = { sewn: 'recorded', star: 'within budget', loose: 'missed', open: 'today, nothing yet', blank: 'blank' };
 
 /** Places of everything in the grid. The rows grow with the phone's text size, so the numbers never run into the marks. */
 export function monthLayout(width: number, fontScale: number, offset: number, days: number) {

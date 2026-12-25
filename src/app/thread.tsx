@@ -10,18 +10,16 @@ import { ThreadMonth } from '../components/thread-month';
 import { pocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
 import { displayText } from '../constants/type';
-import { noSpendResource } from '../hooks/daily-store';
-import { ledgerResource } from '../hooks/ledger-store';
+import { useMoneyHidden } from '../hooks/money-privacy';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
-import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import { savingsResource } from '../hooks/use-savings';
-import { useThreadIndex } from '../hooks/use-thread';
+import { useThread } from '../hooks/use-thread';
 import { monthDay, weekdayName } from '../lib/day-names';
 import { monthName, shiftMonth } from '../lib/display-date';
+import { starText } from '../lib/overview';
 import { shiftLimitDate } from '../lib/spending-limits';
 import { dayState, monthThread, noSpendAction } from '../lib/thread';
 import { feedback, withInteractionSound } from '../services/feedback';
@@ -30,12 +28,9 @@ export default function Thread() {
   const router = useSafeRouter(), ui = useUI(), today = useCurrentDate(), focused = useIsFocused();
   const { colors: C, dark, preferences } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
-  const ledger = useSharedResource(ledgerResource), savings = useSharedResource(savingsResource), noSpend = useSharedResource(noSpendResource);
-  const reads = [ledger, savings, noSpend];
-  const retry = () => { for (const read of reads) void read.reload(); };
+  const { index: newest, error: readError, staleError, reload } = useThread(), hidden = useMoneyHidden();
 
-  // A day saved on another screen is sewn here after coming back, not behind that screen.
-  const newest = useThreadIndex();
+  // A day saved on another screen gets its stitch here after coming back, not behind that screen.
   const [seen, setSeen] = useState({ index: newest, focused, wait: 0 }), index = seen.index;
   if (focused !== seen.focused || (focused && newest !== index)) setSeen({ index: focused ? newest : index, focused, wait: focused && !seen.focused ? Motion.sewWait : 0 });
 
@@ -49,16 +44,16 @@ export default function Thread() {
   const day = useMemo<PickedDay | null>(() => picked && index ? { date: picked, state: dayState(index, picked, today), isToday: picked === today, noSpend: noSpendAction(index, picked, today) } : null, [index, picked, today]);
 
   if (!index || !thread) {
-    const failed = reads.find(read => read.error)?.error ?? '';
-    return <BulsaScreen header={<BackButton />}><ReadState loading={!failed} error={failed} retry={retry} /></BulsaScreen>;
+    return <BulsaScreen header={<BackButton />}><ReadState loading={!readError} error={readError} retry={reload} /></BulsaScreen>;
   }
   const first = index.firstDay && index.firstDay.slice(0, 7) < current ? index.firstDay.slice(0, 7) : current;
   const look = pocketLook(preferences.pocketFabrics?.[preferences.themeStyle] ?? 'theme', preferences.themeStyle, dark);
   const loose = thread.days.filter(({ state }) => state === 'loose'), missed = loose.at(-1)?.date;
-  // The day that was just sewn stays on its button, so nothing jumps under the thumb.
+  // The day that was just recorded stays on its button, so nothing jumps under the thumb.
   if (missed && missed !== offered) setOffered(missed);
-  const sewnNow = !missed && offered?.startsWith(month) && index.sewnDays.has(offered) ? offered : null;
+  const filled = !missed && offered?.startsWith(month) && index.sewnDays.has(offered) ? offered : null;
   const near = (date: string) => date > shiftLimitDate(today, -7) ? weekdayName(date) : monthDay(date);
+  const star = starText(index, today, hidden);
   const forToday = month === current ? noSpendAction(index, today, today) : null;
 
   const turn = (by: number) => { const next = shiftMonth(month, by); close(); setChosen(next === current ? null : next); setOffered(null); };
@@ -88,26 +83,27 @@ export default function Thread() {
   return <View style={{ flex: 1, backgroundColor: C.background }}>
     {/* An open sheet is all there is for a screen reader, as with any other pop-up. */}
     <View style={{ flex: 1 }} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
-      <BulsaScreen header={<BackButton />} footer={(forToday || missed || sewnNow) && <View style={{ gap: 12, paddingBottom: 8 }}>
+      <BulsaScreen header={<BackButton />} footer={(forToday || missed || filled) && <View style={{ gap: 12, paddingBottom: 8 }}>
         {!!error && !day && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-        {forToday && <DaysButton selected={forToday === 'unmark'} sound="selection" title={forToday === 'unmark' ? 'Today is sewn' : 'I spent ₱0 today'}
-          accessibilityLabel={forToday === 'unmark' ? 'Today is sewn as a no-spend day. Take it back' : undefined} onPress={() => void keep(today, forToday)} />}
-        {missed ? <DaysButton secondary sound="open" title={`Add what you missed on ${near(missed)}`} onPress={() => pick(missed)} />
-          : sewnNow && <DaysButton secondary sound="open" title={`${near(sewnNow)} is sewn`} onPress={() => pick(sewnNow)} />}
+        {forToday && <DaysButton secondary selected={forToday === 'unmark'} sound="selection" title="Spent Nothing Today"
+          accessibilityLabel={forToday === 'unmark' ? 'Spent nothing today. Take it back' : undefined} onPress={() => void keep(today, forToday)} />}
+        {missed ? <DaysButton secondary sound="open" title={`Add What You Missed on ${near(missed)}`} onPress={() => pick(missed)} />
+          : filled && <DaysButton secondary sound="open" title={`${near(filled)} Is Recorded`} onPress={() => pick(filled)} />}
       </View>}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={[ui.title, { flex: 1, minWidth: 0 }]}>{name}</Text>
           {arrow('Previous Month', '‹', -1, month <= first)}
           {arrow('Next Month', '›', 1, month >= current)}
         </View>
-        <RefreshError error={reads.find(read => read.staleError)?.staleError ?? ''} retry={retry} />
+        <RefreshError error={staleError} retry={reload} />
         <ThreadMonth month={month} days={thread.days} offset={thread.offset} today={today} picked={picked} look={look} width={contentWidth} fontScale={fontScale} wait={seen.wait} onPick={pick} />
         <View style={[ui.card, { paddingVertical: 8, paddingHorizontal: 16, gap: 0 }]}>
-          {count('sewn', 'Days sewn', thread.sewn)}
-          {count('star', 'No-spend days', thread.noSpend)}
-          {count('loose', 'Loose', loose.length)}
+          {count('sewn', 'Days recorded', thread.sewn)}
+          {count('star', 'Days within budget', thread.stars)}
+          {count('loose', 'Days missed', loose.length)}
         </View>
-        <Text style={ui.caption}>A missed day goes loose. The thread never restarts.</Text>
+        {month === current && !!star && <Text style={ui.body}>{star}</Text>}
+        <Text style={ui.caption}>A star is a finished day within budget, or a day you spent nothing. One missed day in 7 is free, and you can still add it later.</Text>
       </BulsaScreen>
     </View>
     <ThreadDaySheet day={day} busy={busy} error={error} onClose={close} onNoSpend={(date, action) => void keep(date, action)}

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import Svg, { Circle, Defs, Ellipse, G, Path, Pattern, Rect } from 'react-native-svg';
 import type { PatchId } from '../types/daily';
 
-// The eight embroidered patches, drawn in a box of 88. Each one is painted once and then only moved.
+// The embroidered patches, drawn in a box of 88. Each one is painted once and then only moved.
 
 type Shape = { d?: string; circle?: readonly [number, number, number]; ellipse?: readonly [number, number, number, number]; fill?: string; stroke?: string; width?: number; dash?: readonly number[] };
 type Art = { face: string; edge: string; shapes: readonly Shape[]; /** Thin lines, while the patch is not earned. */ lines: readonly Shape[] };
@@ -12,6 +12,8 @@ const STAR = 'M44.0 24.0L48.4 34.9L60.2 35.7L51.1 43.3L54.0 54.8L44.0 48.5L34.0 
 const TAILS = 'M34 56L30 65M34 56L36 66M54 56L52 66M54 56L58 65';
 const UMBRELLA = 'M27 43Q30 27 44 27Q58 27 61 43Q56 39 52.5 43Q48 39 44 43Q40 39 35.5 43Q32 39 27 43Z';
 const PESO = 'M40 53V36h5.5a4.5 4.5 0 0 1 0 9h-5.5M36.5 39h15M36.5 42.5h15';
+
+const SEWN_STAR = 'M44 28V60M28 44H60M32.7 32.7L55.3 55.3M55.3 32.7L32.7 55.3';
 
 const ART: Record<PatchId, Art> = {
   'streak-7': {
@@ -28,6 +30,11 @@ const ART: Record<PatchId, Art> = {
     face: '#A98BA3', edge: '#5B3B53',
     shapes: [{ circle: [44, 44, 15], fill: CREAM, stroke: '#5B3B53' }, { d: PESO, stroke: '#5B3B53', width: 2 }, { d: 'M32 56L56 32', stroke: RUST, width: 3 }],
     lines: [{ circle: [44, 44, 15] }, { d: `${PESO}M32 56L56 32` }],
+  },
+  'within-budget-7': {
+    face: '#A0778C', edge: '#54283F',
+    shapes: [{ d: SEWN_STAR, stroke: '#54283F', width: 8 }, { d: SEWN_STAR, stroke: GOLD, width: 4.5 }, { circle: [44, 44, 4.5], fill: CREAM, stroke: '#54283F', width: 2 }],
+    lines: [{ d: SEWN_STAR }, { circle: [44, 44, 4.5] }],
   },
   'alkansya-full': {
     face: '#6E9A97', edge: '#2C5354',

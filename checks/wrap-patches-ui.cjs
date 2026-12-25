@@ -17,17 +17,17 @@ function component(file, mocks) {
 const { monthWrap, wrapLines } = load('src/lib/month-wrap.ts');
 const spend = (date, pesos, category = 'Food', type = 'expense') => ({ id: date + category, type, amountCentavos: pesos * 100, category, date, walletId: 'w' });
 const data = { wallets: [], transfers: [], changes: [], transactions: [spend('2026-11-01', 29500, 'Salary', 'income'), spend('2026-11-03', 3230), spend('2026-11-10', 890), spend('2026-11-05', 21840, 'Bills')] };
-const wrap = more => monthWrap({ month: '2026-11', data, contributions: [{ goalId: 'g', amountCentavos: 350000, date: '2026-11-20' }], daysSewn: 27, noSpendDays: 1, newPatches: ['₱10,000 saved', 'Parol'], ...more });
+const wrap = more => monthWrap({ month: '2026-11', data, contributions: [{ goalId: 'g', amountCentavos: 350000, date: '2026-11-20' }], daysSewn: 27, starDays: 1, newPatches: ['₱10,000 saved', 'Parol'], ...more });
 const receipt = component('src/components/wrap-receipt.tsx', { '../hooks/money-privacy': { HIDDEN_AMOUNT: '₱••••' }, './money-text': { amountFont: () => ({}), fitAmount: () => 1 } });
 const shown = receipt.receiptText(wrapLines(wrap(), false)), hidden = receipt.receiptText(wrapLines(wrap(), true));
-assert.deepEqual(shown, { kept: { big: '₱3,540' }, rows: [{ id: 'category', label: 'Most went to Bills', amount: '₱21,840' }, { id: 'week', label: 'Cheapest week, Nov 9 to 15', amount: '₱890' }, { id: 'savings', label: 'Put into savings', amount: '₱3,500' }], stats: [{ id: 'sewn', value: '27', label: 'days sewn' }, { id: 'no-spend', value: '1', label: 'no-spend day' }, { id: 'patches', value: '2', label: 'new patches' }] });
+assert.deepEqual(shown, { kept: { big: '₱3,540' }, rows: [{ id: 'category', label: 'Most went to Bills', amount: '₱21,840' }, { id: 'week', label: 'Cheapest week, Nov 9 to 15', amount: '₱890' }, { id: 'savings', label: 'Put into savings', amount: '₱3,500' }], stats: [{ id: 'sewn', value: '27', label: 'days recorded' }, { id: 'stars', value: '1', label: 'day in budget' }, { id: 'patches', value: '2', label: 'new patches' }] });
 assert.deepEqual(hidden.kept, { big: '12%' });
 const drawn = receipt.WrapReceipt({ lines: wrapLines(wrap(), true), width: 342, style: 'stitched' });
 assert(!/₱\d|\d,\d{3}/.test(JSON.stringify(drawn)), 'No amount anywhere in the hidden receipt, its labels or its props');
 assert(/₱21,840/.test(words(receipt.WrapReceipt({ lines: wrapLines(wrap(), false), width: 342, style: 'stitched' }))));
 const over = { ...data, transactions: [...data.transactions, spend('2026-11-06', 5000)] };
 assert.deepEqual(receipt.receiptText(wrapLines(wrap({ data: over }), true)).kept, { over: 'You spent more than came in.' });
-assert.deepEqual(receipt.receiptText(wrapLines(wrap({ data: { ...data, transactions: [] }, contributions: [], noSpendDays: 0, newPatches: [] }), false)), { kept: null, rows: [], stats: [{ id: 'sewn', value: '27', label: 'days sewn' }] }, 'Lines without data are left out');
+assert.deepEqual(receipt.receiptText(wrapLines(wrap({ data: { ...data, transactions: [] }, contributions: [], starDays: 0, newPatches: [] }), false)), { kept: null, rows: [], stats: [{ id: 'sewn', value: '27', label: 'days recorded' }] }, 'Lines without data are left out');
 
 // Budgets: three places. Loose first, then the newest sewn, then the next season.
 const { budgetPatches } = component('src/components/budget-patches.tsx', {});
@@ -36,8 +36,8 @@ assert.deepEqual(budgetPatches([own('streak-7', '2026-12-08'), own('saved-10000'
 assert.deepEqual(budgetPatches([own('streak-7', '2026-12-08')], [], today), ['streak-7', 'parol', 'saranggola']);
 assert.deepEqual(budgetPatches([own('parol', null)], [], today), ['parol', 'saranggola', 'tag-ulan']);
 const many = [own('streak-7', '2026-12-08'), own('saved-10000', '2026-12-14'), own('no-spend-3', '2026-12-16'), own('alkansya-full', '2026-12-12'), own('under-limit', null)];
-assert.deepEqual(budgetPatches(many, [], today), ['saved-10000', 'no-spend-3', 'under-limit']);
-assert.deepEqual(budgetPatches(many.map(patch => ({ ...patch, sewnOn: patch.sewnOn ?? today })), ['streak-7'], today), ['streak-7', 'no-spend-3', 'under-limit'], 'A patch sewn during this visit keeps its place');
+assert.deepEqual(budgetPatches(many, [], today), ['saved-10000', 'under-limit', 'no-spend-3']);
+assert.deepEqual(budgetPatches(many.map(patch => ({ ...patch, sewnOn: patch.sewnOn ?? today })), ['streak-7'], today), ['streak-7', 'under-limit', 'no-spend-3'], 'A patch sewn during this visit keeps its place');
 
 // A patch being sewn stays the same elements, or its stitches would be there at once.
 const { PatchCell } = component('src/components/patch-cell.tsx', { '../services/feedback': { interactionSound() {} } });

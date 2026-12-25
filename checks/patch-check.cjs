@@ -24,7 +24,7 @@ const resource = first => { let data = first, error = '', readAt = version; cons
 }; };
 const day = (n, more = {}) => ({ id: `r${n}`, type: 'expense', amountCentavos: 100, category: 'Food', date: `2026-12-${String(n).padStart(2, '0')}`, walletId: 'w', ...more });
 const ledgerOf = days => ({ wallets: [], transactions: days.map(n => day(n)), transfers: [], changes: [] });
-const resources = { ledger: resource(ledgerOf([1, 2, 3])), savings: resource({ goals: [], contributions: [] }), noSpend: resource([]), rules: resource([]), limits: resource([]), patches: resource([]) };
+const resources = { ledger: resource(ledgerOf([1, 2, 3])), savings: resource({ goals: [], contributions: [] }), noSpend: resource([]), rules: resource([]), limits: resource([]), periods: resource([]), bills: resource({ bills: [], months: [] }), patches: resource([]) };
 let appState, factsMade = 0;
 const threadsSeen = new Set();
 const plain = createLoader()('src/lib/patches.ts'), threads = createLoader()('src/lib/thread.ts');
@@ -34,11 +34,11 @@ const load = createLoader({
   '../lib/patches': { ...plain, patchFacts: records => { factsMade++; return plain.patchFacts(records); } },
   '../lib/thread': { ...threads, sharedThreadIndex: (...all) => { const index = threads.sharedThreadIndex(...all); threadsSeen.add(index); return index; } },
   '../storage/patches': { addEarnedPatches: async (ids, date) => { if (failAdd) throw new Error('disk'); adds.push([ids, date]); version++; return [...resources.patches.get().data, ...ids.map(patchId => ({ patchId, earnedOn: date, sewnOn: null }))]; } },
-  './daily-store': { noSpendResource: resources.noSpend, patchesResource: resources.patches, showSaved: (target, saved) => target.put(saved) },
+  './daily-store': { billsResource: resources.bills, noSpendResource: resources.noSpend, patchesResource: resources.patches, showSaved: (target, saved) => target.put(saved) },
   './ledger-store': { ledgerResource: resources.ledger }, './use-monthly-limit': { monthlyLimitsResource: resources.limits },
-  './use-savings': { savingsResource: resources.savings }, './use-spending-limits': { spendingLimitsResource: resources.rules },
+  './shared-data': {}, './use-budget-periods': { budgetPeriodsResource: resources.periods }, './use-savings': { savingsResource: resources.savings }, './use-spending-limits': { spendingLimitsResource: resources.rules },
 });
-const { startPatchCheck, holdPatchCheck, sharedPatchFacts, sharedThread } = load('src/hooks/patch-check.ts');
+const { startPatchCheck, holdPatchCheck, sharedPatchFacts } = load('src/hooks/patch-check.ts'), { readThread } = load('src/hooks/use-thread.ts');
 const save = days => { version++; resources.ledger.put(ledgerOf(days)); };
 
 (async () => {
@@ -80,14 +80,15 @@ const save = days => { version++; resources.ledger.put(ledgerOf(days)); };
   today = '2027-01-01'; appState('active'); await pass(1200); await rest(); assert(adds.flat(2).includes('under-limit'));
   stop(); assert.equal(timers.size + idles.size, 0); assert.equal(appState, null); assert.equal(resources.ledger.listeners.size, 0);
 
-  // The wrap and the patches share one thread.
-  const [ledger, savings, noSpend] = [resources.ledger.get().data, { goals: [], contributions: [] }, []]; threadsSeen.clear();
-  assert.equal(sharedThread(ledger, savings, noSpend), sharedThread(ledger, savings, noSpend)); sharedPatchFacts({ ledger, savings, noSpend, rules: [], monthlyLimits: [], today }); assert.equal(threadsSeen.size, 1);
+  // Every reader shares one thread, until a copy changes.
+  const ledger = resources.ledger.get().data, savings = resources.savings.get().data; threadsSeen.clear();
+  assert.equal(readThread(), readThread()); assert.equal(threadsSeen.size, 1);
+  resources.limits.put([]); readThread(); assert.equal(threadsSeen.size, 2, 'A new limit changes the stars');
 
   // 10,000 records: far below one frame on this computer.
   performance.now = real.now;
   const many = Array.from({ length: 10000 }, (_, i) => ({ id: `m${i}`, type: i % 4 ? 'expense' : 'income', amountCentavos: 100 + i % 900, category: 'Food', walletId: 'w', date: `${2024 + i % 3}-${String(1 + i % 12).padStart(2, '0')}-${String(1 + i % 28).padStart(2, '0')}` }));
-  const times = Array.from({ length: 9 }, () => { const start = real.now(); sharedPatchFacts({ ledger: { ...ledger, transactions: many }, savings, noSpend, rules: [], monthlyLimits: [{ month: '2024-01', limitCentavos: 1 }], today }); return real.now() - start; }).sort((a, b) => a - b);
+  const times = Array.from({ length: 9 }, () => { const start = real.now(); { resources.ledger.put({ ...ledger, transactions: many }); sharedPatchFacts({ ledger: resources.ledger.get().data, savings, thread: readThread(), rules: [], monthlyLimits: [{ month: '2024-01', limitCentavos: 1 }], today }); } return real.now() - start; }).sort((a, b) => a - b);
   console.log(`Patch check with 10,000 records: ${times[4].toFixed(1)} ms (middle of 9 runs)`);
   assert(times[4] < 50, 'Within the limit for all new calculations');
   console.log('Patch check checks passed.');

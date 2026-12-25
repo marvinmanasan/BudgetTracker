@@ -7,11 +7,11 @@ import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound, type InteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 
-// The green of a sewn no-spend choice.
+// The green of a chosen "spent nothing".
 const GREEN = { light: { face: '#DAEDDD', ring: TILE_COLORS.green.light, ink: '#1F5535' }, dark: { face: '#1E3B29', ring: '#93D3A6', ink: '#93D3A6' } };
 
 /**
- * The buttons of the thread and payday screens: the main button with an arrow, and the ₱0 choices.
+ * The buttons of the thread and payday screens: the main button with an arrow, and the "spent nothing" choices.
  * selected is said by a screen reader. Only a second button also changes its look, to green.
  */
 export function DaysButton({ title, icon, secondary = false, selected, disabled = false, accessibilityLabel, sound = 'tap', onPress }: {

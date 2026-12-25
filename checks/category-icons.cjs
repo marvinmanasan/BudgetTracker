@@ -56,14 +56,14 @@ assert.deepEqual(icons.savedIconSymbol('rocket'), icons.TAG_SYMBOL);
 
 // Backup: version 6 carries icon; version 5 files load with icon null; a bad icon is rejected.
 const backup = load('src/lib/backup.ts');
-const base = { format: 'bulsa-financial-backup', createdAt: '2026-12-11T00:00:00.000Z', tables: Object.fromEntries(Object.keys(backup.backupColumns).filter(table => !['quick_adds', 'no_spend_days', 'earned_patches', 'payday'].includes(table)).map(table => [table, []])) };
+const base = { format: 'bulsa-financial-backup', createdAt: '2026-12-11T00:00:00.000Z', tables: Object.fromEntries(Object.keys(backup.backupColumns).filter(table => !['quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'bills', 'bill_months', 'low_amounts'].includes(table)).map(table => [table, []])) };
 const v6 = JSON.parse(JSON.stringify({ ...base, version: 6 }));
 v6.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton', icon: 'sports' }];
 assert.equal(backup.validateBackup(v6).tables.custom_choices[0].icon, 'sports');
 const v5 = JSON.parse(JSON.stringify({ ...base, version: 5 }));
 v5.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton' }];
 const upgraded = backup.validateBackup(v5);
-assert.equal(upgraded.version, 8);
+assert.equal(upgraded.version, 9);
 assert.equal(upgraded.tables.custom_choices[0].icon, null, 'Older backups restore with the tag icon');
 const withEmoji = JSON.parse(JSON.stringify(v6)); withEmoji.tables.custom_choices[0].icon = '👩🏽‍💻';
 assert.equal(backup.validateBackup(JSON.parse(JSON.stringify(withEmoji))).tables.custom_choices[0].icon, '👩🏽‍💻', 'An emoji survives a backup file');

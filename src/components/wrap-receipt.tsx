@@ -30,8 +30,8 @@ export function receiptText(lines: readonly WrapLine[]): ReceiptText {
     else if (id === 'category') { const { name, amount } = split(value); text.rows.push({ id, label: `Most went to ${name}`, amount }); }
     else if (id === 'week') { const { name, amount } = split(value); text.rows.push({ id, label: `Cheapest week, ${name.replace(/^([A-Z][a-z]{2})[a-z]+/, '$1').replace('–', ' to ')}`, amount }); }
     else if (id === 'savings') text.rows.push({ id, label: 'Put into savings', amount: value });
-    else if (id === 'sewn') stat(id, value.split(' ')[0], 'day sewn', 'days sewn');
-    else if (id === 'no-spend') stat(id, value, 'no-spend day', 'no-spend days');
+    else if (id === 'sewn') stat(id, value.split(' ')[0], 'day recorded', 'days recorded');
+    else if (id === 'stars') stat(id, value, 'day in budget', 'days in budget');
     // Only how many: a patch name holds an amount too ("₱10,000 saved").
     else stat(id, String(value.split(', ').length), 'new patch', 'new patches');
   }

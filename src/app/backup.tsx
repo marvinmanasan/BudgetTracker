@@ -22,7 +22,7 @@ import { whenRecordsShown } from '../services/app-lock';
 import { deleteOldSafetyCopies, findRestoreSafetyCopy, KEPT_SAFETY_COPIES, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
-const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources', quick_adds: 'Quick Add Buttons', no_spend_days: 'No-Spend Days', earned_patches: 'Patches', payday: 'Payday Schedule' };
+const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources', quick_adds: 'Quick Add Buttons', no_spend_days: 'No-Spend Days', earned_patches: 'Patches', payday: 'Payday Schedule', bills: 'Bills', bill_months: 'Bill Months', low_amounts: 'Low Wallet Amounts' };
 type Preview = { incoming: FinancialBackup; current: FinancialBackup; signature: string };
 // Icons for the Backup and Restore drafts (2026-12 redesign). Local because only this screen uses them.
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -174,7 +174,7 @@ export default function BackupScreen() {
         {note(Icons.history, `After a restore, Bulsa keeps the newest ${KEPT_SAFETY_COPIES} safety copies and deletes older ones.`, true)}
         {note(BackupIcons.download, 'Export a separate copy before uninstalling Bulsa.', true)}
       </View>
-      <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans, savings deadlines, no-spend days, patches or payday, and only the starting quick add buttons. The counts below show the replacement.</Text>
+      <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans, savings deadlines, no-spend days, patches, payday, bills or low wallet amounts, and only the starting quick add buttons. The counts below show the replacement.</Text>
       <View style={{ borderTopWidth: 1, borderColor: C.track }}>
         {backupCounts(preview.incoming).map(({ table, count }) => <View key={table} style={{ minHeight: 48, paddingVertical: 8, justifyContent: 'center', borderBottomWidth: 1, borderColor: C.track }}>
           <Text style={[ui.body, { fontSize: 16, lineHeight: 24, fontWeight: '500' }]}>{labels[table]}</Text>

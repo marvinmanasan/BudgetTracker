@@ -8,6 +8,7 @@ import type { Ledger } from '../types/wallet';
 import { isCategoryIcon } from './category-icons';
 import { choiceKey, isPreviousNames } from './choices';
 import { IPON_TARGET_CENTAVOS, IPON_WEEKS, MAX_QUICK_ADD_NAME, MAX_QUICK_ADDS, STARTER_QUICK_ADDS } from './daily-records';
+import { BILL_NAME_MAX_LENGTH } from './bills';
 import { PATCH_IDS, PAYDAY_CADENCES } from '../types/daily';
 
 export const BACKUP_MAX_BYTES = 10 * 1024 * 1024;
@@ -29,11 +30,14 @@ export const backupColumns = {
   no_spend_days: ['date', 'createdAt'],
   earned_patches: ['patchId', 'earnedOn', 'sewnOn'],
   payday: ['cadence', 'anchorDate', 'lowPerDayCentavos', 'showLowFirst'],
+  bills: ['id', 'name', 'amountCentavos', 'category', 'walletId', 'dueDay', 'remind', 'startMonth', 'createdOn', 'endedOn'],
+  bill_months: ['billId', 'month', 'movedTo', 'status', 'transactionId'],
+  low_amounts: ['walletId', 'amountCentavos', 'warn'],
 } as const;
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 8; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 9; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -76,11 +80,12 @@ function isIsoUtc(stamp: string) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || (root.version !== 1 && root.version !== 2 && root.version !== 3 && root.version !== 4 && root.version !== 5 && root.version !== 6 && root.version !== 7 && root.version !== 8)) fail();
+  if (root.format !== 'bulsa-financial-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(root.version as number)) fail();
   text(root.createdAt);
   if (!isIsoUtc(root.createdAt)) fail();
+  const version = root.version as number;
   const source = { ...object(root.tables) };
-  if (root.version === 1) {
+  if (version === 1) {
     if (Object.hasOwn(source, 'budget_periods')) fail();
     source.budget_periods = [];
     if (!Array.isArray(source.savings_goals)) fail();
@@ -91,7 +96,7 @@ export function validateBackup(value: unknown): FinancialBackup {
     });
   }
 
-  if (root.version < 3) {
+  if (version < 3) {
     if (!Array.isArray(source.transactions)) fail();
     source.transactions = source.transactions.map(value => ({ ...object(value), createdAt: null }));
   }
@@ -102,15 +107,15 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (![source.transactions, source.transfers, source.balance_changes].every(Array.isArray)) fail();
     source.activity_order = legacyActivityOrder({ transactions: source.transactions as { id: string }[], transfers: source.transfers as { id: string; createdAt?: string }[], changes: source.balance_changes as { id: string; createdAt?: string }[] });
   }
-  if (root.version < 4) {
+  if (version < 4) {
     if (Object.hasOwn(source, 'removed_monthly_limits')) fail();
     source.removed_monthly_limits = [];
   }
-  if (root.version < 5) {
+  if (version < 5) {
     if (Object.hasOwn(source, 'spending_limits')) fail();
     source.spending_limits = [];
   }
-  if (root.version < 6) {
+  if (version < 6) {
     // Version 6 added an optional icon to custom categories; older backups had none.
     if (!Array.isArray(source.custom_choices)) fail();
     source.custom_choices = source.custom_choices.map(value => {
@@ -119,7 +124,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       return { ...choice, icon: null };
     });
   }
-  if (root.version < 7) {
+  if (version < 7) {
     // Version 7 added the earlier names of renamed categories.
     if (!Array.isArray(source.custom_choices)) fail();
     source.custom_choices = source.custom_choices.map(value => {
@@ -128,7 +133,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       return { ...choice, previousNames: null };
     });
   }
-  if (root.version < 8) {
+  if (version < 8) {
     // Version 8 added the daily records. An older backup starts them empty, with the starter chips.
     for (const table of ['quick_adds', 'no_spend_days', 'earned_patches', 'payday']) {
       if (Object.hasOwn(source, table)) fail();
@@ -137,6 +142,13 @@ export function validateBackup(value: unknown): FinancialBackup {
     source.quick_adds = STARTER_QUICK_ADDS.map(chip => ({ ...chip, nameKey: choiceKey(chip.name), confirmed: 0 }));
     source.savings_goals = withNewColumns(source.savings_goals, { kind: 'goal', brokenOn: null });
     source.savings_contributions = withNewColumns(source.savings_contributions, { week: null });
+  }
+  if (version < 9) {
+    // Version 9 added bills and low wallet amounts.
+    for (const table of ['bills', 'bill_months', 'low_amounts']) {
+      if (Object.hasOwn(source, table)) fail();
+      source[table] = [];
+    }
   }
   keys(source, Object.keys(backupColumns));
   const tables = {} as BackupTables;
@@ -153,22 +165,24 @@ export function validateBackup(value: unknown): FinancialBackup {
         const value = raw[column];
         if ((column === 'deadline' || table === 'spending_limits' && column === 'endDate') && value === null) { /* no deadline */ }
         else if ((column === 'brokenOn' || column === 'sewnOn' || column === 'week') && value === null) { /* not broken, not sewn, no ipon week */ }
-        else if (column === 'week') money(value, 1);
+        else if ((column === 'endedOn' || column === 'movedTo' || column === 'status' || column === 'transactionId') && value === null) { /* a bill still in use, or a month not moved or not done */ }
+        else if (column === 'week' || column === 'dueDay') money(value, 1);
         else if (column === 'position') money(value, 0);
         else if (table === 'custom_choices' && column === 'icon') { if (value !== null && !isCategoryIcon(value)) fail(); }
         else if (table === 'custom_choices' && column === 'previousNames') { if (value !== null && !isPreviousNames(value)) fail(); }
         else if (table === 'activity_order' && column === 'sequence') money(value, 1);
-        else if (column === 'included' || column === 'hidden' || column === 'confirmed' || column === 'showLowFirst') {
+        else if (column === 'included' || column === 'hidden' || column === 'confirmed' || column === 'showLowFirst' || column === 'remind' || column === 'warn') {
           if (value !== 0 && value !== 1) fail();
         } else if (column.endsWith('Centavos')) {
           if (column === 'targetCentavos' && table === 'balance_changes' && value === null) { /* opening */ }
-          else money(value, column === 'deltaCentavos' || (column === 'targetCentavos' && table === 'balance_changes') ? -Number.MAX_SAFE_INTEGER : column === 'limitCentavos' || column === 'lowPerDayCentavos' ? 0 : 1);
+          else money(value, column === 'deltaCentavos' || (column === 'targetCentavos' && table === 'balance_changes') ? -Number.MAX_SAFE_INTEGER : column === 'limitCentavos' || column === 'lowPerDayCentavos' || table === 'low_amounts' ? 0 : 1);
         } else if ((column === 'note' || column === 'walletId' || (column === 'createdAt' && table === 'transactions')) && value === null) { /* legacy General, missing note or unrecorded saved time */ }
         else text(value, column !== 'note');
         row[column] = value as string | number | null;
       }
       if ('date' in row) validateDate(row.date as string);
-      for (const column of ['deadline', 'brokenOn', 'earnedOn', 'sewnOn', 'anchorDate']) if (row[column] != null) validateDate(row[column] as string);
+      for (const column of ['deadline', 'brokenOn', 'earnedOn', 'sewnOn', 'anchorDate', 'createdOn', 'endedOn', 'movedTo']) if (row[column] != null) validateDate(row[column] as string);
+      if ('startMonth' in row) validateDate(`${row.startMonth}-01`);
       if ('month' in row && (typeof row.month !== 'string' || !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(row.month))) fail();
       for (const column of ['createdAt', 'updatedAt']) {
         if (column in row) {
@@ -187,7 +201,7 @@ export function validateBackup(value: unknown): FinancialBackup {
           }
         }
       }
-      const key = table === 'activity_order' ? String(row.sequence) : table === 'category_allocations' ? JSON.stringify([row.month, row.category]) : String(row.id ?? row.month ?? row.patchId ?? row.date);
+      const key = table === 'activity_order' ? String(row.sequence) : table === 'category_allocations' ? JSON.stringify([row.month, row.category]) : table === 'bill_months' ? JSON.stringify([row.billId, row.month]) : String(row.id ?? row.month ?? row.patchId ?? row.date ?? row.walletId);
       if (unique.has(key)) fail();
       unique.add(key);
       return row;
@@ -286,6 +300,17 @@ export function validateBackup(value: unknown): FinancialBackup {
   }
   for (const row of tables.earned_patches) if (!(PATCH_IDS as readonly unknown[]).includes(row.patchId)) fail();
   if (tables.payday.length > 1 || tables.payday.some(row => !(PAYDAY_CADENCES as readonly unknown[]).includes(row.cadence))) fail();
+  const billIds = new Set(tables.bills.map(row => row.id)), paying = new Set<unknown>();
+  for (const row of tables.bills) if ((row.walletId !== null && !walletIds.has(row.walletId)) || (row.dueDay as number) > 31 || (row.name as string).length > BILL_NAME_MAX_LENGTH) fail();
+  const expenses = new Set(tables.transactions.filter(row => row.type === 'expense').map(row => row.id));
+  for (const { billId, status, movedTo, transactionId } of tables.bill_months) {
+    if (!billIds.has(billId) || (status === null && movedTo === null) || (status !== null && !['paid', 'linked', 'skipped'].includes(status as string))) fail();
+    if ((transactionId !== null) !== (status === 'paid' || status === 'linked')) fail();
+    if (transactionId === null) continue;
+    if (!expenses.has(transactionId) || paying.has(transactionId)) fail();
+    paying.add(transactionId);
+  }
+  if (tables.low_amounts.some(row => !walletIds.has(row.walletId))) fail();
   const ledger: Ledger = {
     wallets: tables.wallets.map(row => ({ id: row.id as string, name: row.name as string, included: row.included === 1, hidden: row.hidden === 1 })),
     transactions: tables.transactions.map(row => ({ ...row, note: row.note ?? undefined, walletId: row.walletId ?? undefined })) as Ledger['transactions'],
@@ -295,7 +320,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 8, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 9, createdAt: root.createdAt, tables };
 }
 
 // Read older backups that still contain unassigned transactions into the new
@@ -342,8 +367,8 @@ export function parseBackup(json: string) {
   catch (cause) { throw new Error(cause instanceof Error ? cause.message : 'Could not read this backup.'); }
 }
 
-// What the restore review lists. The two helper tables are not records of their own.
+// What the restore review lists. The helper tables are not records of their own.
 export function backupCounts(backup: FinancialBackup) {
-  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits')
+  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits' && table !== 'bill_months')
     .map(table => ({ table, count: backup.tables[table].length }));
 }

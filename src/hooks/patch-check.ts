@@ -1,16 +1,13 @@
 import { AppState } from 'react-native';
 import { newPatches, patchFacts, type PatchFacts, type PatchRecords } from '../lib/patches';
-import { sharedThreadIndex, type ThreadIndex } from '../lib/thread';
 import { localDate } from '../lib/validation';
 import { dataVersion } from '../storage/data-version';
 import { addEarnedPatches } from '../storage/patches';
-import type { Savings } from '../storage/savings';
-import type { NoSpendDay } from '../types/daily';
-import type { Ledger } from '../types/wallet';
-import { noSpendResource, patchesResource, showSaved } from './daily-store';
+import { patchesResource, showSaved } from './daily-store';
 import { ledgerResource } from './ledger-store';
 import { monthlyLimitsResource } from './use-monthly-limit';
 import { savingsResource } from './use-savings';
+import { readThread, threadSources } from './use-thread';
 import { spendingLimitsResource } from './use-spending-limits';
 
 // Looks for newly earned patches after a save, quietly: once per new copy of the records, only
@@ -18,19 +15,16 @@ import { spendingLimitsResource } from './use-spending-limits';
 // loose in Budgets and in the collection. No message is shown.
 
 /** Every copy the patches are worked out from. */
-const sources = [ledgerResource, savingsResource, noSpendResource, spendingLimitsResource, monthlyLimitsResource] as const;
+const sources = threadSources;
 
 const sameItems = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((item, at) => item === b[at]);
 
-/** The thread of these copies, worked out once for the patches and every screen. */
-export const sharedThread = (ledger: Ledger, savings: Savings, noSpend: NoSpendDay[]): ThreadIndex => sharedThreadIndex(ledger, savings.contributions, noSpend);
-
 let facts: { from: readonly unknown[]; result: PatchFacts } | null = null;
 /** What the patches look at, worked out once per copy of the records and day. */
-export function sharedPatchFacts({ ledger, savings, noSpend, rules, monthlyLimits, today }: Omit<PatchRecords, 'thread'> & { noSpend: NoSpendDay[] }): PatchFacts {
-  const from = [ledger, savings, noSpend, rules, monthlyLimits, today];
+export function sharedPatchFacts({ ledger, savings, thread, rules, monthlyLimits, today }: PatchRecords): PatchFacts {
+  const from = [ledger, savings, thread, rules, monthlyLimits, today];
   if (!facts || !sameItems(facts.from, from)) {
-    facts = { from, result: patchFacts({ ledger, savings, rules, monthlyLimits, today, thread: sharedThread(ledger, savings, noSpend) }) };
+    facts = { from, result: patchFacts({ ledger, savings, rules, monthlyLimits, today, thread }) };
   }
   return facts.result;
 }
@@ -93,11 +87,11 @@ async function check() {
     await Promise.all([...sources, patchesResource].map(resource => resource.refreshIfStale()));
     if (!started) return;
     if (heldFor() || `${dataVersion()}|${localDate()}` !== before) return plan();
-    const [ledger, savings, noSpend, rules, monthlyLimits] = [ledgerResource.get().data, savingsResource.get().data, noSpendResource.get().data, spendingLimitsResource.get().data, monthlyLimitsResource.get().data];
+    const [ledger, savings, thread, rules, monthlyLimits] = [ledgerResource.get().data, savingsResource.get().data, readThread(), spendingLimitsResource.get().data, monthlyLimitsResource.get().data];
     const earned = patchesResource.get().data;
     // A copy that could not be read: the next save or start looks again.
-    if ([...sources, patchesResource].some(resource => resource.get().error) || !ledger || !savings || !noSpend || !rules || !monthlyLimits || !earned) return;
-    const found = newPatches(sharedPatchFacts({ ledger, savings, noSpend, rules, monthlyLimits, today }), earned, today);
+    if ([...sources, patchesResource].some(resource => resource.get().error) || !ledger || !savings || !thread || !rules || !monthlyLimits || !earned) return;
+    const found = newPatches(sharedPatchFacts({ ledger, savings, thread, rules, monthlyLimits, today }), earned, today);
     if (found.length) showSaved(patchesResource, await addEarnedPatches(found.map(patch => patch.patchId), today));
     checked = found.length ? '' : before;
   } catch { /* Not saved: nothing is lost, the next look finds the same patches. */ }

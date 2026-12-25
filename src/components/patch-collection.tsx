@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { displayDate } from '../lib/display-date';
-import { patchProgress, PATCHES, seasonText, type Patch, type PatchFacts } from '../lib/patches';
+import { patchProgress, seasonText, shownPatches, type Patch, type PatchFacts } from '../lib/patches';
 import { estimateTextWidth, fitColumns } from '../lib/responsive';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { friendlyDate } from './bulsa-ui';
@@ -31,10 +31,11 @@ export function useMovingPatches(earned: readonly EarnedPatch[]) {
   return moving;
 }
 
-function rowsOf(columns: number): Patch[][] {
-  // Three across: the all-year patches in 3 and 2, as drawn, and the seasons on their own row.
-  if (columns === 3) return [PATCHES.slice(0, 3), PATCHES.slice(3, 5), PATCHES.slice(5)];
-  return Array.from({ length: Math.ceil(PATCHES.length / columns) }, (_, at) => PATCHES.slice(at * columns, (at + 1) * columns));
+const inRows = (patches: readonly Patch[], columns: number) => Array.from({ length: Math.ceil(patches.length / columns) }, (_, at) => patches.slice(at * columns, (at + 1) * columns));
+function rowsOf(patches: readonly Patch[], columns: number): Patch[][] {
+  // Three across: the all-year patches, as drawn, and the seasons on their own row.
+  if (columns === 3) return [...inRows(patches.filter(patch => !patch.months), 3), patches.filter(patch => patch.months)];
+  return inRows(patches, columns);
 }
 
 /** Every patch on one cloth. */
@@ -49,7 +50,7 @@ export const PatchCollection = memo(function PatchCollection({ earned, facts, to
   const columns = fitColumns({ available, gap: 8, max: 3, minItemWidth: estimateTextWidth('Saranggola', 14, fontScale) });
   const size = Math.min(88, Math.floor((available - 16) / 3));
   return <PatchPanel style={styles.rows}>
-    {rowsOf(columns).map(row => <View key={row[0].id} style={[styles.row, row.length === 2 && styles.pair]}>
+    {rowsOf(shownPatches(earned), columns).map(row => <View key={row[0].id} style={[styles.row, row.length === 2 && styles.pair]}>
       {row.map(patch => {
         const state = patchState(patch.id, earned, sewing), place = state === 'place', telling = place && asked === patch.id;
         const progress = place && facts ? patchProgress(patch.id, facts, today) : '';
@@ -68,7 +69,7 @@ const STREAK = 7;
 export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
   const { colors: C } = useBulsaLook();
   const ui = useUI(), look = usePanelLook(), { fontScale } = useResponsive();
-  const [first, ...others] = PATCHES;
+  const [first, ...others] = shownPatches([]);
   const sewn = Math.min(facts?.streaks.current ?? 0, STREAK - 1), left = STREAK - sewn;
   const rule = first.rule.replace(/\.$/, '');
   return <>

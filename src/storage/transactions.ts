@@ -2,6 +2,8 @@ import type { Transaction } from "../types/transaction";
 import { validateTransaction } from "../lib/validation";
 import { balanceEffectsSignature, deletionPreview, editPreview } from '../lib/editing';
 import { withDatabase } from "./database";
+import { markBillPaid } from './bills';
+import type { BillKey } from '../types/bill';
 import type { Ledger } from '../types/wallet';
 import { addActivityRow, checkLedger, ensureIncomeWalletConfigured, readLedger, requireWalletInLedger } from "./wallets";
 export { validateTransaction } from "../lib/validation";
@@ -18,7 +20,9 @@ function withTransaction(data: Ledger, { id, type, amountCentavos, category, dat
 }
 
 // Each save resolves to the records as saved, once the save is committed.
-export async function saveTransaction(record: Transaction, databaseName = "bulsa.db"): Promise<Ledger> {
+/** bill: the month of a bill this expense pays, marked in the same save. */
+export async function saveTransaction(record: Transaction, databaseName = "bulsa.db", bill?: BillKey): Promise<Ledger> {
+  bill = bill && { ...bill };
   record = { ...record, createdAt: record.createdAt ?? new Date().toISOString() };
   validateTransaction(record);
   return withDatabase(databaseName, async db => {
@@ -33,6 +37,7 @@ export async function saveTransaction(record: Transaction, databaseName = "bulsa
       record.id, record.type, record.amountCentavos, record.category,
       record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null,
     );
+    if (bill && record.type === 'expense') await markBillPaid(db, bill, record.id);
     data = await addActivityRow(db, withTransaction(data, record), 'transaction', record.id);
     checkLedger(data);
     return data;

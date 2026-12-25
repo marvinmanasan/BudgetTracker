@@ -137,6 +137,8 @@ export function removeWallet(id: string, name = 'bulsa.db') {
     if (target.name.toLowerCase() === 'cash') throw new Error('Cash is the default wallet and cannot be deleted.');
     const used = data.changes.some(c => c.walletId === id) || data.transactions.some(t => t.walletId === id) || data.transfers.some(t => t.fromWalletId === id || t.toWalletId === id);
     if (used) throw new Error('This wallet has history. Hide it instead.');
+    await db.runAsync('DELETE FROM low_amounts WHERE walletId=?', id);
+    await db.runAsync('UPDATE bills SET walletId=NULL WHERE walletId=?', id);
     await db.runAsync('DELETE FROM wallets WHERE id=?', id);
   }, true);
 }

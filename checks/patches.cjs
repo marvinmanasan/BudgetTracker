@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { performance } = require('node:perf_hooks');
 const load = require('./load-typescript.cjs').createLoader();
 const { threadIndex, monthThread, lastSevenDays, threadStreaks } = load('src/lib/thread.ts');
-const { PATCHES, patchFacts, newPatches, patchProgress, patchesToBanig, banigText, seasonText, nextSeasons } = load('src/lib/patches.ts');
+const { PATCHES, patchFacts, newPatches, patchProgress, patchesToBanig, banigText, seasonText, nextSeasons, shownPatches } = load('src/lib/patches.ts');
 const { PATCH_IDS } = load('src/types/daily.ts');
 
 let next = 0;
@@ -19,8 +19,8 @@ function facts({ expenses = [], stars = [], goals = [], contributions = [], rule
 const won = (data, today, earned = []) => newPatches(facts(data, today), earned, today).map(patch => patch.patchId);
 const progress = (id, data, today) => patchProgress(id, facts(data, today), today);
 
-// Definitions: all eight, in order, each with one short sentence.
-assert.deepEqual(PATCHES.map(patch => patch.id), [...PATCH_IDS]);
+// Definitions: all nine, each with one short sentence.
+assert.deepEqual(PATCHES.map(patch => patch.id).sort(), [...PATCH_IDS].sort());
 for (const patch of PATCHES) assert.match(patch.rule, /^[^.]{5,60}\.$/);
 assert.deepEqual(PATCHES.filter(patch => patch.months).map(patch => [patch.name, [...patch.months]]), [['Parol', [12]], ['Saranggola', [3, 4, 5]], ['Tag-ulan', [6, 7, 8]]]);
 
@@ -45,10 +45,14 @@ assert.deepEqual(won({ goals, contributions: [coin('Phone', 600000), coin('Trip'
 assert.deepEqual(won({ goals, contributions: [coin('Phone', 600000), coin('Trip', 400000)] }, '2026-10-10'), ['saved-10000']);
 assert.deepEqual(won({ goals, contributions: [coin('Trip', 900000)] }, '2026-10-10'), ['alkansya-full']);
 
-// ₱0 days: three in total. One with an expense is no ₱0 day.
-assert.deepEqual(won({ stars: ['2026-01-05', '2026-10-01', '2026-10-09'] }, '2026-10-10'), ['no-spend-3']);
-assert.deepEqual(won({ stars: ['2026-01-05', '2026-10-01', '2026-10-09'], expenses: ['2026-10-09'] }, '2026-10-10'), []);
-assert.deepEqual(won({ stars: ['2026-01-05', '2026-10-01', '2026-10-11'] }, '2026-10-10'), []);
+// Days within budget: seven in total, not in a row. Without a limit, only days marked as nothing spent count.
+const apart = ['2026-01-05', '2026-02-05', '2026-04-05', '2026-05-05', '2026-09-05', '2026-10-01', '2026-10-09'];
+assert.deepEqual(won({ stars: apart }, '2026-10-10'), ['within-budget-7']);
+assert.deepEqual(won({ stars: apart, expenses: ['2026-10-09'] }, '2026-10-10'), []);
+assert.deepEqual(won({ stars: [...apart.slice(1), '2026-10-11'] }, '2026-10-10'), []);
+// The patch it replaced is not given any more, and shown only to those who earned it.
+assert(!shownPatches([]).some(patch => patch.id === 'no-spend-3'));
+assert(shownPatches([{ patchId: 'no-spend-3', earnedOn: '2026-10-09', sewnOn: null }]).some(patch => patch.id === 'no-spend-3'));
 
 // Seasons: seven days in total, not in a row, within one season of one year.
 assert.deepEqual(won({ expenses: days('2026-12', 7, 4) }, '2026-12-31'), ['parol']);
@@ -74,17 +78,17 @@ assert.deepEqual(won({ expenses: [spent('2028-02-29', 500)], monthlyLimits: [{ m
 assert.deepEqual(won({ expenses: ['2026-12-31'], monthlyLimits: [{ month: '2026-12', limitCentavos: 1000 }] }, '2027-01-01'), ['under-limit']);
 
 // Old records earn everything they can at the update, in one quiet list.
-const history = { expenses: [...days('2025-12', 7), ...days('2026-03', 7), ...days('2026-07', 7)], stars: days('2026-09', 3), goals: [goal('Phone', 1000000)], contributions: [coin('Phone', 1000000)], monthlyLimits: [{ month: '2026-07', limitCentavos: 7000 }] };
-assert.deepEqual(won(history, '2027-01-05'), [...PATCH_IDS]);
+const history = { expenses: [...days('2025-12', 7), ...days('2026-03', 7), ...days('2026-07', 7)], stars: days('2026-09', 7), goals: [goal('Phone', 1000000)], contributions: [coin('Phone', 1000000)], monthlyLimits: [{ month: '2026-07', limitCentavos: 7000 }] };
+assert.deepEqual(won(history, '2027-01-05').sort(), PATCH_IDS.filter(id => id !== 'no-spend-3').sort());
 
 // Progress for a patch not earned yet.
 assert.equal(progress('streak-7', { expenses: [...days('2026-10', 5), '2026-10-09', '2026-10-10'] }, '2026-10-10'), '2 of 7 days in a row');
 assert.equal(progress('saved-10000', { goals, contributions: [coin('Phone', 450000)] }, '2026-10-10'), '₱4,500 of ₱10,000 saved');
-assert.equal(progress('no-spend-3', { stars: ['2026-10-09'] }, '2026-10-10'), '1 of 3 days at ₱0');
+assert.equal(progress('within-budget-7', { stars: ['2026-10-09'] }, '2026-10-10'), '1 of 7 days within budget');
 assert.equal(progress('alkansya-full', {}, '2026-10-10'), 'Start an alkansya first');
 assert.equal(progress('alkansya-full', { goals, contributions: [coin('Phone', 450000), coin('Trip', 450000)] }, '2026-10-10'), 'Trip is 50% full');
-assert.equal(progress('parol', { expenses: days('2026-12', 3) }, '2026-12-05'), '3 of 7 days sewn this season');
-assert.equal(progress('parol', { expenses: days('2025-12', 3) }, '2026-12-05'), '0 of 7 days sewn this season');
+assert.equal(progress('parol', { expenses: days('2026-12', 3) }, '2026-12-05'), '3 of 7 days recorded this season');
+assert.equal(progress('parol', { expenses: days('2025-12', 3) }, '2026-12-05'), '0 of 7 days recorded this season');
 assert.equal(progress('parol', {}, '2026-11-30'), 'Starts in December');
 assert.equal(progress('saranggola', {}, '2026-06-01'), 'Starts in March');
 assert.equal(progress('under-limit', {}, '2026-12-05'), 'Set a monthly limit first');

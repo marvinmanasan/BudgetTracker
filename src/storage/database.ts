@@ -57,7 +57,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 16) {
+    if (version > 17) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -332,6 +332,47 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
         await db.runAsync('INSERT INTO quick_adds(id,name,nameKey,category,amountCentavos,position,confirmed) VALUES(?,?,?,?,?,?,0)', chip.id, chip.name, choiceKey(chip.name), chip.category, chip.amountCentavos, chip.position);
       }
       await db.execAsync('PRAGMA user_version = 16');
+    });
+    // v17: bills, low wallet amounts, and a ninth patch. The patches move to a table that allows its id; nothing else is rewritten.
+    if (version < 17) await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS bills (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+          amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos)='integer' AND amountCentavos > 0 AND amountCentavos <= 9007199254740991),
+          category TEXT NOT NULL CHECK(length(trim(category)) > 0),
+          walletId TEXT,
+          dueDay INTEGER NOT NULL CHECK(typeof(dueDay)='integer' AND dueDay BETWEEN 1 AND 31),
+          remind INTEGER NOT NULL CHECK(remind IN (0,1)),
+          startMonth TEXT NOT NULL,
+          createdOn TEXT NOT NULL,
+          endedOn TEXT
+        );
+        CREATE TABLE IF NOT EXISTS bill_months (
+          billId TEXT NOT NULL,
+          month TEXT NOT NULL,
+          movedTo TEXT,
+          status TEXT CHECK(status IS NULL OR status IN ('paid','linked','skipped')),
+          transactionId TEXT CHECK((transactionId IS NOT NULL) = (status IS NOT NULL AND status <> 'skipped')),
+          PRIMARY KEY(billId, month)
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS one_bill_per_expense ON bill_months(transactionId) WHERE transactionId IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS low_amounts (
+          walletId TEXT PRIMARY KEY NOT NULL,
+          amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos)='integer' AND amountCentavos >= 0 AND amountCentavos <= 9007199254740991),
+          warn INTEGER NOT NULL CHECK(warn IN (0,1))
+        );
+        DROP TABLE IF EXISTS earned_patches_v17;
+        CREATE TABLE earned_patches_v17 (
+          patchId TEXT PRIMARY KEY NOT NULL CHECK(patchId IN ('streak-7','saved-10000','no-spend-3','alkansya-full','under-limit','parol','saranggola','tag-ulan','within-budget-7')),
+          earnedOn TEXT NOT NULL,
+          sewnOn TEXT
+        );
+        INSERT INTO earned_patches_v17(patchId,earnedOn,sewnOn) SELECT patchId,earnedOn,sewnOn FROM earned_patches ORDER BY rowid;
+        DROP TABLE earned_patches;
+        ALTER TABLE earned_patches_v17 RENAME TO earned_patches;
+        PRAGMA user_version = 17;
+      `);
     });
     return db;
   } catch (error) {

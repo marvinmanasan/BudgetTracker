@@ -1,7 +1,7 @@
 // The words on Overview: one true line for each shortcut, the week's thread and the paper in the pocket.
 import type { Savings } from '../storage/savings';
 import type { EarnedPatch } from '../types/daily';
-import { alkansya, overviewGoal, savedByGoal } from './alkansya';
+import { alkansya, overviewGoal, savedByGoal, shortPesos } from './alkansya';
 import { percentLabel } from './money';
 import type { PocketFind } from './pocket-finds';
 import { dayState, lastSevenDays, monthThread, noSpendAction, type ThreadIndex } from './thread';
@@ -41,17 +41,23 @@ export function patchesLine(earned: readonly EarnedPatch[]): string {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (date: string) => WEEKDAYS[new Date(date + 'T00:00:00Z').getUTCDay()];
 
+/** What today may still cost for a star, or nothing without a limit, once it is passed or while amounts are hidden. */
+export function starText(index: ThreadIndex, today: string, hidden: boolean): string {
+  const left = index.leftOn(today);
+  return hidden || left === null || left <= 0 || index.noSpendDays.has(today) ? '' : `${shortPesos(left)} left for a star`;
+}
+
 /** Everything the thread card says. */
-export function weekThread(index: ThreadIndex, today: string) {
+export function weekThread(index: ThreadIndex, today: string, hidden = false) {
   const week = lastSevenDays(index, today), now = dayState(index, today, today);
   const sewnThisMonth = monthThread(index, today.slice(0, 7), today).sewn;
   const sewn = week.filter(day => day.state === 'sewn' || day.state === 'star').length;
   const loose = week.filter(day => day.state === 'loose').map(day => weekday(day.date));
   return {
     days: week.map(({ date, state }) => ({ label: date === today ? 'Today' : weekday(date).slice(0, 3), mark: state })),
-    countText: `${sewnThisMonth} ${sewnThisMonth === 1 ? 'day' : 'days'} sewn`,
-    todayText: now === 'star' ? 'No spending today' : now === 'sewn' ? 'Today is sewn' : 'Today is still open',
-    spoken: [`Last 7 days: ${sewn} sewn`, ...(loose.length ? [`${loose.join(' and ')} loose`] : []), now === 'star' ? 'today without spending' : now === 'sewn' ? 'today sewn' : 'today open'].join(', '),
+    countText: `${sewnThisMonth} ${sewnThisMonth === 1 ? 'day' : 'days'} recorded`,
+    todayText: now === 'star' ? 'Nothing spent today' : starText(index, today, hidden) || (now === 'sewn' ? 'Today is recorded' : 'Today is still open'),
+    spoken: [`Last 7 days: ${sewn} recorded`, ...(loose.length ? [`${loose.join(' and ')} missed`] : []), now === 'star' ? 'nothing spent today' : now === 'sewn' ? 'today recorded' : 'today open'].join(', '),
     /** null once today has an expense. */
     noSpend: noSpendAction(index, today, today),
   };

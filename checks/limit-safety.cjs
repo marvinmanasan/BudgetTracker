@@ -145,7 +145,7 @@ async function renames() {
   }
   const older = structuredClone(backup);
   older.version = 6;
-  for (const table of ['quick_adds', 'no_spend_days', 'earned_patches', 'payday']) delete older.tables[table];
+  for (const table of ['quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'bills', 'bill_months', 'low_amounts']) delete older.tables[table];
   assert.throws(() => validateBackup(older), /not a valid/, 'Version 6 never had earlier names');
   for (const row of older.tables.custom_choices) delete row.previousNames;
   assert.equal(validateBackup(older).tables.custom_choices[0].previousNames, null);

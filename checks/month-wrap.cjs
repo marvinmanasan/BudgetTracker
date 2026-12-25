@@ -18,7 +18,7 @@ const november = ledger([
   entry('expense', 85025, '2026-11-09'), entry('expense', 400000, '2026-11-16', 'Bills'), entry('expense', 100000, '2026-11-29'),
   entry('expense', 5, '2026-11-30'), entry('expense', 9999999, '2026-10-31'), entry('expense', 9999999, '2026-12-01'),
 ]);
-let result = wrap(november, { contributions: [saving(150000, '2026-11-01'), saving(50025, '2026-11-30'), saving(1, '2026-12-01')], daysSewn: 24, noSpendDays: 3, newPatches: ['Parol', '7-day streak'] });
+let result = wrap(november, { contributions: [saving(150000, '2026-11-01'), saving(50025, '2026-11-30'), saving(1, '2026-12-01')], daysSewn: 24, starDays: 3, newPatches: ['Parol', '7-day streak'] });
 assert.equal(result.title, 'November 2026');
 assert.deepEqual(result.kept, { incomeCentavos: 2000000, expenseCentavos: 1005090, keptCentavos: 994910 });
 assert.deepEqual(result.topCategory, { category: 'Bills', amountCentavos: 520050 });
@@ -26,11 +26,11 @@ assert.deepEqual(result.cheapestWeek, { startDate: '2026-11-09', endDate: '2026-
 assert.equal(result.savedCentavos, 200025);
 assert.deepEqual(text(result), [
   'You kept: ₱9,949.10', 'Top category: Bills, ₱5,200.50', 'Cheapest full week: November 9–15, ₱850.25', 'Savings: ₱2,000.25',
-  'Days sewn: 24 of 30', 'No-spend days: 3', 'New patches: Parol, 7-day streak',
+  'Days recorded: 24 of 30', 'Days within budget: 3', 'New patches: Parol, 7-day streak',
 ]);
 assert.deepEqual(text(result, true), [
   'You kept: 49%', 'Top category: Bills, ₱••••', 'Cheapest full week: November 9–15, ₱••••', 'Savings: ₱••••',
-  'Days sewn: 24 of 30', 'No-spend days: 3', 'New patches: Parol, 7-day streak',
+  'Days recorded: 24 of 30', 'Days within budget: 3', 'New patches: Parol, 7-day streak',
 ]);
 assert(!/₱[\d]/.test(text(result, true).join()), 'Hidden amounts leave no amount on the receipt');
 
@@ -55,8 +55,8 @@ assert.deepEqual(weekOf('2027-02', ['2027-02-01', 9]), { startDate: '2027-02-01'
 assert.equal(weekOf('2028-02', ['2028-02-29', 7]), null, 'February 29, 2028 is in a cut week');
 assert.equal(weekOf('2028-02', ['2028-02-27', 7]).startDate, '2028-02-21');
 assert.equal(weekOf('2026-12', ['2026-12-31', 7]), null, 'A week over the new year is not full');
-assert.equal(text(wrap(ledger([]), { month: '2028-02', daysSewn: 29 }))[0], 'Days sewn: 29 of 29');
-assert.equal(text(wrap(ledger([]), { month: '2027-02', daysSewn: 1 }))[0], 'Days sewn: 1 of 28');
+assert.equal(text(wrap(ledger([]), { month: '2028-02', daysSewn: 29 }))[0], 'Days recorded: 29 of 29');
+assert.equal(text(wrap(ledger([]), { month: '2027-02', daysSewn: 1 }))[0], 'Days recorded: 1 of 28');
 assert.deepEqual(text(wrap(ledger([]))), []);
 
 // Which months have a wrap: finished ones with a record.

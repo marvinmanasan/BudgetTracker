@@ -81,8 +81,9 @@ export async function renameChoice(id: string, kind: ChoiceKind, name: string, d
     await releaseName(db, id, kind, name);
     if (kind === 'expense') {
       await renameLimits(db, current.name, name, today);
-      // Quick add chips follow too. After a removal they keep the name, and getQuickAdds asks for a new category.
+      // Quick add chips and bills follow too. After a removal they keep the name, and getQuickAdds asks for a new category.
       await db.runAsync('UPDATE quick_adds SET category=? WHERE category=?', name, current.name);
+      await db.runAsync('UPDATE bills SET category=? WHERE category=?', name, current.name);
     }
   }, true); } catch (error) { choiceError(error); }
 }

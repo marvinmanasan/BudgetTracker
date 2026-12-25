@@ -3,7 +3,7 @@ import type { PatchFacts } from '../lib/patches';
 import { feedback } from '../services/feedback';
 import { sewPatch } from '../storage/patches';
 import type { PatchId } from '../types/daily';
-import { noSpendResource, patchesResource, showSaved } from './daily-store';
+import { patchesResource, showSaved } from './daily-store';
 import { ledgerResource } from './ledger-store';
 import { sharedPatchFacts } from './patch-check';
 import { useSharedResource } from './shared-data';
@@ -11,6 +11,7 @@ import { useCurrentDate } from './use-current-date';
 import { monthlyLimitsResource } from './use-monthly-limit';
 import { savingsResource } from './use-savings';
 import { spendingLimitsResource } from './use-spending-limits';
+import { useThreadIndex } from './use-thread';
 
 /** Earned patches and sewing them. Light enough for a tab: it does not go through the records. */
 export function useEarnedPatches() {
@@ -34,12 +35,12 @@ export function useEarnedPatches() {
 export function usePatchFacts(): { facts: PatchFacts | null; today: string } {
   const today = useCurrentDate();
   const ledger = useSharedResource(ledgerResource).data, savings = useSharedResource(savingsResource).data;
-  const noSpend = useSharedResource(noSpendResource).data, rules = useSharedResource(spendingLimitsResource).data;
+  const thread = useThreadIndex(), rules = useSharedResource(spendingLimitsResource).data;
   const monthlyLimits = useSharedResource(monthlyLimitsResource).data;
   const facts = useMemo(() => {
-    if (!ledger || !savings || !noSpend || !rules || !monthlyLimits) return null;
+    if (!ledger || !savings || !thread || !rules || !monthlyLimits) return null;
     // Totals outside the safe range: the collection still opens, without its progress.
-    try { return sharedPatchFacts({ ledger, savings, noSpend, rules, monthlyLimits, today }); } catch { return null; }
-  }, [ledger, savings, noSpend, rules, monthlyLimits, today]);
+    try { return sharedPatchFacts({ ledger, savings, thread, rules, monthlyLimits, today }); } catch { return null; }
+  }, [ledger, savings, thread, rules, monthlyLimits, today]);
   return { facts, today };
 }

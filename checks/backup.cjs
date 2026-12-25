@@ -26,7 +26,7 @@ const fixture = {
 fixture.tables.activity_order = [
   ['change','opening'],['change','bank-opening'],['change','adjust'],['transaction','expense'],['transaction','income'],['transfer','transfer']
 ].map(([recordType,recordId], index) => ({ sequence:index+1,recordType,recordId }));
-fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => !['removed_monthly_limits', 'spending_limits', 'quick_adds', 'no_spend_days', 'earned_patches', 'payday'].includes(table)).map(table => [table, fixture.tables[table]]));
+fixture.tables = Object.fromEntries(Object.keys(backupColumns).filter(table => !['removed_monthly_limits', 'spending_limits', 'quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'bills', 'bill_months', 'low_amounts'].includes(table)).map(table => [table, fixture.tables[table]]));
 const clone = value => JSON.parse(JSON.stringify(value));
 const isoTransfer = clone(fixture);
 isoTransfer.tables.transfers[0].createdAt = '2026-11-13T12:34:56.789Z';
@@ -104,8 +104,8 @@ const badCases = [
 for (const change of badCases) { const bad = clone(fixture); change(bad); assert.throws(() => validateBackup(bad)); }
 for (const damaged of ['{invalid', 'undefined', '', JSON.stringify(fixture).slice(0, -20)]) assert.throws(() => parseBackup(damaged), { message: 'This file is not a valid supported Bulsa financial backup.' }, 'A damaged file gets a plain message');
 assert.throws(() => parseBackup(' '.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
-// Version 8: every older version still loads, and its new parts start empty with the starter chips.
-const daily = ['quick_adds', 'no_spend_days', 'earned_patches', 'payday'];
+// Version 9: every older version still loads, and its new parts start empty with the starter chips.
+const daily = ['quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'bills', 'bill_months', 'low_amounts'];
 function downgrade(version) {
   const old = clone(fixture); old.version = version;
   if (version === 1) { delete old.tables.budget_periods; for (const row of old.tables.savings_goals) delete row.deadline; }
@@ -118,7 +118,7 @@ function downgrade(version) {
 }
 for (let version = 1; version <= 7; version++) {
   const loaded = validateBackup(downgrade(version));
-  assert.equal(loaded.version, 8);
+  assert.equal(loaded.version, 9);
   assert.deepEqual(loaded.tables.quick_adds.map(row => [row.name, row.nameKey, row.category, row.amountCentavos, row.position, row.confirmed]),
     [['Jeep', 'jeep', 'Transport', 1300, 0, 0], ['Kape', 'kape', 'Food', 4500, 1, 0], ['Lunch', 'lunch', 'Food', 12000, 2, 0]], `Version ${version} brings the starter chips back`);
   for (const table of daily.slice(1)) assert.deepEqual(loaded.tables[table], [], `Version ${version} starts ${table} empty`);
@@ -137,10 +137,18 @@ Object.assign(current.tables, {
   no_spend_days: [{ date: '2026-11-14', createdAt: '2026-11-14T10:00:00.000Z' }],
   earned_patches: [{ patchId: 'parol', earnedOn: '2026-12-08', sewnOn: null }, { patchId: 'streak-7', earnedOn: '2026-11-08', sewnOn: '2026-11-09' }],
   payday: [{ cadence: 'semimonthly', anchorDate: '2026-12-15', lowPerDayCentavos: 0, showLowFirst: 1 }],
+  bills: [{ id: 'net', name: 'Internet', amountCentavos: 155000, category: 'Food', walletId: 'cash', dueDay: 31, remind: 1, startMonth: '2026-11', createdOn: '2026-11-02', endedOn: null },
+    { id: 'old', name: 'Gym', amountCentavos: 100, category: 'Food', walletId: null, dueDay: 1, remind: 0, startMonth: '2026-11', createdOn: '2026-11-02', endedOn: '2026-11-03' }],
+  bill_months: [{ billId: 'net', month: '2026-11', movedTo: '2026-12-02', status: 'paid', transactionId: 'expense' }, { billId: 'net', month: '2026-12', movedTo: null, status: 'skipped', transactionId: null }],
+  low_amounts: [{ walletId: 'cash', amountCentavos: 0, warn: 1 }],
 });
 current.tables.savings_goals.push({ id: 'ipon', title: 'Ipon', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: null }, { id: 'old-ipon', title: 'Ipon 2025', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: '2025-12-31' });
 current.tables.savings_contributions.push({ id: 'w1', goalId: 'ipon', amountCentavos: 5000, date: '2026-11-01', note: 'Week 1', week: 1 }, { id: 'w2', goalId: 'ipon', amountCentavos: 9000, date: '2026-11-08', note: 'Corrected', week: 2 }, { id: 'old-w1', goalId: 'old-ipon', amountCentavos: 5000, date: '2025-01-01', note: '', week: 1 });
-assert.deepEqual(parseBackup(serializeBackup(current)), current, 'A version 8 file keeps every new record');
+assert.deepEqual(parseBackup(serializeBackup(current)), current, 'A version 9 file keeps every new record');
+// A version 8 file is the same without bills and low amounts, and never knew the newer patch.
+const eight = clone(current); eight.version = 8; for (const table of ['bills', 'bill_months', 'low_amounts']) delete eight.tables[table];
+assert.deepEqual(validateBackup(eight), { ...current, tables: { ...current.tables, bills: [], bill_months: [], low_amounts: [] } });
+{ const bad = clone(eight); bad.tables.bills = []; assert.throws(() => validateBackup(bad), /not a valid/); }
 const row = (table, index, fields) => b => Object.assign(b.tables[table][index], fields);
 const badDaily = [
   ...daily.map(table => b => delete b.tables[table]),
@@ -154,6 +162,10 @@ const badDaily = [
   row('no_spend_days', 0, { date: '2026-02-30' }), row('no_spend_days', 0, { createdAt: stamp }), row('no_spend_days', 0, { createdAt: null }), b => b.tables.no_spend_days.push({ ...b.tables.no_spend_days[0] }),
   row('earned_patches', 0, { patchId: 'gold' }), row('earned_patches', 0, { patchId: 'streak-7' }), row('earned_patches', 0, { earnedOn: null }), row('earned_patches', 0, { earnedOn: 'today' }), row('earned_patches', 0, { sewnOn: '2026-13-01' }), row('earned_patches', 0, { sewnOn: '' }),
   row('payday', 0, { cadence: 'daily' }), row('payday', 0, { anchorDate: '2026-02-29' }), row('payday', 0, { anchorDate: null }), row('payday', 0, { lowPerDayCentavos: -1 }), row('payday', 0, { showLowFirst: false }), b => b.tables.payday.push({ ...b.tables.payday[0] }),
+  row('bills', 0, { name: '' }), row('bills', 0, { name: 'x'.repeat(41) }), row('bills', 0, { amountCentavos: 0 }), row('bills', 0, { dueDay: 0 }), row('bills', 0, { dueDay: 32 }), row('bills', 0, { remind: true }), row('bills', 0, { startMonth: '2026-13' }),
+  row('bills', 0, { walletId: 'missing' }), row('bills', 0, { createdOn: null }), row('bills', 1, { id: 'net' }), row('bills', 1, { endedOn: 'no' }),
+  row('bill_months', 0, { billId: 'missing' }), row('bill_months', 0, { status: 'done' }), row('bill_months', 0, { transactionId: null }), row('bill_months', 0, { transactionId: 'income' }), row('bill_months', 0, { transactionId: 'missing' }), row('bill_months', 0, { movedTo: '2026-02-30' }), row('bill_months', 1, { month: '2026-11' }), row('bill_months', 1, { transactionId: 'expense' }),
+  row('low_amounts', 0, { walletId: 'missing' }), row('low_amounts', 0, { amountCentavos: -1 }), row('low_amounts', 0, { warn: 2 }),
   row('savings_goals', 0, { kind: 'jar' }), row('savings_goals', 0, { kind: null }), row('savings_goals', 0, { brokenOn: 'yes' }), row('savings_goals', 1, { targetCentavos: 100 }), row('savings_goals', 2, { brokenOn: null }),
   row('savings_contributions', 0, { week: 1 }), row('savings_contributions', 2, { week: 1 }), ...[0, 53, 1.5, '3'].map(week => row('savings_contributions', 1, { week })),
 ];
@@ -262,7 +274,7 @@ async function storageChecks() {
     assert.match(shared[0], /^test-cache\/Bulsa-Backup-\d+\.json$/);
     assert.deepEqual(shared[1], { mimeType: 'application/json', dialogTitle: 'Save Bulsa Backup', UTI: 'public.json' });
     assert.equal(targetBackup.tables.transactions.filter(row => row.category === 'Transfer Fee').length, 1, 'Restore replaces a ledger that already has fee history');
-    assert.equal(sourceBackup.version, 8, 'Exports use the current backup format');
+    assert.equal(sourceBackup.version, 9, 'Exports use the current backup format');
     assert.equal(sourceBackup.tables.transfers.length, 2);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-fee-transfer').createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-free-transfer').createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

@@ -15,10 +15,10 @@ import { Icons } from './bulsa-ui';
 import { DaysButton } from './days-button';
 
 const LINES: Record<DayState, string> = {
-  sewn: 'This day has records.', star: 'Sewn as a no-spend day.',
+  sewn: 'This day is recorded.', star: 'This day is within budget.',
   loose: 'Nothing is recorded on this day.', open: 'Nothing is recorded today yet.', blank: '',
 };
-export type PickedDay = { date: string; state: DayState; isToday: boolean; /** What the ₱0 choice does, or null when the day has an expense. */ noSpend: 'mark' | 'unmark' | null };
+export type PickedDay = { date: string; state: DayState; isToday: boolean; /** What "Spent nothing" does, or null when the day has an expense. */ noSpend: 'mark' | 'unmark' | null };
 
 /** The choices for one day. It lies on the screen instead of in a window of its own, so it opens at once. */
 export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSpend }: {
@@ -46,7 +46,7 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text accessibilityRole="header" style={ui.heading}>{shown.isToday ? 'Today' : longDay(shown.date)}</Text>
-          <Text accessibilityLiveRegion="polite" style={error ? ui.error : ui.caption}>{error || LINES[shown.state]}</Text>
+          <Text accessibilityLiveRegion="polite" style={error ? ui.error : ui.caption}>{error || (shown.noSpend === 'unmark' ? 'Nothing was spent on this day.' : LINES[shown.state])}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={withInteractionSound(onClose, 'close')}
           style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
@@ -54,8 +54,8 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
         </Pressable>
       </View>
       <DaysButton title="Add Expense" icon={Icons.expense} disabled={busy} onPress={() => onAddExpense(shown.date)} />
-      {shown.noSpend && <DaysButton secondary selected={shown.noSpend === 'unmark'} sound="selection" title={shown.isToday ? 'I spent ₱0 today' : 'I spent ₱0 that day'}
-        accessibilityLabel={shown.noSpend === 'unmark' ? 'Take back the no-spend day' : undefined}
+      {shown.noSpend && <DaysButton secondary selected={shown.noSpend === 'unmark'} sound="selection" title={shown.isToday ? 'Spent Nothing Today' : 'Spent Nothing That Day'}
+        accessibilityLabel={shown.noSpend === 'unmark' ? 'Spent nothing. Take it back' : undefined}
         onPress={() => onNoSpend(shown.date, shown.noSpend!)} />}
     </View>
   </Animated.View>;

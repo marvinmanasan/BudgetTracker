@@ -10,12 +10,12 @@ import { EmptyWrapPocket, WrapPocket } from '@/components/wrap-pocket';
 import { WrapReceipt } from '@/components/wrap-receipt';
 import { noSpendResource, patchesResource } from '@/hooks/daily-store';
 import { ledgerResource } from '@/hooks/ledger-store';
-import { sharedThread } from '@/hooks/patch-check';
 import { useSharedResource } from '@/hooks/shared-data';
 import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useCurrentDate } from '@/hooks/use-current-date';
 import { useResponsive } from '@/hooks/use-responsive';
 import { savingsResource } from '@/hooks/use-savings';
+import { useThreadIndex } from '@/hooks/use-thread';
 import { monthWrap, openedWrap, wrapLines, wrapMonths, wrapShortcutText, type MonthWrap } from '@/lib/month-wrap';
 import { PATCHES } from '@/lib/patches';
 import { monthThread } from '@/lib/thread';
@@ -32,18 +32,19 @@ export default function MonthWrapScreen() {
   const noSpend = useSharedResource(noSpendResource), patches = useSharedResource(patchesResource);
   const data = ledger.data, saved = savings.data, days = noSpend.data, earned = patches.data;
   const months = useMemo(() => data && saved && days ? wrapMonths({ data, contributions: saved.contributions, noSpendDays: days, today }) : null, [data, saved, days, today]);
+  const thread = useThreadIndex();
   const [chosen, setChosen] = useState(asked);
   const month = months ? chosen && months.includes(chosen) ? chosen : months[0] : undefined;
   const wrap = useMemo(() => {
-    if (!month || !data || !saved || !days || !earned) return null;
-    const { sewn, noSpend: stars } = monthThread(sharedThread(data, saved, days), month, today);
+    if (!month || !data || !saved || !thread || !earned) return null;
+    const { sewn, stars } = monthThread(thread, month, today);
     try {
       return monthWrap({
-        month, data, contributions: saved.contributions, daysSewn: sewn, noSpendDays: stars,
+        month, data, contributions: saved.contributions, daysSewn: sewn, starDays: stars,
         newPatches: PATCHES.filter(patch => earned.some(item => item.patchId === patch.id && item.earnedOn.startsWith(month + '-'))).map(patch => patch.name),
       });
     } catch { return 'error' as const; }
-  }, [month, data, saved, days, earned, today]);
+  }, [month, data, saved, thread, earned, today]);
 
   // Opened once: the shortcut stops announcing it. Saved when the slide is over, because every saved setting redraws the app.
   const opened = month && wrap && wrap !== 'error' ? openedWrap(preferences.lastWrapOpened ?? null, month) : null;
@@ -61,7 +62,7 @@ export default function MonthWrapScreen() {
   useEffect(clearSharedPictures, []);
 
   const failed = [ledger, savings, noSpend, patches].find(part => part.error);
-  if (!months || !earned || wrap === 'error') return <BulsaScreen header={<BackButton />}>
+  if (!months || !earned || !thread || wrap === 'error') return <BulsaScreen header={<BackButton />}>
     <Text accessibilityRole="header" style={ui.title}>Month Wrap</Text>
     <ReadState loading={!failed && wrap !== 'error'} error={failed?.error ?? 'Could not add up this month.'} retry={() => { void ledger.reload(); void savings.reload(); void noSpend.reload(); void patches.reload(); }} />
   </BulsaScreen>;

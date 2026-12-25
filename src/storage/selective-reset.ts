@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { previewReset, resetsEverything, type ResetDaily, type ResetSelection } from '../lib/selective-reset';
+import { firstMonth } from '../lib/bills';
+import { localDate } from '../lib/validation';
 import { withDatabase } from './database';
 import { readNoSpendDays } from './no-spend';
 import { readEarnedPatches } from './patches';
@@ -45,6 +47,10 @@ export function applyReset(selection: ResetSelection, expectedSignature: string,
     if (resetsEverything(selection)) {
       await db.runAsync('DELETE FROM no_spend_days');
       await db.runAsync('DELETE FROM earned_patches');
+      // Bills stay, like the payday, and start again from their next date.
+      await db.runAsync('DELETE FROM bill_months');
+      const today = localDate();
+      for (const bill of await db.getAllAsync<{ id: string; dueDay: number }>('SELECT id,dueDay FROM bills')) await db.runAsync('UPDATE bills SET startMonth=? WHERE id=?', firstMonth(bill.dueDay, today), bill.id);
     }
     await readLedger(db);
     return preview;

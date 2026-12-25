@@ -50,6 +50,7 @@ const native = {
   'expo-router': { useIsFocused: () => focused, useFocusEffect() {}, useCanGoBack: () => true, Redirect: 'Redirect' },
   '../hooks/use-safe-router': { useSafeRouter: () => Object.fromEntries(['push', 'replace', 'back', 'goToTab'].map(name => [name, to => routes.push([name, to])])) },
   '../hooks/use-responsive': { useResponsive: () => ({ width: 390, contentWidth: 342, screenPadding: 24, fontScale: 1 }) },
+  '../hooks/money-privacy': { useMoneyHidden: () => false, HIDDEN_AMOUNT: '₱••••' },
   '../services/feedback': { feedback() {}, interactionSound() {}, typingSound() {}, withInteractionSound: work => work },
   './bulsa-ui': { SegmentedControl: 'Segments', Icons: parts }, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './bulsa-button': { BulsaButton: 'Button' }, './motion-views': { SelectionFade: 'Fade' },
   '../constants/motion': { Motion: { sewWait: 200 } }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
@@ -65,8 +66,9 @@ const storage = {
   markNoSpendDay: async date => { saves.push(['mark', date]); if (hold) await hold; if (fail) throw new Error('Disk full'); return marked = [...marked, { date, createdAt: 'x' }]; },
   unmarkNoSpendDay: async date => { saves.push(['unmark', date]); return marked = marked.filter(day => day.date !== date); },
 };
-const none = { getNoSpendDays: async () => marked, getEarnedPatches: async () => [], getPaydayPlan: async () => null, getQuickAdds: async () => [], getLedger: async () => null, getSavings: async () => null };
-const load = createLoader({ react, '../storage/no-spend': { ...none, ...storage }, '../storage/patches': none, '../storage/payday': none, '../storage/quick-adds': none, '../storage/wallets': none, '../storage/savings': none, 'expo-router': native['expo-router'],
+const none = { getNoSpendDays: async () => marked, getEarnedPatches: async () => [], getPaydayPlan: async () => null, getQuickAdds: async () => [], getLedger: async () => null, getSavings: async () => null, getBills: async () => null, getLowAmounts: async () => [], getSpendingLimits: async () => [], getBudgetPeriods: async () => [], getMonthlyLimits: async () => [] };
+const load = createLoader({ react, '../storage/no-spend': { ...none, ...storage }, '../storage/patches': none, '../storage/payday': none, '../storage/quick-adds': none, '../storage/wallets': none, '../storage/savings': none, '../storage/bills': none, '../storage/spending-limits': none, '../storage/budget-periods': none, '../storage/budgets': none, 'expo-router': native['expo-router'],
+  './use-refresh-on-new-month': { useRefreshOnNewMonth() {} },
   ...Object.fromEntries(['grain-leather', 'grain-denim', 'fabric-canvas', 'fabric-banig'].map(name => [`../../assets/images/${name}.png`, name])) });
 theme.colors = load('src/constants/bulsa.ts').LightColors;
 native['../hooks/use-bulsa-theme'] = { useBulsaTheme: () => theme ,useBulsaLook:() => theme };
@@ -74,7 +76,7 @@ native['../hooks/use-current-date'] = { useCurrentDate: () => today };
 const stitch = { DaySymbol: 'DaySymbol', MonthMark: 'MonthMark' };
 const daysButton = { DaysButton: 'Button' };
 Object.assign(native, { './stitches': stitch, '../components/stitches': stitch, './days-button': daysButton, '../components/days-button': daysButton });
-const { ledgerResource } = load('src/hooks/ledger-store.ts'), { noSpendResource } = load('src/hooks/daily-store.ts'), { savingsResource } = load('src/hooks/use-savings.ts');
+const { ledgerResource } = load('src/hooks/ledger-store.ts'), { billsResource, noSpendResource } = load('src/hooks/daily-store.ts'), { spendingLimitsResource } = load('src/hooks/use-spending-limits.ts'), { budgetPeriodsResource } = load('src/hooks/use-budget-periods.ts'), { monthlyLimitsResource } = load('src/hooks/use-monthly-limit.ts'), { savingsResource } = load('src/hooks/use-savings.ts');
 
 const expense = date => ({ id: `e${date}`, type: 'expense', amountCentavos: 100, category: 'Food', date, paymentMethod: 'x', walletId: 'c' });
 const ledger = transactions => ({ wallets: [], transactions, transfers: [], changes: [] });
@@ -93,64 +95,65 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
 (async () => {
   assert.equal(look().some(node => node.type === 'ReadState' && node.props.loading), true, 'Until the records are read, no thread is guessed');
   show([]); noSpendResource.put(marked); savingsResource.put({ goals: [], contributions: [] });
+  spendingLimitsResource.put([]); budgetPeriodsResource.put([]); monthlyLimitsResource.put([]); billsResource.put({ bills: [], months: [] });
 
   // The month.
   assert(words(draw({ type: Thread, props: {} })).includes('December'));
-  assert.equal(label('Days sewn, 4') && label('No-spend days, 1') && label('Loose, 17') ? true : false, true, 'The counts');
+  assert.equal(label('Days recorded, 4') && label('Days within budget, 1') && label('Days missed, 17') ? true : false, true, 'The counts');
   const days = look().filter(node => node.type === 'Pressable' && /, December \d+, /.test(node.props.accessibilityLabel ?? ''));
   assert.equal(days.length, 31, 'Every day has its own touch area');
   for (const day of days) { const { height, width } = day.props.style({ pressed: false }); assert(height >= 48); assert(width + day.props.hitSlop.left + day.props.hitSlop.right >= 48); assert.equal(day.props.accessibilityRole, 'button'); }
-  assert.deepEqual(['Sunday, December 6, no spending', 'Monday, December 7, sewn', 'Saturday, December 19, loose', 'Tuesday, December 22, today, nothing yet', 'Wednesday, December 23, blank'].map(name => label(name)?.props.disabled), [false, false, false, false, true]);
+  assert.deepEqual(['Sunday, December 6, within budget', 'Monday, December 7, recorded', 'Saturday, December 19, missed', 'Tuesday, December 22, today, nothing yet', 'Wednesday, December 23, blank'].map(name => label(name)?.props.disabled), [false, false, false, false, true]);
   assert.equal(look().filter(node => node.type === 'SvgText' && Number(words(node.inside)) === 22)[0].props.fontWeight, '700', 'Today stands out');
   assert.deepEqual(moving(), [], 'Nothing moves when the screen opens');
 
   // Arrows: down to the first record, never into the future.
   assert.equal(label('Next Month').props.disabled, true);
-  label('Previous Month').props.onPress(); assert(label('Sunday, November 1, loose')); assert(button('Add what you missed on November 30')); assert(!button('I spent ₱0 today'), 'Today is not on this page');
-  label('Previous Month').props.onPress(); assert(label('Friday, October 30, sewn')); assert.equal(label('Thursday, October 29, blank').props.disabled, true, 'Before the first record');
+  label('Previous Month').props.onPress(); assert(label('Sunday, November 1, missed')); assert(button('Add What You Missed on November 30')); assert(!button('Spent Nothing Today'), 'Today is not on this page');
+  label('Previous Month').props.onPress(); assert(label('Friday, October 30, recorded')); assert.equal(label('Thursday, October 29, blank').props.disabled, true, 'Before the first record');
   assert.equal(label('Previous Month').props.disabled, true);
   label('Next Month').props.onPress(); label('Next Month').props.onPress(); assert.equal(label('Next Month').props.disabled, true); assert.deepEqual(moving(), [], 'Turning pages sews nothing');
 
   // A loose day: Add Expense for that date.
   assert.equal(sheet(), undefined);
-  label('Saturday, December 19, loose').props.onPress();
+  label('Saturday, December 19, missed').props.onPress();
   assert.match(words([sheet()]), /Saturday, December 19Nothing is recorded on this day\./);
   button('Add Expense').props.onPress();
   assert.deepEqual(routes.pop(), ['push', { pathname: '/entry', params: { type: 'expense', date: '2026-12-19' } }]); assert.equal(sheet(), undefined, 'Closed on the way out');
 
   // ₱0 that day: sewn once, a second tap while it saves is ignored, and it can be taken back.
-  label('Saturday, December 19, loose').props.onPress();
+  label('Saturday, December 19, missed').props.onPress();
   let done; hold = new Promise(resolve => { done = resolve; });
-  button('I spent ₱0 that day').props.onPress(); button('I spent ₱0 that day').props.onPress();
+  button('Spent Nothing That Day').props.onPress(); button('Spent Nothing That Day').props.onPress();
   assert.deepEqual(saves, [['mark', '2026-12-19']]); done(); hold = null; await settle(); await settle();
-  assert(label('Saturday, December 19, no spending')); assert.deepEqual(moving(), ['loose', 'star'], 'The loose thread goes and the new star lands'); assert(label('No-spend days, 2'));
-  assert.match(words([sheet()]), /Sewn as a no-spend day\./); assert(label('Loose, 16'));
-  assert.equal(button('I spent ₱0 that day').props.selected, true);
-  button('I spent ₱0 that day').props.onPress(); await settle(); await settle();
-  assert(label('Saturday, December 19, loose')); assert.deepEqual(moving(), ['star', 'loose'], 'and the same marks turn back'); assert.deepEqual(saves.pop(), ['unmark', '2026-12-19']);
-  fail = true; button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); fail = false;
-  assert.match(words([sheet()]), /Disk full/); assert(label('Saturday, December 19, loose'), 'A failed save changes nothing');
-  button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); assert.doesNotMatch(words([sheet()]), /Disk full/, 'and can be tried again');
+  assert(label('Saturday, December 19, within budget')); assert.deepEqual(moving(), ['loose', 'star'], 'The loose thread goes and the new star lands'); assert(label('Days within budget, 2'));
+  assert.match(words([sheet()]), /Nothing was spent on this day\./); assert(label('Days missed, 16'));
+  assert.equal(button('Spent Nothing That Day').props.selected, true);
+  button('Spent Nothing That Day').props.onPress(); await settle(); await settle();
+  assert(label('Saturday, December 19, missed')); assert.deepEqual(moving(), ['star', 'loose'], 'and the same marks turn back'); assert.deepEqual(saves.pop(), ['unmark', '2026-12-19']);
+  fail = true; button('Spent Nothing That Day').props.onPress(); await settle(); await settle(); fail = false;
+  assert.match(words([sheet()]), /Disk full/); assert(label('Saturday, December 19, missed'), 'A failed save changes nothing');
+  button('Spent Nothing That Day').props.onPress(); await settle(); await settle(); assert.doesNotMatch(words([sheet()]), /Disk full/, 'and can be tried again');
 
   // Not offered on a day with an expense, still offered on a day with only an income.
-  label('Saturday, December 5, sewn').props.onPress(); assert(sheet()); assert(!button('I spent ₱0 that day')); assert(button('Add Expense'));
-  label('Monday, December 7, sewn').props.onPress(); assert(button('I spent ₱0 that day'));
+  label('Saturday, December 5, recorded').props.onPress(); assert(sheet()); assert(!button('Spent Nothing That Day')); assert(button('Add Expense'));
+  label('Monday, December 7, recorded').props.onPress(); assert(button('Spent Nothing That Day'));
   label('Close').props.onPress(); assert.equal(sheet(), undefined);
 
   // Saved on another screen: it waits for this one, then sews once.
   label('Previous Month').props.onPress(); look(); label('Next Month').props.onPress(); assert.deepEqual(moving(), [], 'A sewn stitch is never sewn again');
   focused = false; show([expense('2026-12-22')]); assert(label('Tuesday, December 22, today, nothing yet')); assert.deepEqual(moving(), []);
-  focused = true; assert(label('Tuesday, December 22, sewn')); assert.deepEqual(moving(), ['sewn'], 'Today has no mark to take away'); assert(!button('I spent ₱0 today'), 'Today has an expense');
-  show([]); assert(button('I spent ₱0 today')); assert.deepEqual(moving(), ['sewn'], 'Undo lifts the stitch off again');
-  button('I spent ₱0 today').props.onPress(); await settle(); await settle(); assert(button('Today is sewn')); assert.equal(button('Today is sewn').props.selected, true);
-  button('Today is sewn').props.onPress(); await settle(); await settle(); assert(button('I spent ₱0 today'), 'A second tap takes it back');
+  focused = true; assert(label('Tuesday, December 22, recorded')); assert.deepEqual(moving(), ['sewn'], 'Today has no mark to take away'); assert(!button('Spent Nothing Today'), 'Today has an expense');
+  show([]); assert(button('Spent Nothing Today')); assert.deepEqual(moving(), ['sewn'], 'Undo lifts the stitch off again');
+  button('Spent Nothing Today').props.onPress(); await settle(); await settle(); assert.equal(button('Spent Nothing Today').props.selected, true);
+  button('Spent Nothing Today').props.onPress(); await settle(); await settle(); assert(button('Spent Nothing Today'), 'A second tap takes it back');
 
   // An expense turns a star into a stitch, and deleting it brings the star back.
-  show([expense('2026-12-06')]); assert(label('Sunday, December 6, sewn')); assert.deepEqual(moving().slice(-2), ['star', 'sewn']);
-  show([]); assert(label('Sunday, December 6, no spending')); assert.deepEqual(moving().slice(-2), ['sewn', 'star']);
+  show([expense('2026-12-06')]); assert(label('Sunday, December 6, recorded')); assert.deepEqual(moving().slice(-2), ['star', 'sewn']);
+  show([]); assert(label('Sunday, December 6, within budget')); assert.deepEqual(moving().slice(-2), ['sewn', 'star']);
 
   // Midnight, also into a new month.
-  today = '2026-12-23'; assert(label('Tuesday, December 22, loose')); assert(label('Wednesday, December 23, today, nothing yet')); assert.deepEqual(moving(), [], 'Midnight sews nothing');
+  today = '2026-12-23'; assert(label('Tuesday, December 22, missed')); assert(label('Wednesday, December 23, today, nothing yet')); assert.deepEqual(moving(), [], 'Midnight sews nothing');
   today = '2027-01-01'; assert(label('Friday, January 1, today, nothing yet'), 'The page follows today'); assert.deepEqual(moving(), []);
 
   // Several new stitches at once (a restore) stay still.
@@ -163,9 +166,9 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   // One loose day left: its button stays and says that it is sewn, until the page is turned.
   today = '2026-12-22'; noSpendResource.put(marked = []); slots = new Map();
   ledgerResource.put(ledger(Array.from({ length: 21 }, (_, day) => expense(`2026-12-${String(day + 1).padStart(2, '0')}`)).filter(({ date }) => date !== '2026-12-19')));
-  button('Add what you missed on Saturday').props.onPress(); button('I spent ₱0 that day').props.onPress(); await settle(); await settle();
-  assert(button('Saturday is sewn')); label('Close').props.onPress(); button('Saturday is sewn').props.onPress(); assert.equal(button('I spent ₱0 that day').props.selected, true);
-  button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); assert(button('Add what you missed on Saturday'));
+  button('Add What You Missed on Saturday').props.onPress(); button('Spent Nothing That Day').props.onPress(); await settle(); await settle();
+  assert(button('Saturday Is Recorded')); label('Close').props.onPress(); button('Saturday Is Recorded').props.onPress(); assert.equal(button('Spent Nothing That Day').props.selected, true);
+  button('Spent Nothing That Day').props.onPress(); await settle(); await settle(); assert(button('Add What You Missed on Saturday'));
   // The approved drawing at 390 wide, one more row, and large text on a narrow phone.
   assert.equal(monthLayout(342, 1, 1, 31).height, 304); assert.deepEqual(monthLayout(342, 1, 1, 31).place(21), { x: 83, y: 190 }); assert.equal(monthLayout(342, 1, 6, 30).height, 356);
   const large = monthLayout(288, 2, 1, 31); assert(large.row > 52 && large.text === 24 && large.cell > 38 && large.markY - 16 > large.numberY - 12 - 3);

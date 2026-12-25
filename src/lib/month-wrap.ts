@@ -10,10 +10,10 @@ export type WrapInput = {
   /** YYYY-MM */
   month: string; data: Ledger; contributions: SavingsContribution[];
   /** From the thread and the patches. newPatches are the names to print. */
-  daysSewn: number; noSpendDays: number; newPatches: readonly string[];
+  daysSewn: number; /** Days with a star. */ starDays: number; newPatches: readonly string[];
 };
 export type WrapWeek = { startDate: string; endDate: string; amountCentavos: number };
-export type WrapLine = { id: 'kept' | 'category' | 'week' | 'savings' | 'sewn' | 'no-spend' | 'patches'; label: string; value: string };
+export type WrapLine = { id: 'kept' | 'category' | 'week' | 'savings' | 'sewn' | 'stars' | 'patches'; label: string; value: string };
 
 const HIDDEN_AMOUNT = '₱••••';
 
@@ -36,7 +36,7 @@ function cheapestFullWeek(data: Ledger, start: string, end: string): WrapWeek | 
   return best;
 }
 
-export function monthWrap({ month, data, contributions, daysSewn, noSpendDays, newPatches }: WrapInput) {
+export function monthWrap({ month, data, contributions, daysSewn, starDays, newPatches }: WrapInput) {
   const spending = spendingStatistics(data, month + '-01', 'month');
   const { incomeCentavos, totalCentavos: expenseCentavos } = spending;
   return {
@@ -45,7 +45,7 @@ export function monthWrap({ month, data, contributions, daysSewn, noSpendDays, n
     topCategory: spending.categories[0] ?? null,
     cheapestWeek: cheapestFullWeek(data, spending.start, spending.end),
     savedCentavos: sumSavings(contributions.filter(record => record.date.startsWith(month + '-'))),
-    daysSewn, noSpendDays, newPatches,
+    daysSewn, starDays, newPatches,
   };
 }
 export type MonthWrap = ReturnType<typeof monthWrap>;
@@ -67,8 +67,8 @@ export function wrapLines(wrap: MonthWrap, hidden: boolean): WrapLine[] {
     lines.push({ id: 'week', label: 'Cheapest full week', value: `${range}, ${money(cheapestWeek.amountCentavos)}` });
   }
   if (wrap.savedCentavos) lines.push({ id: 'savings', label: 'Savings', value: money(wrap.savedCentavos) });
-  if (wrap.daysSewn) lines.push({ id: 'sewn', label: 'Days sewn', value: `${wrap.daysSewn} of ${wrap.days}` });
-  if (wrap.noSpendDays) lines.push({ id: 'no-spend', label: 'No-spend days', value: String(wrap.noSpendDays) });
+  if (wrap.daysSewn) lines.push({ id: 'sewn', label: 'Days recorded', value: `${wrap.daysSewn} of ${wrap.days}` });
+  if (wrap.starDays) lines.push({ id: 'stars', label: 'Days within budget', value: String(wrap.starDays) });
   if (wrap.newPatches.length) lines.push({ id: 'patches', label: 'New patches', value: wrap.newPatches.join(', ') });
   return lines;
 }

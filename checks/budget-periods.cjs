@@ -95,16 +95,16 @@ async function main() {
     await assert.rejects(savings.saveSavingsGoal({...goal,deadline:'2027-02-29'},name));
     const backup=load('src/storage/backup.ts'), validation=load('src/lib/backup.ts');
     const saved=await backup.createFinancialBackup(name);
-    assert.equal(saved.version,8);
+    assert.equal(saved.version,9);
     assert.equal(saved.tables.budget_periods.length,2);
     assert.equal(saved.tables.savings_goals[0].deadline,'2027-02-28');
     const legacy=JSON.parse(JSON.stringify(saved));
-    legacy.version=1; for (const table of ['budget_periods','quick_adds','no_spend_days','earned_patches','payday']) delete legacy.tables[table]; delete legacy.tables.removed_monthly_limits; delete legacy.tables.spending_limits;
+    legacy.version=1; for (const table of ['budget_periods','quick_adds','no_spend_days','earned_patches','payday','bills', 'bill_months', 'low_amounts']) delete legacy.tables[table]; delete legacy.tables.removed_monthly_limits; delete legacy.tables.spending_limits;
     for (const row of legacy.tables.savings_goals) { delete row.deadline; delete row.kind; delete row.brokenOn; }
     for (const row of legacy.tables.transactions) delete row.createdAt;
     for (const row of legacy.tables.custom_choices) { delete row.icon; delete row.previousNames; }
     const normalized=validation.validateBackup(legacy);
-    assert.equal(normalized.version,8);
+    assert.equal(normalized.version,9);
     assert.deepEqual(normalized.tables.budget_periods,[]);
     assert.equal(normalized.tables.savings_goals[0].deadline,null);
     const bad=JSON.parse(JSON.stringify(saved));
