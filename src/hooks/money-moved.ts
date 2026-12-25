@@ -4,7 +4,8 @@ import { useId, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 // The save usually happens on a form, so the news waits until a screen with a pocket is shown.
 // If the user lands on any other screen it is dropped, never played later.
 
-export type MoneyMoveKind = 'expense' | 'income';
+/** back: a quick add was undone. The total counts back, and no bill moves. */
+export type MoneyMoveKind = 'expense' | 'income' | 'back';
 /** before and after are the Total Budget in centavos. */
 export type MoneyMove = { id: number; kind: MoneyMoveKind; before: number; after: number };
 

@@ -1,9 +1,10 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, type WithTimingConfig } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
+import { estimateTextWidth } from '../lib/responsive';
 
 // Sewn lines: the progress bar, the marks of the thread, and dashed lines. Everything is still
 // until something is sewn while it is on screen; then that one stitch moves, once.
@@ -18,16 +19,16 @@ export function sewnStitches(value: number, whole: number, count = BAR_STITCHES)
 }
 
 /** Plays its children in once, when `sewn` turns true after they appeared. */
-export function SewIn({ sewn, fresh = false, from = 'left', wait = Motion.sewWait, style, children }: {
+export function SewIn({ sewn, fresh = false, from = 'left', wait = Motion.sewWait, timing = Motion.sew, style, children }: {
   sewn: boolean;
   /** Mounted at the moment it was sewn, so it plays right away. */
   fresh?: boolean;
   /** left: drawn along the line. above: a mark that lands on the cloth. */
-  from?: 'left' | 'above'; wait?: number; style?: StyleProp<ViewStyle>; children: ReactNode;
+  from?: 'left' | 'above'; wait?: number; timing?: WithTimingConfig; style?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const done = useSharedValue(sewn && !fresh ? 1 : 0);
   // Taken back (Undo): gone at once.
-  useEffect(() => { done.set(sewn ? withDelay(wait, withTiming(1, Motion.sew)) : 0); }, [done, sewn, wait]);
+  useEffect(() => { done.set(sewn ? withDelay(wait, withTiming(1, timing)) : 0); }, [done, sewn, wait, timing]);
   const look = useAnimatedStyle(() => from === 'left'
     ? { opacity: done.get() > 0 ? 1 : 0, transform: [{ scaleX: done.get() }] }
     : { opacity: Math.min(1, done.get() * 2), transform: [{ scale: 1.6 - 0.6 * done.get() }] });
@@ -67,7 +68,7 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
     {Array.from({ length: BAR_STITCHES }, (_, at) => {
       const stitch = <View style={[styles.barThread, { backgroundColor: fill }]}><View style={styles.barLight} /></View>;
       return <View key={at} style={[styles.barStitch, at >= sewn || at === newest ? { backgroundColor: trackColor } : { backgroundColor: fill }]}>
-        {at === newest ? <SewIn sewn fresh>{stitch}</SewIn> : at < sewn && <View style={styles.barLight} />}
+        {at === newest ? <SewIn sewn fresh wait={Motion.sewBarWait} timing={Motion.sewBar}>{stitch}</SewIn> : at < sewn && <View style={styles.barLight} />}
       </View>;
     })}
   </View>;
@@ -147,6 +148,9 @@ export const WeekThread = memo(function WeekThread({ days, look, width, accessib
   const scale = Math.min(1, cell / 44);
   const middle = (at: number) => 17 + cell * (at + 0.5);
   const newest = days[next.newest];
+  // Large text: only the first letter, still as large as asked for.
+  const { fontScale } = useWindowDimensions();
+  const short = Math.max(...days.map(day => estimateTextWidth(day.label, 12, fontScale, true))) > cell + 8;
   return <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={{ width, minHeight: 88 }}>
     <Svg width={width} height={58}>
       {days.map((day, at) => <WeekMark key={at} mark={at === next.newest ? 'blank' : day.mark} colors={look} x={middle(at)} scale={scale} />)}
@@ -158,7 +162,7 @@ export const WeekThread = memo(function WeekThread({ days, look, width, accessib
       {days.map((day, at) => {
         const today = at === days.length - 1;
         return <Text key={at} accessible={false} numberOfLines={1} adjustsFontSizeToFit
-          style={[styles.name, { width: cell + 8, color: today ? look.text : look.muted }, today && styles.today]}>{day.label}</Text>;
+          style={[styles.name, { width: cell + 8, color: today ? look.text : look.muted }, today && styles.today]}>{short ? day.label.slice(0, 1) : day.label}</Text>;
       })}
     </View>
   </View>;

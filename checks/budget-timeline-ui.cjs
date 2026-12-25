@@ -11,7 +11,7 @@ let periodState={loaded:true,periods:[period],loading:false,error:'',reload:asyn
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action, interactionSound() {}},
  '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{}})},
  '../components/budget-calendar':{BudgetCalendar:'Calendar'},
  '../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-current-date':{useCurrentDate:()=>today},
@@ -56,12 +56,12 @@ mocks['../hooks/use-monthly-limit']={useMonthlyLimit:()=>monthlyLimit};
 mocks['../hooks/money-privacy']={useMoneyHidden:()=>moneyHidden,HIDDEN_AMOUNT:'₱••••',HIDDEN_LABEL:'Amounts hidden',amountText:(value,hidden)=>hidden?'₱••••':mocks['../lib/money'].formatCentavos(value)};
 mocks['../lib/ledger']=load('src/lib/ledger.ts');
 mocks['./money-text']={MoneyText:'MoneyText'};
-mocks['./overview-parts']={cardLook:()=>({}),EndLink:'EndLink',useAmountFont:()=>({})};
+mocks['./overview-parts']={cardLook:()=>({}),EndLink:'EndLink',useAmountFont:()=>({}),useCounted:()=>({waiting:null,playing:null})};
 const card=read('src/components/budget-period-card.tsx').BudgetPeriodCard;
 mocks['./budget-period-card']={...read('src/components/budget-period-card.tsx'),BudgetPeriodCard:'Period'};
 // The Overview card of the limit in use: a plan of your own dates here, or the month.
 const preview=read('src/components/spending-plan-preview.tsx').SpendingPlanPreview;
-const overview=()=>preview({data:ledger}),pill=tree=>nodes(tree).find(n=>n.props?.label?.includes(' · '))?.props.label;
+const overview=()=>preview({data:ledger}),pill=tree=>nodes(tree).find(n=>n.type==='Text'&&typeof n.props?.children==='string'&&n.props.children.includes(' · '))?.props.children;
 assert.equal(pill(overview()),'Payday · Nov 16–30');
 assert(text(overview()).includes('₱2,150.00left to spend')&&text(overview()).includes('₱850.00 spent of ₱3,000.00'),'Overview and Budgets show the same range total');
 nodes(overview()).find(n=>n.type==='EndLink'&&n.props.title==='Budgets').props.onPress();
@@ -219,7 +219,7 @@ let calendar='2026-11-20',listener,timerCallback,cleanup,latest,removed=false;
 let keyboardDismissed=0,chosenDate='';
 mocks['react-native'].Keyboard={dismiss:()=>keyboardDismissed++};
 mocks['@expo/ui/community/datetime-picker']={DateTimePicker:'NativeDatePicker'};
-mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({dark:false,colors:{}})};
+mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({dark:false,colors:{},preferences:{}})};
 const calendarComponent=read('src/components/budget-calendar.android.tsx').BudgetCalendar;
 const calendarProps={label:'Choose Start Date',value:'11-16-2026',disabled:false,onChange:value=>{chosenDate=value;}};
 slots=[];

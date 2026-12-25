@@ -12,14 +12,19 @@ import { periodSpending } from '../lib/budget-periods';
 import { monthName } from '../lib/display-date';
 import { monthlyTotals } from '../lib/ledger';
 import { percentLabel } from '../lib/money';
-import { resolveSpendingLimit } from '../lib/spending-limits';
+import { limitWindow, resolveSpendingLimit } from '../lib/spending-limits';
 import type { Ledger } from '../types/wallet';
-import { briefRange, CadencePill } from './budget-period-card';
+import { briefRange } from './budget-period-card';
 import { ReadState, useUI } from './bulsa-form';
+import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons } from './bulsa-ui';
 import { MoneyText } from './money-text';
-import { cardLook, EndLink, useAmountFont } from './overview-parts';
+import { cardLook, EndLink, useAmountFont, useCounted } from './overview-parts';
 import { SewnBar } from './stitches';
+
+// The two fonts sit differently in their line.
+const AMOUNT_LINE = { stitched: { lineHeight: 40, shift: 0 }, denim: { lineHeight: 42, shift: 3 } };
+const wholeMonth = (start: string, end: string) => { const month = limitWindow('Monthly', start); return month.startDate === start && month.endDate === end; };
 
 /** Overview's card for the spending limit in use today: a repeating limit, dates of your own, or the month. */
 export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: { data: Ledger }) {
@@ -38,14 +43,17 @@ export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: {
     if (read.loading || read.error) return <ReadState loading={read.loading} error={read.error} retry={() => void read.reload()} />;
   }
   const limit = period ? period.limitCentavos : monthly.value;
-  const pill = period ? `${rule?.cadence ?? period.title} · ${briefRange(period.startDate, period.endDate, today)}` : `Monthly · ${monthName(month).split(' ')[0]}`;
+  const pill = period ? rule?.cadence === 'Monthly' && wholeMonth(period.startDate, period.endDate) ? `Monthly · ${monthName(period.startDate.slice(0, 7)).split(' ')[0]}` : `${rule?.cadence ?? period.title} · ${briefRange(period.startDate, period.endDate, today)}` : `Monthly · ${monthName(month).split(' ')[0]}`;
   return <View style={[cardLook(C), styles.card]}>
     <View style={styles.top}>
-      <CadencePill icon={period && (!rule || rule.cadence === 'Custom') ? Icons.calendar : Icons.repeat} label={pill} />
+      <View style={[styles.pill, { backgroundColor: C.soft }]}>
+        <BulsaSymbol name={period && (!rule || rule.cadence === 'Custom') ? Icons.calendar : Icons.repeat} size={16} tintColor={C.accent} accessible={false} style={styles.icon} />
+        <Text style={[styles.small, styles.pillText, { color: C.text }]}>{pill}</Text>
+      </View>
       <EndLink title="Budgets" onPress={() => router.push(period && !rule ? { pathname: '/budgets', params: { period: 'auto' } } : '/budgets')} />
     </View>
     {spent === null ? <LimitError /> : limit === null ? <NoLimit spent={spent} onSet={() => router.push({ pathname: '/monthly-limit', params: { month } })} />
-      : <LimitUse spent={spent} limit={limit} />}
+      : <LimitUse spent={spent} limit={limit} scope={pill} />}
   </View>;
 });
 
@@ -62,15 +70,16 @@ function NoLimit({ spent, onSet }: { spent: number; onSet: () => void }) {
   </View>;
 }
 
-function LimitUse({ spent, limit }: { spent: number; limit: number }) {
-  const { colors: C } = useBulsaTheme();
+function LimitUse({ spent, limit, scope }: { spent: number; limit: number; scope: string }) {
+  const { colors: C, preferences } = useBulsaTheme(), line = AMOUNT_LINE[preferences.themeStyle];
   const font = useAmountFont(), hidden = useMoneyHidden();
   const { contentWidth } = useResponsive();
   const left = limit - spent, over = left < 0, percent = percentLabel(spent, limit);
+  const moved = useCounted(Math.abs(left), scope + limit + over);
   const quiet = [styles.small, { color: C.muted }];
   return <>
     <View style={styles.amount}>
-      <MoneyText centavos={Math.abs(left)} font={font} color={over ? C.warning : C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={contentWidth - 32} />
+      <MoneyText centavos={Math.abs(left)} moved={moved} font={font} color={over ? C.warning : C.text} size={36} {...line} centsSize={24} centsOpacity={0.8} maxWidth={contentWidth - 32} />
       <Text style={[styles.small, { color: over ? C.warning : C.muted }]}>{over ? 'over limit' : left === 0 ? 'at your limit' : 'left to spend'}</Text>
     </View>
     <View style={styles.use}>
@@ -86,6 +95,9 @@ function LimitUse({ spent, limit }: { spent: number; limit: number }) {
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 16 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, flexShrink: 1 },
+  icon: { flexShrink: 0 },
+  pillText: { flexShrink: 1, fontWeight: '500' },
   none: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   shrink: { flexShrink: 1 },
   amount: { gap: 6, marginTop: -10 },

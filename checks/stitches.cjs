@@ -5,13 +5,13 @@ let states = [], at = 0;
 const effects = [], sets = [];
 const mocks = {
   react: { memo: part => part, useEffect: run => effects.push(run), useState: first => { const own = at++; states[own] ??= first; return [states[own], next => { states[own] = next; }]; } },
-  'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s } },
+  'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s }, useWindowDimensions: () => ({ fontScale: 1 }) },
   'react-native-reanimated': { default: { View: 'AnimatedView' }, useAnimatedStyle: f => f(), useSharedValue: value => ({ get: () => value, set: next => sets.push(next) }), withDelay: (_, next) => next, withTiming: to => `to ${to}` },
   'react-native-svg': { default: 'Svg', Circle: 'Circle', G: 'G', Line: 'Line', Path: 'Path', Rect: 'Rect' },
   '../constants/motion': { Motion: { sew: {}, sewWait: 0 } },
 };
 const module_ = { exports: {} };
-vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.readFileSync('src/components/stitches.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText}})`)(name => mocks[name] ? { __esModule: true, ...mocks[name] } : require(name), module_, module_.exports);
+vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.readFileSync('src/components/stitches.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText}})`)(name => mocks[name] ? { __esModule: true, ...mocks[name] } : name === '../lib/responsive' ? require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts') : require(name), module_, module_.exports);
 const { sewnStitches, SewnBar, SewIn, WeekThread, MonthMark } = module_.exports;
 const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
 

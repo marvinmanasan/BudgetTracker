@@ -15,7 +15,8 @@ const mocks={
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
- 'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',TotalBudgetCard:'TotalBudgetCard',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
+ 'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalPocket:'TotalPocket'},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
+ 'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  'hooks/use-ledger':{useLedger:()=>({balances:{wallets:[],totalCentavos:0,generalCentavos:0},loading:false,reload:async()=>{}}),useSaveAction:()=>({busy:false,run:fn=>fn()})},
  'lib/responsive':{estimateTextWidth:text=>text.length*9},'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
 };
@@ -50,7 +51,7 @@ for (const [width,fontScale,expectedWidth] of [[320,1,'25%'],[320,2,'50%'],[411,
 cursor=0; slots=[];
 const file='src/app/(tabs)/wallets.tsx';
 const Wallets=load(file).default;let tree=Wallets();assert.equal(tree.props.header,undefined,'Wallets tab root has no misleading Back button');
-const list=nodes(tree);const transfer=list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Transfer Money Between Wallets');assert(transfer);const total=list.find(n=>n.type==='TotalBudgetCard');assert(total,'Shared Total Budget card');assert(list.indexOf(total)<list.indexOf(transfer),'Balance summary precedes Transfer');assert(list.indexOf(transfer)<list.findIndex(n=>n.type==='Text'&&n.props.children==='Your Wallets'),'Transfer remains reachable before wallet cards');
+const list=nodes(tree);const transfer=list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Transfer Money Between Wallets');assert(transfer);const total=list.find(n=>n.type==='TotalPocket');assert(total,'The Total Budget pocket');assert(list.indexOf(total)<list.indexOf(transfer),'Balance summary precedes Transfer');assert(list.indexOf(transfer)<list.findIndex(n=>n.type==='Text'&&n.props.children==='Your Wallets'),'Transfer remains reachable before wallet cards');
 assert.equal(transfer.props.disabled, true, 'A Transfer press must wait until the Wallets navigator has focus');
 assert.equal(transfer.props.accessibilityState.disabled, true);
 transfer.props.onPress();

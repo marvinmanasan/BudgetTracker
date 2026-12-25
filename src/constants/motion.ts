@@ -16,6 +16,8 @@ export const Motion = {
   pushIn: { duration: 120, easing: Easing.out(Easing.quad) },
   /** A message coming up from below: it moves, and fades faster than it moves. */
   message: { move: { duration: 240, easing: settle }, fade: { duration: 160, easing: Easing.out(Easing.quad) }, from: 12 },
+  /** A tile or button of Overview going in a little, and coming back. */
+  pressIn: { duration: 120, easing: Easing.bezier(0, 0, 0.58, 1) },
   /** Bars and the segment highlight moving to a new value. */
   value: { duration: 220, easing: Easing.out(Easing.cubic) },
   /** Selected tab highlight fading and growing in (plan target 120–180 ms). */
@@ -35,4 +37,11 @@ export const Motion = {
   /** One stitch or star being sewn. */
   sew: { duration: 420, easing: settle },
   sewWait: 200,
+  /** One stitch of a progress bar. It comes after the bill has left. */
+  sewBar: { duration: 320, easing: settle },
+  sewBarWait: 260,
+  /** The message with Undo coming up over the tab bar. */
+  message: { duration: 240, easing: settle },
+  /** A message or a card fading out. */
+  fade: { duration: 160, easing: Easing.bezier(0, 0, 0.58, 1) },
 } as const;

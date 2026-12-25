@@ -13,7 +13,7 @@ import type { Transaction } from '../types/transaction';
 import type { Ledger } from '../types/wallet';
 import { quickAddsResource, showSaved } from './daily-store';
 import { ledgerResource, showSavedEntry, showSavedLedger } from './ledger-store';
-import { dropMoneyMove } from './money-moved';
+import { dropMoneyMove, moneyMoved } from './money-moved';
 import { budgetPeriodsResource } from './use-budget-periods';
 import { useBulsaTheme } from './use-bulsa-theme';
 import { categoryPlanResource } from './use-category-plan';
@@ -27,10 +27,16 @@ import { spendingLimitsResource } from './use-spending-limits';
 
 /** saved: the expense that Undo takes back. error: said instead when something failed. */
 export type QuickAddNews = { saved: { record: Transaction; walletName: string; passed: PassedLimit[] } | null; error: string };
-type State = { news: QuickAddNews | null; find: { fact: PocketFind; date: string; open: boolean } | null };
+type Find = { fact: PocketFind; date: string; open: boolean };
+type State = { news: QuickAddNews | null; find: Find | null };
+/** The paper from before the newest quick add. Undo leaves it closed in the pocket. */
+let earlier: Find | null = null;
 
 let state: State = { news: null, find: null };
 let saving = false;
+let count = 0;
+/** Goes up with every quick add and Undo, before the new records show. */
+export const quickAddCount = () => count;
 let stopTimer = () => {};
 const listeners = new Set<() => void>();
 function show(next: Partial<State>) {
@@ -93,11 +99,13 @@ export async function saveQuickAdd({ record, walletName }: { record: Transaction
   saving = true;
   try {
     const data = await saveTransaction(record);
+    count++;
     showSavedEntry(data, 'expense');
     feedback('success');
     // The bill moves first. What to say about it needs a look through the records.
     setTimeout(() => {
       const fact = pocketFind(data, record);
+      earlier = state.find;
       tell({ saved: { record, walletName, passed: passedLimits(data, record) }, error: '' }, fact && { fact, date: record.date, open: true });
     }, 0);
   } catch (cause) {
@@ -111,11 +119,14 @@ export async function undoQuickAdd(): Promise<void> {
   const saved = state.news?.saved;
   if (!saved) return;
   // Gone at once, so a second tap finds nothing to undo.
-  show({ find: null });
+  show({ find: earlier && { ...earlier, open: false } });
   dismissQuickAddNews();
   dropMoneyMove();
   try {
     const { ledger } = await deleteTransactionWithLedger(saved.record.id, 'bulsa.db', saved.record);
+    const shown = ledgerResource.get().data;
+    count++;
+    if (shown) moneyMoved('back', sharedBalances(shown).totalCentavos, sharedBalances(ledger).totalCentavos);
     showSavedLedger(ledger, true);
   } catch {
     feedback('error');

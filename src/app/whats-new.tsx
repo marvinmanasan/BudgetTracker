@@ -4,7 +4,7 @@ import { BackButton, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { Icons } from '../components/bulsa-ui';
-import { cardLook, DailyIcons, HueTile } from '../components/overview-parts';
+import { cardLook, DailyIcons, HueTile, RowLine } from '../components/overview-parts';
 import type { TileHue } from '../constants/bulsa';
 import { paydayResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
@@ -41,7 +41,7 @@ export default function WhatsNew() {
         const to = route === '/payday' && !payday ? '/payday-setup' : route;
         return <Pressable key={title} accessible accessibilityRole={to ? 'button' : 'text'} accessibilityLabel={`${title}. ${text}`} disabled={!to}
           onPress={to ? withInteractionSound(() => router.push(to as Href), 'open') : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
-          {index > 0 && <View style={[styles.line, { backgroundColor: C.track }]} />}
+          {index > 0 && <RowLine />}
           <HueTile icon={icon} hue={hue} />
           <View style={styles.words}>
             <Text style={[styles.title, { color: C.text }]}>{title}</Text>
@@ -57,7 +57,6 @@ export default function WhatsNew() {
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 16 },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  line: { position: 'absolute', top: 0, left: 52, right: 0, height: 1 },
   words: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   text: { fontSize: 14, lineHeight: 20 },
