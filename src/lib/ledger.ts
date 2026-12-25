@@ -39,6 +39,16 @@ export function deriveBalances(data: Ledger) {
   return { wallets, generalCentavos: safe(general), totalCentavos: safe(total) };
 }
 
+// Worked out once per copy of the records and shared by every screen and save showing it. The shared
+// copy is a new object only when its records change, so a kept result is never old; the WeakMap lets
+// an old copy and its result be freed.
+const balancesByLedger = new WeakMap<Ledger, ReturnType<typeof deriveBalances>>();
+export function sharedBalances(data: Ledger) {
+  let result = balancesByLedger.get(data);
+  if (!result) { result = deriveBalances(data); balancesByLedger.set(data, result); }
+  return result;
+}
+
 export function monthlyTotals(data: Ledger, month: string) {
   let income = 0n, expenses = 0n;
   const monthPrefix = month + '-';

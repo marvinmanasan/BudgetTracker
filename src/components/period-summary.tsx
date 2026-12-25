@@ -1,8 +1,8 @@
 import { withInteractionSound } from '../services/feedback';
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useResponsive } from '../hooks/use-responsive';
-import { estimateTextWidth, shouldStack } from '../lib/responsive';
+import { columnWidth, estimateTextWidth, shouldStack } from '../lib/responsive';
 import type { Ledger } from '../types/wallet';
 import { spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeriod } from '../lib/spending-statistics';
 import { readableDateRange } from '../lib/display-date';
@@ -11,7 +11,8 @@ import { useUI } from './bulsa-form';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
-import { SummaryCard } from './summary-card';
+import { MoneyText } from './money-text';
+import { cardLook, HueTile, useAmountFont } from './overview-parts';
 
 const PERIODS: { value: SpendingPeriod; label: string }[] = [
   { value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' },
@@ -20,15 +21,30 @@ const chevronLeft: SymbolName = { ios: 'chevron.left', android: 'chevron_left', 
 // "Dec 11, 2026": short month names, as in the drafts ("May" has no short form to drop).
 const shortMonths = (text: string) => text.replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, name => name.slice(0, 3));
 
-export function PeriodSummary({ data }: { data: Ledger }) {
+/** One total of the chosen time: income in green with a plus, spending in red with a minus. */
+function TotalCard({ label, centavos, width }: { label: 'Income' | 'Expenses'; centavos: number; width: number }) {
+  const { colors: C } = useBulsaTheme();
+  const font = useAmountFont(), income = label === 'Income';
+  return <View style={[cardLook(C), styles.card, { width }]}>
+    <View style={styles.cardTop}>
+      <HueTile size={32} icon={income ? Icons.income : Icons.expense} hue={income ? 'green' : 'red'} />
+      <Text style={[styles.label, { color: C.muted }]}>{label}</Text>
+    </View>
+    <MoneyText label={label} centavos={centavos} sign={centavos === 0 ? undefined : income ? '+' : '−'} font={font} size={20} lineHeight={28} maxWidth={width - 32}
+      color={centavos === 0 ? C.text : income ? C.income : C.warning} />
+  </View>;
+}
+
+export const PeriodSummary = memo(function PeriodSummary({ data }: { data: Ledger }) {
   const today = useCurrentDate(), ui = useUI();
   const { colors } = useBulsaTheme();
   const { fontScale, contentWidth } = useResponsive();
   // Income/Expenses cards stack when two typical amounts cannot sit side by side. Amounts may shrink to 75%
-  // to stay on one line (see SummaryCard), so the fit uses 75% of the amount width plus card padding.
+  // to stay on one line, so the fit uses 75% of the amount width plus card padding.
   const amountWidth = estimateTextWidth('-₱1,000.00', 20, fontScale, true);
   const stackCards = shouldStack({ available: contentWidth, gap: 12, itemWidths: [amountWidth * 0.75 + 32, amountWidth * 0.75 + 32] });
-  const [period, setPeriod] = useState<SpendingPeriod>('day');
+  const cardWidth = stackCards ? contentWidth : columnWidth(contentWidth, 12, 2);
+  const [period, setPeriod] = useState<SpendingPeriod>('month');
   // null follows today across midnight/resume; historical navigation stays anchored.
   const [chosen, setChosen] = useState<string | null>(null);
   const anchor = chosen ?? today;
@@ -41,13 +57,13 @@ export function PeriodSummary({ data }: { data: Ledger }) {
   const heading = range.start === current.start ? { day: 'Today', week: 'This Week', month: 'This Month', year: 'This Year' }[period] : { day: 'Daily Summary', week: 'Weekly Summary', month: 'Monthly Summary', year: 'Yearly Summary' }[period];
   const periodName = { day: 'Day', week: 'Week', month: 'Month', year: 'Year' }[period];
   const dateLabel = shortMonths(readableDateRange(range.start, range.end));
-  // Small unboxed arrows (44 dp tap area) either side of the date.
+  // Small unboxed arrows (48 dp tap area) either side of the date.
   const arrow = (direction: 'Previous' | 'Next', target: string | null) => <Pressable accessibilityRole="button" accessibilityLabel={`${direction} ${periodName}`}
     accessibilityState={{ disabled: !target }} disabled={!target} onPress={withInteractionSound(() => setChosen(target), 'selection')}
-    style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: !target ? 0.4 : pressed ? 0.75 : 1 })}>
+    style={({ pressed }) => ({ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: !target ? 0.4 : pressed ? 0.75 : 1 })}>
     <BulsaSymbol name={direction === 'Previous' ? chevronLeft : Icons.chevron} size={20} tintColor={colors.accent} accessible={false} />
   </Pressable>;
-  return <View style={{ gap: 12 }}>
+  return <View style={styles.section}>
     <View style={[ui.row, { justifyContent: 'space-between' }]}>
       <Text accessibilityRole="header" style={ui.heading}>{heading}</Text>
       {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={withInteractionSound(() => setChosen(null), 'selection')} style={ui.back}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
@@ -59,8 +75,15 @@ export function PeriodSummary({ data }: { data: Ledger }) {
       {arrow('Next', next)}
     </View>
     {result.value ? <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>
-      <SummaryCard label="Income" tone="income" amountCentavos={result.value.incomeCentavos} />
-      <SummaryCard label="Expenses" tone="expense" amountCentavos={result.value.totalCentavos} />
+      <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} />
+      <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} />
     </View> : <Text style={ui.error}>{result.error}</Text>}
   </View>;
-}
+});
+
+const styles = StyleSheet.create({
+  section: { gap: 12, marginTop: 8 },
+  card: { padding: 16, gap: 8 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  label: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
+});

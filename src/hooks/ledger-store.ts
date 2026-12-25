@@ -1,4 +1,4 @@
-import { deriveBalances } from '../lib/ledger';
+import { sharedBalances } from '../lib/ledger';
 import { getLedger } from '../storage/wallets';
 import type { Ledger } from '../types/wallet';
 import { moneyMoved, type MoneyMoveKind } from './money-moved';
@@ -18,6 +18,6 @@ export function showSavedLedger(saved: Ledger, all = false) {
 // After a confirmed new expense or income: the same, and the pocket plays its bill once.
 export function showSavedEntry(saved: Ledger, kind: MoneyMoveKind) {
   const shown = ledgerResource.get().data;
-  if (shown) moneyMoved(kind, deriveBalances(shown).totalCentavos, deriveBalances(saved).totalCentavos);
+  if (shown) moneyMoved(kind, sharedBalances(shown).totalCentavos, sharedBalances(saved).totalCentavos);
   showSavedLedger(saved);
 }

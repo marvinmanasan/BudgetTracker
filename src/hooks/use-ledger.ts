@@ -4,19 +4,8 @@ import { useBulsaTheme } from './use-bulsa-theme';
 import { orderWallets } from '../lib/wallet-order';
 import { ledgerResource } from './ledger-store';
 import { useSharedResource } from './shared-data';
-import { deriveBalances } from '../lib/ledger';
+import { sharedBalances } from '../lib/ledger';
 import { feedback } from '../services/feedback';
-import type { Ledger } from '../types/wallet';
-
-// Balances worked out once per ledger copy and shared by every screen showing it, instead of
-// once per screen. The shared copy is a new object only when its records change, so a cached
-// result is never stale; the WeakMap lets an old copy and its result be freed.
-const balancesByLedger = new WeakMap<Ledger, ReturnType<typeof deriveBalances>>();
-function sharedBalances(data: Ledger) {
-  let result = balancesByLedger.get(data);
-  if (!result) { result = deriveBalances(data); balancesByLedger.set(data, result); }
-  return result;
-}
 
 export function useLedger() {
   const { preferences } = useBulsaTheme();
