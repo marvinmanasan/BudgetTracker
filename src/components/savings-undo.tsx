@@ -32,8 +32,8 @@ export function SavingsUndoHost() {
 
 /** It slides in once. The next coin only changes its words. */
 function Bar({ text, error, busy }: { text: string; error: string; busy: boolean }) {
-  const { colors: C, dark } = useBulsaLook();
-  const { face, ink, muted } = messageColors(C, dark);
+  const { colors: C } = useBulsaLook();
+  const { face, ink, muted } = messageColors(C);
   const up = useSharedValue(12), shown = useSharedValue(0);
   useEffect(() => { up.set(withTiming(0, RISE)); shown.set(withTiming(1, SHOW)); }, [shown, up]);
   const slide = useAnimatedStyle(() => ({ opacity: shown.get(), transform: [{ translateY: up.get() }] }));

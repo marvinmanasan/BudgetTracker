@@ -58,15 +58,13 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   </>;
 });
 
-// Dark ink on the thread color, in every look.
-const ADJUST = { ink: '#2B1A13', icon: '#6A3112' };
 /** On the pocket, under the total. */
 export function AdjustButton({ onPress }: { onPress: () => void }) {
   const { colors: C } = useBulsaLook();
   return <Press accessibilityRole="button" accessibilityLabel="Adjust Total Budget" hitSlop={2} onPress={withInteractionSound(onPress, 'open')}
-    style={[styles.adjust, { backgroundColor: C.thread, boxShadow: buttonShadow(C) }]}>
-    <BulsaSymbol name={Icons.edit} size={20} tintColor={ADJUST.icon} accessible={false} />
-    <Text style={styles.adjustText}>Adjust</Text>
+    style={[styles.adjust, { backgroundColor: C.tag, boxShadow: buttonShadow(C) }]}>
+    <BulsaSymbol name={Icons.edit} size={20} tintColor={C.tagIcon} accessible={false} />
+    <Text style={[styles.adjustText, { color: C.onTag }]}>Adjust</Text>
   </Press>;
 }
 
@@ -83,5 +81,5 @@ const styles = StyleSheet.create({
   restore: { width: '100%', paddingBottom: 12, flexDirection: 'row' },
   pressed: { opacity: 0.7 },
   adjust: { alignSelf: 'flex-start', top: -4, marginVertical: 4, minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  adjustText: { color: ADJUST.ink, fontSize: 16, lineHeight: 24, fontWeight: '500' },
+  adjustText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
 });

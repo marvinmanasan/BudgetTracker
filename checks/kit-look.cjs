@@ -75,7 +75,7 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   readable(C.onPrimary, C.primaryTop, 4.5, `${at} top of the main button`);
   readable(C.accent, C.button, 4.5, `${at} second button`); readable(C.warning, C.button, 4.5, `${at} delete button`);
   readable(C.onSummary, C.summary, 4.5, `${at} active tab`); readable(C.thread, C.summary, 3, `${at} active tab icon`); readable(C.muted, C.surface, 4.5, `${at} other tab`);
-  const message = raised.messageColors(C, dark);
+  const message = raised.messageColors(C);
   readable(message.ink, message.face, 4.5, `${at} message`); readable(message.muted, message.face, 4.5, `${at} message detail`);
   for (const shadow of [raised.cardShadow(C), raised.primaryShadow(C), raised.TILE_EDGE]) for (const part of shadow.split(/,(?![^()]*\))/)) assert.match(part.trim(), /^(inset )?(-?\d+px ){3}(-?\d+px )?(#|rgba)/, 'Android needs whole px lengths');
 }

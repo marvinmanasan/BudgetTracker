@@ -10,8 +10,8 @@ import { MessageMotion } from './motion-views';
 
 // Floating message with Undo and a close ×. The screen decides where it sits.
 export function UndoBar({ message, error, busy, onUndo, onDismiss }: { message: string; error?: string; busy: boolean; onUndo?: () => void; onDismiss: () => void }) {
-  const { colors: C, dark } = useBulsaLook();
-  const colors = messageColors(C, dark);
+  const { colors: C } = useBulsaLook();
+  const colors = messageColors(C);
   return <MessageMotion accessibilityRole="alert" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingVertical: 2, borderRadius: 16, backgroundColor: colors.face, boxShadow: MESSAGE_SHADOW }}>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.ink }}>{message}</Text>

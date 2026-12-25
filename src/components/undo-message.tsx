@@ -8,8 +8,8 @@ import { interactionSound } from '../services/feedback';
 
 /** The message of quick add, with only Undo in it. It comes up and fades out again; the screen decides where. message: '' while there is none. */
 export const UndoMessage = memo(function UndoMessage({ message, bottom, onUndo }: { message: string; bottom: number; onUndo?: () => void }) {
-  const { colors: C, dark } = useBulsaLook();
-  const colors = messageColors(C, dark);
+  const { colors: C } = useBulsaLook();
+  const colors = messageColors(C);
   const still = useReducedMotion();
   // What it said last stays readable while it fades out.
   const [last, setLast] = useState({ message, undo: !!onUndo });

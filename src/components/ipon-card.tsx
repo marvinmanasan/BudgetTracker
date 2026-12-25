@@ -11,6 +11,7 @@ import { interactionSound } from '../services/feedback';
 // The 52-week ipon on a paper card. The paper is the same in light and dark, so are its colors.
 const PAPER = '#F5EBD6', INK = '#33241A', FAINT = '#5E4A3B', RING = '#B39A75';
 const STAMP = { stitched: '#7A3818', denim: '#22467E' } as const;
+const NEXT = { stitched: '#A34C26', denim: '#22467E' } as const;
 const WIDTH = 310, HEIGHT = 108;
 const PUNCH = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) }, SHOW = { duration: 80 }, SWAP = { duration: 200 };
 const place = (week: number) => ({ x: 11 + 24 * ((week - 1) % 13), y: 12 + 28 * Math.floor((week - 1) / 13) });
@@ -40,14 +41,14 @@ function Swap({ from, to, over = false, children }: PropsWithChildren<{ from: nu
 }
 
 // punched is a string of 52 marks, so the drawing is painted again only when a week changes.
-const Holes = memo(function Holes({ punched, next, moving, width, fill }: { punched: string; next: number | null; moving: number; width: number; fill: string }) {
+const Holes = memo(function Holes({ punched, next, moving, width, fill, ring }: { punched: string; next: number | null; moving: number; width: number; fill: string; ring: string }) {
   return <Svg width={width} height={width * HEIGHT / WIDTH} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
     {Array.from(punched, (mark, at) => {
       const week = at + 1, { x, y } = place(week);
       return <G key={week}>
         <Circle cx={x} cy={y} r={8.5} fill="none" stroke={RING} strokeWidth={1.5} />
         {mark === '1' && week !== moving ? <Hole x={x} y={y} fill={fill} />
-          : week === next && <Circle cx={x} cy={y} r={8.5} fill="#FFFFFF" stroke="#A34C26" strokeWidth={2} strokeDasharray={[3, 2.34]} />}
+          : week === next && <Circle cx={x} cy={y} r={8.5} fill="#FFFFFF" stroke={ring} strokeWidth={2} strokeDasharray={[3, 2.34]} />}
       </G>;
     })}
   </Svg>;
@@ -89,6 +90,7 @@ export type IponCardProps = {
 };
 
 export const IponCard = memo(function IponCard({ card, title, width, error, onStart, onPunch, onBreak, intro = false }: IponCardProps) {
+  const { preferences } = useBulsaTheme();
   const { colors: C, dark } = useBulsaLook();
   const inside = Math.min(width - 32, 420);
   const punched = card ? card.weeks.map(week => week.punched ? '1' : '0').join('') : '';
@@ -112,7 +114,7 @@ export const IponCard = memo(function IponCard({ card, title, width, error, onSt
       <View accessible accessibilityRole="image" style={{ alignSelf: 'center' }} accessibilityLabel={!card ? 'Stacks of coins, each taller than the last'
         : `${card.countText}.${card.nextWeek ? ` Week ${card.nextWeek} is next.` : ''}`}>
         {card ? <Swap from={now.started ? 0 : 1} to={1}>
-          <Holes punched={punched} next={card.nextWeek} moving={now.moving} width={inside} fill={fill} />
+          <Holes punched={punched} next={card.nextWeek} moving={now.moving} width={inside} fill={fill} ring={NEXT[preferences.themeStyle]} />
           {now.moving > 0 && <MovingHole key={now.moving} week={now.moving} punched={punched[now.moving - 1] === '1'} scale={inside / WIDTH} fill={fill} />}
         </Swap> : <Stairs width={inside} />}
         {!!card && now.started && <Swap from={1} to={0} over><Stairs width={inside} /></Swap>}

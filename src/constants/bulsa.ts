@@ -10,8 +10,11 @@ const StitchedLight = {
   primary: '#8F3F1D', onPrimary: '#FFFFFF', ring: '#DFCCB5', thread: '#F6BE73', excluded: '#EFE4D6',
   switchThumb: '#FFFFFF', button: '#FFFCF7', groove: '#DAC6AD', segment: '#FFFCF7', primaryTop: '#A34C26',
   progress: '#A34C26', shadow: 'rgba(84, 46, 22, 0.16)',
+  tag: '#F6BE73', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#26150E', onMessage: '#FFFFFF', messageMuted: '#E3DCD6',
 };
 
+// tag: the small button on the pocket. message: messages that float over a screen, dark on a light
+// screen and light on a dark one.
 // font: the look's title font, once it is loaded (see type.ts).
 export type BulsaColors = typeof StitchedLight & { font?: DisplayFont };
 const StitchedDark: BulsaColors = {
@@ -21,22 +24,27 @@ const StitchedDark: BulsaColors = {
   primary: '#EDA26C', onPrimary: '#2A1409', ring: '#3D2B21', thread: '#FBCB85', excluded: '#281A14',
   switchThumb: '#FBF0E5', button: '#33221A', groove: '#0E0805', segment: '#54392B', primaryTop: '#F8BC8D',
   progress: '#F2AE7C', shadow: 'rgba(0, 0, 0, 0.5)',
+  tag: '#FBCB85', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#F4EEE6', onMessage: '#1D1612', messageMuted: '#54463D',
 };
+// Denim is blue all through. Orange is only for what is sewn: the thread, the rivets and the icons on
+// the pocket.
 const DenimLight: BulsaColors = {
   background: '#E8EEF6', surface: '#FCFDFF', text: '#12203A', muted: '#46566F', accent: '#22467E',
   onAccent: '#FFFFFF', warning: '#AC2F19', income: '#1F6244', summary: '#274A80', onSummary: '#FFFFFF',
-  summaryMuted: '#EFF4FC', selected: '#F8DDBB', soft: '#E7EEF7', track: '#D3DDEA', outline: '#667892',
-  primary: '#924719', onPrimary: '#FFFFFF', ring: '#C8D5E4', thread: '#F7AC5C', excluded: '#DFE7F1',
-  switchThumb: '#FFFFFF', button: '#FCFDFF', groove: '#C0CEDF', segment: '#FCFDFF', primaryTop: '#A85A2A',
-  progress: '#B85D12', shadow: 'rgba(24, 48, 88, 0.16)',
+  summaryMuted: '#EFF4FC', selected: '#D3E2F6', soft: '#E7EEF7', track: '#D3DDEA', outline: '#667892',
+  primary: '#22467E', onPrimary: '#FFFFFF', ring: '#C8D5E4', thread: '#F7AC5C', excluded: '#DFE7F1',
+  switchThumb: '#FFFFFF', button: '#FCFDFF', groove: '#C0CEDF', segment: '#FCFDFF', primaryTop: '#2F5B9C',
+  progress: '#2F5B9C', shadow: 'rgba(24, 48, 88, 0.16)',
+  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#12203A', onMessage: '#FFFFFF', messageMuted: '#D3DDEA',
 };
 const DenimDark: BulsaColors = {
   background: '#0A1220', surface: '#172236', text: '#F0F5FD', muted: '#B2BFD5', accent: '#A5C5F5',
   onAccent: '#0F1E38', warning: '#FFA08A', income: '#8DD6B0', summary: '#2F5491', onSummary: '#FFFFFF',
-  summaryMuted: '#EFF4FC', selected: '#54391F', soft: '#24324C', track: '#324160', outline: '#8092B1',
-  primary: '#E89A55', onPrimary: '#2B1405', ring: '#2A3850', thread: '#FBBB75', excluded: '#172236',
-  switchThumb: '#F0F5FD', button: '#202E47', groove: '#050A13', segment: '#364868', primaryTop: '#F6B57C',
-  progress: '#F5A957', shadow: 'rgba(0, 0, 0, 0.5)',
+  summaryMuted: '#EFF4FC', selected: '#2B4674', soft: '#24324C', track: '#324160', outline: '#8092B1',
+  primary: '#3863A8', onPrimary: '#FFFFFF', ring: '#2A3850', thread: '#FBBB75', excluded: '#172236',
+  switchThumb: '#F0F5FD', button: '#202E47', groove: '#050A13', segment: '#364868', primaryTop: '#4474BE',
+  progress: '#8DB4EE', shadow: 'rgba(0, 0, 0, 0.5)',
+  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#EAF0F9', onMessage: '#12203A', messageMuted: '#46566F',
 };
 
 export const THEME_COLORS: Record<ThemeStyle, { light: BulsaColors; dark: BulsaColors }> = {

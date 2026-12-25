@@ -76,5 +76,5 @@ export function pocketLook(fabric: PocketFabric, style: ThemeStyle, dark: boolea
 /** Fill of a sewn progress bar on a plain card. Its empty stitches use the theme's `track` color. */
 export const STITCH_FILL: Record<ThemeStyle, { light: string; dark: string }> = {
   stitched: { light: '#A34C26', dark: '#F2AE7C' },
-  denim: { light: '#B85D12', dark: '#F5A957' },
+  denim: { light: '#2F5B9C', dark: '#8DB4EE' },
 };

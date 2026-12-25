@@ -43,8 +43,8 @@ export function SavedToastHost() {
   const shown = useSyncExternalStore(subscribe, snapshot, snapshot);
   const text = shown.text;
   const barHeight = useSyncExternalStore(subscribeHeight, readHeight, readHeight);
-  const { colors: C, dark } = useBulsaLook();
-  const message = messageColors(C, dark);
+  const { colors: C } = useBulsaLook();
+  const message = messageColors(C);
   const insets = useSafeAreaInsets();
   const { screenPadding } = useResponsive();
   const onTab = TABS.has(usePathname());

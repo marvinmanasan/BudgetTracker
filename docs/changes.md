@@ -27,7 +27,7 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - **Settings** has a **Theme** section in place of Appearance: two cards with a small preview of each look, then Light, Dark and System. The choice applies on Save Settings and counts for the discard question.
 - The look is saved as `themeStyle` in the settings. Older settings get Stitched leather, and an unknown value falls back to it alone. The settings database version did not change.
 - Titles, section headings and money of 20 px or more use the look's own font: Familjen Grotesk (Stitched) or Bitter (Denim). All other text keeps the phone's font. If the fonts cannot load, the phone's bold font shows.
-- Main buttons use the look's `primary` color, so Denim's are copper. Four fixed colors that ignored the look now follow it or are neutral.
+- Main buttons use the look's `primary` color, so Denim's are denim blue. In Denim, orange is only for sewn things: thread, rivets and the icons on the pocket. Four fixed colors that ignored the look now follow it or are neutral.
 - The splash backgrounds match Stitched leather (`#F3EADD`, dark `#170E0A`). The icon and version numbers did not change.
 - New packages: `react-native-svg` (native code, so an installed app needs a new build), `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter`. The two font files add about 250 KB.
 - The native Android licence list did not change: the Android libraries `react-native-svg` asks for were already in it. It was not regenerated from a new Gradle report.
