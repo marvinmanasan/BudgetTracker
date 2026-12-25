@@ -12,7 +12,7 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
 import { MoneyText } from './money-text';
-import { cardLook, HueTile, useAmountFont } from './overview-parts';
+import { cardLook, HueTile, useAmountFont, useCounted } from './overview-parts';
 
 const PERIODS: { value: SpendingPeriod; label: string }[] = [
   { value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' },
@@ -22,15 +22,15 @@ const chevronLeft: SymbolName = { ios: 'chevron.left', android: 'chevron_left', 
 const shortMonths = (text: string) => text.replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, name => name.slice(0, 3));
 
 /** One total of the chosen time: income in green with a plus, spending in red with a minus. */
-function TotalCard({ label, centavos, width }: { label: 'Income' | 'Expenses'; centavos: number; width: number }) {
+function TotalCard({ label, centavos, width, scope }: { label: 'Income' | 'Expenses'; centavos: number; width: number; scope: string }) {
   const { colors: C } = useBulsaTheme();
-  const font = useAmountFont(), income = label === 'Income';
+  const font = useAmountFont(), income = label === 'Income', moved = useCounted(centavos, scope);
   return <View style={[cardLook(C), styles.card, { width }]}>
     <View style={styles.cardTop}>
       <HueTile size={32} icon={income ? Icons.income : Icons.expense} hue={income ? 'green' : 'red'} />
       <Text style={[styles.label, { color: C.muted }]}>{label}</Text>
     </View>
-    <MoneyText label={label} centavos={centavos} sign={centavos === 0 ? undefined : income ? '+' : '−'} font={font} size={20} lineHeight={28} maxWidth={width - 32}
+    <MoneyText label={label} centavos={centavos} moved={moved} sign={centavos === 0 ? undefined : income ? '+' : '−'} font={font} size={20} lineHeight={28} maxWidth={width - 32}
       color={centavos === 0 ? C.text : income ? C.income : C.warning} />
   </View>;
 }
@@ -69,20 +69,21 @@ export const PeriodSummary = memo(function PeriodSummary({ data }: { data: Ledge
       {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={withInteractionSound(() => setChosen(null), 'selection')} style={ui.back}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
     </View>
     <SegmentedControl label="Period" options={PERIODS} value={period} onChange={value => { setPeriod(value); setChosen(null); }} />
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    <View style={styles.date}>
       {arrow('Previous', previous)}
       <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.text }}>{dateLabel}</Text>
       {arrow('Next', next)}
     </View>
     {result.value ? <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>
-      <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} />
-      <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} />
+      <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} scope={range.start + range.end} />
+      <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} scope={range.start + range.end} />
     </View> : <Text style={ui.error}>{result.error}</Text>}
   </View>;
 });
 
 const styles = StyleSheet.create({
-  section: { gap: 12, marginTop: 8 },
+  section: { gap: 16, marginTop: 8 },
+  date: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, marginVertical: -10 },
   card: { padding: 16, gap: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { flexShrink: 1, fontSize: 14, lineHeight: 20 },

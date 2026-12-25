@@ -1,9 +1,9 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Motion } from '../constants/motion';
-import { noSpendResource, showSaved } from '../hooks/daily-store';
+import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
+import { usePocketLook } from '../hooks/use-pocket-look';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useThreadIndex } from '../hooks/use-thread';
@@ -11,9 +11,8 @@ import { monthName } from '../lib/display-date';
 import { weekThread } from '../lib/overview';
 import type { ThreadIndex } from '../lib/thread';
 import { feedback, withInteractionSound } from '../services/feedback';
-import { markNoSpendDay, unmarkNoSpendDay } from '../storage/no-spend';
 import { useUI } from './bulsa-form';
-import { cardLook, EndLink, SectionTop, usePocketLook } from './overview-parts';
+import { cardLook, EndLink, Press, SectionTop } from './overview-parts';
 import { FabricPanel } from './pocket';
 import { WeekThread } from './stitches';
 
@@ -33,16 +32,12 @@ function ThreadCard({ index }: { index: ThreadIndex }) {
   const { contentWidth: width } = useResponsive();
   const [height, setHeight] = useState(ROW_HEIGHT);
   const [error, setError] = useState('');
-  const saving = useRef(false);
   const week = weekThread(index, today), marked = week.noSpend === 'unmark', logged = !week.noSpend;
   const open = withInteractionSound(() => router.push('/thread' as Parameters<typeof router.push>[0]), 'open');
   async function markToday() {
-    if (saving.current) return;
-    saving.current = true;
     setError('');
-    try { showSaved(noSpendResource, await (marked ? unmarkNoSpendDay : markNoSpendDay)(today)); feedback(marked ? 'selection' : 'success'); }
+    try { if (await (marked ? unmarkNoSpend : markNoSpend)(today)) feedback(marked ? 'selection' : 'success'); }
     catch (cause) { feedback('error'); setError(cause instanceof Error ? cause.message : 'Could not save this day. Try again.'); }
-    finally { saving.current = false; }
   }
   const tone = marked ? MARKED[dark ? 'dark' : 'light'] : { fill: C.button, ring: C.ring, ink: logged ? C.muted : C.accent };
   return <View style={styles.section}>
@@ -58,11 +53,11 @@ function ThreadCard({ index }: { index: ThreadIndex }) {
           <Text style={[styles.count, { color: C.text }]}>{week.countText}</Text>
           <Text style={[styles.today, { color: C.muted }]}>{week.todayText}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={logged ? 'Today has an expense' : 'No-spend day'} accessibilityState={{ selected: marked, disabled: logged }}
+        <Press accessibilityRole="button" accessibilityLabel={logged ? 'Today has an expense' : 'No-spend day'} accessibilityState={{ selected: marked, disabled: logged }}
           accessibilityHint={logged ? undefined : marked ? 'Takes it back.' : 'Marks today as spent ₱0.'} disabled={logged} hitSlop={2} onPress={() => void markToday()}
-          style={({ pressed }) => [styles.button, { backgroundColor: tone.fill, boxShadow: `0px 0px 0px 1px ${tone.ring}` }, pressed && Motion.pressWide.look]}>
+          style={[styles.button, { backgroundColor: tone.fill, boxShadow: `0px 0px 0px 1px ${tone.ring}` }]}>
           <Text style={[styles.buttonText, { color: tone.ink }]}>{marked ? '₱0 today' : logged ? 'Logged' : 'No-spend day'}</Text>
-        </Pressable>
+        </Press>
       </View>
       {!!error && <Text accessibilityLiveRegion="polite" style={[ui.error, styles.error]}>{error}</Text>}
     </View>

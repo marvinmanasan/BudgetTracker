@@ -30,7 +30,7 @@ const undo = { busy: false, record: null, error: '', snapshot: () => ({ busy: fa
 const jsx = (type, props, key) => ({ type, props, key });
 const mocks = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-  'react-native': named({ Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) } }),
+  'react-native': named({ Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }) }),
   'react-native-reanimated': { useReducedMotion: () => false }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useFocusEffect() {}, useRouter: () => router, useCanGoBack: () => true, useLocalSearchParams: () => params, useNavigation: () => ({ setParams() {} }) },
   'services/feedback': { withInteractionSound: action => action, interactionSound() {}, typingSound() {}, feedback() {} },
@@ -42,6 +42,7 @@ const mocks = {
   'hooks/use-ledger': { useLedger: () => ({ data: ledger, balances: deriveBalances(ledger), loading: false, error: '', staleError: '', reload() {} }), useSaveAction: () => ({ busy: false, error: '', clearError() {}, run: async work => { await work(); return true; } }) },
   'components/bulsa-ui': named({ Icons: icons, walletIcon: () => ({}), walletIdIcon: () => ({}), friendlyDate: value => value }),
   'components/bulsa-form': named({ useUI: () => ({}) }),
+  'components/overview-parts': named({ cardLook: () => ({}) }),
   'components/activity-filters': named({ RECORD_TYPES: [], ADJUSTMENT_ICON: {} }),
 };
 function screen(file, overrides = {}) {

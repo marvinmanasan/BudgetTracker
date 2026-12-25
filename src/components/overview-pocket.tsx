@@ -6,13 +6,14 @@ import { useMoneyMoved } from '../hooks/money-moved';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { toggleQuickAddFind, useQuickAddFind } from '../hooks/use-quick-add';
+import { usePocketLook } from '../hooks/use-pocket-look';
 import { useResponsive } from '../hooks/use-responsive';
 import { findPaper } from '../lib/overview';
 import { interactionSound } from '../services/feedback';
 import { useUI } from './bulsa-form';
 import { SelectionFade } from './motion-views';
 import { MoneyText, POCKET_AMOUNT, POCKET_AMOUNT_SHIFT } from './money-text';
-import { useAmountFont, usePocketLook } from './overview-parts';
+import { useAmountFont } from './overview-parts';
 import { Pocket, PocketEye, POCKET_HEIGHT, type PocketFind } from './pocket';
 
 const hideOrShow = () => { interactionSound('toggle'); toggleMoneyHidden(); };
@@ -29,13 +30,15 @@ export function TotalPocket({ totalCentavos, caption, tall = false, find, beside
   children?: ReactNode;
 }) {
   const look = usePocketLook(), font = useAmountFont();
-  const { contentWidth } = useResponsive();
+  const { contentWidth, fontScale } = useResponsive();
+  // The eye reaches down to the amount, until large text pushes the amount under it.
+  const room = contentWidth - 48 - (fontScale < 1.3 ? 48 : 0);
   const moved = useMoneyMoved(useIsFocused());
   const label = [styles.label, { color: look.muted }];
   return <Pocket look={look} width={contentWidth} minHeight={POCKET_HEIGHT[tall ? 'wallets' : 'overview']} move={moved.playing} find={find} onPress={hideOrShow}>
     <View style={styles.top}><Text style={label}>Total Budget</Text>{beside}</View>
     <MoneyText centavos={totalCentavos} moved={moved} font={font} color={look.text} centsOpacity={look.centsOpacity} {...POCKET_AMOUNT}
-      maxWidth={contentWidth - 48} shift={POCKET_AMOUNT_SHIFT[look.style][tall ? 'wallets' : 'overview']} />
+      maxWidth={room} shift={POCKET_AMOUNT_SHIFT[look.style][tall ? 'wallets' : 'overview']} />
     {children}
     <Text style={label}>{caption}</Text>
     <PocketEye look={look} onPress={hideOrShow} />

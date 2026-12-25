@@ -71,9 +71,9 @@ function Introduction({ wallets }: { wallets: Wallet[] }) {
 const TopBar = memo(function TopBar() {
   // Guarded: a fast double tap opens Settings only once.
   const router = useSafeRouter();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C, preferences } = useBulsaTheme();
   return <View style={styles.topBar}>
-    <Text style={[styles.brand, { color: C.accent }, displayText(C, 20, 28)]}>bulsa</Text>
+    <Text style={[styles.brand, { color: C.accent }, displayText(C, 20, 28), preferences.themeStyle === 'denim' && styles.lower]}>bulsa</Text>
     <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={withInteractionSound(() => router.push('/settings'), 'open')}
       style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
       <BulsaSymbol name={settingsIcon} size={24} tintColor={C.accent} accessible={false} />
@@ -93,6 +93,8 @@ const SetUpWallets = memo(function SetUpWallets() {
 
 const styles = StyleSheet.create({
   brand: { fontWeight: '700' },
+  // The denim font sits higher in its line.
+  lower: { top: 2 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   settings: { width: 48, height: 48, marginVertical: -2, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },

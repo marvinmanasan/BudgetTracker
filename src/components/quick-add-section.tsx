@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { quickAddsResource } from '../hooks/daily-store';
 import { HIDDEN_AMOUNT, useMoneyHidden } from '../hooks/money-privacy';
 import { useSharedResource } from '../hooks/shared-data';
@@ -12,14 +12,13 @@ import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import type { SymbolName } from '../lib/category-icons';
 import type { TileHue } from '../constants/bulsa';
-import { Motion } from '../constants/motion';
 import { shortPesos } from '../lib/quick-adds';
 import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
 import { interactionSound } from '../services/feedback';
 import type { QuickAddChip } from '../storage/quick-adds';
 import { ReadState } from './bulsa-form';
 import { Chip } from './bulsa-ui';
-import { cardLook, EndLink, HueTile, quickAddTile, SectionTop } from './overview-parts';
+import { cardLook, EndLink, HueTile, Press, quickAddTile, SectionTop } from './overview-parts';
 import { QuickAddForm, QuickPricePopup } from './quick-add-popups';
 
 const GAP = 12;
@@ -54,14 +53,14 @@ const QuickChip = memo(function QuickChip({ chip, width, icon, hue, onTap }: { c
   const hidden = useMoneyHidden();
   const price = shortPesos(chip.amountCentavos);
   const label = chip.needsCategory ? `Choose a category for ${chip.name}` : !chip.confirmed ? `Set the price of ${chip.name}` : hidden ? `Save ${chip.name}` : `Save ${chip.name}, ${price}`;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { onTap(chip); interactionSound('tap'); }}
-    style={({ pressed }) => [cardLook(C), styles.chip, { width }, pressed && Motion.pressWide.look]}>
+  return <Press accessibilityRole="button" accessibilityLabel={label} onPress={() => { onTap(chip); interactionSound('tap'); }}
+    style={[cardLook(C), styles.chip, { width }]}>
     <HueTile icon={icon} hue={hue} size={32} />
     <View style={styles.words}>
       <Text numberOfLines={2} style={[styles.name, { color: C.text }]}>{chip.name}</Text>
       <Text style={[styles.price, { color: C.muted }]}>{hidden ? HIDDEN_AMOUNT : price}</Text>
     </View>
-  </Pressable>;
+  </Press>;
 });
 
 const styles = StyleSheet.create({

@@ -6,8 +6,10 @@ import type { BulsaColors } from './bulsa';
 // In a long list, leave out the blurred part: give the rows `ring` or side borders, not `cardShadow`.
 
 export const ring = (C: BulsaColors) => `0px 0px 0px 1px ${C.ring}`;
-/** Cards. */
-export const cardShadow = (C: BulsaColors) => `${ring(C)}, 0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}`;
+// Light writing means a dark look (#F… sorts after #8…).
+const darkLook = (C: BulsaColors) => C.text > '#8';
+/** Cards. A dark one also catches a little light on its top line. */
+export const cardShadow = (C: BulsaColors) => `${ring(C)}, 0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}${darkLook(C) ? ', inset 0px 1px 0px rgba(255,255,255,0.05)' : ''}`;
 /** Second buttons and value chips. */
 export const buttonShadow = (C: BulsaColors) => `${ring(C)}, 0px 1px 2px ${C.shadow}`;
 /** The main button: thicker, as if it can be pushed in. */

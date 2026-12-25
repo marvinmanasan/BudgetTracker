@@ -12,6 +12,8 @@ export const Motion = {
   press: { scale: 0.96, opacity: 0.75 },
   /** Pressed look of wide buttons: the same idea, with a smaller scale because they are larger. */
   pressWide: { look: { opacity: 0.75, transform: [{ scale: 0.98 }] } },
+  /** A tile or button of Overview going in a little, and coming back. */
+  pressIn: { duration: 120, easing: Easing.bezier(0, 0, 0.58, 1) },
   /** Bars and the segment highlight moving to a new value. */
   value: { duration: 220, easing: Easing.out(Easing.cubic) },
   /** Selected tab highlight fading and growing in (plan target 120–180 ms). */
@@ -31,4 +33,9 @@ export const Motion = {
   /** One stitch or star being sewn. */
   sew: { duration: 420, easing: settle },
   sewWait: 200,
+  /** One stitch of a progress bar. It comes after the bill has left. */
+  sewBar: { duration: 320, easing: settle },
+  sewBarWait: 260,
+  /** The message with Undo coming up over the tab bar. */
+  message: { duration: 240, easing: settle },
 } as const;

@@ -151,12 +151,13 @@ const Bills = memo(function Bills({ width, hidden: own }: { width: number; hidde
   return BILLS.map((_, at) => <Bill key={at} at={at} middle={middle} hidden={own ?? switchedOff} />);
 });
 
-export type PocketHandle = { /** Sends one bill out (expense) or in (income). */ play: (kind: MoneyMoveKind) => void };
+type BillKind = Exclude<MoneyMoveKind, 'back'>;
+export type PocketHandle = { /** Sends one bill out (expense) or in (income). */ play: (kind: BillKind) => void };
 
 // The bill that leaves or arrives. Out of sight at rest.
 const MovingBill = memo(function MovingBill({ width, move, ref }: { width: number; move?: MoneyMove | null; ref?: Ref<PocketHandle> }) {
   const way = useSharedValue(1), done = useSharedValue(1);
-  const play = (kind: MoneyMoveKind) => {
+  const play = (kind: BillKind) => {
     way.set(kind === 'expense' ? 1 : -1);
     done.set(0);
     done.set(withTiming(1, Motion.bill[kind]));
@@ -167,7 +168,7 @@ const MovingBill = memo(function MovingBill({ width, move, ref }: { width: numbe
   useEffect(() => {
     if (!move || move.id === last.current) return;
     last.current = move.id;
-    play(move.kind);
+    if (move.kind !== 'back') play(move.kind);
   });
   const fly = useAnimatedStyle(() => {
     const at = done.get(), out = way.get() > 0;
@@ -278,6 +279,5 @@ const styles = StyleSheet.create({
   paperText: { color: '#3A2A1E', fontSize: 14, lineHeight: PAPER_LINE },
   paperTitle: { fontWeight: '600' },
   blank: { opacity: 0 },
-  // Ends above the amount, so a long amount never runs under it.
-  eye: { position: 'absolute', right: 24, top: 24, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.22)' },
+  eye: { position: 'absolute', right: 24, top: 32, width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.22)', boxShadow: 'inset 0px 1px 2px rgba(0,0,0,0.35), 0px 1px 0px rgba(255,255,255,0.14)' },
 });

@@ -13,7 +13,7 @@ import type { Transaction } from '../types/transaction';
 import type { Ledger } from '../types/wallet';
 import { quickAddsResource, showSaved } from './daily-store';
 import { ledgerResource, showSavedEntry, showSavedLedger } from './ledger-store';
-import { dropMoneyMove } from './money-moved';
+import { dropMoneyMove, moneyMoved } from './money-moved';
 import { budgetPeriodsResource } from './use-budget-periods';
 import { useBulsaTheme } from './use-bulsa-theme';
 import { categoryPlanResource } from './use-category-plan';
@@ -31,6 +31,9 @@ type State = { news: QuickAddNews | null; find: { fact: PocketFind; date: string
 
 let state: State = { news: null, find: null };
 let saving = false;
+let count = 0;
+/** Goes up with every quick add and Undo, before the new records show. */
+export const quickAddCount = () => count;
 let stopTimer = () => {};
 const listeners = new Set<() => void>();
 function show(next: Partial<State>) {
@@ -93,6 +96,7 @@ export async function saveQuickAdd({ record, walletName }: { record: Transaction
   saving = true;
   try {
     const data = await saveTransaction(record);
+    count++;
     showSavedEntry(data, 'expense');
     feedback('success');
     // The bill moves first. What to say about it needs a look through the records.
@@ -116,6 +120,9 @@ export async function undoQuickAdd(): Promise<void> {
   dropMoneyMove();
   try {
     const { ledger } = await deleteTransactionWithLedger(saved.record.id, 'bulsa.db', saved.record);
+    const shown = ledgerResource.get().data;
+    count++;
+    if (shown) moneyMoved('back', sharedBalances(shown).totalCentavos, sharedBalances(ledger).totalCentavos);
     showSavedLedger(ledger, true);
   } catch {
     feedback('error');
