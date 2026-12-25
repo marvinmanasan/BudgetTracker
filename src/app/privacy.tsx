@@ -11,11 +11,11 @@ export default function PrivacyScreen() {
       <Text accessibilityRole="header" style={ui.title}>Privacy Policy</Text>
       <Text style={ui.caption}>Bulsa · {PRIVACY_DATE}</Text>
     </View>
-    {PRIVACY_SECTIONS.map(section => <View key={section.title} style={{ gap: 6 }}>
+    {PRIVACY_SECTIONS.map(section => <View key={section.title} style={[ui.card, { padding: 16 }]}>
       <Text accessibilityRole="header" style={ui.heading}>{section.title}</Text>
       <Text style={ui.body}>{section.text}</Text>
     </View>)}
-    <View style={{ gap: 6 }}>
+    <View style={[ui.card, { padding: 16 }]}>
       <Text accessibilityRole="header" style={ui.heading}>Contact</Text>
       <Text style={ui.body}>Bulsa is made by marvinmanasan. Ask a privacy question here. Do not include financial details, because this page is public:</Text>
       <Text selectable style={ui.body}>{PRIVACY_CONTACT}</Text>

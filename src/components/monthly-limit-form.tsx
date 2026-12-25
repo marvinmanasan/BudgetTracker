@@ -90,7 +90,7 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); clearError(); }} editable={!busy}
       footer={readError ? null : spent !== null ? <Text style={ui.caption}>{formatCentavos(spent)} spent{draftLimit !== null && draftLimit >= 0 ? ` · ${formatCentavos(draftLimit - spent)} left` : ''}</Text> : null} />
     {!!readError && <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>}
-    <View style={[ui.card, { gap: 4, paddingVertical: 12 }]}>
+    <View style={[ui.card, { gap: 4, paddingHorizontal: 16, paddingVertical: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
         <Switch

@@ -17,13 +17,16 @@ import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { refreshAllSharedData } from '../hooks/shared-store';
-import { previewReset, type ResetSelection, type ResetPreview } from '../lib/selective-reset';
+import { noSpendResource, patchesResource } from '../hooks/daily-store';
+import { previewReset, resetsEverything, type ResetSelection, type ResetPreview } from '../lib/selective-reset';
 import { applyReset } from '../storage/selective-reset';
 
 
 const emptyKinds = () => ({ expenses: false, income: false, transfers: false, adjustments: false });
-const kindLabels = { expenses: 'Expenses', income: 'Income', transfers: 'Transfers', adjustments: 'Balance Adjustments', startingBalances: 'Starting Balances' } as Record<string, string>;
-const kindIcons = { expenses: Icons.expense, income: Icons.income, transfers: Icons.transfer, adjustments: Icons.scale, startingBalances: Icons.wallet } as Record<string, SymbolName>;
+const kindLabels = { expenses: 'Expenses', income: 'Income', transfers: 'Transfers', adjustments: 'Balance Adjustments', startingBalances: 'Starting Balances', noSpendDays: 'No-Spend Days', patches: 'Patches' } as Record<string, string>;
+const kindIcons = { expenses: Icons.expense, income: Icons.income, transfers: Icons.transfer, adjustments: Icons.scale, startingBalances: Icons.wallet, noSpendDays: Icons.calendar, patches: { ios: 'rosette', android: 'workspace_premium', web: 'workspace_premium' } } as Record<string, SymbolName>;
+// The daily records are listed only when this reset removes them.
+const reviewCounts = (preview: ResetPreview) => Object.entries({ ...preview.counts, ...preview.dailyCounts });
 const stepEntrance = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
 
 /**
@@ -34,7 +37,7 @@ function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabe
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} hitSlop={2} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
-      minHeight: 44, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+      minHeight: 48, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       backgroundColor: selected ? C.selected : C.surface, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     })}>
     <BulsaSymbol name={selected ? Icons.check : icon} size={selected ? 16 : 18} tintColor={C.accent} accessible={false} />
@@ -65,6 +68,7 @@ export default function ResetSelectedData() {
       if (review) { setReview(null); return true; } return false;
     }); return () => sub.remove();
   }, [blocked, review]));
+  function refreshDaily() { void noSpendResource.refresh(); void patchesResource.refresh(); }
   function chooseScope(next: ResetSelection['scope']) {
     setScope(previous => previous === next ? null : next); setWalletId(''); setKinds(emptyKinds()); setStarting(false); setValidation('');
   }
@@ -74,7 +78,13 @@ export default function ResetSelectedData() {
       const pending = undo.snapshot();
       if (pending.busy || pending.record) throw new Error('Undo or dismiss the pending deletion before resetting data.');
       const selection: ResetSelection = { scope, ...(scope === 'wallet' ? { walletId } : {}), kinds: { ...kinds }, resetStartingBalances };
-      const preview = previewReset(data, selection);
+      const noSpendDays = noSpendResource.get().data, patches = patchesResource.get().data;
+      // A full reset removes these too. Without them the review would not say so.
+      if (resetsEverything(selection) && !(noSpendDays && patches)) {
+        refreshDaily();
+        throw new Error('Reading your no-spend days and patches. Tap Preview Selection again.');
+      }
+      const preview = previewReset(data, selection, { noSpendDays: noSpendDays ?? [], patches: patches ?? [] });
       const label = scope === 'wallet' ? data.wallets.find(w => w.id === walletId)!.name : 'All Wallets';
       setReview({ selection, preview, label }); setValidation('');
     } catch (cause) { setValidation(cause instanceof Error ? cause.message : 'Check your selection.'); }
@@ -112,41 +122,42 @@ export default function ResetSelectedData() {
       <BulsaButton secondary title="Keep Records" disabled={blocked} onPress={keepRecords} />
     </>}>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={Icons.trash} size={48} tone="warning" />
+        <IconTile icon={Icons.trash} size={56} tone="warning" />
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Confirm Selected Reset</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, backgroundColor: C.soft }}>
           <BulsaSymbol name={review.selection.scope === 'wallet' ? walletIdIcon(review.selection.walletId) : Icons.wallet} size={16} tintColor={C.accent} accessible={false} />
-          <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.text }}>{review.label}</Text>
+          <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{review.label}</Text>
         </View>
       </View>
-      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: C.track, paddingHorizontal: 14, paddingVertical: 2 }}>
-        {Object.entries(review.preview.counts).map(([key, count], index, all) => <View key={key} accessible accessibilityLabel={`${kindLabels[key]}: ${count}`}
-          style={{ minHeight: 44, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: index === all.length - 1 ? 0 : 1, borderColor: C.track }}>
+      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: C.track, paddingHorizontal: 16 }}>
+        {reviewCounts(review.preview).map(([key, count], index, all) => <View key={key} accessible accessibilityLabel={`${kindLabels[key]}: ${count}`}
+          style={{ minHeight: 48, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: index === all.length - 1 ? 0 : 1, borderColor: C.track }}>
           <BulsaSymbol name={kindIcons[key] ?? Icons.list} size={18} tintColor={count ? C.warning : C.muted} accessible={false} />
-          <Text style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22, fontWeight: count ? '600' : '400', color: count ? C.text : C.muted }}>{kindLabels[key]}</Text>
-          <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: count ? '700' : '400', color: count ? C.text : C.muted }}>{count}</Text>
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: count ? '600' : '400', color: count ? C.text : C.muted }}>{kindLabels[key]}</Text>
+          <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: count ? '700' : '400', color: count ? C.text : C.muted }}>{count}</Text>
         </View>)}
       </View>
       {!review.preview.hasChanges ? <Text style={ui.body}>No matching records. Nothing has been changed.</Text> : <>
         <MoneyReview before={review.preview.before} after={review.preview.after} walletIds={review.preview.affectedWalletIds} negativeExplanation="Remaining records exceed remaining funding. Negative balances can result from removing funding; only the selected records will be removed." />
         {review.preview.counts.transfers > 0 && <Text style={ui.body}>A transfer is one record. Removing it reverses both wallet effects, including a wallet outside your selection.</Text>}
-        <Text style={ui.caption}>Wallet names, inclusion, hidden status, custom choices, monthly limits, savings and settings stay saved. Unselected records stay unchanged.</Text>
+        <Text style={ui.caption}>Wallet names, inclusion, hidden status, custom choices, monthly limits, savings, quick adds, payday{review.preview.dailyCounts ? '' : ', no-spend days, patches'} and settings stay saved. Unselected records stay unchanged.</Text>
+        {review.preview.dailyCounts && <Text style={ui.body}>This is a full reset, so your no-spend days and patches are removed too.</Text>}
         {review.selection.resetStartingBalances && <Text style={ui.body}>Selected wallets will need starting balances again. No income is created.</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <BulsaSymbol name={Icons.info} size={18} tintColor={C.warning} accessible={false} style={{ marginTop: 2 }} />
-          <Text style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22, fontWeight: '500', color: C.warning }}>This permanently removes the reviewed records. Single-record Undo cannot recover a bulk reset.</Text>
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.warning }}>This permanently removes the reviewed records. Single-record Undo cannot recover a bulk reset.</Text>
         </View>
       </>}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
     <View style={[ui.card, { gap: 12, padding: 16 }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <BulsaSymbol name={Icons.info} size={18} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
         <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>For a wrong balance, use Adjust Balance and keep your correct transactions. Choose records below only when you want to remove them.</Text>
       </View>
       <BulsaButton secondary title="Manage Wallet Balances" disabled={blocked} onPress={() => router.goToTab('/wallets')} />
     </View>
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={ui.heading}>Choose Where</Text>
       <ChipGrid max={2} minItemWidth={140}>
         {(['wallet', 'all'] as const).map(value => <Chip key={value} icon={value === 'wallet' ? Icons.wallet : Icons.list} selected={scope === value}
@@ -159,7 +170,7 @@ export default function ResetSelectedData() {
       </ChipGrid>}
       {scope === 'all' && <Text style={ui.body}>Includes every hidden or excluded wallet.</Text>}
     </View>
-    {scope && <View style={{ gap: 10 }}>
+    {scope && <View style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={ui.heading}>Choose What to Remove</Text>
       <ChipGrid max={2} minItemWidth={140}>
         {(['expenses', 'income', 'transfers', 'adjustments'] as const).map(kind => <CheckChip key={kind} label={kindLabels[kind]} icon={kindIcons[kind]} selected={kinds[kind]}
@@ -174,15 +185,15 @@ export default function ResetSelectedData() {
           <Text style={[ui.body, { flex: 1, minWidth: 0, color: C.muted }]}>Reset Starting Balances</Text>
           <Switch hitSlop={12} accessibilityLabel="Reset Starting Balances" disabled={blocked || !allKinds} value={resetStartingBalances} onValueChange={withInteractionSound(setStarting, 'toggle')} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} />
         </View>
-        <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.</Text>
+        <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.{scope === 'all' ? ' For All Wallets this is a full reset: it also removes your no-spend days and patches.' : ''}</Text>
       </View>
     </View>}
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, backgroundColor: C.soft }}>
+    <View style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16 }]}>
       <BulsaSymbol name={Icons.info} size={18} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
-      <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22 }]}>After choosing where and what to remove, tap Preview Selection to review the affected records and balances. Nothing is deleted until you confirm.</Text>
+      <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24 }]}>After choosing where and what to remove, tap Preview Selection to review the affected records and balances. Nothing is deleted until you confirm.</Text>
     </View>
     </>}
-    {!!error && !review && <><Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={blocked} onPress={() => { setReview(null); void reload(); }} /></>}
+    {!!error && !review && <><Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={blocked} onPress={() => { setReview(null); void reload(); refreshDaily(); }} /></>}
     </Animated.View>
   </BulsaScreen>;
 }

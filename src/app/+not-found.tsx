@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { BackButton, useUI } from '@/components/bulsa-form';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaScreen } from '@/components/bulsa-screen';
@@ -10,7 +10,9 @@ export default function NotFoundScreen() {
   const ui = useUI();
   return <BulsaScreen header={<BackButton />}>
     <Text accessibilityRole="header" style={ui.title}>Page Not Found</Text>
-    <Text style={ui.body}>This link does not open anything in Bulsa. Your records are not affected.</Text>
-    <BulsaButton title="Go to Overview" onPress={() => router.replace('/')} />
+    <View style={[ui.card, { padding: 16, gap: 16 }]}>
+      <Text style={ui.body}>This link does not open anything in Bulsa. Your records are not affected.</Text>
+      <BulsaButton title="Go to Overview" onPress={() => router.replace('/')} />
+    </View>
   </BulsaScreen>;
 }

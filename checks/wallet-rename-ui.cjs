@@ -6,6 +6,7 @@ let slots = [], cursor = 0, id = 'wallet-gcash', error = '';
 const wallet = (walletId, name) => ({ id: walletId, name, included: true, hidden: false, configured: true, balanceCentavos: 0 });
 const mocks = {
   react: { useState(value) { const at = cursor++; if (!(at in slots)) slots[at] = value; return [slots[at], next => { slots[at] = next; }]; } },
+  '../../components/flow-parts': {raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},
   'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
   'react-native': { Pressable: 'Pressable', Switch: 'Switch', Text: 'Text', View: 'View' },
   'expo-router': { useLocalSearchParams: () => ({ id }) },

@@ -23,6 +23,7 @@ import { ActivityFilterPanel, ADJUSTMENT_ICON, RECORD_TYPES } from '@/components
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
+import { raised } from '@/components/flow-parts';
 
 import { formatCentavos } from '@/lib/money';
 import { stackRecordRow } from '@/lib/responsive';
@@ -53,10 +54,11 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
   const { colors: C } = useBulsaTheme();
   const eligible = item.type === 'expense' || item.type === 'income';
   const icon = eligible ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
-  // Normal: one white card per day with dividers. Select mode: separate cards, selected = tan + 2px accent.
+  // Normal: one card per day with dividers. Select mode: separate cards, selected = 2px accent.
+  // The edge is drawn with borders on each row: a shadow per row would slow long lists down.
   const frame = selecting
-    ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
-    : { backgroundColor: C.surface, paddingHorizontal: 16, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
+    ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.ring, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
+    : { backgroundColor: C.surface, borderColor: C.ring, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: first ? 1 : 0, borderBottomWidth: last ? 1 : 0, paddingHorizontal: 15, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
   const { width, fontScale } = useResponsive();
   const stack = stackRecordRow(width, fontScale, selecting);
   const lead = <>
@@ -65,7 +67,9 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
       : <View style={{ width: 24 }} />)}
     <IconTile icon={icon} />
   </>;
-  return <View style={frame}><Pressable
+  // The line between two records starts under the text, past the icon tile and its gap.
+  const inset = 15 + (stack ? 0 : Math.ceil(40 * Math.min(1.5, fontScale)) + 12);
+  return <View style={frame}>{!selecting && !first && <View style={{ position: 'absolute', top: 0, left: inset, right: 15, height: 1, backgroundColor: C.track }} />}<Pressable
     accessibilityRole={selecting && eligible ? 'checkbox' : 'button'}
     accessibilityLabel={`${item.title}, ${item.detail}, ${item.timeLabel}, ${formatCentavos(item.amount)}`}
     accessibilityState={{ checked: selecting && eligible ? selected : undefined, disabled: blocked || (selecting && !eligible) }}
@@ -73,7 +77,7 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
     disabled={blocked || (selecting && !eligible)}
     onLongPress={eligible ? () => onToggle(item.key) : undefined}
     onPress={() => { if (selecting) onToggle(item.key); else onOpen(item.key); }}
-    style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', gap: stack ? 4 : 12, borderTopWidth: !selecting && !first ? 1 : 0, borderColor: C.track, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: selecting && selected ? 9 : 10, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', gap: stack ? 4 : 12, opacity: pressed || (selecting && !eligible) ? 0.65 : 1 })}
   >
     {stack ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       {lead}
@@ -81,7 +85,7 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
     </View> : lead}
     <View style={stack ? undefined : { flex: 1, minWidth: 0 }}>
       <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{item.title}</Text>
-      <Text style={{ fontSize: 14, lineHeight: 21, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel.replace(/^Saved at /, '')}</Text></Text>
+      <Text style={{ fontSize: 14, lineHeight: 20, color: selected ? C.text : C.muted }}>{rowDetail(item)} · <Text>{item.timeLabel.replace(/^Saved at /, '')}</Text></Text>
     </View>
     {!stack && <ActivityAmount item={item} plain={selected} />}
   </Pressable></View>;
@@ -100,9 +104,9 @@ function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone 
     style={({ pressed }) => ({
       // Equal halves when both fit; at large font sizes each button takes its own line instead of splitting words.
       ...(grow ? { flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) } : null),
+      ...(tone === 'soft' ? raised(C) : { backgroundColor: tone === 'danger' ? C.surface : 'transparent' }),
       minHeight: 48, paddingHorizontal: tone === 'text' ? 8 : 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16,
-      backgroundColor: tone === 'soft' ? C.soft : tone === 'danger' ? C.surface : 'transparent',
-      borderWidth: tone === 'soft' ? 1 : tone === 'danger' ? 1.5 : 0, borderColor: color,
+      borderWidth: tone === 'danger' ? 1.5 : 0, borderColor: color,
       opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     })}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={color} accessible={false} />}
@@ -119,13 +123,13 @@ const SearchContext = createContext<{ query: string; setQuery: (value: string) =
 function SearchField({ onEdit }: { onEdit: () => void }) {
   const { colors: C } = useBulsaTheme();
   const { query, setQuery } = useContext(SearchContext);
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 4, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track, borderRadius: 14 }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 15, paddingRight: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.ring, borderRadius: 16 }}>
     <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
     <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => onEdit()} onChangeText={value => { typingSound(query, value); onEdit(); setQuery(value); }}
       placeholder="Search" placeholderTextColor={C.muted} autoCorrect={false} returnKeyType="search"
-      style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, fontSize: 16, color: C.text }} />
+      style={{ flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 8, fontSize: 16, color: C.text }} />
     {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={withInteractionSound(() => { onEdit(); setQuery(''); })}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      style={({ pressed }) => ({ width: 48, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
       <BulsaSymbol name={Icons.close} size={18} tintColor={C.muted} accessible={false} />
     </Pressable>}
   </View>;
@@ -270,10 +274,10 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   if (typeOption) activeFilters.push({ key: 'type', label: typeOption.label, icon: typeOption.icon, remove: () => setFilters(previous => ({ ...previous, type: undefined })) });
   if (filters.category) activeFilters.push({ key: 'category', label: filters.category, icon: symbolFor(filters.category), remove: () => setFilters(previous => ({ ...previous, category: undefined })) });
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
-  const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 12 }}>
+  const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
     <Text accessibilityRole="header" style={ui.title}>Activity</Text>
     <SearchField onEdit={clearNotice} />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!matchingIds.length || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
@@ -318,9 +322,9 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       ItemSeparatorComponent={selecting ? RowGap : undefined}
       renderSectionHeader={({ section }) => {
         const spent = daySpent(section.data);
-        return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 4 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '600', color: C.muted }}>{sectionLabel(section.date, today)}</Text>
-          {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
+        return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, paddingTop: 16, paddingBottom: 8 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.muted }}>{sectionLabel(section.date, today)}</Text>
+          {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
         </View>;
       }}
       ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>

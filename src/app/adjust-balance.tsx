@@ -9,6 +9,7 @@ import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, IconTile, Icons, InfoHint, walletIdIcon } from '../components/bulsa-ui';
 import { showSavedMessage } from '../components/saved-toast';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { Divider, ReviewAmount, signOf } from '../components/flow-parts';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { adjustmentPreview, balanceEffectsSignature } from '../lib/editing';
@@ -80,12 +81,12 @@ export default function AdjustBalance() {
     ? <Text style={ui.caption}>Same as recorded</Text>
     : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <BulsaSymbol name={difference < 0 ? Icons.down : Icons.up} size={16} tintColor={difference < 0 ? C.warning : C.income} accessible={false} />
-      <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: 14, lineHeight: 21, fontWeight: '600', color: difference < 0 ? C.warning : C.income }}>
+      <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '600', color: difference < 0 ? C.warning : C.income }}>
         {`${formatCentavos(Math.abs(difference))} ${difference < 0 ? 'less' : 'more'} than recorded`}
       </Text>
     </View>;
   const changeRow = (label: string, before: number, after: number) => <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
-    <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '500', color: C.text }}>{label}</Text>
+    <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>{label}</Text>
     <ChangeAmounts before={formatCentavos(before)} after={formatCentavos(after)} afterColor={after < 0 ? C.warning : undefined} />
   </View>;
   const ready = !!wallet?.configured && !readError && !(!data && loading);
@@ -95,12 +96,12 @@ export default function AdjustBalance() {
     <Text accessibilityRole="header" style={ui.title}>Adjust Balance</Text>
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !wallet?.configured ? <Text style={ui.body}>Set this wallet’s starting balance first.</Text> : <>
       {/* Wallet row: the recorded amount sits right, and drops under the name when space runs out. */}
-      <View style={{ backgroundColor: C.surface, borderRadius: 20, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={[ui.card, { minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
         <IconTile icon={walletIdIcon(wallet.id)} />
         <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
           <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}</Text>
           <View style={{ marginLeft: 'auto', alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: 13, lineHeight: 18, color: C.muted }}>Recorded</Text>
+            <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>Recorded</Text>
             <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: wallet.balanceCentavos < 0 ? C.warning : C.text }}>{formatCentavos(wallet.balanceCentavos)}</Text>
           </View>
         </View>
@@ -110,7 +111,7 @@ export default function AdjustBalance() {
         onChangeText={value => { setTarget(value); if (issue?.field === 'amount') setIssue(null); }}
         issue={issue?.field === 'amount' ? issue.message : undefined} footer={differenceLine} />
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>Reason</Text>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ADJUST_REASONS.map(option => <Chip key={option} label={option} kind={option === 'Other' && choice !== 'Other' ? 'add' : 'choice'}
@@ -128,16 +129,13 @@ export default function AdjustBalance() {
         <BulsaButton secondary disabled={busy} title="Keep Editing" onPress={() => setReview(null)} />
       </>}>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <IconTile icon={Icons.scale} size={48} />
+          <IconTile icon={Icons.scale} size={56} />
           <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Adjustment</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-            style={[ui.amount, { color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }]}>
-            {`${review.deltaCentavos < 0 ? '−' : review.deltaCentavos > 0 ? '+' : ''}${formatCentavos(Math.abs(review.deltaCentavos))}`}
-          </Text>
+          <ReviewAmount centavos={Math.abs(review.deltaCentavos)} sign={signOf(review.deltaCentavos)} />
           <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · ${wallet.name} · Today`}</Text>
         </View>
-        <View style={{ height: 1, backgroundColor: C.track }} />
-        <View style={{ gap: 10 }}>
+        <Divider />
+        <View style={{ gap: 12 }}>
           {changeRow(wallet.name, review.currentCentavos, review.currentCentavos + review.deltaCentavos)}
           {changeRow('Total Budget', review.before.totalCentavos, review.after.totalCentavos)}
         </View>

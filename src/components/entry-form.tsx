@@ -12,7 +12,8 @@ import { BulsaButton } from './bulsa-button';
 import { ExpenseLimitPreview, ExpenseLimitReviewRow } from './expense-limit-preview';
 import { MoneyReview } from './money-review';
 import { BulsaScreen } from './bulsa-screen';
-import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, type Segment } from './bulsa-ui';
+import { BulsaSymbol } from './bulsa-symbol';
+import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
@@ -25,6 +26,8 @@ import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { saveTransaction, updateTransaction } from '../storage/transactions';
 import { transactionDraft, editedTransaction, editPreview, balanceEffectsSignature } from '../lib/editing';
 import type { Transaction } from '../types/transaction';
+import type { EntryStart } from '../lib/entry-params';
+import { Divider, ReviewAmount } from './flow-parts';
 
 const ENTRY_TYPES: Segment<Transaction['type']>[] = [
   { value: 'expense', label: 'Expense', icon: Icons.expense },
@@ -33,30 +36,32 @@ const ENTRY_TYPES: Segment<Transaction['type']>[] = [
 
 const NOT_ENOUGH = 'Not enough money in this wallet. Choose another wallet or lower the expense.';
 
-export function EntryForm({ original, initialType }: { original?: Transaction; initialType?: Transaction['type'] }) {
+export function EntryForm({ original, start }: { original?: Transaction; start?: EntryStart }) {
   const ledger = useLedger();
-  return <EntryFields original={original} ledger={ledger} initialType={initialType} />;
+  return <EntryFields original={original} ledger={ledger} start={start} />;
 }
 
-export function EntryFields({ original: incoming, ledger, initialType = 'expense' }: { original?: Transaction; initialType?: Transaction['type']; ledger: ReturnType<typeof useLedger> }) {
+/** start: values another screen filled in. They count as untouched, so leaving them asks nothing. */
+export function EntryFields({ original: incoming, ledger, start }: { original?: Transaction; start?: EntryStart; ledger: ReturnType<typeof useLedger> }) {
   const router = useSafeRouter();
   const ui = useUI();
   const [original] = useState(incoming);
-  const initial = original ? transactionDraft(original) : undefined;
+  const initial = original ? transactionDraft(original) : start;
+  const initialWalletId = original?.walletId ?? null;
   const [reviewing, setReviewing] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const [id] = useState(() => original?.id ?? newRecordId('entry'));
-  const [type, setType] = useState<Transaction['type']>(original?.type ?? initialType);
+  const [type, setType] = useState<Transaction['type']>(original?.type ?? start?.type ?? 'expense');
   const [amount, setAmount] = useState(initial?.amount ?? '');
   const [category, setCategory] = useState(initial?.category ?? (type === 'income' ? 'Salary' : 'Food'));
   const [date, setDate] = useState(() => initial?.date ?? displayDate(localDate()));
   const [choicesBusy, setChoicesBusy] = useState(false);
   // null until a wallet is picked: the default (remembered wallet, else Cash) is worked out below.
-  const [walletId, setWalletId] = useState<string | null>(initial?.walletId ?? null);
+  const [walletId, setWalletId] = useState<string | null>(initialWalletId);
   const [walletTouched, setWalletTouched] = useState(false);
   const [picker, setPicker] = useState(false);
   const [setupWallet, setSetupWallet] = useState<{ id: string; previous: typeof ledger.data } | null>(null);
-  const [payment] = useState(initial?.payment ?? '');
+  const [payment] = useState(original ? transactionDraft(original).payment : '');
   const [note, setNote] = useState(initial?.note ?? '');
   const [noteOpen, setNoteOpen] = useState(!!initial?.note);
   const [customIcons, setCustomIcons] = useState<ReadonlyMap<string, string | null>>(new Map());
@@ -77,7 +82,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const selected = balances?.wallets.find(w => w.id === selectedWalletId);
   const [baseline] = useState(() => ({ amount, category, date, payment, note, type }));
   const dirty = amount !== baseline.amount || category !== baseline.category || date !== baseline.date ||
-    (walletTouched && selectedWalletId !== (initial?.walletId ?? defaultWalletId)) || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
+    (walletTouched && selectedWalletId !== (initialWalletId ?? defaultWalletId)) || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
   // Any way out (‹ Back, Cancel, the phone's Back, a link) asks "Discard changes?" while there are typed changes.
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/'); }, [router]);
@@ -170,11 +175,17 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
         const available = expenseAvailable(w, original);
         const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
-        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, selectedWalletId === w.id && ui.selected, insufficient && { backgroundColor: colors.excluded }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={withInteractionSound(() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
+        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }, selectedWalletId === w.id && { backgroundColor: colors.selected }, insufficient && { backgroundColor: colors.excluded }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={withInteractionSound(() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
           setSetupWallet({ id: w.id, previous: data });
           router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
         } else { setWalletId(w.id); setPicker(false); setIssue(null); } }, 'open')}>
-          <Text style={ui.heading}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}{insufficient ? '' : '  ›'}</Text><Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text><Text style={ui.caption}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
+          <IconTile icon={walletIdIcon(w.id)} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[ui.body, { fontWeight: '600' }]}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}</Text>
+            <Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text>
+            <Text style={ui.caption}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
+          </View>
+          {!insufficient && <BulsaSymbol name={selectedWalletId === w.id ? Icons.check : Icons.chevron} size={20} tintColor={selectedWalletId === w.id ? colors.accent : colors.muted} accessible={false} />}
         </Pressable>;
       })}
       {type === 'expense' && <InfoHint text="Only wallets with money are shown." />}
@@ -187,7 +198,9 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const walletName = selected?.name ?? 'Cash';
   const walletHint = !selected ? 'Choose the Cash wallet to record this entry.'
     : type === 'income' && !selected.configured ? 'Starts this wallet at ₱0'
-      : !selected.included ? 'Not in Total Budget' : '';
+      : start?.amount && amount === start.amount && type === 'expense' && draftAmount !== null && draftAmount > selected.balanceCentavos
+        ? `Not enough money in ${selected.name}. Choose another wallet.`
+        : !selected.included ? 'Not in Total Budget' : '';
   function openReview() {
     clearError();
     if (!validateFields()) return;
@@ -202,7 +215,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
   const totalBefore = balances?.totalCentavos ?? 0;
   const totalAfter = selected?.included ? totalBefore + delta : totalBefore;
   const changeRow = (label: string, before: string, after: string) => <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
-    <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 22, fontWeight: '500', color: colors.text }}>{label}</Text>
+    <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>{label}</Text>
     {/* Money never truncates: at large text or narrow widths the amounts wrap under the label, and the new value under the old one. */}
     <ChangeAmounts before={before} after={after} />
   </View>;
@@ -221,7 +234,7 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
         <AmountCard label="Amount" inputRef={amountRef} emphasis tone={type === 'income' ? 'income' : undefined} value={amount} editable={!blocked}
           issue={issue?.field === 'amount' ? issue.message : undefined} onChangeText={value => { setAmount(value); if (issue?.field === 'amount') setIssue(null); }} />
       </View>
-      <CategoryPicker retainedValue={original?.category} key={type} kind={type} value={category} onChange={setCategory} disabled={busy} onBusyChange={setChoicesBusy}
+      <CategoryPicker retainedValue={original?.category ?? (type === start?.type ? start.category : undefined)} key={type} kind={type} value={category} onChange={setCategory} disabled={busy} onBusyChange={setChoicesBusy}
         onChoicesChange={choices => setCustomIcons(new Map(choices.map(choice => [choice.name.trim().toLowerCase(), choice.icon ?? null])))} />
       <View style={{ gap: 6 }} onLayout={e => { positions.current.date = e.nativeEvent.layout.y; }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
@@ -242,21 +255,19 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={categorySymbol(category, customIcons)} size={48} />
+        <IconTile icon={categorySymbol(category, customIcons)} size={56} />
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>{type === 'expense' ? 'Review Expense' : 'Review Income'}</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amount, { color: type === 'expense' ? colors.warning : colors.income }]}>
-          {`${type === 'expense' ? '−' : '+'}${formatCentavos(draftAmount ?? 0)}`}
-        </Text>
+        <ReviewAmount centavos={draftAmount ?? 0} sign={type === 'expense' ? '−' : '+'} />
         <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>
       </View>
-      <View style={{ height: 1, backgroundColor: colors.track }} />
-      <View style={{ gap: 10 }}>
+      <Divider />
+      <View style={{ gap: 12 }}>
         {safe && changeRow(walletName, formatCentavos(walletBefore), formatCentavos(walletBefore + delta))}
         {safe && changeRow('Total Budget', formatCentavos(totalBefore), formatCentavos(totalAfter))}
         {showLimit && <ExpenseLimitReviewRow date={entryDate!} data={data!} amount={draftAmount} renderRow={changeRow} />}
         {!!note.trim() && <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
-          <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '500', color: colors.text }}>Note</Text>
-          <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 15, lineHeight: 22, color: colors.text }}>{note.trim()}</Text>
+          <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>Note</Text>
+          <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 16, lineHeight: 24, color: colors.text }}>{note.trim()}</Text>
         </View>}
       </View>
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
@@ -268,11 +279,9 @@ export function EntryFields({ original: incoming, ledger, initialType = 'expense
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={categorySymbol(category, customIcons)} size={48} />
+        <IconTile icon={categorySymbol(category, customIcons)} size={56} />
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Changes</Text>
-        {draftAmount !== null && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amount, { color: type === 'expense' ? colors.warning : colors.income }]}>
-          {`${type === 'expense' ? '−' : '+'}${formatCentavos(draftAmount)}`}
-        </Text>}
+        {draftAmount !== null && <ReviewAmount centavos={draftAmount} sign={type === 'expense' ? '−' : '+'} />}
         <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>
       </View>
       {!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, selectedWalletId]} />}

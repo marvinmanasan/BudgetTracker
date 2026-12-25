@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'Fragment'};
+// Amounts drawn by MoneyText count as text here.
+const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:'Text',props:{children:(props.sign??'')+require('./load-typescript.cjs').createLoader()('src/lib/money.ts').formatCentavos(props.centavos)},key}:{type,props,key};
+const jsx={jsx:element,jsxs:element,Fragment:'Fragment'};
 const ui={title:'title',heading:'heading',body:'body',caption:'caption',error:'error',row:'row',card:'card',soft:'soft'};
 // Colors are their own token names so checks can assert which token a state uses.
 const colors=new Proxy({},{get:(_,key)=>String(key)});
@@ -33,7 +35,7 @@ const moneyReview=read('src/components/money-review.tsx',{
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
 const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
-  react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
+  react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
   'expo-router':{useFocusEffect:fn=>{fn();}},
   // Opened cold (no screen to go back to): a save shows the existing Wallets tab.
   '../hooks/use-safe-router':{useSafeRouter:()=>({canGoBack:()=>false,back(){exits.push('back');},goToTab(href){exits.push('tab:'+href);}})},

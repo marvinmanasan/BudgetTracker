@@ -16,7 +16,7 @@ import { parseBalance } from '../lib/form-money';
 import { centavosInput } from '../lib/editing';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { AmountCard, DateChip, IconTile, Icons, InfoHint } from '../components/bulsa-ui';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { Divider } from '../components/flow-parts';
 import { showSavedMessage } from '../components/saved-toast';
 
 export default function BudgetPeriodScreen() {
@@ -36,7 +36,6 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   const [original] = useState(source);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
   const today = useCurrentDate();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -143,7 +142,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
             <Text style={ui.caption}>{displayDate(review.startDate)} – {displayDate(review.endDate)}</Text>
           </View>
         </View>
-        <View style={{ height: 1, backgroundColor: C.track }} />
+        <Divider />
         <Text style={ui.body}>Spending Limit · {formatCentavos(review.limitCentavos)}</Text>
         {spent !== null && !blocked && !calculationError && <><Text style={ui.body}>{formatCentavos(spent)} already spent during these dates</Text><Text style={ui.heading}>{spendingPlanResult(review.limitCentavos - spent, today > review.endDate)}</Text></>}
         {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
@@ -151,7 +150,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <InfoHint text="Only expenses on these dates count" />
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
-      <View style={{ backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.track, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 4 }}>
+      <View style={[ui.card, { padding: 16 }]}>
         <Field grouped label="Plan Name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original.title.length)}
           style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 48, fontSize: 18, fontWeight: '600' }} />
         {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}
@@ -159,11 +158,11 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <AmountCard label="Spending Limit (PHP)" value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} placeholder="0.00" />
       {/* Start and End sit side by side, and stack on a narrow phone or large text. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 6 }}>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 8 }}>
           <Text style={ui.caption}>Start Date</Text>
           <DateChip label="Start Date" value={start} issue={dateIssues.start} onChange={changeStart} disabled={busy} />
         </View>
-        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 6 }}>
+        <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 8 }}>
           <Text style={ui.caption}>End Date</Text>
           <DateChip label="End Date" value={end} issue={dateIssues.end} onChange={changeEnd} disabled={busy} />
         </View>
@@ -184,7 +183,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <BulsaButton secondary title="Keep Plan" disabled={busy} onPress={() => setConfirmDelete(false)} />
     </>}>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={Icons.trash} size={48} tone="warning" />
+        <IconTile icon={Icons.trash} size={56} tone="warning" />
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Delete this plan?</Text>
         <Text style={[ui.body, { textAlign: 'center', fontWeight: '600' }]}>{original.title}</Text>
         <Text style={[ui.caption, { textAlign: 'center' }]}>{displayDate(original.startDate)} – {displayDate(original.endDate)}</Text>

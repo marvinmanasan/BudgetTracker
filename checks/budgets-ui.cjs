@@ -2,8 +2,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {createLoader}=require('./load-typescript.cjs'),load=createLoader();
 let state={data:{wallets:[],transactions:[],transfers:[],changes:[]},loading:false,error:'',reload:async()=>{}};
 let today='2026-11-12';
-const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-const mocks={react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'expo-router':{router:{push(){}}},
+// Amounts drawn by MoneyText count as text here.
+const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:'Text',props:{children:(props.sign??'')+require('./load-typescript.cjs').createLoader()('src/lib/money.ts').formatCentavos(props.centavos)},key}:{type,props,key};
+const jsx={jsx:element,jsxs:element};
+const mocks={react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},'@/components/budget-patches':{BudgetPatches:'BudgetPatches'},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'expo-router':{router:{push(){}}},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},'@/components/bulsa-form':{Field:'Field',ReadState:'ReadState',useUI:()=>({})},
  '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/savings-preview':{SavingsPreview:'Savings'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
  '@/components/spending-limits-panel':{ManageSection:'ManageSection'},
@@ -46,6 +48,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  './bulsa-form':{useUI:()=>({}),ReadState:'ReadState'},
  './bulsa-symbol':{BulsaSymbol:'Icon'},
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
+ './flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},
  './motion-views':{ProgressFill:'ProgressFill',SegmentHighlight:'SegmentHighlight'},
  './centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({})},

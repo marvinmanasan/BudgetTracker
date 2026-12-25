@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+// Amounts drawn by MoneyText count as text here.
+const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:'Text',props:{children:(props.sign??'')+require('./load-typescript.cjs').createLoader()('src/lib/money.ts').formatCentavos(props.centavos)},key}:{type,props,key};
+const jsx={jsx:element,jsxs:element};
 let slots=[],cursor=0,params={},pushes=[],writes=[],backs=0,toasts=[];
 let today='2026-11-20';
 const period={id:'p',title:'Payday',startDate:'2026-11-16',endDate:'2026-11-30',limitCentavos:300000};
@@ -16,7 +18,7 @@ const mocks = {
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:x=>pushes.push(x)})},
  '../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
  react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f,useRef:v=>({current:v})},
- 'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:()=>({remove(){}})}},
+ '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../components/flow-parts':{Divider:'Divider'},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useLocalSearchParams:()=>params,useRouter:()=>({push:x=>pushes.push(x),replace:x=>pushes.push(x),setParams:x=>params={...params,...x},back:()=>backs++}),useCanGoBack:()=>true,useFocusEffect(){}},
  '../hooks/use-budget-periods':{useBudgetPeriods:()=>periodState},
  '../hooks/use-ledger':{useLedger:()=>({data:ledger,loading:false,error:'',reload(){}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},

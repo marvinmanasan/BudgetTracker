@@ -19,7 +19,7 @@ function ExpandRow({ title, expanded, onPress }: { title: string; expanded: bool
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${title}, ${expanded ? 'hide' : 'show'}`} onPress={withInteractionSound(onPress)}
-    style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
     <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{title}</Text>
     <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
   </Pressable>;
@@ -49,17 +49,17 @@ export default function CreditsScreen() {
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const [open, setOpen] = useState<string | null>(null);
-  const card = { backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 };
+  const card = [ui.card, { paddingHorizontal: 16, paddingVertical: 4, gap: 0 }];
   return <BulsaScreen header={<BackButton />}>
     <Text accessibilityRole="header" style={ui.title}>Credits and Licenses</Text>
 
-    <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={ui.heading}>Made for Bulsa</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Made for Bulsa</Text>
       <Text style={ui.body}>Bulsa’s app icon, tab icons and sounds were made for this app. The sounds are generated from code in the project, with no recordings or sound libraries.</Text>
     </View>
 
-    <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={ui.heading}>Open-Source Software</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Open-Source Software</Text>
       <Text style={ui.caption}>The app’s code is built with these open-source packages. Each one keeps its own license, shown below.</Text>
       <View style={card}>
         {licenses.packages.map((item, index) => <View key={`${item.name}@${item.version}`} style={{ paddingVertical: 10, gap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
@@ -70,8 +70,8 @@ export default function CreditsScreen() {
       </View>
     </View>
 
-    <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={ui.heading}>Android Libraries</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Android Libraries</Text>
       <Text style={ui.caption}>The Android app also contains these {licenses.native.length} libraries, as listed by its release build, with the license each one publishes.</Text>
       <View style={card}>
         <ExpandRow title={open === 'native' ? 'Hide the list' : `Show all ${licenses.native.length} libraries`} expanded={open === 'native'} onPress={() => setOpen(open === 'native' ? null : 'native')} />
@@ -79,15 +79,15 @@ export default function CreditsScreen() {
       </View>
     </View>
 
-    <View style={{ gap: 10 }}>
-      <Text accessibilityRole="header" style={ui.heading}>License Texts</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>License Texts</Text>
       <View style={card}>
         {Object.entries(licenses.texts).map(([id, text], index) => {
           const expanded = open === id;
           return <View key={id} style={{ borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${LICENSE_NAMES[id] ?? id}, ${expanded ? 'hide' : 'show'} text`}
               onPress={withInteractionSound(() => setOpen(expanded ? null : id), 'toggle')}
-              style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+              style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
               <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{LICENSE_NAMES[id] ?? id}</Text>
               <BulsaSymbol name={expanded ? CHEVRON_UP : CHEVRON_DOWN} size={20} tintColor={C.muted} accessible={false} />
             </Pressable>

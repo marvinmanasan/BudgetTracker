@@ -7,6 +7,7 @@ import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { ChangeAmounts, IconTile, Icons, type SymbolName } from '../components/bulsa-ui';
 import { CenteredPopup } from '../components/centered-popup';
+import { Divider } from '../components/flow-parts';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -21,7 +22,7 @@ import { whenRecordsShown } from '../services/app-lock';
 import { deleteOldSafetyCopies, findRestoreSafetyCopy, KEPT_SAFETY_COPIES, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
-const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources' };
+const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources', quick_adds: 'Quick Add Buttons', no_spend_days: 'No-Spend Days', earned_patches: 'Patches', payday: 'Payday Schedule' };
 type Preview = { incoming: FinancialBackup; current: FinancialBackup; signature: string };
 // Icons for the Backup and Restore drafts (2026-12 redesign). Local because only this screen uses them.
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -70,9 +71,9 @@ export default function BackupScreen() {
   const cancelRestore = () => { setPreview(null); setConfirmation(''); };
   const pendingUndo = !!undo.record || undo.busy;
   // Icon + text line used for the card's notes and the review popup's warnings.
-  const note = (icon: SymbolName, text: string, strong = false, tone?: string) => <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+  const note = (icon: SymbolName, text: string, strong = false, tone?: string) => <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
     <BulsaSymbol name={icon} size={18} tintColor={tone ?? C.accent} accessible={false} style={{ marginTop: 2 }} />
-    <Text style={[strong ? ui.body : ui.caption, { flex: 1, minWidth: 0 }, strong && { fontSize: 15, lineHeight: 22 }]}>{text}</Text>
+    <Text style={[strong ? ui.body : ui.caption, { flex: 1, minWidth: 0 }, strong && { fontSize: 16, lineHeight: 24 }]}>{text}</Text>
   </View>;
   const cardHeader = (icon: SymbolName, title: string, caption?: ReactNode) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
     <IconTile icon={icon} />
@@ -81,7 +82,7 @@ export default function BackupScreen() {
       {caption}
     </View>
   </View>;
-  const divider = <View style={{ height: 1, backgroundColor: C.track }} />;
+  const divider = <Divider />;
   const errorText = !!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>;
 
   return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={busy} />}
@@ -98,7 +99,7 @@ export default function BackupScreen() {
     <Text style={[ui.body, { color: C.muted }]}>Save a financial backup before changing phones or clearing app data.</Text>
     <View style={[ui.card, { gap: 12 }]}>
       {cardHeader(BackupIcons.shield, 'Financial Records Only')}
-      <Text style={ui.body}>Includes all wallets, income, expenses, starting balances, adjustments, transfers, monthly limits, custom spending plans, category allocations, savings goals and deadlines, savings records, custom expense categories and income source lists.</Text>
+      <Text style={ui.body}>Includes all wallets, income, expenses, starting balances, adjustments, transfers, monthly limits, custom spending plans, category allocations, savings goals and deadlines, savings records, custom expense categories and income source lists. Also your quick add buttons, no-spend days, patches and payday schedule.</Text>
       {divider}
       {note(Icons.hide, 'Display name, appearance and introduction status are not included. Your display settings stay as they are.')}
       {note(BackupIcons.lock, 'The JSON file is readable and unencrypted. Save it somewhere private. Bulsa does not upload it; the destination you choose may use cloud storage. Keep a copy outside Bulsa.')}
@@ -167,26 +168,26 @@ export default function BackupScreen() {
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Replacement</Text>
         <Text style={[ui.caption, { textAlign: 'center' }]}>Backup Created · {displayDate(preview.incoming.createdAt.slice(0, 10))} · {preview.incoming.createdAt.slice(11, 19)} UTC</Text>
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 12 }}>
         {note(Icons.transfer, 'This replaces all current financial records. It does not merge them.', true, C.warning)}
         {note(BackupIcons.shield, 'A safety copy of your current records will be saved on this device before replacement. If that fails, nothing will be replaced.', true)}
         {note(Icons.history, `After a restore, Bulsa keeps the newest ${KEPT_SAFETY_COPIES} safety copies and deletes older ones.`, true)}
         {note(BackupIcons.download, 'Export a separate copy before uninstalling Bulsa.', true)}
       </View>
-      <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans or savings deadlines. The counts below show the replacement.</Text>
+      <Text style={ui.caption}>Older backups contain no spending limits, custom spending plans, savings deadlines, no-spend days, patches or payday, and only the starting quick add buttons. The counts below show the replacement.</Text>
       <View style={{ borderTopWidth: 1, borderColor: C.track }}>
         {backupCounts(preview.incoming).map(({ table, count }) => <View key={table} style={{ minHeight: 48, paddingVertical: 8, justifyContent: 'center', borderBottomWidth: 1, borderColor: C.track }}>
-          <Text style={[ui.body, { fontSize: 15, lineHeight: 22, fontWeight: '500' }]}>{labels[table]}</Text>
-          <ChangeAmounts fontSize={14} align="start" before={`${preview.current.tables[table].length} current`} after={`${count} from backup`} />
+          <Text style={[ui.body, { fontSize: 16, lineHeight: 24, fontWeight: '500' }]}>{labels[table]}</Text>
+          <ChangeAmounts fontSize={16} align="start" before={`${preview.current.tables[table].length} current`} after={`${count} from backup`} />
         </View>)}
       </View>
       <Field label="Type RESTORE to Confirm" value={confirmation} onChangeText={setConfirmation} editable={!busy} autoCapitalize="characters" autoCorrect={false} />
       {errorText}
     </CenteredPopup>}
     {!preview && !!error && <View onLayout={showResult}>{errorText}</View>}
-    {!!message && <View onLayout={showResult} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.track }}>
+    {!!message && <View onLayout={showResult} accessibilityLiveRegion="polite" style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 16 }]}>
       <BulsaSymbol name={Icons.check} size={18} tintColor={C.income} accessible={false} style={{ marginTop: 2 }} />
-      <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 22 }]}>{message}</Text>
+      <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24 }]}>{message}</Text>
     </View>}
     {Platform.OS === 'android' && savesToFolder && !folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
     {/* Closes Backup and Settings and shows Overview in the existing tab bar, so Back from Home exits. */}

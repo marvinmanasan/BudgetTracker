@@ -1,5 +1,6 @@
 import { withInteractionSound } from '../../services/feedback';
 import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
+import { Divider, raised, RealMoney } from '../../components/flow-parts';
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
@@ -15,7 +16,6 @@ import { useLedger, useSaveAction } from "../../hooks/use-ledger";
 import { useResponsive } from "../../hooks/use-responsive";
 import { useSafeRouter } from "../../hooks/use-safe-router";
 import { parseBalance } from "../../lib/form-money";
-import { formatCentavos } from "../../lib/money";
 import { cashWalletId } from "../../lib/wallet-order";
 import {
   removeWallet,
@@ -33,7 +33,7 @@ export default function WalletDetails() {
   const { id, setup } = useLocalSearchParams<{ id: string; setup?: string }>();
   const { balances, data, loading, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();
-  const { width, fontScale } = useResponsive();
+  const { width, fontScale, contentWidth } = useResponsive();
   // Small phone or large text: the name gets its own full-width line so it never breaks mid-word.
   const stackHeader = width < 340 || fontScale > 1.3;
   const [amount, setAmount] = useState("");
@@ -103,7 +103,7 @@ export default function WalletDetails() {
       <BulsaButton title={busy ? 'Saving…' : 'Save Starting Balance'} disabled={busy} onPress={() => void opening()} />
     </>}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <IconTile icon={walletIdIcon(wallet.id)} size={48} />
+        <IconTile icon={walletIdIcon(wallet.id)} size={56} />
         {!stackHeader && <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
       </View>
       {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}
@@ -127,11 +127,11 @@ export default function WalletDetails() {
         <>
           {/* Header: wallet icon, name, rename button. On a small phone or large text the name moves under the row. */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <IconTile icon={walletIdIcon(wallet.id)} size={48} />
+            <IconTile icon={walletIdIcon(wallet.id)} size={56} />
             {stackHeader ? <View style={{ flex: 1 }} /> : <Text accessibilityRole="header" style={[ui.title, { flex: 1, minWidth: 0 }]}>{wallet.name}</Text>}
             {/* Cash is the default wallet and cannot be renamed. */}
             {wallet.id !== cashWalletId && <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(startRename, 'open')}
-              style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 14, backgroundColor: C.soft, alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
+              style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, ...raised(C), alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
               <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
             </Pressable>}
           </View>
@@ -139,12 +139,10 @@ export default function WalletDetails() {
 
           <View style={ui.card}>
             <Text style={ui.caption}>Recorded Balance</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-              style={[ui.amount, wallet.balanceCentavos < 0 && { color: C.warning }]}>
-              {wallet.configured ? formatCentavos(wallet.balanceCentavos) : "Not Set"}
-            </Text>
+            {wallet.configured ? <RealMoney centavos={wallet.balanceCentavos} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={wallet.balanceCentavos < 0 ? C.warning : C.text} maxWidth={contentWidth - 36} />
+              : <Text style={ui.amount}>Not Set</Text>}
             {wallet.balanceCentavos < 0 && <Text style={ui.error}>Balance is negative. Check past entries.</Text>}
-            <View style={{ height: 1, backgroundColor: C.track, marginTop: 4 }} />
+            <Divider />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
               <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, fontWeight: "500", color: C.text }}>Include in Total Budget</Text>
               <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget"
@@ -159,7 +157,7 @@ export default function WalletDetails() {
             <BulsaButton title={busy ? "Saving…" : "Save Starting Balance"} disabled={busy} onPress={() => void opening()} />
           </>}
 
-          <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 }}>
+          <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 4, gap: 0 }]}>
             {wallet.configured && <ListRow icon={Icons.scale} title="Adjust Balance" subtitle="Match your real money" disabled={busy}
               onPress={() => router.push({ pathname: "/adjust-balance", params: { wallet: id } })} />}
             <ListRow icon={Icons.list} title="View Wallet Activity" subtitle="Every record for this wallet" disabled={busy}
@@ -174,7 +172,7 @@ export default function WalletDetails() {
             <BulsaButton secondary title="Keep Wallet" disabled={busy} onPress={() => setConfirmingDelete(false)} />
           </>}>
             <View style={{ alignItems: "center", gap: 8 }}>
-              <IconTile icon={Icons.trash} size={48} tone="warning" />
+              <IconTile icon={Icons.trash} size={56} tone="warning" />
               <Text accessibilityRole="header" style={[ui.heading, { textAlign: "center" }]}>{`Delete ${wallet.name}?`}</Text>
               <Text style={[ui.caption, { textAlign: "center" }]}>It has no records. This cannot be undone.</Text>
             </View>

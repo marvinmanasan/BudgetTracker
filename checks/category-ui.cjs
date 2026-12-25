@@ -25,7 +25,7 @@ console.log('Category route checks passed: no-limit setup return and draft-prese
 async function categorySaveChecks(){
  let refs=null,refCursor=0,slots=[],cursor=0,writes=[],back=0,backPress=null,refreshes=0,toasts=[],guard=null,ledgerFailure='',reloads=0;
  const nativeMocks={
-  'react/jsx-runtime':jsx,
+  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,
   react:{useState(x){const i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef(x){if(!refs)return{current:x};const i=refCursor++;return refs[i]??={current:x};},useEffect(){},useCallback:f=>f,useMemo:f=>f()},
   'react-native':{Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(_,handler)=>{backPress=handler;return{remove(){}};}}},
   'expo-router':{useFocusEffect(fn){fn();}},

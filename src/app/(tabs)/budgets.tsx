@@ -1,3 +1,4 @@
+import { BudgetPatches } from '@/components/budget-patches';
 import { BudgetPlans } from '@/components/budget-plans';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -14,7 +15,7 @@ import { monthlyTotals } from '@/lib/ledger';
 import { MonthPicker } from '@/components/month-picker';
 
 // Layout (2026-12 redesign, Budgets-Tab draft): the active limit's status card, the month line,
-// one Manage card of rows, then New limit / Custom dates. See docs/changes.md.
+// one Manage card of rows, then New limit / Custom dates, then the newest patches. See docs/changes.md.
 export default function Budgets() {
   const ui = useUI();
   // null follows the current month, also when a new one starts while Bulsa stays open.
@@ -37,5 +38,6 @@ export default function Budgets() {
       monthly={<MonthlyLimitNotice month={month} spent={monthlyTotals(data, month).expenseCentavos}
         picker={<MonthPicker compact bare value={month} onChange={next => setChosen(next === currentMonth ? null : next)} />} />}
       categories={title => <CategoryBudgetPanel data={data} month={month} title={title} />} />}
+    <BudgetPatches />
   </BulsaScreen>;
 }

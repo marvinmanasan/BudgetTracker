@@ -274,12 +274,12 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   if (step === 'review') return <BulsaScreen header={header}
     footer={<BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy} onPress={() => void saveLimit()} />}>
     <Text accessibilityRole="header" style={ui.title}>Review limit</Text>
-    <View style={[ui.card, { paddingVertical: 4, gap: 0 }]}>
+    <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, gap: 0 }]}>
       <ReviewRow label="Amount" strong value={parsedAmount === null ? amount || 'Not set' : formatCentavos(parsedAmount)} disabled={busy} onEdit={() => edit()} />
       <ReviewRow label="Repeats" value={timelineText} disabled={busy} onEdit={() => edit()} />
       <ReviewRow last label="Categories" value={allocations.length ? allocations.map(row => `${row.category} · ${formatCentavos(row.limitCentavos)}`).join('\n') : 'None'} disabled={busy} onEdit={() => edit('categories')} />
     </View>
-    <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 12 }]}>
+    <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }]}>
       <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
       <Switch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
         trackColor={{ false: colors.track, true: colors.accent }} thumbColor={colors.switchThumb} ios_backgroundColor={colors.track}
@@ -295,10 +295,10 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     footer={<BulsaButton title="Review" disabled={busy || categoryBusy} onPress={review} />}>
     <Text accessibilityRole="header" style={ui.title}>{initial ? 'Edit limit' : 'New limit'}</Text>
     <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} autoFocus={!initial} />
-    <View style={{ gap: 8 }}>
-      <Text style={[ui.body, { fontWeight: '600' }]}>Repeats</Text>
+    <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Repeats</Text>
       <SegmentedControl label="Repeats" options={cadences} value={cadence} disabled={busy} onChange={value => { setCadence(value); clearMessages(); }} />
-      {pastRecurring || window ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {pastRecurring || window ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <BulsaSymbol name={Icons.calendar} size={16} tintColor={colors.muted} accessible={false} />
         <Text style={[ui.caption, { flexShrink: 1 }]}>{pastRecurring ? timelineText : startsText}</Text>
       </View> : null}
@@ -315,9 +315,9 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
 
     {!categoriesOpen ? <View style={{ alignItems: 'flex-start' }}>
       <Chip kind="add" label="Limit a category (optional)" disabled={busy} onPress={() => { setShowCategories(true); setAdding(true); }} />
-    </View> : <View style={{ gap: 8 }}>
-      <Text style={[ui.body, { fontWeight: '600' }]}>Categories</Text>
-      {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: 4 }]}>
+    </View> : <View style={{ gap: 12 }}>
+      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Categories</Text>
+      {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 16, paddingRight: 4 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
           onPress={withInteractionSound(() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); })}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
@@ -331,7 +331,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
           <BulsaSymbol name={Icons.close} size={20} tintColor={colors.muted} accessible={false} />
         </Pressable>
       </View>)}
-      {adding ? <View style={{ gap: 12 }}>
+      {adding ? <View style={{ gap: 16 }}>
         <CategoryPicker kind="expense" value={category} onChange={value => { setCategory(value); clearMessages(); }} disabled={busy} onBusyChange={setCategoryBusy} />
         <AmountCard label="Category limit" value={categoryAmount} onChangeText={value => { setCategoryAmount(value); clearMessages(); }} editable={!busy} />
         <BulsaButton secondary disabled={busy || categoryBusy || !category} title="Add Category Limit" onPress={applyCategory} />
@@ -355,7 +355,7 @@ function ReviewRow({ label, value, disabled, onEdit, strong = false, last = fals
   const ui = useUI();
   const { colors } = useBulsaTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderColor: colors.track }}>
-    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+    <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={ui.caption}>{label}</Text>
       <Text style={strong ? ui.heading : [ui.body, { fontWeight: '500' }]}>{value}</Text>
     </View>

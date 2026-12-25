@@ -8,7 +8,7 @@ const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({typ
 const ledgerData={wallets:[],transactions:[],transfers:[],changes:[]};
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},
- 'react':react,'react/jsx-runtime':jsx,'expo-symbols':{SymbolView:'Symbol'},
+ 'react':react,'./bulsa-symbol':{BulsaSymbol:'Symbol'},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},'react/jsx-runtime':jsx,'expo-symbols':{SymbolView:'Symbol'},
  'react-native':{Text:'Text',View:'View',Pressable:'Pressable',ScrollView:'Scroll',TextInput:'TextInput',Switch:'Switch',AccessibilityInfo:{announceForAccessibility(){}},Alert:{alert(){}},BackHandler:{addEventListener:()=>({remove(){}})},Keyboard:{isVisible:()=>false,dismiss(){} }},
  'expo-router':{useCanGoBack:()=>true,useRouter:()=>({back(){},replace(){},push(){},canGoBack:()=>true}),useFocusEffect(){}},
  '../hooks/use-safe-router':{useSafeRouter:()=>({back(){},replace(){},push(){},goToTab(){},canGoBack:()=>true})},'../hooks/use-discard-guard':{useDiscardGuard:()=>({discardPopup:null,allowLeave(){}})},'./saved-toast':{showSavedMessage(){}},
@@ -42,7 +42,7 @@ assert.deepEqual(setting.props.trackColor,{false:colors.track,true:colors.accent
  const entry=component('src/components/entry-form.tsx','EntryFields');
  const ledger={data:ledgerData,balances:{wallets:[]},loading:false,error:'',reload:async()=>{}};
  slots=[];cursor=0;
- let form=entry({ledger,initialType:'expense'});
+ let form=entry({ledger,start:{type:'expense'}});
  assert(!nodes(form).some(node=>node.type==='LimitNotice'),'Expense form omits the card by default');
  // The switch is part of the form: toggling saves nothing; Save writes it together with the limit.
  {const props={month:'2026-12',initial:null,sourceError:'',sourceLoading:false,retry(){}};
@@ -56,9 +56,9 @@ assert.deepEqual(setting.props.trackColor,{false:colors.track,true:colors.accent
   assert.deepEqual(writes,[{showMonthlyLimitOnExpense:true}],'Save writes the switch');
   assert.deepEqual(limitSaves,[['2026-12',2500,null]],'and the limit, together');
   assert.equal(toasts.at(-1),'Monthly limit saved.');limitSaves=[];}
- preferences.showMonthlyLimitOnExpense=true;slots=[];cursor=0;form=entry({ledger,initialType:'expense'});
+ preferences.showMonthlyLimitOnExpense=true;slots=[];cursor=0;form=entry({ledger,start:{type:'expense'}});
  assert(nodes(form).some(node=>node.type==='LimitNotice'),'Expense form shows the card when enabled');
- slots=[];cursor=0;form=entry({ledger,initialType:'income'});
+ slots=[];cursor=0;form=entry({ledger,start:{type:'income'}});
  assert(!nodes(form).some(node=>node.type==='LimitNotice'),'Income form remains free of the expense limit card');
  slots=[];dark=true;colors={accent:'#D8AD8D',track:'#685348',selected:'#49382E',switchThumb:'#F8F1E9',muted:'#D6C6B9'};tree=monthlyForm({month:'2026-12',initial:0,sourceError:'',sourceLoading:false,retry(){}});
  const darkSetting=nodes(tree).find(node=>node.type==='Switch');
@@ -141,8 +141,8 @@ function checkExpensePreview() {
   assert.match(previewText(trip.startDate, null), /70\.00 Left to Spend/);
   assert.match(previewText('2026-12-07', 4000), /460\.00 Left to Spend after this expense/);
   slots = [];
-  const bar = nodes(renderPreview({ date: trip.endDate, amount: 4000, data: expenseData, original })).filter(node => node.type === 'View').map(node => node.props.style?.width).find(Boolean);
-  assert.equal(bar, '40%', 'The mini bar shows the share of the limit used after this expense');
+  const bar = nodes(renderPreview({ date: trip.endDate, amount: 4000, data: expenseData, original })).find(node => node.type === 'SewnBar');
+  assert.deepEqual([bar.props.value, bar.props.whole], [4000, 10000], 'The sewn bar shows the share of the limit used after this expense');
   const renderReviewRow = component('src/components/expense-limit-preview.tsx', 'ExpenseLimitReviewRow');
   slots = [];
   const row = renderReviewRow({ date: trip.endDate, amount: 4000, data: expenseData, original, renderRow: (label, before, after) => ({ label, before, after }) });

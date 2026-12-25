@@ -3,8 +3,10 @@ const load=require('./load-typescript.cjs').createLoader();const {deriveBalances
 let slots=[],cursor=0,routes=[],written=[],fees=[],savedPrefs=[],loading=false,readError='';
 let prefs={showMonthlyLimitOnExpense:false};
 let ledger={wallets:[{id:'mari',name:'MariBank',included:true,hidden:false},{id:'go',name:'GoTyme',included:true,hidden:false}],transactions:[],transfers:[],changes:[{id:'open-mari',walletId:'mari',kind:'opening',deltaCentavos:100000,date:'2026-11-13',reason:'Starting balance',targetCentavos:null}]};
-const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
-const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react:{useMemo(fn,deps){const i=cursor++,previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return previous.value;const value=fn();slots[i]={deps,value};return value;},useRef:value=>({current:value}),useCallback:f=>f,useEffect:f=>f(),useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{AccessibilityInfo:{announceForAccessibility(){}},Text:'Text',View:'View',Pressable:'WalletRow',Modal:'Modal',ScrollView:'ScrollView',TextInput:'TextInput',Keyboard:{dismiss(){}},BackHandler:{addEventListener:()=>({remove(){}})}},'react-native-reanimated':{useReducedMotion:()=>false},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,right:0,bottom:0,left:0})},'../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':{walletIdIcon:id=>({android:String(id)}),ChangeAmounts:'Change',Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'expo-router':{useRouter:()=>({push:r=>routes.push(r),replace:r=>routes.push(r)}),useFocusEffect(){}},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>({})},'../components/money-review':{MoneyReview:'Money'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}})},'../hooks/use-ledger':{useLedger:()=>({data:ledger,balances:deriveBalances(ledger),loading,error:readError,reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/wallets':{recordTransfer:async(r,db,signature,fee)=>{written.push(r);fees.push(fee);}}};
+// Amounts drawn by MoneyText count as text here.
+const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:'Text',props:{children:(props.sign??'')+require('./load-typescript.cjs').createLoader()('src/lib/money.ts').formatCentavos(props.centavos)},key}:{type,props,key};
+const jsx={jsx:element,jsxs:element};
+const mocks={'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react:{useMemo(fn,deps){const i=cursor++,previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return previous.value;const value=fn();slots[i]={deps,value};return value;},useRef:value=>({current:value}),useCallback:f=>f,useEffect:f=>f(),useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{AccessibilityInfo:{announceForAccessibility(){}},Text:'Text',View:'View',Pressable:'WalletRow',Modal:'Modal',ScrollView:'ScrollView',TextInput:'TextInput',Keyboard:{dismiss(){}},BackHandler:{addEventListener:()=>({remove(){}})}},'react-native-reanimated':{useReducedMotion:()=>false},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,right:0,bottom:0,left:0})},'../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':{walletIdIcon:id=>({android:String(id)}),ChangeAmounts:'Change',Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'expo-router':{useRouter:()=>({push:r=>routes.push(r),replace:r=>routes.push(r)}),useFocusEffect(){}},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>({})},'../components/money-review':{MoneyReview:'Money'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}})},'../hooks/use-ledger':{useLedger:()=>({data:ledger,balances:deriveBalances(ledger),loading,error:readError,reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/wallets':{recordTransfer:async(r,db,signature,fee)=>{written.push(r);fees.push(fee);}}};
 for(const n of ['transfers','form-money','money','display-date','validation','wallet-order'])mocks['../lib/'+n]=load('src/lib/'+n+'.ts');
 // Transfer: guarded pushes, the discard guard and the saved message (the shared pieces have their own checks).
 let transferExits=[],transferDirty=null;
@@ -20,6 +22,7 @@ const entryMocks = {
   ...mocks,
   './budget-calendar':{BudgetCalendar:'Calendar'},'./bulsa-form': mocks['../components/bulsa-form'],
   './bulsa-screen': mocks['../components/bulsa-screen'],
+  './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './flow-parts': mocks['../components/flow-parts'],
   './bulsa-button': mocks['../components/bulsa-button'],
   './category-picker': { CategoryPicker: 'Category' },
   './expense-limit-preview': { ExpenseLimitPreview: 'Limit', ExpenseLimitReviewRow: 'LimitRow' },
@@ -62,7 +65,7 @@ async function checkIncomeSetup() {
   const walletLabel = t => nodes(t).find(n => n.type === 'Chip' && n.props.kind === 'value' && n.props.icon?.android === 'wallet').props.label;
   function form() {
     cursor = 0;
-    return entryModule.exports.EntryFields({initialType:'income',ledger:entryMocks['../hooks/use-ledger'].useLedger()});
+    return entryModule.exports.EntryFields({start:{type:'income'},ledger:entryMocks['../hooks/use-ledger'].useLedger()});
   }
   monthlyScans=0;
   let tree = form();
@@ -141,7 +144,7 @@ async function checkIncomeSetup() {
   // Remembered wallets: used while visible and usable; otherwise the old default (Cash).
   const funded = (bank = {}) => ({ wallets:[{ id:'cash', name:'Cash', included:true, hidden:false }, { id:'bank', name:'Bank', included:true, hidden:false, ...bank }], transactions:[], transfers:[],
     changes:[{id:'open-cash',walletId:'cash',kind:'opening',deltaCentavos:5000,date:'2026-11-13',reason:'Starting balance',targetCentavos:null},{id:'open-bank',walletId:'bank',kind:'opening',deltaCentavos:bank.balance ?? 8000,date:'2026-11-13',reason:'Starting balance',targetCentavos:null}] });
-  const expense = () => { cursor=0; return entryModule.exports.EntryFields({ledger:entryMocks['../hooks/use-ledger'].useLedger(),initialType:'expense'}); };
+  const expense = () => { cursor=0; return entryModule.exports.EntryFields({ledger:entryMocks['../hooks/use-ledger'].useLedger(),start:{type:'expense'}}); };
   const fresh = (build, bank, remembered) => { slots = []; ledger = funded(bank); prefs = { showMonthlyLimitOnExpense:false, ...remembered }; return walletLabel(build()); };
   assert.equal(fresh(expense, {}, {}),'Cash','No remembered wallet: Cash');
   assert.equal(fresh(expense, {}, {lastExpenseWalletId:'bank'}),'Bank','The last expense wallet is the default');
@@ -157,6 +160,15 @@ async function checkIncomeSetup() {
   assert(!nodes(expense()).some(n => n.type === 'Hint'),'A wallet in Total Budget needs no hint');
   fresh(expense, {included:false}, {lastExpenseWalletId:'bank'});
   assert(nodes(expense()).some(n => n.type === 'Hint' && n.props.text === 'Not in Total Budget'),'A wallet outside Total Budget is flagged under the wallet chip');
+
+  // Opened with values from another screen: filled in, never saved, and leaving asks nothing.
+  slots = []; written = []; ledger = funded(); prefs = { showMonthlyLimitOnExpense:false };
+  const filled = () => { cursor=0; return entryModule.exports.EntryFields({ledger:entryMocks['../hooks/use-ledger'].useLedger(),start:{type:'expense',amount:'60.00',category:'Coffee',note:'Iced',date:'11-10-2026'}}); };
+  assert.deepEqual([amountCard(filled()).props.value,category(filled()).props.value,category(filled()).props.retainedValue],['60.00','Coffee','Coffee']);
+  assert(nodes(filled()).some(n => n.type === 'DateChip' && n.props.value === '11-10-2026')||JSON.stringify(filled()).includes('11-10-2026'),'The given date is filled in');
+  assert(nodes(filled()).some(n => n.props?.label === 'Note' && n.props.value === 'Iced' && !n.props.autoFocus),'The note shows without opening the keyboard');
+  assert(nodes(filled()).some(n => n.type === 'Hint' && n.props.text === 'Not enough money in Cash. Choose another wallet.'),'A filled-in amount the wallet cannot pay says so');
+  assert.equal(written.length,0,'Filled-in values are never saved by themselves');
 
   slots = []; written = []; savedPrefs = []; routes = []; entryExits = [];
   ledger = funded(); prefs = { showMonthlyLimitOnExpense:false, lastExpenseWalletId:'bank' };

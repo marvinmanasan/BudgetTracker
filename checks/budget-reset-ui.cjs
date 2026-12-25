@@ -3,6 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const {createLoader}=require('./load-typescript.cjs');
 const load=createLoader();
 const ledger={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],transactions:[{id:'general-income',type:'income',amountCentavos:5000,category:'Allowance',date:'2026-11-01',paymentMethod:'Cash',walletId:null}],transfers:[],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:100000,date:'2026-11-01',reason:'',targetCentavos:null}]};
+const daily={noSpendDays:[{date:'2026-11-02',createdAt:'2026-11-02T00:00:00.000Z'}],patches:[],refreshes:0};
 const slots=[];let cursor=0,pending=null,commits=0,toasts=[],nav=[],history=true,limitState={value:null,loading:false,error:'',reload:async()=>{}};
 const react={useCallback:fn=>fn,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=typeof value==='function'?value(slots[i]):value;}];}};
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
@@ -11,7 +12,7 @@ const common = {
  '../services/feedback':{withInteractionSound:action=>action},
  '../components/centered-popup':{CenteredPopup:'Popup'},
  'react-native-reanimated':{default:{View:'AnimatedView'},FadeIn:fade,ReduceMotion:{System:'system'}},
- 'react':react,'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
+ 'react':react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},'../hooks/daily-store':{noSpendResource:{get:()=>({data:daily.noSpendDays}),refresh:async()=>{daily.refreshes++;}},patchesResource:{get:()=>({data:daily.patches}),refresh:async()=>{}}},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push(){},replace(){},back(){}}),useFocusEffect(){}},
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:r=>nav.push(['push',r]),replace:r=>nav.push(['replace',r]),goToTab:r=>nav.push(['tab',r]),back:()=>nav.push(['back']),canGoBack:()=>history})},
  '../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
@@ -75,5 +76,18 @@ button(tree,'Preview Selection').props.onPress();tree=render();
  assert.deepEqual(nav,[['back']],'Reset goes back to Settings instead of replacing it with Activity');
  // Opened directly with no screen behind it: go to Overview instead of a Back that does nothing.
  history=false;nav=[];tree=render();button(tree,'Delete Selected Records').props.onPress();await new Promise(r=>setImmediate(r));assert.equal(commits,2);assert.deepEqual(nav,[['replace','/']]);
- console.log('Budget/reset UI checks passed: blocked links, no default deletion, confirmation popup, Keep Records and pending Undo. Native rendering not covered.');
+ // Only a full reset removes no-spend days and patches, and the review counts them before anything is deleted.
+ const counts=()=>nodes(render()).filter(n=>/^(No-Spend Days|Patches): /.test(n.props?.accessibilityLabel??'')).map(n=>n.props.accessibilityLabel);
+ const says2=text=>nodes(render()).some(n=>n.type==='Text'&&JSON.stringify(n.props.children??'').includes(text));
+ assert.deepEqual(counts(),[],'A reset of income only lists no daily records');assert(says2('no-spend days, patches'),'It says that they stay');
+ button(render(),'Keep Records').props.onPress();
+ for(const kind of ['expenses','transfers','adjustments'])kindChips(render()).find(n=>n.props.accessibilityLabel==='Remove '+kind).props.onPress();
+ nodes(render()).find(n=>n.type==='Switch').props.onValueChange(true);
+ assert(says2('it also removes your no-spend days and patches'),'The switch says what a full reset includes');
+ button(render(),'Preview Selection').props.onPress();
+ assert.deepEqual(counts(),['No-Spend Days: 1','Patches: 0'],'A full reset lists the daily records');assert(says2('no-spend days and patches are removed too'));
+ button(render(),'Keep Records').props.onPress();
+ daily.patches=null;button(render(),'Preview Selection').props.onPress();tree=render();
+ assert(!nodes(tree).some(n=>n.type==='Popup')&&daily.refreshes>0,'A full reset waits until the daily records are read');
+ console.log('Budget/reset UI checks passed: blocked links, daily records in a full reset, no default deletion, confirmation popup, Keep Records and pending Undo. Native rendering not covered.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

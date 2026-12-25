@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { useCurrentDate } from '../hooks/use-current-date';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
 import { limitCategory } from '../lib/choices';
@@ -24,13 +23,13 @@ export const ManageIcons = {
 };
 
 /**
- * The one white Manage card: rows from several components sit inside it. Each ListRow draws a
+ * The one Manage card: rows from several components sit inside it. Each ListRow draws a
  * divider under itself; the -1 margin tucks the last divider under the card's clipped edge.
  */
 export function ManageCard({ children }: { children: ReactNode }) {
-  const { colors: C } = useBulsaTheme();
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 16, overflow: 'hidden' }}>
-    <View style={{ marginBottom: -1 }}>{children}</View>
+  const ui = useUI();
+  return <View style={[ui.card, { paddingVertical: 0, paddingHorizontal: 16, gap: 0 }]}>
+    <View style={{ marginBottom: -1, overflow: 'hidden' }}>{children}</View>
   </View>;
 }
 
@@ -133,11 +132,9 @@ function RuleCategories({ data, period, allocations }: { data: Ledger; period: B
       const spent = totals.get(row.category) ?? 0;
       return <View key={row.category} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconTile icon={symbolFor(row.category)} />
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-            <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
-          </View>
-          <SpendingProgress spent={spent} limit={row.limitCentavos} />
+        <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+          <Text style={[ui.body, { fontWeight: '500' }]}>{row.category}</Text>
+          <SpendingProgress label={`${row.category} limit used`} spent={spent} limit={row.limitCentavos} />
           <SpentLine spent={spent} limit={row.limitCentavos} />
         </View>
       </View>;
@@ -157,7 +154,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
   const remaining = period.limitCentavos - spent;
   const status = spendingLimitStatus(remaining);
   // Overview: the same status card, with a "Budgets ›" link in place of Edit.
-  if (compact) return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
+  if (compact) return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 16, padding: 16 }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <CadencePill icon={rule.cadence === 'Custom' ? Icons.calendar : Icons.repeat} label={`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`} />
       <TextLink title="Budgets" accessibilityLabel="View Spending Limits" onPress={() => router.push('/budgets')} />
@@ -169,7 +166,7 @@ export function SpendingLimitCard({ data, period, rule, compact = false }: {
       <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>
   </View>;
-  return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 14 }]}>
+  return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 16, padding: 16 }]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <CadencePill icon={rule.cadence === 'Custom' ? Icons.calendar : Icons.repeat} label={`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`} />
       <SoftButton small icon={Icons.edit} title="Edit" accessibilityLabel="Edit Limit" onPress={() => router.push({ pathname: '/spending-limit', params: { id: rule.id } })} />

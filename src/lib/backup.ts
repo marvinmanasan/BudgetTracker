@@ -342,8 +342,8 @@ export function parseBackup(json: string) {
   catch (cause) { throw new Error(cause instanceof Error ? cause.message : 'Could not read this backup.'); }
 }
 
-// The restore review lists the money records. The daily records are replaced with them.
+// What the restore review lists. The two helper tables are not records of their own.
 export function backupCounts(backup: FinancialBackup) {
-  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits'
-    && table !== 'quick_adds' && table !== 'no_spend_days' && table !== 'earned_patches' && table !== 'payday').map(table => ({ table, count: backup.tables[table].length }));
+  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits')
+    .map(table => ({ table, count: backup.tables[table].length }));
 }

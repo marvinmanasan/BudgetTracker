@@ -18,6 +18,7 @@ import { MoneyReview } from '../components/money-review';
 import { totalBudgetPreview, adjustmentTarget, staleTotalBudgetReview, type AdjustmentMode } from '../lib/total-budget';
 import { newRecordId, parseBalance } from '../lib/form-money';
 import { formatCentavos } from '../lib/money';
+import { RealMoney, ReviewAmount, signOf } from '../components/flow-parts';
 import { localDate } from '../lib/validation';
 import { setTotalBudget } from '../storage/total-budget';
 
@@ -61,7 +62,7 @@ export default function EditTotalBudget() {
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
-  const { fontScale } = useResponsive();
+  const { fontScale, contentWidth } = useResponsive();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();
   const [target, setTarget] = useState('');
@@ -215,12 +216,9 @@ export default function EditTotalBudget() {
         : <BulsaButton title={busy ? 'Saving…' : 'Confirm'} disabled={busy} onPress={() => void save()} />}
       <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
     </>}>
-      <View style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ alignItems: 'center', gap: 8 }}>
         <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
-          style={[ui.amount, { color: review.deltaCentavos < 0 ? C.warning : review.deltaCentavos > 0 ? C.income : C.text }]}>
-          {signed(review.deltaCentavos)}
-        </Text>
+        <ReviewAmount centavos={Math.abs(review.deltaCentavos)} sign={signOf(review.deltaCentavos)} />
         <Text style={[ui.caption, { textAlign: 'center' }]}>{`${reason} · Today`}</Text>
       </View>
       <MoneyReview before={review.before} after={review.after} walletIds={review.adjustments.map(adjustment => adjustment.walletId)}
@@ -229,10 +227,10 @@ export default function EditTotalBudget() {
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
     <View accessible accessibilityLabel={`Total Budget, ${money(balances.totalCentavos)}`}
-      style={{ backgroundColor: C.summary, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      style={{ backgroundColor: C.summary, borderRadius: 20, boxShadow: `0px 1px 2px ${C.shadow}`, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[ui.amountMedium, { color: C.onSummary }]}>{money(balances.totalCentavos)}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
+        <RealMoney centavos={balances.totalCentavos} size={32} lineHeight={40} centsSize={24} centsOpacity={0.8} color={C.onSummary} maxWidth={contentWidth - 84} />
       </View>
       <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
         <BulsaSymbol name={Icons.wallet} size={20} tintColor={C.summaryMuted} accessible={false} />
@@ -244,10 +242,10 @@ export default function EditTotalBudget() {
       <AmountCard keyboardType={mode === 'exact' ? 'numeric' : 'decimal-pad'} label={AMOUNT_LABELS[mode]} value={target} editable={!busy}
         onChangeText={value => { setTarget(value); clearIssue('amount', 'split'); }}
         issue={validation?.field === 'amount' ? validation.message : undefined}
-        footer={mode === 'exact' && delta !== null ? <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.soft }}>
-          <Text style={{ fontSize: 14, lineHeight: 21, fontWeight: '500', color: delta < 0 ? C.warning : delta > 0 ? C.income : C.muted }}>{`${signed(delta)} from current`}</Text>
+        footer={mode === 'exact' && delta !== null ? <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 12, backgroundColor: C.soft }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: delta < 0 ? C.warning : delta > 0 ? C.income : C.muted }}>{`${signed(delta)} from current`}</Text>
         </View> : undefined} />
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={ui.heading}>Which wallet?</Text>
         {validation?.field === 'wallets' && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation.message}</Text>}
         {eligible.map(wallet => {
@@ -259,11 +257,11 @@ export default function EditTotalBudget() {
           // Past the largest amount Bulsa supports, keep showing the current balance; Review explains it.
           const after = changed !== null && Number.isSafeInteger(changed) ? changed : null;
           return <View key={wallet.id} style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: draft ? C.selected : C.surface,
-              borderWidth: draft ? 2 : 1, borderColor: draft ? C.accent : C.track, paddingVertical: draft ? 12 : 13, paddingHorizontal: draft ? 14 : 15 }}>
+            <View style={[ui.card, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: draft ? C.accent : C.surface,
+              paddingVertical: 10, paddingHorizontal: 14 }, !!draft && { backgroundColor: C.selected }]}>
               <Pressable accessibilityRole="checkbox" accessibilityLabel={wallet.name} accessibilityHint={wallet.hidden ? 'Hidden wallet' : undefined}
                 accessibilityState={{ checked: !!draft, disabled: busy }} disabled={busy} onPress={withInteractionSound(() => toggleWallet(wallet.id), 'selection')}
-                style={({ pressed }) => ({ flexGrow: 1, flexBasis: 160, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+                style={({ pressed }) => ({ flexGrow: 1, flexBasis: 160, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
                 <View>
                   <IconTile icon={walletIcon(wallet.name)} />
                   {!!draft && <View style={{ position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
@@ -273,11 +271,11 @@ export default function EditTotalBudget() {
                 <View style={{ flex: 1, minWidth: 0, flexDirection: multi ? 'column' : 'row', flexWrap: 'wrap', alignItems: multi ? 'flex-start' : 'center', columnGap: 8 }}>
                   <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}{wallet.hidden ? <Text style={{ fontWeight: '400', color: C.muted }}> · Hidden</Text> : null}</Text>
                   {after === null
-                    ? <Text style={{ marginLeft: multi ? 0 : 'auto', flexShrink: 1, fontSize: multi ? 13 : 14, lineHeight: multi ? 20 : 21, color: C.muted }}>{money(wallet.balanceCentavos)}</Text>
-                    : <ChangeAmounts fontSize={multi ? 13 : 14} align={multi ? 'start' : 'end'} before={money(wallet.balanceCentavos)} after={money(after)} afterColor={after < 0 ? C.warning : undefined} />}
+                    ? <Text style={{ marginLeft: multi ? 0 : 'auto', flexShrink: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{money(wallet.balanceCentavos)}</Text>
+                    : <ChangeAmounts fontSize={14} align={multi ? 'start' : 'end'} before={money(wallet.balanceCentavos)} after={money(after)} afterColor={after < 0 ? C.warning : undefined} />}
                 </View>
               </Pressable>
-              {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
+              {!!draft && multi && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, width: portionWidth, maxWidth: '100%', paddingHorizontal: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.accent, borderRadius: 12 }}>
                 <Text accessible={false} style={{ fontSize: 16, fontWeight: '600', color: C.text }}>₱</Text>
                 <TextInput accessibilityLabel={`${wallet.name} portion`} value={draft.amount} placeholder="0.00" placeholderTextColor={C.muted}
                   keyboardType="decimal-pad" editable={!busy} onChangeText={amount => { typingSound(draft.amount, amount); editPortion(wallet.id, amount); }}
@@ -293,16 +291,16 @@ export default function EditTotalBudget() {
         {drafts.length > 1 && magnitude > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
           <View accessible accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <BulsaSymbol name={Icons.select} size={18} tintColor={splitMatches ? C.income : C.warning} accessible={false} />
-            <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 21, fontWeight: '500', color: splitMatches ? C.income : C.warning }}>{`Split must equal ${money(magnitude)}`}</Text>
+            <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: splitMatches ? C.income : C.warning }}>{`Split must equal ${money(magnitude)}`}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Split evenly" disabled={busy} onPress={withInteractionSound(splitEvenly)}
-            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, opacity: pressed || busy ? 0.6 : 1 })}>
-            <Text style={{ fontSize: 14, fontWeight: '500', color: C.accent, textDecorationLine: 'underline' }}>Split evenly</Text>
+            style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4, opacity: pressed || busy ? 0.6 : 1 })}>
+            <Text style={ui.backLabel}>Split evenly</Text>
           </Pressable>
         </View>}
         {validation?.field === 'split' && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation.message}</Text>}
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={ui.heading}>Reason</Text>
         <ChipGrid max={2} minItemWidth={120}>
           {REASONS.map(choice => <Chip key={choice} label={choice} selected={reasonChoice === choice} disabled={busy} onPress={() => chooseReason(choice)} style={{ width: '100%' }} />)}

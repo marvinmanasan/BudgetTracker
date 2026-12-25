@@ -17,20 +17,20 @@ export function MoneyReview({ before, after, walletIds, negativeExplanation = 'C
   const row = (key: string, name: ReactNode, from: number, to: number, notes?: ReactNode) => <View key={key} style={{ minHeight: 56, paddingVertical: 8, justifyContent: 'center', gap: 4, borderBottomWidth: 1, borderColor: C.track }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2 }}>
       {name}
-      <ChangeAmounts fontSize={14} before={formatCentavos(from)} after={formatCentavos(to)} afterColor={to < 0 ? C.warning : undefined} />
+      <ChangeAmounts fontSize={16} before={formatCentavos(from)} after={formatCentavos(to)} afterColor={to < 0 ? C.warning : undefined} />
     </View>
     {notes}
   </View>;
   return <View style={{ borderTopWidth: 1, borderColor: C.track }}>
     {row('total', <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>Total Budget</Text>, before.totalCentavos, after.totalCentavos)}
     {orderWallets(after.wallets.filter(w => walletIds.includes(w.id)), preferences.walletOrder).map(wallet => row(wallet.id,
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 }}>
         <IconTile icon={wallet.name.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet} size={32} />
         <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, color: C.text }}>{wallet.name}</Text>
       </View>,
       previous.get(wallet.id)!, wallet.balanceCentavos, <>
-        {!wallet.configured && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>Starting balance setup required.</Text>}
-        {wallet.balanceCentavos < 0 && <Text style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{typeof negativeExplanation === 'function'
+        {!wallet.configured && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>Starting balance setup required.</Text>}
+        {wallet.balanceCentavos < 0 && <Text style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{typeof negativeExplanation === 'function'
           ? negativeExplanation(wallet, previous.get(wallet.id)!)
           : negativeExplanation}</Text>}
       </>))}

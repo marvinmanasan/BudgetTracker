@@ -1,6 +1,6 @@
 import { withInteractionSound } from '../services/feedback';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { periodSpending } from '../lib/budget-periods';
@@ -9,10 +9,11 @@ import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { displayDate, monthName } from '../lib/display-date';
 import { monthlyTotals } from '../lib/ledger';
-import { formatCentavos, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
+import { formatCentavos, spendingLimitStatus } from '../lib/money';
 import type { Transaction } from '../types/transaction';
 import type { Ledger } from '../types/wallet';
 import { useUI } from './bulsa-form';
+import { SewnBar } from './stitches';
 
 type LimitProps = { date: string; data: Ledger; amount: number | null; original?: Transaction };
 
@@ -52,7 +53,7 @@ function useExpenseLimit({ date, data, amount, original }: LimitProps) {
   };
 }
 
-/** One line above the form's button: what is left after this expense, with a mini bar. Tap for details. */
+/** One line above the form's button: what is left after this expense, with a sewn bar. Tap for details. */
 export function ExpenseLimitPreview(props: LimitProps) {
   const [expanded, setExpanded] = useState(false);
   const ui = useUI();
@@ -61,13 +62,10 @@ export function ExpenseLimitPreview(props: LimitProps) {
   if (!result) return null;
   const { title, dateLabel, limit, spent, projected } = result;
   const summary = spendingLimitStatus(limit - projected) + (props.amount === null ? '' : ' after this expense');
-  const percent = spendingLimitProgressPercent(projected, limit);
   return <Pressable accessibilityRole="button" accessibilityLabel={summary} accessibilityHint={expanded ? undefined : 'Shows the limit details'} accessibilityState={{ expanded }}
-    style={{ minHeight: 48, justifyContent: 'center', gap: 6, paddingHorizontal: 4 }} onPress={withInteractionSound(() => setExpanded(value => !value), 'toggle')}>
-    <Text style={ui.caption}>{summary}</Text>
-    <View accessible={false} style={{ height: 6, borderRadius: 3, backgroundColor: C.track, overflow: 'hidden' }}>
-      <View style={{ width: `${percent}%`, height: 6, backgroundColor: projected > limit ? C.warning : C.accent }} />
-    </View>
+    style={{ minHeight: 48, justifyContent: 'center', gap: 8, paddingHorizontal: 16 }} onPress={withInteractionSound(() => setExpanded(value => !value), 'toggle')}>
+    <Text style={[ui.caption, projected > limit && { color: C.warning }]}>{summary}</Text>
+    <SewnBar value={projected} whole={limit} label="Spending limit used" color={C.progress} trackColor={C.groove} overColor={C.warning} />
     {expanded && <Text style={ui.caption}>{title} · {dateLabel}{'\n'}{formatCentavos(spent)} spent of {formatCentavos(limit)}</Text>}
   </Pressable>;
 }

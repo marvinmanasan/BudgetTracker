@@ -6,12 +6,14 @@ import { saveCategoryAllocations, type CategoryPlan } from '../storage/categorie
 import { PRESET_CHOICES, limitCategory } from '../lib/choices';
 import { centavosInput } from '../lib/editing';
 import { parseBalance } from '../lib/form-money';
-import { formatCentavos, spendingLimitProgressPercent } from '../lib/money';
+import { formatCentavos, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSafeRouter } from '../hooks/use-safe-router';
+import { useResponsive } from '../hooks/use-responsive';
+import { RealMoney } from './flow-parts';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
@@ -30,6 +32,9 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaTheme();
+  const { contentWidth, fontScale } = useResponsive();
+  // Beside the icon tile, inside the card.
+  const rowRoom = contentWidth - 44 - Math.ceil(40 * Math.min(1.5, fontScale));
   const { symbolFor, renames } = useCategoryIcons();
   // The plan shown is the latest one, except while the sheet is open: then it stays the plan the
   // sheet opened on, so its save is checked against what the user saw (a changed plan is not overwritten).
@@ -142,31 +147,31 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
     </View>
     {!!sourceError && <><Text style={ui.error}>{sourceError}</Text><BulsaButton secondary title="Try Again" disabled={busy} onPress={retry} /></>}
     {cap === null ? <><Text style={ui.body}>Set a monthly limit first.</Text><BulsaButton title="Set Monthly Limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} /></> : <>
-      <View style={{ gap: 8 }}>
+      <View style={[ui.card, { padding: 16, gap: 12 }]}>
         <Text style={[ui.body, { color: C.muted }]}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{formatCentavos(Number(allocated))}</Text> of {formatCentavos(cap)} limit used by categories
         </Text>
         <View accessible accessibilityRole="progressbar" accessibilityLabel="Monthly limit given to categories"
           accessibilityValue={{ min: 0, max: 100, now: share, text: `${formatCentavos(Number(allocated))} of ${formatCentavos(cap)}` }}
-          style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: C.track }}>
-          <View style={{ height: '100%', width: `${share}%`, backgroundColor: allocated > BigInt(cap) ? C.warning : C.accent }} />
+          style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: C.track }}>
+          <View style={{ height: '100%', width: `${share}%`, backgroundColor: allocated > BigInt(cap) ? C.warning : C.progress }} />
         </View>
         {allocated > BigInt(cap) && <Text style={ui.error}>Category limits are above the monthly limit.</Text>}
       </View>
-      {(rows.length > 0 || unlimited.length > 0) && <View style={[ui.card, { paddingVertical: 4, gap: 0 }]}>
+      {(rows.length > 0 || unlimited.length > 0) && <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, gap: 0 }]}>
         {rows.map((row, index) => {
           const limit = parseBalance(row.amount) ?? 0;
           const spent = spending.get(row.category) ?? 0;
-          return <View key={row.category} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
+          return <View key={row.category} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <IconTile icon={symbolFor(row.category)} />
-            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
                 <Text style={[ui.body, { fontWeight: '500', flexShrink: 1 }]}>{row.category}</Text>
-                <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(limit)}</Text>
+                <RealMoney centavos={limit} maxWidth={rowRoom} />
               </View>
-              {!!data && <SpendingProgress spent={spent} limit={limit} />}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-                <Text style={[ui.caption, { flexGrow: 1 }]}>{data ? `${formatCentavos(spent)} spent` : ''}</Text>
+              {!!data && <SpendingProgress label={`${row.category} limit used`} spent={spent} limit={limit} />}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                <Text style={[ui.caption, { flexGrow: 1 }, spent > limit && { color: C.warning }]}>{data ? `${formatCentavos(spent)} spent${spent > limit ? ` · ${spendingLimitStatus(limit - spent)}` : ''}` : ''}</Text>
                 <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={blocked} onPress={() => openEditor(row.category, row.amount)} />
                 <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void remove(row)} />
               </View>
@@ -184,7 +189,7 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
       {!!error && !editing && !last && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {editing && <>
         <SoftButton icon={Icons.plus} title="Add category limit" expanded disabled={busy} onPress={closeEditor} accessibilityLabel="Close Add Category Limit" />
-        <View style={[ui.card, { gap: 16 }]} onLayout={event => { const opening = sheetTop.current === null; sheetTop.current = event.nativeEvent.layout.y; if (opening) showSheet(!!category); }}>
+        <View style={[ui.card, { padding: 16, gap: 16 }]} onLayout={event => { const opening = sheetTop.current === null; sheetTop.current = event.nativeEvent.layout.y; if (opening) showSheet(!!category); }}>
           <Text accessibilityRole="header" style={ui.heading}>{rows.some(row => row.category === category) ? `Edit ${category}` : 'Add category limit'}</Text>
           {sections.filter(section => section.options.length > 0).map((section, index) => <View key={section.title ?? `choices-${index}`} accessibilityRole="radiogroup" accessibilityLabel={section.title ?? 'Category Limit Categories'} style={{ gap: 8 }}>
             {!!section.title && <Text accessibilityRole="header" style={ui.caption}>{section.title}</Text>}

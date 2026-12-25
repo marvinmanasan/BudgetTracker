@@ -98,8 +98,8 @@ export default function ArrangeWallets() {
       <View ref={viewport} collapsable={false} style={{ flex: 1 }}>
       <ScrollView ref={scroll} scrollEnabled={!preview} scrollEventThrottle={16}
         onScroll={event => { if (!active.current) offset.current = event.nativeEvent.contentOffset.y; }}
-        onContentSizeChange={(_width, height) => { contentHeight.current = height; }}>
-      <View style={styles.list}>{visible.map((wallet, index) => {
+        onContentSizeChange={(_width, height) => { contentHeight.current = height; }} style={styles.scroller} contentContainerStyle={styles.room}>
+      <View style={[ui.card, styles.list]}>{visible.map((wallet, index) => {
         const dragging = preview?.id === wallet.id;
         let translateY = 0;
         if (preview) {
@@ -144,7 +144,7 @@ export default function ArrangeWallets() {
             if (drop) void move(drop.from, drop.to);
           }}
           onResponderTerminationRequest={() => false} onResponderTerminate={cancel} style={styles.handle}>
-          <BulsaSymbol name={gripIcon} size={22} tintColor={C.muted} accessible={false} pointerEvents="none" />
+          <BulsaSymbol name={gripIcon} size={24} tintColor={C.muted} accessible={false} pointerEvents="none" />
         </View>}
       </View>;
       })}</View></ScrollView></View>}
@@ -154,15 +154,18 @@ export default function ArrangeWallets() {
 
 const createStyles = (c: BulsaColors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16 },
-  list: { borderRadius: 20, paddingVertical: 4, backgroundColor: c.surface },
+  // Room for the card's edge, which the scrolling area would cut.
+  scroller: { marginHorizontal: -8 },
+  room: { paddingHorizontal: 8, paddingTop: 2, paddingBottom: 24 },
+  list: { padding: 0, paddingVertical: 4, gap: 0 },
   // Every row keeps a 2px border (transparent until lifted) so lifting never changes its measured size.
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 6, paddingLeft: 12, paddingRight: 10, columnGap: 8, rowGap: 4, minHeight: 68, borderWidth: 2, borderColor: 'transparent', borderRadius: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 14, paddingRight: 6, columnGap: 8, rowGap: 4, minHeight: 68, borderWidth: 2, borderColor: 'transparent', borderRadius: 16 },
   // Inset divider: starts under the wallet name, past the position number and icon tile.
-  divider: { position: 'absolute', top: -2, left: 92, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.track },
-  identity: { flexDirection: 'row', flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, alignItems: 'center', gap: 10 },
-  position: { color: c.muted, fontSize: 14, lineHeight: 21, minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  divider: { position: 'absolute', top: -2, left: 94, right: 14, height: 1, backgroundColor: c.track },
+  identity: { flexDirection: 'row', flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, alignItems: 'center', gap: 12 },
+  position: { color: c.muted, fontSize: 14, lineHeight: 20, minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] },
   name: { flex: 1, minWidth: 0 },
-  walletName: { color: c.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, elevation: 6, shadowColor: c.text, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } },
+  walletName: { color: c.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, boxShadow: `0px 8px 16px -4px ${c.shadow}` },
   handle: { minWidth: 48, minHeight: 48, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
 });

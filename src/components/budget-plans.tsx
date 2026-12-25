@@ -23,11 +23,11 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: { icon: SymbolName; title: string; subtitle?: string; selected: boolean; onPress: () => void; last?: boolean }) {
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={withInteractionSound(onPress)}
-    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
     <IconTile icon={icon} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
-      {!!subtitle && <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{subtitle}</Text>}
+      {!!subtitle && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{subtitle}</Text>}
     </View>
     <View style={{ width: 20, alignItems: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={20} tintColor={C.accent} accessible={false} />}</View>
   </Pressable>;

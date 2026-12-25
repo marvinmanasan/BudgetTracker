@@ -6,8 +6,12 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { monthName, shiftMonth } from '../lib/display-date';
+import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, ChipGrid, Icons, walletIcon, type SymbolName } from './bulsa-ui';
 import type { ActivityFilters } from '../lib/activity';
+import { raised } from './flow-parts';
+
+const chevronLeft: SymbolName = { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' };
 
 export const ADJUSTMENT_ICON: SymbolName = { ios: 'plusminus', android: 'exposure', web: 'exposure' };
 export const RECORD_TYPES: { value: NonNullable<ActivityFilters['type']>; label: string; icon: SymbolName }[] = [
@@ -31,28 +35,28 @@ function MonthStepper({ value, onChange }: { value: string; onChange: (month: st
   const base = value || today.slice(0, 7);
   const [choosing, setChoosing] = useState(false);
   const [year, setYear] = useState(Number(base.slice(0, 4)));
-  const arrow = (label: string, glyph: string, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
-    style={({ pressed }) => ({ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
-    <Text style={{ fontSize: 22, fontWeight: '600', color: C.accent }}>{glyph}</Text>
+  const arrow = (label: string, icon: SymbolName, disabled: boolean, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
+    style={({ pressed }) => ({ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
+    <BulsaSymbol name={icon} size={20} tintColor={C.accent} accessible={false} />
   </Pressable>;
   const shown = value ? monthName(value) : 'All months';
   return <View style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 8 }}>
-      <View style={{ flexGrow: 1, flexBasis: 200, minHeight: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.track, borderRadius: 14, backgroundColor: C.surface }}>
-        {arrow('Previous month', '‹', base === '0001-01', () => onChange(shiftMonth(base, -1)))}
+      <View style={{ flexGrow: 1, flexBasis: 200, minHeight: 48, flexDirection: 'row', alignItems: 'center', borderRadius: 16, ...raised(C) }}>
+        {arrow('Previous month', chevronLeft, base === '0001-01', () => onChange(shiftMonth(base, -1)))}
         <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${shown}`} accessibilityState={{ expanded: choosing }} onPress={withInteractionSound(() => { setYear(Number(base.slice(0, 4))); setChoosing(open => !open); }, 'toggle')}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
           <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.text }}>{shown}</Text>
         </Pressable>
-        {arrow('Next month', '›', base === '9999-12', () => onChange(shiftMonth(base, 1)))}
+        {arrow('Next month', Icons.chevron, base === '9999-12', () => onChange(shiftMonth(base, 1)))}
       </View>
       <Chip label="All months" selected={!value} onPress={() => { onChange(''); setChoosing(false); }} />
     </View>
     {choosing && <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        {arrow('Previous year', '‹', year <= 1, () => setYear(y => y - 1))}
+        {arrow('Previous year', chevronLeft, year <= 1, () => setYear(y => y - 1))}
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }}>{year}</Text>
-        {arrow('Next year', '›', year >= 9999, () => setYear(y => y + 1))}
+        {arrow('Next year', Icons.chevron, year >= 9999, () => setYear(y => y + 1))}
       </View>
       <ChipGrid max={4} minItemWidth={64}>
         {SHORT_MONTHS.map((label, index) => {
@@ -80,10 +84,10 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
     onChange({ ...filters, type, category });
   }
   const showPayments = payments.some(payment => payment.trim().toLowerCase() !== 'not specified');
-  return <View style={{ gap: 20 }}>
+  return <View style={{ gap: 24 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Text accessibilityRole="header" style={{ color: C.text, ...displayText(C, 20, 24), ...liftHeading(C) }}>Filters</Text>
-      <Pressable accessibilityRole="button" onPress={withInteractionSound(onClear)} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      <Pressable accessibilityRole="button" onPress={withInteractionSound(onClear)} style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.accent }}>Clear all</Text>
       </Pressable>
     </View>

@@ -8,7 +8,7 @@ import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from '../components/bulsa-ui';
-import { ActivityAmount } from '../components/activity-amount';
+import { ActivityHeroAmount } from '../components/activity-amount';
 import { ADJUSTMENT_ICON } from '../components/activity-filters';
 import { UndoNotice } from '../components/undo-notice';
 import { MoneyReview } from '../components/money-review';
@@ -92,12 +92,12 @@ export default function ActivityRecord() {
     {loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : !item ?
       <View style={ui.card}><Text style={ui.heading}>Record not found</Text></View> :
       <>
-        <View style={{ alignItems: 'center', gap: 10, paddingTop: 8, paddingBottom: 4 }}>
+        <View style={{ alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 8 }}>
           <IconTile icon={icon(item)} size={72} />
-          <ActivityAmount item={item} hero />
+          <ActivityHeroAmount item={item} />
           <Text style={{ fontSize: 16, lineHeight: 24, color: C.muted, textAlign: 'center' }}>{subtitle(item)}</Text>
         </View>
-        <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 18 }}>
+        <View style={[ui.card, { paddingVertical: 0, paddingHorizontal: 16, gap: 0 }]}>
           {details(item).map((field, index) => <View key={field.label} accessible accessibilityLabel={`${field.label}, ${field.value}`}
             style={{ minHeight: 56, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 16, rowGap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
             <Text style={{ fontSize: 16, lineHeight: 24, color: C.muted }}>{field.label}</Text>

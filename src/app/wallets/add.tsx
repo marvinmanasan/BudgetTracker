@@ -46,7 +46,7 @@ export default function AddWallet() {
     <BulsaButton title={busy ? 'Saving…' : 'Add Wallet'} disabled={busy} onPress={() => void save()} />
   </>}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconTile icon={Icons.wallet} size={48} />
+      <IconTile icon={Icons.wallet} size={56} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text accessibilityRole="header" style={ui.title}>Add Wallet</Text>
         <Text style={ui.caption}>A money source you track yourself.</Text>
@@ -56,11 +56,11 @@ export default function AddWallet() {
       issue={error === duplicateWalletName ? error : undefined} />
     <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
     {setup === 'intro' && <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />}
-    <View style={{ backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
       <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>Include in Total Budget</Text>
       <Switch hitSlop={12} trackColor={{ false: C.track, true: C.accent }} thumbColor={C.switchThumb} accessibilityLabel="Include in Total Budget" value={included} onValueChange={withInteractionSound(setIncluded, 'toggle')} disabled={busy} />
     </View>
-    {setup !== 'intro' && <View style={{ backgroundColor: C.soft, borderRadius: 20, padding: 18, flexDirection: 'row', gap: 10 }}>
+    {setup !== 'intro' && <View style={[ui.card, { padding: 16, flexDirection: 'row', gap: 12 }]}>
       <BulsaSymbol name={Icons.info} size={20} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={ui.body}>Enter the balance before the transactions you will record.</Text>

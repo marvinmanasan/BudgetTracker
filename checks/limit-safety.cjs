@@ -95,6 +95,10 @@ async function repairExisting() {
   assert.deepEqual(windows([byId.first, byId.b, byId.a, byId.trip]), [['2026-11-01', '2026-12-20'], ['2026-12-21', '2026-12-21'], ['2026-12-22', null], ['2026-12-21', '2026-12-30']],
     'Older limits end the day before the next one; custom dates stay');
   assert.equal(backupCounts(saved).find(row => row.table === 'spending_limits').count, 4, 'The restore review counts spending limits');
+  assert.deepEqual(backupCounts(saved).map(row => row.table).filter(table => ['quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'activity_order'].includes(table)).sort(),
+    ['earned_patches', 'no_spend_days', 'payday', 'quick_adds'], 'The restore review names the daily records too');
+  const screen = require('node:fs').readFileSync('src/app/backup.tsx', 'utf8');
+  for (const { table } of backupCounts(saved)) assert(new RegExp(`\\b${table}: '`).test(screen), `The restore review has a name for ${table}`);
 }
 
 async function renames() {

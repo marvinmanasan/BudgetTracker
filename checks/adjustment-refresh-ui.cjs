@@ -10,7 +10,7 @@ let saveExpected = false, exits = [], dirty = null;
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; } },
-  'react/jsx-runtime': jsx,
+  '../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime': jsx,
   'react-native': { Text: 'Text', View: 'View', BackHandler: { addEventListener: () => ({ remove() {} }) } },
   'expo-router': { useRouter:()=>({ back: () => { if (!saveExpected) assert.fail('A rejected adjustment must not navigate away'); exits.push('back'); } }), useFocusEffect() {}, useLocalSearchParams: () => ({ wallet: 'cash' }) },
   '../components/saved-toast': { showSavedMessage: text => exits.push('toast:' + text) },
