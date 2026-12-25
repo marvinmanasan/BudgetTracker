@@ -1,6 +1,7 @@
 import { useCanGoBack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { displayText } from '../constants/type';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -25,7 +26,6 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { ConfirmPopup } from './confirm-popup';
 import { HeaderDeleteButton } from './header-delete-button';
-import { SelectionFade } from './motion-views';
 import { PaydayCard, PaydayDivider, PaydayIcons, PaydayRowText, PaydaySwitch, PaydayTile } from './payday-rows';
 import { showSavedMessage } from './saved-toast';
 
@@ -45,6 +45,20 @@ export function draftPlan(draft: Draft, today: string): PaydayPlan {
   const lowPerDayCentavos = parseBalance(draft.low);
   if (lowPerDayCentavos === null || lowPerDayCentavos < 0) throw new Error('Enter a low amount of zero or more, with up to two decimal places.');
   return { cadence: draft.cadence, anchorDate, lowPerDayCentavos, showLowFirst: draft.showLowFirst };
+}
+
+const EASE = Easing.bezier(0.25, 0.1, 0.25, 1), RING = { duration: 160, easing: EASE }, DOT = { duration: 120, easing: EASE }, GROW = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) };
+/** The ring takes its color while the dot grows in. */
+function RadioDot({ on }: { on: boolean }) {
+  const { colors: C } = useBulsaTheme(), start = on ? 1 : 0;
+  const ring = useSharedValue(start), dot = useSharedValue(start), size = useSharedValue(on ? 1 : 0.4);
+  useEffect(() => { ring.set(withTiming(on ? 1 : 0, RING)); dot.set(withTiming(on ? 1 : 0, DOT)); size.set(withTiming(on ? 1 : 0.4, GROW)); }, [dot, on, ring, size]);
+  const ringLook = useAnimatedStyle(() => ({ opacity: ring.get() })), dotLook = useAnimatedStyle(() => ({ opacity: dot.get(), transform: [{ scale: size.get() }] }));
+  const circle = { width: 24, height: 24, borderRadius: 12, borderWidth: 2 } as const;
+  return <View pointerEvents="none" accessible={false} style={[circle, { borderColor: C.outline }]}>
+    <Animated.View style={[circle, { position: 'absolute', left: -2, top: -2, borderColor: C.accent }, ringLook]} />
+    <Animated.View style={[{ position: 'absolute', left: 4, top: 4, width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }, dotLook]} />
+  </View>;
 }
 
 export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
@@ -97,22 +111,20 @@ export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
   return <BulsaScreen header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
     <BackButton disabled={busy} />
     {!isNew && <HeaderDeleteButton accessibilityLabel="Clear payday" accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => { clearError(); setClearing(true); }} />}
-  </View>} footer={<>
+  </View>} footer={<View style={{ gap: 12, paddingBottom: 8 }}>
     {!!error && !clearing && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     <BulsaButton title={busy ? 'Saving…' : 'Save Payday'} disabled={busy} onPress={() => void save()} />
-  </>}>
+  </View>}>
     <Text accessibilityRole="header" style={ui.title}>Payday</Text>
     <Text accessibilityRole="header" style={ui.heading}>How often</Text>
     <View accessibilityRole="radiogroup" accessibilityLabel="How often" style={[ui.card, { paddingVertical: 4, paddingHorizontal: 16, gap: 0 }]}>
       {PAYDAY_CADENCES.map((cadence, at) => {
         const on = draft.cadence === cadence;
         return <View key={cadence}>
-          {at > 0 && <View style={{ height: 1, marginLeft: 36, backgroundColor: C.track }} />}
+          {at > 0 && <View style={{ height: 1, marginBottom: -1, marginLeft: 36, backgroundColor: C.track }} />}
           <Pressable accessibilityRole="radio" accessibilityLabel={CADENCE_NAMES[cadence]} accessibilityState={{ checked: on, disabled: busy }} disabled={busy}
             onPress={() => { if (!on) { feedback('selection'); change({ cadence }); } }} style={({ pressed }) => ({ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.accent : C.outline, alignItems: 'center', justifyContent: 'center' }}>
-              <SelectionFade visible={on} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }} />
-            </View>
+            <RadioDot on={on} />
             <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>{CADENCE_NAMES[cadence]}</Text>
           </Pressable>
         </View>;
@@ -134,10 +146,10 @@ export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
           <PaydayTile icon={PaydayIcons.cash} hue="green" />
           <PaydayRowText title="Low amount" text="For one day" />
         </View>
-        <View style={{ width: lowWidth, maxWidth: '100%', minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <View style={{ width: lowWidth, maxWidth: '100%', minHeight: 48, paddingHorizontal: 11, borderRadius: 12, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
           <Text accessible={false} style={{ ...displayText(C, 20), color: C.text }}>₱</Text>
           <TextInput accessibilityLabel="Low amount for one day, in pesos" value={draft.low} onChangeText={text => { typingSound(draft.low, text); change({ low: text }); }} editable={!busy} maxLength={10} keyboardType="decimal-pad" selectTextOnFocus
-            style={{ flex: 1, minWidth: 0, minHeight: 48, padding: 0, ...displayText(C, 20), color: C.text }} />
+            style={{ flex: 1, minWidth: 0, minHeight: 46, padding: 0, ...displayText(C, 20), letterSpacing: 0, color: C.text, fontVariant: ['tabular-nums', 'lining-nums'] }} />
         </View>
       </View>
       <PaydayDivider />

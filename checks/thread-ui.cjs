@@ -45,14 +45,14 @@ const routes = [], theme = { dark: false, preferences: { themeStyle: 'stitched' 
 let focused = true;
 const native = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: ({ children }) => children }, 'react-native': { Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', View: 'View', StyleSheet: { create: s => s, absoluteFill: {} }, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
-  'react-native-reanimated': { default: { View: 'View' }, useSharedValue: value => ({ get: () => value, set() {} }), useAnimatedStyle: f => f(), withTiming: v => v, Easing: { bezier() {}, out() {} } },
+  'react-native-reanimated': { default: { View: 'View' }, useSharedValue: value => ({ get: () => value, set() {} }), useAnimatedStyle: f => f(), withTiming: v => v, withDelay: (_, v) => v, Easing: { bezier() {}, out() {} } },
   'react-native-svg': Object.fromEntries(['default', 'G', 'Path', 'Rect', 'Text'].map(name => [name, `Svg${name}`])), 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useIsFocused: () => focused, useFocusEffect() {}, useCanGoBack: () => true, Redirect: 'Redirect' },
   '../hooks/use-safe-router': { useSafeRouter: () => Object.fromEntries(['push', 'replace', 'back', 'goToTab'].map(name => [name, to => routes.push([name, to])])) },
   '../hooks/use-responsive': { useResponsive: () => ({ width: 390, contentWidth: 342, screenPadding: 24, fontScale: 1 }) },
   '../services/feedback': { feedback() {}, interactionSound() {}, typingSound() {}, withInteractionSound: work => work },
   './bulsa-ui': { SegmentedControl: 'Segments', Icons: parts }, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './bulsa-button': { BulsaButton: 'Button' }, './motion-views': { SelectionFade: 'Fade' },
-  '../constants/motion': { Motion: {} }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
+  '../constants/motion': { Motion: { sewWait: 200 } }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
 };
 native['../components/bulsa-ui'] = native['./bulsa-ui'];
 const fields = { BackButton: 'Back', ReadState: 'ReadState', RefreshError: 'RefreshError', useUI: () => new Proxy({}, { get: () => ({}) }) };
@@ -72,7 +72,8 @@ theme.colors = load('src/constants/bulsa.ts').LightColors;
 native['../hooks/use-bulsa-theme'] = { useBulsaTheme: () => theme };
 native['../hooks/use-current-date'] = { useCurrentDate: () => today };
 const stitch = { DaySymbol: 'DaySymbol', MonthMark: 'MonthMark' };
-Object.assign(native, { './stitches': stitch, '../components/stitches': stitch });
+const daysButton = { DaysButton: 'Button' };
+Object.assign(native, { './stitches': stitch, '../components/stitches': stitch, './days-button': daysButton, '../components/days-button': daysButton });
 const { ledgerResource } = load('src/hooks/ledger-store.ts'), { noSpendResource } = load('src/hooks/daily-store.ts'), { savingsResource } = load('src/hooks/use-savings.ts');
 
 const expense = date => ({ id: `e${date}`, type: 'expense', amountCentavos: 100, category: 'Food', date, paymentMethod: 'x', walletId: 'c' });
@@ -80,13 +81,14 @@ const ledger = transactions => ({ wallets: [], transactions, transfers: [], chan
 const records = [expense('2026-10-30'), expense('2026-12-05'), { ...expense('2026-12-07'), type: 'income' }, expense('2026-12-21')];
 const show = more => ledgerResource.put(ledger([...records, ...more]));
 
-const { default: Thread } = loadScreen('src/app/thread.tsx', native, load), { monthLayout, newestStitch } = loadScreen('src/components/thread-month.tsx', native, load);
-let screen;
-const look = () => screen = all(draw({ type: Thread, props: {} }));
+const { default: Thread } = loadScreen('src/app/thread.tsx', native, load), { monthLayout, changedDay, withChange } = loadScreen('src/components/thread-month.tsx', native, load);
+
+const look = () => all(draw({ type: Thread, props: {} }));
 const label = wanted => look().find(node => node.props.accessibilityLabel === wanted);
 const button = title => look().find(node => node.type === 'Button' && node.props.title === title);
 const sheet = () => look().find(node => node.props.accessibilityViewIsModal === true);
-const sewing = () => look().filter(node => node.type === 'DaySymbol' && node.props.sewIn).length;
+// The marks that move, day by day. The last one of a day is the one that stays.
+const moving = () => look().filter(node => node.type === 'DaySymbol' && node.props.size === 32).map(node => node.props.mark);
 
 (async () => {
   assert.equal(look().some(node => node.type === 'ReadState' && node.props.loading), true, 'Until the records are read, no thread is guessed');
@@ -100,14 +102,14 @@ const sewing = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   for (const day of days) { const { height, width } = day.props.style({ pressed: false }); assert(height >= 48); assert(width + day.props.hitSlop.left + day.props.hitSlop.right >= 48); assert.equal(day.props.accessibilityRole, 'button'); }
   assert.deepEqual(['Sunday, December 6, no spending', 'Monday, December 7, sewn', 'Saturday, December 19, loose', 'Tuesday, December 22, today, nothing yet', 'Wednesday, December 23, blank'].map(name => label(name)?.props.disabled), [false, false, false, false, true]);
   assert.equal(look().filter(node => node.type === 'SvgText' && Number(words(node.inside)) === 22)[0].props.fontWeight, '700', 'Today stands out');
-  assert.equal(sewing(), 0, 'Nothing moves when the screen opens');
+  assert.deepEqual(moving(), [], 'Nothing moves when the screen opens');
 
   // Arrows: down to the first record, never into the future.
   assert.equal(label('Next Month').props.disabled, true);
   label('Previous Month').props.onPress(); assert(label('Sunday, November 1, loose')); assert(button('Add what you missed on November 30')); assert(!button('I spent ₱0 today'), 'Today is not on this page');
   label('Previous Month').props.onPress(); assert(label('Friday, October 30, sewn')); assert.equal(label('Thursday, October 29, blank').props.disabled, true, 'Before the first record');
   assert.equal(label('Previous Month').props.disabled, true);
-  label('Next Month').props.onPress(); label('Next Month').props.onPress(); assert.equal(label('Next Month').props.disabled, true); assert.equal(sewing(), 0, 'Turning pages sews nothing');
+  label('Next Month').props.onPress(); label('Next Month').props.onPress(); assert.equal(label('Next Month').props.disabled, true); assert.deepEqual(moving(), [], 'Turning pages sews nothing');
 
   // A loose day: Add Expense for that date.
   assert.equal(sheet(), undefined);
@@ -121,10 +123,11 @@ const sewing = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   let done; hold = new Promise(resolve => { done = resolve; });
   button('I spent ₱0 that day').props.onPress(); button('I spent ₱0 that day').props.onPress();
   assert.deepEqual(saves, [['mark', '2026-12-19']]); done(); hold = null; await settle(); await settle();
-  assert(label('Saturday, December 19, no spending')); assert.equal(sewing(), 1, 'The new star sews itself'); assert(label('No-spend days, 2')); assert(label('Loose, 16'));
+  assert(label('Saturday, December 19, no spending')); assert.deepEqual(moving(), ['loose', 'star'], 'The loose thread goes and the new star lands'); assert(label('No-spend days, 2'));
+  assert.match(words([sheet()]), /Sewn as a no-spend day\./); assert(label('Loose, 16'));
   assert.equal(button('I spent ₱0 that day').props.selected, true);
   button('I spent ₱0 that day').props.onPress(); await settle(); await settle();
-  assert(label('Saturday, December 19, loose')); assert.equal(sewing(), 0); assert.deepEqual(saves.pop(), ['unmark', '2026-12-19']);
+  assert(label('Saturday, December 19, loose')); assert.deepEqual(moving(), ['star', 'loose'], 'and the same marks turn back'); assert.deepEqual(saves.pop(), ['unmark', '2026-12-19']);
   fail = true; button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); fail = false;
   assert.match(words([sheet()]), /Disk full/); assert(label('Saturday, December 19, loose'), 'A failed save changes nothing');
   button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); assert.doesNotMatch(words([sheet()]), /Disk full/, 'and can be tried again');
@@ -135,21 +138,40 @@ const sewing = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   label('Close').props.onPress(); assert.equal(sheet(), undefined);
 
   // Saved on another screen: it waits for this one, then sews once.
-  label('Previous Month').props.onPress(); look(); label('Next Month').props.onPress(); assert.equal(sewing(), 0, 'A sewn stitch is never sewn again');
-  focused = false; show([expense('2026-12-22')]); assert(label('Tuesday, December 22, today, nothing yet')); assert.equal(sewing(), 0);
-  focused = true; assert(label('Tuesday, December 22, sewn')); assert.equal(sewing(), 1); assert(!button('I spent ₱0 today'), 'Today has an expense');
-  show([]); assert(button('I spent ₱0 today')); assert.equal(sewing(), 0, 'Undo takes the stitch out at once');
+  label('Previous Month').props.onPress(); look(); label('Next Month').props.onPress(); assert.deepEqual(moving(), [], 'A sewn stitch is never sewn again');
+  focused = false; show([expense('2026-12-22')]); assert(label('Tuesday, December 22, today, nothing yet')); assert.deepEqual(moving(), []);
+  focused = true; assert(label('Tuesday, December 22, sewn')); assert.deepEqual(moving(), ['sewn'], 'Today has no mark to take away'); assert(!button('I spent ₱0 today'), 'Today has an expense');
+  show([]); assert(button('I spent ₱0 today')); assert.deepEqual(moving(), ['sewn'], 'Undo lifts the stitch off again');
   button('I spent ₱0 today').props.onPress(); await settle(); await settle(); assert(button('Today is sewn')); assert.equal(button('Today is sewn').props.selected, true);
   button('Today is sewn').props.onPress(); await settle(); await settle(); assert(button('I spent ₱0 today'), 'A second tap takes it back');
 
+  // An expense turns a star into a stitch, and deleting it brings the star back.
+  show([expense('2026-12-06')]); assert(label('Sunday, December 6, sewn')); assert.deepEqual(moving().slice(-2), ['star', 'sewn']);
+  show([]); assert(label('Sunday, December 6, no spending')); assert.deepEqual(moving().slice(-2), ['sewn', 'star']);
+
   // Midnight, also into a new month.
-  today = '2026-12-23'; assert(label('Tuesday, December 22, loose')); assert(label('Wednesday, December 23, today, nothing yet')); assert.equal(sewing(), 0);
-  today = '2027-01-01'; assert(label('Friday, January 1, today, nothing yet'), 'The page follows today'); assert.equal(sewing(), 0);
+  today = '2026-12-23'; assert(label('Tuesday, December 22, loose')); assert(label('Wednesday, December 23, today, nothing yet')); assert.deepEqual(moving(), [], 'Midnight sews nothing');
+  today = '2027-01-01'; assert(label('Friday, January 1, today, nothing yet'), 'The page follows today'); assert.deepEqual(moving(), []);
 
   // Several new stitches at once (a restore) stay still.
-  assert.equal(newestStitch('loose,open', 'sewn,sewn'), -1); assert.equal(newestStitch('loose,open', 'loose,star'), 1); assert.equal(newestStitch('star,open', 'sewn,open'), -1);
+  assert.equal(changedDay('loose,open', 'sewn,sewn'), null); assert.deepEqual(changedDay('loose,open', 'loose,star'), { at: 1, marks: ['open', 'star'] }); assert.deepEqual(changedDay('star,open', 'sewn,open').marks, ['star', 'sewn'], 'A star turns into a stitch');
+  let moved = [];
+  for (const at of [0, 1, 2, 3, 4]) moved = withChange(moved, { at, marks: ['loose', 'star'] });
+  assert.deepEqual(moved.map(day => day.at), [1, 2, 3, 4], 'Never more than four days in motion'); assert.deepEqual(withChange(moved, null), []);
+  assert.deepEqual(withChange([{ at: 1, marks: ['loose', 'star'] }], { at: 1, marks: ['star', 'sewn'] }), [{ at: 1, marks: ['loose', 'star', 'sewn'] }]);
+
+  // One loose day left: its button stays and says that it is sewn, until the page is turned.
+  today = '2026-12-22'; noSpendResource.put(marked = []); slots = new Map();
+  ledgerResource.put(ledger(Array.from({ length: 21 }, (_, day) => expense(`2026-12-${String(day + 1).padStart(2, '0')}`)).filter(({ date }) => date !== '2026-12-19')));
+  button('Add what you missed on Saturday').props.onPress(); button('I spent ₱0 that day').props.onPress(); await settle(); await settle();
+  assert(button('Saturday is sewn')); label('Close').props.onPress(); button('Saturday is sewn').props.onPress(); assert.equal(button('I spent ₱0 that day').props.selected, true);
+  button('I spent ₱0 that day').props.onPress(); await settle(); await settle(); assert(button('Add what you missed on Saturday'));
   // The approved drawing at 390 wide, one more row, and large text on a narrow phone.
   assert.equal(monthLayout(342, 1, 1, 31).height, 304); assert.deepEqual(monthLayout(342, 1, 1, 31).place(21), { x: 83, y: 190 }); assert.equal(monthLayout(342, 1, 6, 30).height, 356);
   const large = monthLayout(288, 2, 1, 31); assert(large.row > 52 && large.text === 24 && large.cell > 38 && large.markY - 16 > large.numberY - 12 - 3);
+  // Turning pages with 10,000 records reads none of them again.
+  let reads = 0; const many = Array.from({ length: 10000 }, (_, i) => { const record = expense(new Date(Date.UTC(2024, 0, 1 + i % 1000)).toISOString().slice(0, 10)); return { ...record, get date() { reads++; return record.date; } }; });
+  slots = new Map(); ledgerResource.put(ledger(many)); look(); assert(reads >= 10000); reads = 0;
+  for (let turn = 0; turn < 12; turn++) { label('Previous Month').props.onPress(); look(); } assert.equal(reads, 0);
   console.log('Thread screen checks passed.');
 })().catch(error => { console.error(error); process.exit(1); });

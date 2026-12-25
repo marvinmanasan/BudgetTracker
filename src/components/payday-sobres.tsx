@@ -1,17 +1,18 @@
 import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { Motion } from '../constants/motion';
+import Animated, { useAnimatedStyle, useSharedValue, Easing, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { monthDay } from '../lib/day-names';
 import { shiftLimitDate } from '../lib/spending-limits';
 
 // One envelope for each day. The envelopes are one still drawing. Only the bills behind them move,
-// in groups (today, and the other days of a row), so 14 days need three moving parts instead of 14.
+// one after another from today on: at most 14 moving parts.
 
 const WIDE = 30;
-const RISE = 56; // how far a bill stands out of its envelope at most
+const RISE = 56; // room above an envelope
+const FULL = 52; // how far a full bill stands out
+const SLIDE = { duration: 380, easing: Easing.bezier(0.16, 1, 0.3, 1) }, STAGGER = 20;
 const PAPER = { face: '#F0E2C4', edge: '#C4AC7B', fold: '#B79F6E', inside: '#CDB78A' };
 
 /** Places of the envelopes: up to nine in one row, more in rows of seven. */
@@ -25,20 +26,17 @@ export function sobreLayout(width: number, drawn: number, filled: boolean, fontS
     place: (at: number) => ({ x: at % perRow * pitch, y: Math.floor(at / perRow) * (rowHeight + 16) }) };
 }
 
-const Bill = ({ x }: { x: number }) => <G transform={`translate(${x} 0)`}>
-  <Rect x={4} y={0} width={22} height={76} rx={2} fill="#C3A5DB" />
-  <Rect x={7} y={3} width={16} height={70} rx={1} fill="none" stroke="#6A4691" strokeOpacity={0.55} strokeWidth={1} />
-</G>;
-
-/** Bills that rise together. full is 0 to 1. The view cuts them off behind the front of the envelopes. */
-function Bills({ places, width, y, full }: { places: number[]; width: number; y: number; full: number }) {
-  const down = useSharedValue((1 - full) * RISE);
-  useEffect(() => { down.set(withTiming((1 - full) * RISE, Motion.sew)); }, [down, full]);
+/** The bill of one day. full is 0 to 1. The view cuts it off behind the front of its envelope. */
+const Bill = memo(function Bill({ at, x, y, full }: { at: number; x: number; y: number; full: number }) {
+  const below = Math.round(RISE - full * FULL), down = useSharedValue(below);
+  useEffect(() => { down.set(withDelay(at * STAGGER, withTiming(below, SLIDE))); }, [at, below, down]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() }] }));
-  return <View style={{ position: 'absolute', left: 0, top: y, width, height: 73, overflow: 'hidden' }}>
-    <Animated.View style={slide}><Svg width={width} height={76}>{places.map(x => <Bill key={x} x={x} />)}</Svg></Animated.View>
+  return <View style={{ position: 'absolute', left: x + 4, top: y, width: 22, height: 73, overflow: 'hidden' }}>
+    <Animated.View style={[{ height: 76, borderRadius: 2, backgroundColor: '#C3A5DB' }, slide]}>
+      <View style={{ position: 'absolute', left: 2.5, top: 2.5, width: 17, height: 71, borderRadius: 1.5, borderWidth: 1, borderColor: 'rgba(106,70,145,0.55)' }} />
+    </Animated.View>
   </View>;
-}
+});
 
 const Envelopes = memo(function Envelopes({ from, drawn, filled, width, fontScale }: { from: string; drawn: number; filled: boolean; width: number; fontScale: number }) {
   const { colors: C } = useBulsaTheme();
@@ -67,11 +65,7 @@ export function Sobres({ from, drawn, filled, today, others, width, fontScale, l
   const layout = sobreLayout(width, drawn, filled, fontScale);
   return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height: layout.height }}>
     {filled && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Bills places={[0]} width={WIDE} y={0} full={today} />
-      {Array.from({ length: layout.rows }, (_, row) => {
-        const places = Array.from({ length: drawn }, (_, at) => at).filter(at => at > 0 && Math.floor(at / layout.perRow) === row).map(at => layout.place(at).x);
-        return places.length > 0 && <Bills key={row} places={places} width={width} y={layout.place(row * layout.perRow).y} full={others} />;
-      })}
+      {Array.from({ length: drawn }, (_, at) => <Bill key={at} at={at} {...layout.place(at)} full={at ? others : today} />)}
     </View>}
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Envelopes from={from} drawn={drawn} filled={filled} width={width} fontScale={fontScale} /></View>
   </View>;
