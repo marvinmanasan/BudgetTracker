@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BackButton, ReadState, useUI } from '@/components/bulsa-form';
 import { BulsaScreen } from '@/components/bulsa-screen';
+import { ChosenPocket } from '@/components/chosen-pocket';
 import { BanigCard, FabricPicker } from '@/components/fabric-picker';
 import { FirstPatch, PatchCollection } from '@/components/patch-collection';
-import { Pocket } from '@/components/pocket';
 import { pocketLook } from '@/constants/fabrics';
 import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useEarnedPatches, usePatchFacts } from '@/hooks/use-patches';
@@ -40,7 +40,7 @@ export default function Patches() {
 
   return <BulsaScreen header={<BackButton />}>
     <Text accessibilityRole="header" style={ui.title}>Your Pocket</Text>
-    <View accessible accessibilityRole="image" accessibilityLabel={`Your pocket, ${look.name}`}><Pocket look={look} width={contentWidth} minHeight={120} hidden={false} /></View>
+    <View accessible accessibilityRole="image" accessibilityLabel={`Your pocket, ${look.name}`}><ChosenPocket look={look} width={contentWidth} height={120} /></View>
     <View style={styles.fabrics}><FabricPicker value={fabric} banigLeft={left ?? 0} disabled={(saving && !wanted) || left === null} onChoose={next => void choose(next)} onLocked={() => { setAsked(true); setSaveError(''); }} /></View>
     <Text accessibilityLiveRegion="polite" style={saveError ? ui.error : ui.caption}>{saveError || (asked && left && earned ? `${banigText(earned)}.` : `${look.name} is on your pocket.`)}</Text>
     {!earned ? <ReadState loading={!error} error={error} retry={() => void reload()} /> : <>

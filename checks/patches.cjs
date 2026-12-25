@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { performance } = require('node:perf_hooks');
 const load = require('./load-typescript.cjs').createLoader();
 const { threadIndex, monthThread, lastSevenDays, threadStreaks } = load('src/lib/thread.ts');
-const { PATCHES, patchFacts, newPatches, patchProgress, patchesToBanig, banigText } = load('src/lib/patches.ts');
+const { PATCHES, patchFacts, newPatches, patchProgress, patchesToBanig, banigText, seasonText, nextSeasons } = load('src/lib/patches.ts');
 const { PATCH_IDS } = load('src/types/daily.ts');
 
 let next = 0;
@@ -91,10 +91,17 @@ assert.equal(progress('under-limit', {}, '2026-12-05'), 'Set a monthly limit fir
 assert.equal(progress('under-limit', { expenses: [spent('2026-12-01', 500)], rules: [rule('2026-12-01', 500)] }, '2026-12-05'), 'December is within its limit so far');
 assert.equal(progress('under-limit', { expenses: [spent('2026-12-01', 501)], rules: [rule('2026-12-01', 500)] }, '2026-12-05'), 'Next chance: January');
 
+// When a season is on, in the words of the drawing.
+assert.deepEqual(['2026-12-22', '2026-12-30', '2026-12-31', '2026-12-01', '2026-11-30'].map(day => seasonText('parol', day)), ['9 days left', '1 day left', 'Last day', '30 days left', 'December']);
+assert.deepEqual(['2026-12-22', '2026-02-28', '2026-03-01', '2026-05-31', '2026-06-01'].map(day => seasonText('saranggola', day)), ['March to May', 'March to May', '91 days left', 'Last day', 'March to May']);
+assert.equal(seasonText('tag-ulan', '2026-12-22'), 'June to August'); assert.equal(seasonText('streak-7', '2026-12-22'), '');
+assert.deepEqual(['2026-12-22', '2027-01-01', '2026-05-31', '2026-06-01', '2026-09-01'].map(day => nextSeasons(day)[0]), ['parol', 'saranggola', 'saranggola', 'tag-ulan', 'parol']);
+assert.deepEqual(nextSeasons('2026-12-22'), ['parol', 'saranggola', 'tag-ulan']);
+
 // Banig opens at five sewn patches. Loose ones do not count.
 const owned = (sewn, loose = 0) => PATCH_IDS.slice(0, sewn + loose).map((patchId, i) => ({ patchId, earnedOn: '2026-12-01', sewnOn: i < sewn ? '2026-12-02' : null }));
 assert.deepEqual([[], owned(3, 5), owned(4), owned(5), owned(8)].map(patchesToBanig), [5, 2, 1, 0, 0]);
-assert.equal(banigText(owned(3)), 'Sew 2 more patches to open Banig'); assert.equal(banigText(owned(4)), 'Sew 1 more patch to open Banig'); assert.equal(banigText(owned(5)), '');
+assert.equal(banigText(owned(3)), 'Sew 2 more to use Banig'); assert.equal(banigText(owned(4)), 'Sew 1 more to use Banig'); assert.equal(banigText(owned(5)), '');
 
 // Everything after one quick add, with 10,000 records.
 const { pocketFind } = load('src/lib/pocket-finds.ts');

@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BackButton, ReadState, useUI } from '@/components/bulsa-form';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
+import { SharePictureButton } from '@/components/share-picture-button';
 import { EmptyWrapPocket, WrapPocket } from '@/components/wrap-pocket';
 import { WrapReceipt } from '@/components/wrap-receipt';
 import { noSpendResource, patchesResource } from '@/hooks/daily-store';
@@ -80,7 +81,7 @@ const LATER = { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_ri
 function Wrap({ wrap, withYear, earlier, later, onMonth }: { wrap: MonthWrap; withYear: boolean; earlier?: string; later?: string; onMonth: (month: string) => void }) {
   const ui = useUI();
   const { colors: C, preferences } = useBulsaTheme();
-  const { contentWidth, fontScale } = useResponsive();
+  const { contentWidth, fontScale, screenPadding } = useResponsive();
   const [open, setOpen] = useState(true), [hidden, setHidden] = useState(true);
   // The picture is taken from this very receipt. While that happens, nothing on it can change.
   const receipt = useRef<ComponentRef<typeof View>>(null);
@@ -106,28 +107,35 @@ function Wrap({ wrap, withYear, earlier, later, onMonth }: { wrap: MonthWrap; wi
     style={({ pressed }) => [styles.arrow, !to && styles.off, pressed && styles.pressed]}><BulsaSymbol name={icon} size={24} tintColor={C.accent} accessible={false} /></Pressable>;
 
   // Side by side while both labels fit on one line.
-  const stack = fontScale > 1.15 || contentWidth < 300;
-  return <BulsaScreen header={<BackButton />} footer={<>
-    {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-    <View style={[styles.buttons, stack && styles.stacked]}>
-      <View style={!stack && styles.half}><BulsaButton secondary title={hidden ? 'Show Amounts' : 'Hide Amounts'} disabled={sharing || !open} onPress={() => setHidden(!hidden)} /></View>
-      <View style={!stack && styles.half}><BulsaButton title="Share Picture" disabled={sharing || !open} onPress={() => void share()} /></View>
+  const stack = fontScale > 1.15 || contentWidth < 300, half = stack ? null : styles.half;
+  // Nothing divides the buttons from the page here, so they stand below their own scrolling part.
+  return <BulsaScreen scrollable={false} header={<BackButton />}>
+    <ScrollView showsVerticalScrollIndicator={false} style={[styles.scroll, { marginHorizontal: -screenPadding }]} contentContainerStyle={[styles.content, { paddingHorizontal: screenPadding }]}>
+      <View style={styles.head}>
+        <Text accessibilityRole="header" style={[ui.title, styles.title]}>Your {withYear ? wrap.title : name}</Text>
+        {(!!earlier || !!later) && <View style={styles.arrows}>{arrow(earlier, 'Earlier month', EARLIER)}{arrow(later, 'Later month', LATER)}</View>}
+      </View>
+      <WrapPocket width={contentWidth} open={open} word={open ? 'Tuck It Back' : `Open ${name}`} label={open ? `Tuck ${name} back` : `Open ${name}`} disabled={sharing} onPress={() => setOpen(!open)}>
+        <WrapReceipt ref={receipt} lines={lines} width={contentWidth} style={preferences.themeStyle} font={C.font} backdrop={sharing ? C.background : undefined} />
+      </WrapPocket>
+    </ScrollView>
+    <View style={styles.footer}>
+      {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
+      <View style={[styles.buttons, stack && styles.stacked]}>
+        <View style={half}><BulsaButton secondary title={hidden ? 'Show Amounts' : 'Hide Amounts'} disabled={sharing || !open} onPress={() => setHidden(!hidden)} /></View>
+        <View style={half}><SharePictureButton disabled={sharing || !open} onPress={() => void share()} /></View>
+      </View>
     </View>
-  </>}>
-    <View style={styles.head}>
-      <Text accessibilityRole="header" style={[ui.title, styles.title]}>Your {withYear ? wrap.title : name}</Text>
-      {(!!earlier || !!later) && <View style={styles.arrows}>{arrow(earlier, 'Earlier month', EARLIER)}{arrow(later, 'Later month', LATER)}</View>}
-    </View>
-    <WrapPocket width={contentWidth} open={open} word={open ? 'Tuck It Back' : `Open ${name}`} label={open ? `Tuck ${name} back` : `Open ${name}`} disabled={sharing} onPress={() => setOpen(!open)}>
-      <WrapReceipt ref={receipt} lines={lines} title={wrap.title} width={contentWidth} style={preferences.themeStyle} font={C.font} backdrop={sharing ? C.background : undefined} />
-    </WrapPocket>
   </BulsaScreen>;
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1, marginTop: -12 },
+  content: { paddingTop: 12, paddingBottom: 32, gap: 16 },
+  footer: { paddingTop: 8, marginBottom: -8, gap: 12 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   title: { flexShrink: 1 },
-  arrows: { flexDirection: 'row', marginRight: -12 },
+  arrows: { flexDirection: 'row', marginRight: -12, marginVertical: -2 },
   arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.35 },
   pressed: { opacity: 0.65 },

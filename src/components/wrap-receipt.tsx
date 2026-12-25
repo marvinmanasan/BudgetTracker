@@ -28,7 +28,7 @@ export function receiptText(lines: readonly WrapLine[]): ReceiptText {
   for (const { id, label, value } of lines) {
     if (id === 'kept') text.kept = label ? { big: value } : { over: value };
     else if (id === 'category') { const { name, amount } = split(value); text.rows.push({ id, label: `Most went to ${name}`, amount }); }
-    else if (id === 'week') { const { name, amount } = split(value); text.rows.push({ id, label: `Cheapest week, ${name.replace(/^([A-Z][a-z]{2})[a-z]+/, '$1')}`, amount }); }
+    else if (id === 'week') { const { name, amount } = split(value); text.rows.push({ id, label: `Cheapest week, ${name.replace(/^([A-Z][a-z]{2})[a-z]+/, '$1').replace('–', ' to ')}`, amount }); }
     else if (id === 'savings') text.rows.push({ id, label: 'Put into savings', amount: value });
     else if (id === 'sewn') stat(id, value.split(' ')[0], 'day sewn', 'days sewn');
     else if (id === 'no-spend') stat(id, value, 'no-spend day', 'no-spend days');
@@ -41,18 +41,19 @@ export function receiptText(lines: readonly WrapLine[]): ReceiptText {
 /** tucked: how much of the paper stays in the pocket. It is blank. */
 export const RECEIPT = { side: 16, top: 16, bottom: 16, tucked: 40 } as const;
 const PAPER = '#FBF4E4', INK = '#33241A', PALE = '#5E4A3B', LINE = '#BFA98A';
-const TOOTH = 10, TEETH = 7;
+const TOOTH = 10, TEETH = 7, ABOVE = 3; // the tips stand 3 below the top of the paper
 
 /** Paper with a torn top edge. */
 function paperPath(width: number, height: number): string {
-  const count = Math.max(1, Math.round(width / TOOTH / 2)) * 2, step = width / count;
-  let path = `M0 ${TEETH}`;
-  for (let at = 0; at < count; at++) path += `L${Math.round((at + 0.5) * step * 100) / 100} ${at % 2 ? TEETH : 0}`;
-  return `${path}L${width} ${TEETH}V${height}H0Z`;
+  // An odd number of slopes: a tip near both sides.
+  const count = Math.max(0, Math.round((width / TOOTH - 1) / 2)) * 2 + 1, step = width / count;
+  let path = `M0 ${TEETH + ABOVE}`;
+  for (let at = 0; at < count; at++) path += `L${Math.round((at + 0.5) * step * 100) / 100} ${ABOVE + (at % 2 ? TEETH : 0)}`;
+  return `${path}L${width} ${TEETH + ABOVE}V${height}H0Z`;
 }
 
-export const WrapReceipt = memo(function WrapReceipt({ lines, title, width, style: look, font, backdrop, ref }: {
-  lines: readonly WrapLine[]; title: string; width: number; style: ThemeStyle; font?: DisplayFont;
+export const WrapReceipt = memo(function WrapReceipt({ lines, width, style: look, font, backdrop, ref }: {
+  lines: readonly WrapLine[]; width: number; style: ThemeStyle; font?: DisplayFont;
   /** Color behind the paper, only while its picture is taken. */
   backdrop?: string; ref?: Ref<ComponentRef<typeof View>>;
 }) {
@@ -86,11 +87,10 @@ export const WrapReceipt = memo(function WrapReceipt({ lines, title, width, styl
       {(!!kept || rows.length > 0) && stats.length > 0 && <DashedLine color={LINE} dash={4} gap={4} thickness={1} />}
       {stats.length > 0 && <View style={[styles.stats, stack && styles.stacked]}>
         {stats.map(stat => <View key={stat.id} accessible accessibilityLabel={`${stat.value} ${stat.label}`}>
-          <Text style={[styles.big, displayText(colors, 28, 36), liftHeading(colors)]}>{stat.value}</Text>
+          <Text style={[styles.over, displayText(colors, 28, 36), liftHeading(colors)]}>{stat.value}</Text>
           <Text style={styles.small}>{stat.label}</Text>
         </View>)}
       </View>}
-      <Text style={styles.foot}>{title} · Bulsa</Text>
     </View>
   </View>;
 });
@@ -98,8 +98,8 @@ export const WrapReceipt = memo(function WrapReceipt({ lines, title, width, styl
 const styles = StyleSheet.create({
   // The margin keeps the paper's shadow in the picture.
   sheet: { paddingHorizontal: RECEIPT.side, paddingTop: RECEIPT.top, paddingBottom: RECEIPT.bottom },
-  paper: { paddingTop: 39, paddingHorizontal: 24, paddingBottom: RECEIPT.tucked + 16, gap: 16 },
-  shadow: { position: 'absolute', left: 0, right: 0, top: TEETH, bottom: 0, boxShadow: '0px 1px 6px rgba(0,0,0,0.28)' },
+  paper: { paddingTop: 32, paddingHorizontal: 24, paddingBottom: RECEIPT.tucked + 22, gap: 16 },
+  shadow: { position: 'absolute', left: 0, right: 0, top: TEETH + ABOVE, bottom: 0, boxShadow: '0px 2px 8px rgba(0,0,0,0.28)' },
   pale: { color: PALE, fontSize: 16, lineHeight: 24 },
   big: { color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
   over: { color: INK },
@@ -112,5 +112,4 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 8 },
   stacked: { flexDirection: 'column' },
   small: { color: PALE, fontSize: 14, lineHeight: 20 },
-  foot: { color: PALE, fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

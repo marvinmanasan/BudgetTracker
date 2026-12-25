@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { displayDate } from '../lib/display-date';
-import { patchProgress, PATCHES, type Patch, type PatchFacts } from '../lib/patches';
+import { patchProgress, PATCHES, seasonText, type Patch, type PatchFacts } from '../lib/patches';
 import { estimateTextWidth, fitColumns } from '../lib/responsive';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { friendlyDate } from './bulsa-ui';
@@ -49,12 +49,14 @@ export const PatchCollection = memo(function PatchCollection({ earned, facts, to
   const columns = fitColumns({ available, gap: 8, max: 3, minItemWidth: estimateTextWidth('Saranggola', 14, fontScale) });
   const size = Math.min(88, Math.floor((available - 16) / 3));
   return <PatchPanel style={styles.rows}>
-    {rowsOf(columns).map(row => <View key={row[0].id} style={styles.row}>
+    {rowsOf(columns).map(row => <View key={row[0].id} style={[styles.row, row.length === 2 && styles.pair]}>
       {row.map(patch => {
-        const state = patchState(patch.id, earned, sewing);
+        const state = patchState(patch.id, earned, sewing), place = state === 'place', telling = place && asked === patch.id;
+        const progress = place && facts ? patchProgress(patch.id, facts, today) : '';
+        const whole = `${patch.rule} ${progress}`.trim();
         return <View key={patch.id} style={styles.item}>
-          <PatchCell patch={patch} state={state} moving={moving.includes(patch.id)} size={size} look={look} telling={asked === patch.id} onSew={onSew} onAsk={ask}
-            text={state === 'sewn' ? sewnText(patch.id, earned, today) : facts ? patchProgress(patch.id, facts, today) : ''} />
+          <PatchCell patch={patch} state={state} moving={moving.includes(patch.id)} size={size} look={look} expanded={place ? telling : undefined} onSew={onSew} onPress={place ? ask : undefined}
+            label={whole} text={state === 'sewn' ? sewnText(patch.id, earned, today) : telling ? whole : seasonText(patch.id, today) || progress} />
         </View>;
       })}
     </View>)}
@@ -80,7 +82,9 @@ export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
               <Text style={[styles.big, { color: look.text }]}>{first.name}</Text>
               <Text style={[styles.small, { color: look.muted }]}>{`${rule}, ${left} to go`}</Text>
             </View>
-            <View style={styles.stitches}>{Array.from({ length: STREAK }, (_, at) => <View key={at} style={[styles.stitch, at < sewn ? [styles.sewn, { backgroundColor: look.thread }] : { backgroundColor: look.muted, opacity: 0.32 }]} />)}</View>
+            <View style={styles.stitches}>{Array.from({ length: STREAK }, (_, at) => at < sewn
+              ? <View key={at} style={[styles.stitch, styles.sewn, { backgroundColor: look.thread }]}><View style={styles.light} /></View>
+              : <View key={at} style={[styles.stitch, { backgroundColor: look.muted, opacity: 0.32 }]} />)}</View>
           </View>
         </View>
       </PatchPanel>
@@ -90,7 +94,8 @@ export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
       <View style={[ui.card, styles.list]}>
         {others.map((patch, at) => <View key={patch.id} accessible accessibilityLabel={`${patch.name}. ${patch.rule}`} style={styles.line}>
           <PatchPlace id={patch.id} size={48} color={look.muted} face={look.face} />
-          <View style={[styles.lineWords, at > 0 && { borderTopWidth: 1, borderTopColor: C.track }]}>
+          <View style={styles.lineWords}>
+            {at > 0 && <View style={[styles.between, { backgroundColor: C.track }]} />}
             <Text style={[styles.big, { color: C.text }]}>{patch.name}</Text>
             <Text style={[styles.small, { color: C.muted }]}>{patch.rule.replace(/\.$/, '')}</Text>
           </View>
@@ -103,6 +108,7 @@ export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
 const styles = StyleSheet.create({
   rows: { gap: 20 },
   row: { flexDirection: 'row', gap: 8 },
+  pair: { gap: 10 },
   item: { flex: 1, minWidth: 0 },
   part: { gap: 16, marginTop: 8 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -111,10 +117,12 @@ const styles = StyleSheet.create({
   wide: { flex: 0, alignSelf: 'stretch' },
   big: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   small: { fontSize: 14, lineHeight: 20 },
-  stitches: { flexDirection: 'row', gap: 6 },
+  stitches: { flexDirection: 'row', gap: 6, paddingVertical: 2 },
   stitch: { flex: 1, height: 6, borderRadius: 3 },
+  light: { position: 'absolute', left: 3, right: 3, top: 1, height: 1.5, borderRadius: 0.75, backgroundColor: 'rgba(255,255,255,0.4)' },
   sewn: { boxShadow: '0px 1.5px 0px rgba(0,0,0,0.38)' },
   list: { gap: 0, paddingVertical: 0, paddingHorizontal: 16 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  between: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
   lineWords: { flex: 1, minHeight: 72, paddingVertical: 12, justifyContent: 'center' },
 });
