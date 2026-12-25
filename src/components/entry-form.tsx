@@ -13,7 +13,7 @@ import { ExpenseLimitPreview, ExpenseLimitReviewRow } from './expense-limit-prev
 import { MoneyReview } from './money-review';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaSymbol } from './bulsa-symbol';
-import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment, type SymbolName } from './bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { billsResource } from '../hooks/daily-store';

@@ -21,7 +21,7 @@ const mocks = {
     AppState: { addEventListener: (_, fn) => { listener = fn; return { remove() { listener = null; } }; } },
     BackHandler: { exitApp: () => { exits++; } }, Modal: 'Modal', StyleSheet: { absoluteFill: { position: 'absolute' } }, Text: 'Text', View: 'View',
   },
-  'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, 'expo-splash-screen': {},
+  'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, 'expo-splash-screen': {}, 'expo-router': { usePathname: () => '/', useGlobalSearchParams: () => ({}) },
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: { background: '#fff' }, preferences: { appLock } }) ,useBulsaLook:() => ({ colors: { background: '#fff' }, preferences: { appLock } }) },
   '../lib/app-lock': createLoader()('src/lib/app-lock.ts'),
   '../services/app-lock': { setRecordsCovered: gate.setRecordsCovered, hideFromRecents: async value => { hidden.push(value); }, unlock: async () => true },

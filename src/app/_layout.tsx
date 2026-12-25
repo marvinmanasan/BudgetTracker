@@ -15,7 +15,11 @@ import { SavedToastHost } from '@/components/saved-toast';
 import { SavingsUndoHost } from '@/components/savings-undo';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
 import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
+import { installAppShortcuts } from '@/services/app-shortcuts';
 import { clearSharedPictures } from '@/services/share-picture';
+
+// A form opened from the app icon's menu has Overview under it, so Back leads into Bulsa.
+export const unstable_settings = { anchor: '(tabs)' };
 
 // Keep the splash screen up while settings and records are read, then show the app ready.
 // The data reads start right away, in parallel with the settings read.
@@ -45,9 +49,9 @@ function Navigation() {
   // The pocket plays "money moved" only on the screen the user lands on.
   const path = usePathname();
   useLayoutEffect(() => { screenShown(path); }, [path]);
-  // Quietly, once the phone is idle: new patches, and a shared picture left behind by an early close.
+  // Quietly, once the phone is idle: new patches, a shared picture left behind by an early close, and the menu of the app icon.
   useEffect(() => {
-    const idle = requestIdleCallback(clearSharedPictures), stop = startPatchCheck();
+    const idle = requestIdleCallback(() => { clearSharedPictures(); void installAppShortcuts(); }), stop = startPatchCheck();
     return () => { cancelIdleCallback(idle); stop(); };
   }, []);
   const navigationRef = useNavigationContainerRef();

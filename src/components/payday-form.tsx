@@ -2,13 +2,11 @@ import { useCanGoBack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { displayText } from '../constants/type';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useSaveAction } from '../hooks/use-ledger';
 import { CADENCE_NAMES, clearPayday, paydayPreview, savePayday } from '../hooks/use-payday';
-import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { shortPesos } from '../lib/alkansya';
 import { longDay, shortDay } from '../lib/day-names';
@@ -63,7 +61,7 @@ function RadioDot({ on }: { on: boolean }) {
 
 export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
   const router = useSafeRouter(), canGoBack = useCanGoBack(), ui = useUI(), today = useCurrentDate();
-  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
+  const { colors: C } = useBulsaLook();
   const { busy, error, run, clearError } = useSaveAction();
   // What the form started from. A quiet refresh may change initial, never what was typed.
   const [start] = useState(() => paydayDraft(initial, today)), [draft, setDraft] = useState(start), [isNew] = useState(!initial);

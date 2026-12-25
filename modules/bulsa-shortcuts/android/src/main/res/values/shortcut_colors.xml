@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The red and green of the Expense and Income tiles (TILE_COLORS in src/constants/bulsa.ts). -->
+<resources>
+  <color name="bulsa_shortcut_expense">#B23A20</color>
+  <color name="bulsa_shortcut_income">#2C6A46</color>
+</resources>

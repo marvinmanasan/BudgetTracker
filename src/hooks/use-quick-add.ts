@@ -11,7 +11,6 @@ import { feedback } from '../services/feedback';
 import { confirmQuickAddPrice, updateQuickAdd, type QuickAddChip, type QuickAddInput } from '../storage/quick-adds';
 import { deleteTransactionWithLedger, saveTransaction } from '../storage/transactions';
 import type { Transaction } from '../types/transaction';
-import type { Ledger } from '../types/wallet';
 import { quickAddsResource, showSaved } from './daily-store';
 import { ledgerResource, showSavedEntry, showSavedLedger } from './ledger-store';
 import { dropMoneyMove, moneyMoved } from './money-moved';

@@ -1,3 +1,4 @@
+import { useGlobalSearchParams, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +16,8 @@ const LOCK_ICON = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const ui = useUI();
   const { colors: C } = useBulsaLook();
+  // Opened for one form, such as from the app icon's menu: say what waits behind the lock.
+  const { type } = useGlobalSearchParams(), adding = usePathname() !== '/entry' ? null : type === 'income' ? 'income' : 'expense';
   const checking = useRef(false);
   const [busy, setBusy] = useState(true);
   const check = useCallback(async () => {
@@ -36,9 +39,12 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     <View style={{ alignItems: 'center', gap: 12 }}>
       <IconTile icon={LOCK_ICON} size={72} />
       <Text accessibilityRole="header" style={[ui.title, { textAlign: 'center' }]}>Bulsa Is Locked</Text>
-      <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>Use your fingerprint, face or phone PIN to open it.</Text>
+      <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>{adding ? `Unlock to add an ${adding}. Your amounts stay hidden until then.` : 'Use your fingerprint, face or phone PIN to open it.'}</Text>
     </View>
-    <BulsaButton title="Unlock" disabled={busy} onPress={() => void check()} />
+    <View style={{ gap: 12 }}>
+      <BulsaButton title="Unlock" disabled={busy} onPress={() => void check()} />
+      {adding && <BulsaButton secondary title="Back to Home Screen" onPress={() => BackHandler.exitApp()} />}
+    </View>
   </SafeAreaView>;
 }
 
