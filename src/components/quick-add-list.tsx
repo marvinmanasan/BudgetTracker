@@ -4,12 +4,13 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useResponsive } from '../hooks/use-responsive';
+import { TAG_SYMBOL } from '../lib/category-icons';
 import { shortPesos } from '../lib/quick-adds';
 import { withInteractionSound } from '../services/feedback';
 import type { QuickAddChip } from '../storage/quick-adds';
 import { BulsaSymbol } from './bulsa-symbol';
-import { Chip, Icons } from './bulsa-ui';
-import { DailyIcons, HueTile, quickAddTile } from './overview-parts';
+import { Icons } from './bulsa-ui';
+import { DailyIcons, HueTile, Press, quickAddTile, RowLine } from './overview-parts';
 
 const MOVE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) };
 // The paper a held row lies on.
@@ -19,7 +20,7 @@ const LIFTED = { stitched: { light: '#F9DDB4', dark: '#54392B' }, denim: { light
 export function useRowHeights() {
   const { width, fontScale } = useResponsive();
   // Little room: the three buttons go under the name instead of beside it.
-  const stacked = width < 360 || fontScale > 1.3;
+  const stacked = width < 360 || fontScale > 1.15;
   const row = Math.ceil(44 * Math.max(1, fontScale) + 20) + (stacked ? 48 : 0);
   // Its button and the room under it.
   const choose = Math.max(48, Math.ceil(24 * fontScale) + 14) + 12;
@@ -49,13 +50,13 @@ export const QuickAddRow = memo(function QuickAddRow({ chip, top, lowest, place,
   const button = (icon: typeof Icons.edit, label: string, color: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.button, pressed && styles.pressed]}><BulsaSymbol name={icon} size={20} tintColor={color} accessible={false} /></Pressable>;
   return <Animated.View style={[styles.row, { height }, held && { zIndex: 1, backgroundColor: LIFTED[preferences.themeStyle][dark ? 'dark' : 'light'], boxShadow: '0px 6px 12px rgba(0,0,0,0.22)' }, slide]}>
-    {!first && !held && <View style={[styles.line, { backgroundColor: C.track }]} />}
+    {!first && !held && <RowLine inset={16} />}
     <View style={[styles.content, stacked && styles.stacked, { height: rowHeight }]}>
       <View style={[styles.about, stacked && styles.wide]}>
         <HueTile {...quickAddTile(chip.name, chip.category, symbolFor)} />
         <View style={styles.words}>
           <Text numberOfLines={1} style={[styles.name, { color: C.text }]}>{chip.name}</Text>
-          <Text numberOfLines={1} style={[styles.detail, { color: chip.needsCategory ? C.warning : C.muted }]}>{shortPesos(chip.amountCentavos)} · {chip.needsCategory ? 'No category' : chip.category}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.detail, { color: chip.needsCategory ? C.warning : C.muted }]}>{shortPesos(chip.amountCentavos)} · {chip.needsCategory ? 'No category' : chip.category}</Text>
         </View>
       </View>
       <View style={styles.buttons}>
@@ -72,13 +73,15 @@ export const QuickAddRow = memo(function QuickAddRow({ chip, top, lowest, place,
         </View>
       </View>
     </View>
-    {chip.needsCategory && <View style={styles.choose}><Chip kind="add" icon={Icons.category} label="Choose category" disabled={disabled} onPress={() => onEdit(chip)} style={styles.chooseButton} /></View>}
+    {chip.needsCategory && <View style={[styles.choose, stacked && styles.chooseWide]}><Press accessibilityRole="button" accessibilityLabel={`Choose category for ${chip.name}`} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(() => onEdit(chip), 'open')} style={[styles.chooseButton, { borderColor: C.outline }]}>
+      <BulsaSymbol name={TAG_SYMBOL} size={20} tintColor={C.accent} accessible={false} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.chooseText, { color: C.accent }]}>Choose category</Text>
+    </Press></View>}
   </Animated.View>;
 });
 
 const styles = StyleSheet.create({
   row: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: 16 },
-  line: { position: 'absolute', left: 68, right: 16, top: 0, height: 1 },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16 },
   stacked: { flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 0 },
   about: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -91,5 +94,7 @@ const styles = StyleSheet.create({
   grip: { marginRight: -3 },
   pressed: { opacity: 0.6 },
   choose: { paddingLeft: 68, paddingRight: 16 },
-  chooseButton: { minHeight: 48 },
+  chooseWide: { paddingLeft: 16 },
+  chooseButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 15, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed' },
+  chooseText: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600' },
 });

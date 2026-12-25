@@ -6,6 +6,7 @@ import { useMoneyMoved } from '../hooks/money-moved';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { toggleQuickAddFind, useQuickAddFind } from '../hooks/use-quick-add';
+import { usePayday } from '../hooks/use-payday';
 import { usePocketLook } from '../hooks/use-pocket-look';
 import { useResponsive } from '../hooks/use-responsive';
 import { findPaper } from '../lib/overview';
@@ -62,7 +63,9 @@ export const Greeting = memo(function Greeting({ name }: { name: string }) {
   const { colors: C } = useBulsaTheme();
   // The open paper comes up over this line.
   const covered = !!useTodaysFind()?.open;
-  return <View style={styles.greeting}>
+  // Under the payday card it keeps the usual distance.
+  const underCard = !!usePayday().view?.until.showFirst;
+  return <View style={!underCard && styles.greeting}>
     <Text accessibilityRole="header" style={ui.title}>{name ? `Hello, ${name}.` : 'Welcome to Bulsa'}</Text>
     <SelectionFade visible={!covered}><Text style={[styles.motto, { color: C.muted }]}>A little room for what matters.</Text></SelectionFade>
   </View>;

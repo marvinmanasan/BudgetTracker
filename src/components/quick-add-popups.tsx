@@ -43,6 +43,8 @@ function useSaving() {
 }
 
 const POPUP_WIDTH = 520;
+/** Room inside the window. */
+function useRoom() { const { width } = useResponsive(); return Math.min(width - 48, POPUP_WIDTH) - 40; }
 /** A small window over the screen, as wide as the cards under it. */
 function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () => void; children: ReactNode }) {
   const { colors: C } = useBulsaTheme();
@@ -74,9 +76,9 @@ function AmountField({ value, bad, editable, autoFocus, onChange, onSubmit }: { 
 
 /** Save and Cancel beside each other, or one above the other with large text. */
 function Buttons({ save, busy, onSave, onClose }: { save: string; busy: boolean; onSave: () => void; onClose: () => void }) {
-  const { fontScale, contentWidth } = useResponsive();
+  const { fontScale } = useResponsive(), room = useRoom();
   const width = estimateTextWidth('Saving…', 16, fontScale, true) + 34;
-  const side = shouldStack({ available: Math.min(contentWidth, POPUP_WIDTH) - 40, gap: 12, itemWidths: [width, width] }) ? null : styles.half;
+  const side = shouldStack({ available: room, gap: 12, itemWidths: [width, width] }) ? null : styles.half;
   return <View style={side ? styles.buttons : styles.stack}>
     <View style={side}><BulsaButton title={busy ? 'Saving…' : save} disabled={busy} onPress={onSave} /></View>
     <View style={side}><BulsaButton secondary title="Cancel" disabled={busy} sound="close" onPress={onClose} /></View>
@@ -157,8 +159,7 @@ export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddC
 const GAP = 8;
 /** The categories in up to three columns; fewer when large text needs the room for a whole word. */
 function Categories({ names, value, disabled, onChange }: { names: string[]; value: string; disabled: boolean; onChange: (name: string) => void }) {
-  const { fontScale, contentWidth } = useResponsive();
-  const available = Math.min(contentWidth, POPUP_WIDTH) - 40;
+  const { fontScale } = useResponsive(), available = useRoom();
   const columns = fitColumns({ available, gap: GAP, minItemWidth: estimateTextWidth(longestWord(names), 16, fontScale, true) + 4, max: 3 });
   const width = columnWidth(available, GAP, columns);
   return <View accessibilityRole="radiogroup" accessibilityLabel="Category" style={styles.categories}>

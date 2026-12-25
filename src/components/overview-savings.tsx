@@ -7,6 +7,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSavings } from '../hooks/use-savings';
 import { overviewGoal } from '../lib/alkansya';
 import { percentLabel } from '../lib/money';
+import { estimateTextWidth, longestWord } from '../lib/responsive';
 import { savingsSummary } from '../lib/savings-summary';
 import { ReadState, useUI } from './bulsa-form';
 import { Icons } from './bulsa-ui';
@@ -25,7 +26,7 @@ const AMOUNT_LINE = { stitched: { lineHeight: 32, shift: 0 }, denim: { lineHeigh
 export const OverviewSavings = memo(function OverviewSavings() {
   const router = useSafeRouter(), ui = useUI(), hidden = useMoneyHidden(), font = useAmountFont();
   const { colors: C, dark, preferences } = useBulsaTheme();
-  const { contentWidth } = useResponsive();
+  const { contentWidth, fontScale } = useResponsive();
   const { data, loading, error, reload } = useSavings();
   const { goal, summary, failed } = useMemo(() => {
     const goal = data && overviewGoal(data.goals, data.contributions);
@@ -34,12 +35,17 @@ export const OverviewSavings = memo(function OverviewSavings() {
   }, [data]);
   if (loading || error) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
   const small = [styles.small, styles.beside, { color: C.muted }], saved = summary?.savedCentavos ?? 0;
+  const title = goal ? goal.title : 'Savings goal';
+  // The tile and the longest word stay whole; without room for the link beside them it goes under.
+  const nameRoom = Math.min(contentWidth - 32, 40 * Math.min(1.5, fontScale) + 14 + estimateTextWidth(longestWord([title]), 16, fontScale, true));
   return <View style={[cardLook(C), styles.card]}>
     <View style={styles.top}>
-      <HueTile icon={Icons.target} hue="green" />
-      <View style={styles.name}>
-        <Text accessibilityRole="header" style={[styles.title, { color: C.text }]}>{goal ? goal.title : 'Savings goal'}</Text>
-        {goal && summary && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
+      <View style={[styles.goal, { flexBasis: nameRoom }]}>
+        <HueTile icon={Icons.target} hue="green" />
+        <View style={styles.name}>
+          <Text accessibilityRole="header" style={[styles.title, { color: C.text }]}>{title}</Text>
+          {goal && summary && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
+        </View>
       </View>
       <EndLink title={goal ? 'Savings' : 'Start'} accessibilityLabel={goal ? 'View Savings' : 'Start a savings goal'} onPress={() => router.push(goal || data?.goals.length ? '/savings' : '/savings-goal')} />
     </View>
@@ -58,7 +64,8 @@ export const OverviewSavings = memo(function OverviewSavings() {
 
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 16 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  goal: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   progress: { gap: 11, marginTop: -10 },

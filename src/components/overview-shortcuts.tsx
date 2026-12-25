@@ -17,7 +17,7 @@ import { withInteractionSound } from '../services/feedback';
 import type { Ledger } from '../types/wallet';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
-import { cardLook, DailyIcons, HueTile } from './overview-parts';
+import { cardLook, DailyIcons, HueTile, RowLine } from './overview-parts';
 
 // Four doors to the daily extras. Each row reads its own records, so one that changes redraws alone.
 
@@ -32,7 +32,7 @@ function Row({ icon, hue, title, status, spoken, route, first = false }: { icon:
       <Text style={[styles.status, { color: C.muted }]}>{status}</Text>
     </View>
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />
-    {!first && <View style={[styles.line, { backgroundColor: C.track }]} />}
+    {!first && <RowLine />}
   </Pressable>;
 }
 
@@ -81,5 +81,4 @@ const styles = StyleSheet.create({
   title: { flexGrow: 1, fontSize: 16, lineHeight: 24, fontWeight: '600' },
   status: { fontSize: 14, lineHeight: 20 },
   chevron: { marginRight: -7 },
-  line: { position: 'absolute', top: 0, left: 52, right: 0, height: 1 },
 });

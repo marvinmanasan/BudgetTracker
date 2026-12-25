@@ -47,7 +47,7 @@ export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: {
   return <View style={[cardLook(C), styles.card]}>
     <View style={styles.top}>
       <View style={[styles.pill, { backgroundColor: C.soft }]}>
-        <BulsaSymbol name={period && (!rule || rule.cadence === 'Custom') ? Icons.calendar : Icons.repeat} size={16} tintColor={C.accent} accessible={false} />
+        <BulsaSymbol name={period && (!rule || rule.cadence === 'Custom') ? Icons.calendar : Icons.repeat} size={16} tintColor={C.accent} accessible={false} style={styles.icon} />
         <Text style={[styles.small, styles.pillText, { color: C.text }]}>{pill}</Text>
       </View>
       <EndLink title="Budgets" onPress={() => router.push(period && !rule ? { pathname: '/budgets', params: { period: 'auto' } } : '/budgets')} />
@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 16 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, flexShrink: 1 },
+  icon: { flexShrink: 0 },
   pillText: { flexShrink: 1, fontWeight: '500' },
   none: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   shrink: { flexShrink: 1 },

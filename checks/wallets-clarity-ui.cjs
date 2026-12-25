@@ -25,7 +25,7 @@ const mocks = {
   '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false, contentWidth: 312 }) },
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../../components/overview-parts': { cardLook: () => ({}), EndLink: 'EndLink', Press: 'Press', useAmountFont: () => ({}) },
-  '../../components/overview-pocket': { TotalPocket: 'TotalPocket' }, '../../components/money-text': { MoneyText: 'MoneyText' },
+  '../../components/overview-pocket': { TotalPocket: 'TotalPocket' }, '../../components/money-text': { MoneyText: 'MoneyText', amountEm: value => value.length * 0.6 },
   '../../constants/raised': { buttonShadow: () => '' },
   '../../hooks/money-privacy': { ...load('src/hooks/money-privacy.ts'), useMoneyHidden: () => moneyHidden },
   '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },

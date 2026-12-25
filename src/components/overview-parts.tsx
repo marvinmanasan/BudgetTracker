@@ -77,6 +77,13 @@ export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 
   </View>;
 });
 
+/** The line over a row. It starts under the text, after the row's tile. */
+export function RowLine({ inset = 0 }: { inset?: number }) {
+  const { colors: C } = useBulsaTheme();
+  const { fontScale } = useResponsive();
+  return <View style={{ position: 'absolute', top: 0, left: inset + Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: inset, height: 1, backgroundColor: C.track }} />;
+}
+
 const CATEGORY_HUES: Record<string, TileHue> = { food: 'red', transport: 'blue', bills: 'gold', shopping: 'plum', school: 'teal', other: 'slate' };
 export const categoryHue = (category: string): TileHue => Object.hasOwn(CATEGORY_HUES, choiceKey(category)) ? CATEGORY_HUES[choiceKey(category)] : 'slate';
 
@@ -93,7 +100,7 @@ export function quickAddTile(name: string, category: string, symbolFor: (name: s
 export function EndLink({ title, onPress, accessibilityLabel, chevron = true }: { title: string; onPress: () => void; accessibilityLabel?: string; chevron?: boolean }) {
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress, 'open')}
-    style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, paddingLeft: 8, opacity: pressed ? 0.7 : 1 })}>
+    style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginLeft: 'auto', paddingLeft: 8, opacity: pressed ? 0.7 : 1 })}>
     <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
     {chevron && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.accent} accessible={false} style={{ marginRight: -7 }} />}
   </Pressable>;

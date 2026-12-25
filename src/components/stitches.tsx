@@ -1,9 +1,10 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, type WithTimingConfig } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
+import { estimateTextWidth } from '../lib/responsive';
 
 // Sewn lines: the progress bar, the marks of the thread, and dashed lines. Everything is still
 // until something is sewn while it is on screen; then that one stitch moves, once.
@@ -147,6 +148,9 @@ export const WeekThread = memo(function WeekThread({ days, look, width, accessib
   const scale = Math.min(1, cell / 44);
   const middle = (at: number) => 17 + cell * (at + 0.5);
   const newest = days[next.newest];
+  // Large text: only the first letter, still as large as asked for.
+  const { fontScale } = useWindowDimensions();
+  const short = Math.max(...days.map(day => estimateTextWidth(day.label, 12, fontScale, true))) > cell + 8;
   return <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={{ width, minHeight: 88 }}>
     <Svg width={width} height={58}>
       {days.map((day, at) => <WeekMark key={at} mark={at === next.newest ? 'blank' : day.mark} colors={look} x={middle(at)} scale={scale} />)}
@@ -158,7 +162,7 @@ export const WeekThread = memo(function WeekThread({ days, look, width, accessib
       {days.map((day, at) => {
         const today = at === days.length - 1;
         return <Text key={at} accessible={false} numberOfLines={1} adjustsFontSizeToFit
-          style={[styles.name, { width: cell + 8, color: today ? look.text : look.muted }, today && styles.today]}>{day.label}</Text>;
+          style={[styles.name, { width: cell + 8, color: today ? look.text : look.muted }, today && styles.today]}>{short ? day.label.slice(0, 1) : day.label}</Text>;
       })}
     </View>
   </View>;

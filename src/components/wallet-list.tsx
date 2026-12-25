@@ -1,15 +1,16 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { buttonShadow } from '../constants/raised';
-import { amountText, HIDDEN_LABEL, useMoneyHidden } from '../hooks/money-privacy';
+import { amountText, HIDDEN_AMOUNT, HIDDEN_LABEL, useMoneyHidden } from '../hooks/money-privacy';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
+import { formatCentavos } from '../lib/money';
 import { estimateTextWidth } from '../lib/responsive';
 import { withInteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, IconTile, Icons, walletIdIcon } from './bulsa-ui';
-import { MoneyText } from './money-text';
+import { amountEm, MoneyText } from './money-text';
 import { Press, useAmountFont } from './overview-parts';
 
 type WalletRowProps = {
@@ -28,6 +29,9 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   const indent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
   // Room the tile and the longest word need. Set balance stays on the same line when the rest fits it.
   const nameBasis = indent + 4 + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
+  // The amount goes under the name when large text leaves no room for both.
+  const under = configured && nameBasis + amountEm(secret ? HIDDEN_AMOUNT : formatCentavos(balanceCentavos), font) * 16 * fontScale + 24 + 20 * Math.max(1, fontScale) > contentWidth - 32;
+  const amount = configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;
   const balance = configured ? `${secret ? HIDDEN_LABEL : amountText(balanceCentavos, false)} recorded balance` : 'Starting balance not set';
   return <>
     {!first && <View style={[styles.divider, { marginLeft: 16 + indent, backgroundColor: C.track }]} />}
@@ -37,10 +41,11 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
         <IconTile icon={walletIdIcon(id)} />
         <View style={styles.words}>
           <Text style={[styles.name, { color: C.text }]}>{name}</Text>
+          {under && amount}
           {!included && <Text style={[styles.note, { color: C.muted }]}>Not included</Text>}
           {hidden && <Text style={[styles.note, { color: C.muted }]}>Hidden from new entries</Text>}
         </View>
-        {configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />}
+        {!under && amount}
         {configured && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />}
       </Pressable>
       {!configured && <View style={styles.setup}>
