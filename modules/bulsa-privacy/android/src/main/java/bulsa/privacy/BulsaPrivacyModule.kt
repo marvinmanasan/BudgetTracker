@@ -8,7 +8,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 // Blanks Bulsa in the recent-apps preview while App Lock is on. The same Android flag also blocks
 // screenshots. React Native copies the flag to its popups, which are separate windows.
 class BulsaPrivacyModule : Module() {
-  private var hidden = false
+  @Volatile private var hidden = false
 
   override fun definition() = ModuleDefinition {
     Name("BulsaPrivacy")
@@ -22,9 +22,13 @@ class BulsaPrivacyModule : Module() {
     OnActivityEntersForeground { updateWindow() }
   }
 
+  // While Bulsa starts, Expo sends the foreground event from the JavaScript thread, and Android stops
+  // an app that changes its window from there. So the change always moves to the main thread.
   private fun updateWindow() {
-    val window = appContext.currentActivity?.window ?: return
-    if (hidden) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    val activity = appContext.currentActivity ?: return
+    activity.runOnUiThread {
+      if (hidden) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+      else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
   }
 }
