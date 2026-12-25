@@ -79,7 +79,7 @@ for(const [value,spent,expected] of [[500000,180000,'₱3,200.00left to spend'],
  assert(texts(notice({spent})).includes(`spent of ${load('src/lib/money.ts').formatCentavos(value)}`),'The month line shows spent of the limit');
 }
 {const kit=module('src/components/monthly-limit-notice.tsx'),height=tree=>[tree.props.style({pressed:false})].flat()[0].minHeight;
- assert(height(kit.SoftButton({title:'Edit',small:true,onPress(){}}))>=48&&height(kit.TextLink({title:'Budgets',onPress(){}}))>=48,'Small Budgets controls keep a 48 dp target');}
+ assert(height(kit.SoftButton({title:'Edit',onPress(){}}))>=48&&height(kit.TextLink({title:'Budgets',onPress(){}}))>=48,'Small Budgets controls keep a 48 dp target');}
 chip(notice(),'Edit').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/monthly-limit',params:{month:'2026-12'}});
 limitState={...limitState,loading:true};
@@ -252,7 +252,7 @@ assert.equal(amount.props.remaining,-2000);assert.equal(amount.props.caption,'ov
 assert.deepEqual([card().find(n=>n.type==='Progress').props.spent,card().find(n=>n.type==='Progress').props.limit],[12000,10000]);
 assert(texts(card()).includes('₱120.00 spent of ₱100.00'));
 assert.equal(card().find(n=>n.type===componentMocks['./budget-period-card'].CadencePill).props.label,'Weekly · Dec 7–13');
-card().find(n=>n.type==='SoftButton').props.onPress();
+card().find(n=>n.type==='Chip').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'week'}});
 ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
 ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');

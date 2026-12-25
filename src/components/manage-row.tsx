@@ -25,8 +25,9 @@ export function ManageRow({ icon, title, value, onPress, warning = false }: { ic
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={() => { interactionSound('tap'); onPress(); }}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <IconTile icon={icon} />
+    {/* The line starts under the text, not under the tile. */}
+    <View pointerEvents="none" style={[styles.line, { left: Math.ceil(40 * Math.min(1.5, fontScale)) + 12, backgroundColor: C.track }]} />
     <View style={[styles.text, stack && styles.stacked]}>
-      <View pointerEvents="none" style={[styles.line, { backgroundColor: C.track }]} />
       <Text style={[styles.title, !stack && styles.wide, { color: C.text }]}>{title}</Text>
       <Text style={[styles.value, !stack && { maxWidth: 96 * fontScale, textAlign: 'right' }, { color: warning ? C.warning : C.muted }]}>{value}</Text>
     </View>
@@ -37,10 +38,9 @@ export function ManageRow({ icon, title, value, onPress, warning = false }: { ic
 const styles = StyleSheet.create({
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.75 },
-  text: { flex: 1, minWidth: 0, minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { flex: 1, minWidth: 0, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2 },
-  // Reaches under the chevron, to the end of the row.
-  line: { position: 'absolute', left: 0, right: -32, top: -1, height: 1 },
+  line: { position: 'absolute', right: 0, top: -1, height: 1 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   wide: { flex: 1 },
   value: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
