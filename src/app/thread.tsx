@@ -69,6 +69,9 @@ export default function Thread() {
     catch (cause) { feedback('error'); setError(cause instanceof Error ? cause.message : 'Could not save. Please try again.'); }
     finally { setBusy(false); }
   }
+  const name = month.slice(0, 4) === today.slice(0, 4) ? monthName(month).split(' ')[0] : monthName(month);
+  // Very large text stops growing where the name of the month would break in the middle.
+  const largest = Math.max(1, (contentWidth - 84) / (Math.max(...name.split(' ').map(word => word.length)) * 17.5));
   const arrow = (label: string, sign: string, by: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off}
     onPress={withInteractionSound(() => turn(by), 'selection')} style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -2, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : pressed ? 0.65 : 1 })}>
     <Text style={[ui.backLabel, { fontSize: 24 }]}>{sign}</Text>
@@ -93,7 +96,7 @@ export default function Thread() {
           : sewnNow && <DaysButton secondary sound="open" title={`${near(sewnNow)} is sewn`} onPress={() => pick(sewnNow)} />}
       </View>}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[ui.title, { flex: 1, minWidth: 0 }]}>{month.slice(0, 4) === today.slice(0, 4) ? monthName(month).split(' ')[0] : monthName(month)}</Text>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={[ui.title, { flex: 1, minWidth: 0 }]}>{name}</Text>
           {arrow('Previous Month', '‹', -1, month <= first)}
           {arrow('Next Month', '›', 1, month >= current)}
         </View>

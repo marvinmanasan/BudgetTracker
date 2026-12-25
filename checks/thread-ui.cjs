@@ -82,8 +82,8 @@ const records = [expense('2026-10-30'), expense('2026-12-05'), { ...expense('202
 const show = more => ledgerResource.put(ledger([...records, ...more]));
 
 const { default: Thread } = loadScreen('src/app/thread.tsx', native, load), { monthLayout, changedDay, withChange } = loadScreen('src/components/thread-month.tsx', native, load);
-let screen;
-const look = () => screen = all(draw({ type: Thread, props: {} }));
+
+const look = () => all(draw({ type: Thread, props: {} }));
 const label = wanted => look().find(node => node.props.accessibilityLabel === wanted);
 const button = title => look().find(node => node.type === 'Button' && node.props.title === title);
 const sheet = () => look().find(node => node.props.accessibilityViewIsModal === true);
@@ -145,6 +145,10 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   button('I spent ₱0 today').props.onPress(); await settle(); await settle(); assert(button('Today is sewn')); assert.equal(button('Today is sewn').props.selected, true);
   button('Today is sewn').props.onPress(); await settle(); await settle(); assert(button('I spent ₱0 today'), 'A second tap takes it back');
 
+  // An expense turns a star into a stitch, and deleting it brings the star back.
+  show([expense('2026-12-06')]); assert(label('Sunday, December 6, sewn')); assert.deepEqual(moving().slice(-2), ['star', 'sewn']);
+  show([]); assert(label('Sunday, December 6, no spending')); assert.deepEqual(moving().slice(-2), ['sewn', 'star']);
+
   // Midnight, also into a new month.
   today = '2026-12-23'; assert(label('Tuesday, December 22, loose')); assert(label('Wednesday, December 23, today, nothing yet')); assert.deepEqual(moving(), [], 'Midnight sews nothing');
   today = '2027-01-01'; assert(label('Friday, January 1, today, nothing yet'), 'The page follows today'); assert.deepEqual(moving(), []);
@@ -165,5 +169,9 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   // The approved drawing at 390 wide, one more row, and large text on a narrow phone.
   assert.equal(monthLayout(342, 1, 1, 31).height, 304); assert.deepEqual(monthLayout(342, 1, 1, 31).place(21), { x: 83, y: 190 }); assert.equal(monthLayout(342, 1, 6, 30).height, 356);
   const large = monthLayout(288, 2, 1, 31); assert(large.row > 52 && large.text === 24 && large.cell > 38 && large.markY - 16 > large.numberY - 12 - 3);
+  // Turning pages with 10,000 records reads none of them again.
+  let reads = 0; const many = Array.from({ length: 10000 }, (_, i) => { const record = expense(new Date(Date.UTC(2024, 0, 1 + i % 1000)).toISOString().slice(0, 10)); return { ...record, get date() { reads++; return record.date; } }; });
+  slots = new Map(); ledgerResource.put(ledger(many)); look(); assert(reads >= 10000); reads = 0;
+  for (let turn = 0; turn < 12; turn++) { label('Previous Month').props.onPress(); look(); } assert.equal(reads, 0);
   console.log('Thread screen checks passed.');
 })().catch(error => { console.error(error); process.exit(1); });

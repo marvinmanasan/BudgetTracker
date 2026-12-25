@@ -1,7 +1,7 @@
 import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, Easing, withDelay, withTiming } from 'react-native-reanimated';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { monthDay } from '../lib/day-names';
 import { shiftLimitDate } from '../lib/spending-limits';
