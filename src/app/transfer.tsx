@@ -234,7 +234,7 @@ export default function TransferScreen() {
     {!ready ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
     {review && <CenteredPopup plain onClose={() => setReview(null)} busy={busy} footer={<>
       <BulsaButton title={busy ? 'Saving…' : 'Confirm Transfer'} disabled={busy} onPress={() => void confirm()} />
-      {textLink('Keep Editing', () => setReview(null))}
+      <BulsaButton secondary title="Keep Editing" disabled={busy} onPress={() => setReview(null)} />
     </>}>
       <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 }}>

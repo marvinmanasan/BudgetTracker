@@ -264,7 +264,7 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
  assert(!copy.includes('General'),'Named-wallet transfer review omits General');
  const popup=nodes(t).find(n=>n.type==='Popup');
  assert(nodes(popup.props.footer).some(n=>n.type==='Button'&&n.props.title==='Confirm Transfer'),'Confirmation is fixed outside scrolling details');
- assert(nodes(popup.props.footer).some(n=>n.type==='WalletRow'&&n.props.accessibilityLabel==='Keep Editing'));
+ assert(nodes(popup.props.footer).some(n=>n.type==='Button'&&n.props.secondary&&n.props.title==='Keep Editing'));
  assert.equal(written.length,0,'Review must not save');assert.equal(savedPrefs.length,0,'Review never remembers the pair');
  button(t,'Keep Editing').props.onPress();t=render();assert(!nodes(t).some(n=>n.type==='Popup'));button(t,'From: MariBank').props.onPress();t=render();assert(!button(t,'GoTyme'),'Source picker excludes selected destination');
  assert.equal(button(t,'MariBank').props.accessibilityState.checked,true,'Current wallet is checked');

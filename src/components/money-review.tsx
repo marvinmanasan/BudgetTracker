@@ -4,7 +4,7 @@ import type { deriveBalances } from '../lib/ledger';
 import { formatCentavos } from '../lib/money';
 import { orderWallets } from '../lib/wallet-order';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { ChangeAmounts, IconTile, Icons } from './bulsa-ui';
+import { ChangeAmounts, IconTile, walletIdIcon } from './bulsa-ui';
 
 type Balances = ReturnType<typeof deriveBalances>;
 type NegativeExplanation = string | ((wallet: Balances['wallets'][number], previousBalance: number) => string);
@@ -25,7 +25,7 @@ export function MoneyReview({ before, after, walletIds, negativeExplanation = 'C
     {row('total', <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>Total Budget</Text>, before.totalCentavos, after.totalCentavos)}
     {orderWallets(after.wallets.filter(w => walletIds.includes(w.id)), preferences.walletOrder).map(wallet => row(wallet.id,
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 }}>
-        <IconTile icon={wallet.name.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet} size={32} />
+        <IconTile icon={walletIdIcon(wallet.id)} size={32} />
         <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, color: C.text }}>{wallet.name}</Text>
       </View>,
       previous.get(wallet.id)!, wallet.balanceCentavos, <>
