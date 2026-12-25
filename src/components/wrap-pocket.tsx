@@ -54,7 +54,8 @@ export function EmptyWrapPocket({ width, word }: { width: number; word: string }
 const styles = StyleSheet.create({
   stage: { marginTop: -8 },
   clip: { overflow: 'hidden' },
-  pocket: { alignItems: 'center', justifyContent: 'center' },
+  // The word stands 1 below the middle, as drawn.
+  pocket: { paddingTop: 2, alignItems: 'center', justifyContent: 'center' },
   empty: { marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.985 }] },
   word: { maxWidth: '80%', fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' },

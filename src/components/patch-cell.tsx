@@ -8,17 +8,22 @@ import { PatchPlace } from './patch-art';
 import { PatchBadge } from './patch-badge';
 
 export type PatchState = 'place' | 'loose' | 'sewn';
-const isSame = (text: string, next: string) => text.replace(/\.$/, '') === next.replace(/\.$/, '');
 
-/** One place in the collection. A loose patch is sewn with a tap; an empty place tells its rule. */
-export const PatchCell = memo(function PatchCell({ patch, state, moving = false, text, size, look, telling = false, onSew, onAsk }: {
+/**
+ * One place in the collection. A loose patch is sewn with a tap. onPress: what a tap on the others
+ * does; without it a sewn patch is only a picture.
+ */
+export const PatchCell = memo(function PatchCell({ patch, state, moving = false, text, label, size, look, expanded, onSew, onPress }: {
   patch: Patch; state: PatchState;
   /** It was loose while this screen shows it, so it can move. */
   moving?: boolean;
-  /** The date it was sewn, or how far it is. */
-  text: string; size: number; look: PocketLook; telling?: boolean; onSew: (id: PatchId) => void; onAsk?: (id: PatchId) => void;
+  /** The date it was sewn, or how to earn it. */
+  text: string;
+  /** Said for an empty place instead of its text. */
+  label?: string;
+  size: number; look: PocketLook; expanded?: boolean; onSew: (id: PatchId) => void; onPress?: (id: PatchId) => void;
 }) {
-  const place = state === 'place', under = state === 'loose' ? 'Tap to sew' : telling ? patch.rule : text;
+  const place = state === 'place', loose = state === 'loose', under = loose ? 'Tap to sew' : text;
   const drawing = <>
     {place ? <PatchPlace id={patch.id} size={size} color={look.muted} /> : <PatchBadge id={patch.id} sewn={state === 'sewn'} moving={moving} size={size} />}
     <View style={styles.words}>
@@ -26,14 +31,14 @@ export const PatchCell = memo(function PatchCell({ patch, state, moving = false,
       {!!under && <Text style={[styles.under, { color: look.muted }]}>{under}</Text>}
     </View>
   </>;
-  if (state === 'sewn' || (place && !onAsk)) {
-    return <View accessible accessibilityRole="image" accessibilityLabel={place ? [patch.name, 'not earned yet', text].filter(Boolean).join(', ') : `${patch.name} patch, sewn on ${text}`} style={styles.cell}>{drawing}</View>;
-  }
-  return <Pressable accessibilityRole="button"
-    accessibilityLabel={place ? `${patch.name}, not earned yet. ${patch.rule}${text && !isSame(text, patch.rule) ? ` ${text}.` : ''}` : `${patch.name}, new patch. Sew it on`}
-    accessibilityState={place ? { expanded: telling } : undefined}
-    onPress={() => { interactionSound('tap'); if (place) onAsk?.(patch.id); else onSew(patch.id); }}
-    style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>{drawing}</Pressable>;
+  const spoken = loose ? `${patch.name}, new patch. Sew it on` : place ? `${patch.name}, not earned yet. ${label ?? text}` : `${patch.name} patch, sewn on ${text}`;
+  const still = !loose && !onPress;
+  // The same elements for a loose and a sewn patch: another one would start the drawing again, without its motion.
+  return <View accessible={still} accessibilityRole={still ? 'image' : undefined} accessibilityLabel={still ? spoken : undefined}>
+    <Pressable accessible={!still} accessibilityRole="button" accessibilityLabel={still ? undefined : spoken} accessibilityState={expanded === undefined ? undefined : { expanded }}
+      disabled={still} onPress={() => { interactionSound('tap'); if (loose) onSew(patch.id); else onPress?.(patch.id); }}
+      style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>{drawing}</Pressable>
+  </View>;
 });
 
 const styles = StyleSheet.create({

@@ -5,22 +5,22 @@ import { useCurrentDate } from '../hooks/use-current-date';
 import { useEarnedPatches } from '../hooks/use-patches';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import { PATCHES } from '../lib/patches';
+import { nextSeasons, PATCHES, seasonText } from '../lib/patches';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { useUI } from './bulsa-form';
-import { TextLink } from './monthly-limit-notice';
 import { PatchCell } from './patch-cell';
 import { patchState, sewnText, useMovingPatches } from './patch-collection';
 import { PatchPanel, usePanelLook } from './patch-panel';
 
 const SHOWN = 3;
 
-/** Up to three: loose ones first (also when sewn during this visit), then the newest sewn ones. In the order of the collection. */
-export function budgetPatches(earned: readonly EarnedPatch[], keep: readonly PatchId[]): PatchId[] {
+/** Three: loose ones first (also when sewn during this visit), then the newest sewn ones, in the order of the collection. Seasonal ones that can be earned next fill the rest. */
+export function budgetPatches(earned: readonly EarnedPatch[], keep: readonly PatchId[], today: string): PatchId[] {
   const newest = [...earned].sort((a, b) => (b.sewnOn ?? '').localeCompare(a.sewnOn ?? ''));
   const loose = newest.filter(patch => !patch.sewnOn || keep.includes(patch.patchId));
   const chosen = new Set([...new Set([...loose, ...newest].map(patch => patch.patchId))].slice(0, SHOWN));
-  return PATCHES.filter(patch => chosen.has(patch.id)).map(patch => patch.id);
+  const next = nextSeasons(today).filter(id => !earned.some(patch => patch.patchId === id)).slice(0, SHOWN - chosen.size);
+  return [...PATCHES.filter(patch => chosen.has(patch.id)).map(patch => patch.id), ...next];
 }
 
 /** The patches on the Budgets tab, where a new one lies loose until it is sewn. Nothing before the first patch. */
@@ -37,18 +37,16 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
   const ui = useUI(), router = useSafeRouter(), look = usePanelLook(), today = useCurrentDate();
   const { contentWidth, fontScale } = useResponsive();
   const moving = useMovingPatches(earned);
-  const shown = budgetPatches(earned, moving);
+  const shown = budgetPatches(earned, moving, today);
+  const openAll = useCallback(() => router.push('/patches'), [router]);
   const size = Math.min(88, Math.floor((contentWidth - 48) / 3));
   return <View style={styles.part}>
-    <View style={styles.head}>
-      <Text accessibilityRole="header" style={[ui.heading, styles.title]}>Patches</Text>
-      <TextLink title="See All" accessibilityLabel="See all patches and fabrics" onPress={() => router.push('/patches')} />
-    </View>
+    <Text accessibilityRole="header" style={ui.heading}>Patches</Text>
     <PatchPanel style={[styles.row, fontScale > 1.3 && styles.stacked]}>
       {shown.map(id => {
         const patch = PATCHES.find(item => item.id === id)!, state = patchState(id, earned, sewing);
         return <View key={id} style={fontScale > 1.3 ? null : styles.item}>
-          <PatchCell patch={patch} state={state} moving={moving.includes(id)} size={size} look={look} onSew={onSew} text={sewnText(id, earned, today)} />
+          <PatchCell patch={patch} state={state} moving={moving.includes(id)} size={size} look={look} onSew={onSew} onPress={openAll} text={state === 'place' ? seasonText(id, today) : sewnText(id, earned, today)} />
         </View>;
       })}
     </PatchPanel>
@@ -57,10 +55,8 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
 }
 
 const styles = StyleSheet.create({
-  part: { gap: 8 },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  title: { flexShrink: 1 },
-  row: { flexDirection: 'row', gap: 8 },
+  part: { gap: 16 },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: 16 },
   stacked: { flexDirection: 'column', gap: 20 },
   item: { flex: 1, minWidth: 0 },
 });

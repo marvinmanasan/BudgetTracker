@@ -46,8 +46,9 @@ const CLOTHS: Record<Exclude<PocketFabric, 'theme'>, Cloth> = {
   // The only light fabric, so its text is dark.
   canvas: { name: 'Canvas', face: '#AA9875', image: canvas, imageSize: 100, imageOpacity: 1, text: '#24140C', centsOpacity: 0.9, muted: '#2E1D15', icon: '#4A1C0C' },
   'black-denim': { name: 'Black denim', face: '#202328', image: denim, imageSize: 100, imageOpacity: 0.92, text: '#FFF8EF', centsOpacity: 0.8, muted: '#F6DEC9', icon: '#F6BE73' },
-  // The gold strips are deeper than in the drawing: no text color can be read on both bright gold and red.
-  banig: { name: 'Banig', face: '#7B6028', image: banig, imageSize: 96, imageOpacity: 1, text: '#FFFFFF', centsOpacity: 0.9, muted: '#FFF3E0', icon: '#FFE0AE' },
+  // The gold strips are deeper than in the drawing (#C8A661): no text color can be read on both that
+  // gold and the red. White on this gold is just over 4.5 to 1, so every text is plain white.
+  banig: { name: 'Banig', face: '#907230', image: banig, imageSize: 96, imageOpacity: 1, text: '#FFFFFF', centsOpacity: 1, muted: '#FFFFFF', icon: '#FFE0AE' },
 };
 
 function buildLook(fabric: PocketFabric, style: ThemeStyle, dark: boolean): PocketLook {

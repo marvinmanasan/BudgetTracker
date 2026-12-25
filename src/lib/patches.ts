@@ -15,13 +15,13 @@ export type Patch = { id: PatchId; name: string; rule: string; months?: readonly
 // In the order of PATCH_IDS, which is also the order of the collection.
 export const PATCHES: readonly Patch[] = [
   { id: 'streak-7', name: '7-day streak', rule: 'Sew 7 days in a row.' },
-  { id: 'saved-10000', name: '₱10,000 saved', rule: 'Record ₱10,000 in savings.' },
+  { id: 'saved-10000', name: '₱10,000 saved', rule: 'Save ₱10,000 in all.' },
   { id: 'no-spend-3', name: '3 days at ₱0', rule: 'Mark 3 no-spend days.' },
   { id: 'alkansya-full', name: 'Alkansya full', rule: 'Reach one savings goal.' },
-  { id: 'under-limit', name: 'Month under the limit', rule: 'Finish a month within its monthly limit.' },
+  { id: 'under-limit', name: 'Month under the limit', rule: 'Finish a month within its limit.' },
   { id: 'parol', name: 'Parol', rule: 'Sew 7 days in December.', months: [12] },
-  { id: 'saranggola', name: 'Saranggola', rule: 'Sew 7 days from March to May.', months: [3, 4, 5] },
-  { id: 'tag-ulan', name: 'Tag-ulan', rule: 'Sew 7 days from June to August.', months: [6, 7, 8] },
+  { id: 'saranggola', name: 'Saranggola', rule: 'Sew 7 days, March to May.', months: [3, 4, 5] },
+  { id: 'tag-ulan', name: 'Tag-ulan', rule: 'Sew 7 days, June to August.', months: [6, 7, 8] },
 ];
 
 const STREAK_DAYS = 7, SEASON_DAYS = 7, NO_SPEND_DAYS = 3, SAVED_CENTAVOS = 1000000;
@@ -131,6 +131,24 @@ export function patchProgress(id: PatchId, facts: PatchFacts, today: string): st
   }
 }
 
+/** When a seasonal patch can be earned: "9 days left" in its season, "March to May" outside it, or '' for the all-year ones. */
+export function seasonText(id: PatchId, today: string): string {
+  const months = PATCHES.find(patch => patch.id === id)!.months;
+  if (!months) return '';
+  const name = (month: number) => monthName(`2000-${String(month).padStart(2, '0')}`).split(' ')[0];
+  const year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7)), last = months[months.length - 1];
+  if (!months.includes(month)) return months.length === 1 ? name(last) : `${name(months[0])} to ${name(last)}`;
+  const left = (Date.UTC(year, last, 0) - Date.UTC(year, month - 1, Number(today.slice(8)))) / 86400000;
+  return left ? `${left} ${left === 1 ? 'day' : 'days'} left` : 'Last day';
+}
+
+/** The seasonal patches, the one that can be earned first in front. */
+export function nextSeasons(today: string): readonly PatchId[] {
+  const month = Number(today.slice(5, 7));
+  const wait = ({ months }: Patch) => months!.includes(month) ? -1 : (months![0] - month + 12) % 12;
+  return PATCHES.filter(patch => patch.months).sort((a, b) => wait(a) - wait(b)).map(patch => patch.id);
+}
+
 /** How many more patches must be sewn before the Banig fabric opens. */
 export function patchesToBanig(earned: readonly EarnedPatch[]): number {
   return Math.max(0, BANIG_PATCHES - earned.filter(patch => patch.sewnOn !== null).length);
@@ -139,5 +157,5 @@ export function patchesToBanig(earned: readonly EarnedPatch[]): number {
 /** What a tap on Banig says, or '' once it is open. */
 export function banigText(earned: readonly EarnedPatch[]): string {
   const left = patchesToBanig(earned);
-  return left ? `Sew ${left} more ${left === 1 ? 'patch' : 'patches'} to open Banig` : '';
+  return left ? `Sew ${left} more to use Banig` : '';
 }

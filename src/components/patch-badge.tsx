@@ -32,8 +32,10 @@ function MovingPatch({ id, sewn, size }: { id: PatchId; sewn: boolean; size: num
     done.set(sewn ? withDelay(AROUND_WAIT, withTiming(1, AROUND)) : 0);
   }, [sewn, settled, done]);
   const pose = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * (1 - settled.get()) }, { rotate: `${-9 * (1 - settled.get())}deg` }] }));
+  const high = useAnimatedStyle(() => ({ opacity: 1 - settled.get() })), low = useAnimatedStyle(() => ({ opacity: settled.get() }));
   return <Animated.View style={pose}>
-    <View style={[styles.shadow, { borderRadius: size }, sewn ? styles.flat : styles.lifted]} />
+    <Animated.View style={[styles.shadow, { borderRadius: size }, styles.lifted, high]} />
+    <Animated.View style={[styles.shadow, { borderRadius: size }, styles.flat, low]} />
     <PatchCloth id={id} size={size} />
     <HalfRing size={size} right done={done} />
     <HalfRing size={size} right={false} done={done} />
@@ -57,5 +59,5 @@ const styles = StyleSheet.create({
   // Inside the edge of the patch, so only its soft shadow is seen.
   shadow: { position: 'absolute', left: '6%', right: '6%', top: '6%', bottom: '6%' },
   flat: { boxShadow: '0px 1px 2px rgba(0,0,0,0.45)' },
-  lifted: { boxShadow: '0px 6px 8px rgba(0,0,0,0.4)' },
+  lifted: { boxShadow: '0px 6px 10px rgba(0,0,0,0.4)' },
 });
