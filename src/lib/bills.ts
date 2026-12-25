@@ -43,6 +43,12 @@ const payments = (transactions: readonly Transaction[], months: readonly BillMon
   return found;
 };
 
+// shiftMonth clamps at the last supported month. Stop even when a row is skipped.
+function followingMonth(month: string): string | null {
+  const next = shiftMonth(month, 1);
+  return next > month ? next : null;
+}
+
 /**
  * Every bill of the months from..to, earliest due first. A month whose expense was deleted is due again,
  * and paid again after Undo. Deleted bills are left out.
@@ -51,7 +57,7 @@ export function billsIn({ bills, months }: Bills, transactions: readonly Transac
   const rows = new Map(months.map(row => [billKey(row), row])), paid = payments(transactions, months), found: DueBill[] = [];
   for (const bill of bills) {
     if (bill.endedOn) continue;
-    for (let month = from; month <= to; month = shiftMonth(month, 1)) {
+    for (let month: string | null = from; month && month <= to; month = followingMonth(month)) {
       const key = billKey({ billId: bill.id, month }), row = rows.get(key), payment = row?.transactionId ? paid.get(row.transactionId) ?? null : null;
       const state: BillState = row?.status === 'skipped' ? 'skipped' : row?.status && payment ? row.status : 'due';
       if (month < bill.startMonth && state === 'due') continue;
@@ -61,7 +67,11 @@ export function billsIn({ bills, months }: Bills, transactions: readonly Transac
   return found.sort((a, b) => a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.bill.name.localeCompare(b.bill.name));
 }
 
-const total = (rows: readonly DueBill[]) => rows.reduce((sum, row) => sum + row.bill.amountCentavos, 0);
+function total(rows: readonly DueBill[]): number | bigint {
+  const sum = rows.reduce((value, row) => value + row.bill.amountCentavos, 0);
+  // Individual bills fit in safe centavos. Recompute from the originals if their sum does not.
+  return Number.isSafeInteger(sum) ? sum : rows.reduce((value, row) => value + BigInt(row.bill.amountCentavos), 0n);
+}
 
 /**
  * What the Bills screen, Overview and Budgets show. An unpaid bill of last month stays; older ones do not pile up.
@@ -157,7 +167,7 @@ export function billsInWindow({ bills, months }: Bills, transactions: readonly T
         if (bill.createdOn > from) from = bill.createdOn;
         if (bill.endedOn && bill.endedOn <= through) through = shiftLimitDate(bill.endedOn, -1);
         // A moved bill can leave its own month.
-        for (let month = shiftMonth(startDate.slice(0, 7), -1); month <= endDate.slice(0, 7); month = shiftMonth(month, 1)) {
+        for (let month: string | null = shiftMonth(startDate.slice(0, 7), -1); month && month <= endDate.slice(0, 7); month = followingMonth(month)) {
           const row = rows.get(billKey({ billId: bill.id, month })), payment = row?.transactionId ? paid.get(row.transactionId) : undefined;
           const date = payment?.date ?? row?.movedTo ?? dueDate(bill.dueDay, month);
           if (row?.status === 'skipped' || date < startDate || date > endDate || (!payment && month < bill.startMonth)) continue;

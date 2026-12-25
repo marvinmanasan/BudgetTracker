@@ -257,7 +257,7 @@ The **Spending** card shows expenses split by category, for the month in Filters
 
 **Record details**
 
-Tap any record to see its details: the amount, the category and wallet, and rows such as **Date** and **Time**. For an expense or income, choose **Edit**, **Duplicate** or **Delete**. Duplicate opens a copy dated today. Check the wallet and amount, then review and confirm. Canceling leaves the original alone.
+Tap any record to see its details: the amount, the category and wallet, and rows such as **Date** and **Time**. For an expense or income, choose **Edit**, **Duplicate** or **Delete**. Duplicate opens a copy dated today. It keeps the full note and original category, even if you removed that category from your choices. Check the wallet and amount, then review and confirm. Canceling leaves the original alone.
 
 **Select mode**
 

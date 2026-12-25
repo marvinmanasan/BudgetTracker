@@ -36,6 +36,16 @@ for (const params of [{ bill: 'gone', month: '2026-12' }, { bill: 'b1' }, { bill
 assert.deepEqual(from({ copy: 't1' }), { type: 'income', amount: '268.00', category: 'Jeepney', note: 'Hi', walletId: 'cash', copyOf: { category: 'Jeepney', date: '2026-12-21' } }, 'A copy is dated today, not like the first one');
 assert.deepEqual(from({ copy: 'gone', type: 'income' }), { type: 'income' });
 
+for (const type of ['income', 'expense']) {
+  const original = { ...transactions[0], type, category: 'Travel', note: 'x'.repeat(501) };
+  const copy = entryStart({ copy: original.id, category: 'Food', note: 'Other' }, known, today, { bills: null, transactions: [original] });
+  assert.equal(copy.category, original.category);
+  assert.equal(copy.note, original.note);
+  assert.equal(copy.type, type);
+  assert.equal(copy.date, undefined);
+  assert.deepEqual(start({ category: original.category, note: original.note }), { type: 'expense' });
+}
+
 // Links from the menu of the app icon.
 const { shortcutType } = createLoader()('src/lib/shortcut-link.ts');
 assert.deepEqual(['budgettracker://entry?type=expense', 'budgettracker:///entry?type=income', '/entry?type=income'].map(shortcutType), ['expense', 'income', 'income']);

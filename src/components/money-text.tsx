@@ -132,7 +132,7 @@ function useCount(centavos: number, moved: MovedMoney | undefined, off: boolean)
 }
 
 export type MoneyTextProps = {
-  centavos: number;
+  centavos: number | bigint;
   font: AmountFont;
   color: string;
   size?: number;
@@ -161,12 +161,18 @@ export const MoneyText = memo(function MoneyText({ centavos, font, color, size =
   const switchedOff = useMoneyHidden();
   const hidden = own ?? switchedOff;
   const phoneScale = useWindowDimensions().fontScale || 1;
-  const { run, shown } = useCount(centavos, moved, hidden);
+  const { run, shown } = useCount(typeof centavos === 'bigint' ? 0 : centavos, moved, hidden || typeof centavos === 'bigint');
   // The count ends on the new amount, and the old one stays while the news of a save still waits.
-  const value = run ? run.to : moved?.waiting ?? centavos;
+  const value = typeof centavos === 'bigint' ? centavos : run ? run.to : moved?.waiting ?? centavos;
   // A count between two round amounts has no cents on the way either.
-  const round = trim && value % 100 === 0 && (!run || run.from % 100 === 0);
-  const partsOf = (amount: number) => round ? { ...moneyParts(amount), cents: '' } : moneyParts(amount);
+  const round = trim && (typeof value === 'bigint' ? value % 100n === 0n : value % 100 === 0) && (!run || run.from % 100 === 0);
+  const partsOf = (amount: number | bigint) => {
+    if (typeof amount === 'bigint') {
+      const text = formatCentavos(amount);
+      return { whole: text.slice(0, -3), cents: round ? '' : text.slice(-3) };
+    }
+    return round ? { ...moneyParts(amount), cents: '' } : moneyParts(amount);
+  };
   const parts = hidden ? { whole: HIDDEN_AMOUNT, cents: '' } : partsOf(value);
   const before = hidden ? '' : sign ?? '';
 

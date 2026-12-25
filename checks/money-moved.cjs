@@ -99,6 +99,12 @@ function counter({ still = false } = {}) {
 }
 const none = { waiting: null, playing: null }, move = (id, before, after) => ({ waiting: null, playing: { id, kind: 'expense', before, after } });
 {
+  const { screen, said, hide } = counter();
+  screen.draw({ centavos: 9007199254891047n });
+  assert.equal(said(), '₱90,071,992,548,910.47');
+  hide(true); screen.draw(); assert.equal(said(), 'Amounts hidden');
+}
+{
   const { screen, motion, said, counting, hide } = counter();
   // Already played before this amount appeared.
   screen.draw({ centavos: 1000, moved: move(4, 2000, 1000) }); assert(!counting()); assert.equal(motion.length, 0);

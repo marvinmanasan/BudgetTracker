@@ -30,7 +30,9 @@ export function entryStart(params: EntryParams, known: readonly string[] | null,
   }
   const original = typeof copy === 'string' ? transactions.find(record => record.id === copy) : undefined;
   if (original) return {
-    ...typedStart({ type: original.type, amount: String(original.amountCentavos), category: original.category, note: original.note }, known, today),
+    // Saved records may have retired categories and notes longer than a link allows.
+    type: original.type, amount: groupedInput(original.amountCentavos), category: original.category,
+    ...(original.note && { note: original.note }),
     walletId: original.walletId ?? undefined, copyOf: { category: original.category, date: original.date },
   };
   return typedStart(params, known, today);

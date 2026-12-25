@@ -4,6 +4,16 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-26 — Bill totals, last supported month and Duplicate (3.1.0)
+
+- Bills keeps every centavo when several valid bills exceed the safe range for a JavaScript number. The total fits the card using the actual screen padding. Individual amounts and storage limits stay unchanged.
+- Bill lookups and daily budget calculations stop after December 9999, including skipped bills. A restored monthly limit, expense and bill now return ₱30.93 in the boundary test.
+- Duplicate keeps retired categories and full saved notes. Links still reject unknown categories and notes longer than 500 characters.
+- All 108 checks, lint and type checking passed. Four web theme and appearance combinations showed ₱90,071,992,548,910.46. Two SQLite upgrade trials preserved all 17 legacy tables. Comparisons matched across 16,560 ordinary bill totals and 15,552 filtered Activity results.
+- Android rendering, native upgrades and device performance remain unverified. No APK was built.
+
+---
+
 ## 2026-12-26 — Activity opening and search (3.1.0)
 
 - Activity indexes saved order by record type and original ID. It formats transfer and balance change times once and collects filter choices only when Filters opens.

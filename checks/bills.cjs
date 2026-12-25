@@ -27,6 +27,16 @@ const month = (billId, more) => ({ billId, month: '2026-12', movedTo: null, stat
 const paid = month('gym', { status: 'paid', transactionId: 'g' }), records = [spent('g', '2026-12-10', 800)];
 const names = rows => rows.map(row => row.bill.name);
 
+const boundary = { bills: [bill('max', 'Max', 0, 31, { amountCentavos: Number.MAX_SAFE_INTEGER }), bill('extra', 'Extra', 0, 27, { amountCentavos: 150056 })], months: [] };
+const combined = lib.billsView(boundary, [], null, today).beforeCentavos;
+assert.equal(combined, 9007199254891047n, 'An odd total above the safe range keeps the final centavo');
+assert.equal(load('src/lib/money.ts').shortPesos(combined), '₱90,071,992,548,910.47');
+const lastMonth = { bills: [bills[0]], months: [] };
+assert.deepEqual(lib.billsIn(lastMonth, [], '9999-11', '9999-12').map(row => row.month), ['9999-11', '9999-12']);
+const lastDue = saved => lib.billsInWindow(saved, []).centavosOn('9999-12-01', '9999-12-01', '9999-12-31');
+assert.equal(lastDue(lastMonth), 125000);
+assert.equal(lastDue({ ...lastMonth, months: [month('net', { month: '9999-12', status: 'skipped' })] }), 0);
+
 let view = lib.billsView({ bills, months: [paid] }, records, plan, today);
 assert.equal(view.sahod, '2026-12-31'); assert.deepEqual(names(view.before), ['Internet', 'Water'], 'One due on payday itself is paid with that sahod'); assert.equal(view.beforeCentavos, 158000);
 assert.deepEqual(names(view.upcoming), ['Internet', 'Water', 'Rent']); assert.deepEqual(names(view.done), ['Gym']); assert.equal(view.count, 4); assert.deepEqual(view.overdue, []);

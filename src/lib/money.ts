@@ -25,7 +25,12 @@ export function parseAmountToCentavos(input: string): number | null {
 // building a new formatter for every amount shown).
 const pesoDigits = new Intl.NumberFormat("en-PH");
 
-export function formatCentavos(centavos: number): string {
+export function formatCentavos(centavos: number | bigint): string {
+  if (typeof centavos === 'bigint') {
+    const digits = String(centavos < 0n ? -centavos : centavos).padStart(3, '0');
+    const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${centavos < 0n ? '-' : ''}₱${whole}.${digits.slice(-2)}`;
+  }
   if (!Number.isSafeInteger(centavos)) throw new Error("Expected whole, safe centavos.");
   const absolute = Math.abs(centavos);
   const whole = pesoDigits.format(Math.trunc(absolute / 100));
@@ -69,6 +74,6 @@ export function spendingPlanResult(remaining: number, ended: boolean): string {
 }
 
 /** "₱45", and "₱45.50" only when there are centavos. For short lines and messages. */
-export function shortPesos(centavos: number): string {
+export function shortPesos(centavos: number | bigint): string {
   return formatCentavos(centavos).replace(/\.00$/, '');
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { BillRow } from '../components/bill-row';
 import { BillSheet } from '../components/bill-sheet';
 import { BulsaButton } from '../components/bulsa-button';
@@ -8,6 +8,7 @@ import { BulsaScreen } from '../components/bulsa-screen';
 import { Chip } from '../components/bulsa-ui';
 import { RealMoney } from '../components/flow-parts';
 import { useBills } from '../hooks/use-bills';
+import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import type { BillsView } from '../lib/bills';
 import { shortDay } from '../lib/day-names';
@@ -21,7 +22,7 @@ const dueCount = (view: BillsView, today: string) => {
 
 /** Every bill of this month: what is left to pay, and what is done. */
 export default function BillsScreen() {
-  const ui = useUI(), router = useSafeRouter(), { width } = useWindowDimensions();
+  const ui = useUI(), router = useSafeRouter(), { contentWidth } = useResponsive();
   const { view, today, wallets, error, staleError, reload } = useBills();
   // The bill stays in the sheet by its key, so the sheet always shows its newest state.
   const [open, setOpen] = useState<string | null>(null);
@@ -42,7 +43,7 @@ export default function BillsScreen() {
       </View> : <>
         <View accessible style={[ui.card, styles.total]}>
           <Text style={ui.caption}>{view.sahod ? 'Still to pay before sahod' : `Still to pay in ${month}`}</Text>
-          <RealMoney centavos={view.beforeCentavos} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(552, width - 32) - 32} />
+          <RealMoney centavos={view.beforeCentavos} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={contentWidth - 32} />
           <Text style={ui.caption}>{dueCount(view, today)}</Text>
         </View>
         <View style={styles.section}>
