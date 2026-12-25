@@ -2,7 +2,16 @@
 
 ## 2.2.0 — Android Build 23
 
-Source version only. No published APK yet.
+Released December 25, 2026.
+
+### Android Release
+
+- APK: `Bulsa-2.2.0.apk`, package `com.marvinmanasan.bulsa`, version 2.2.0, Android build 23; 56,673,630 bytes.
+- SHA-256: `932511278ACFA3FE790E9BAFF91C5CEB9A88C7476EDEFF6A1A089C0C75C10ADD`.
+- Built on GitHub from source commit `7183f3ea7a1913f0d2c5692ac502161d13eda260`, [run 51770170030](https://github.com/marvinmanasan/BudgetTracker/actions/runs/51770170030). It is the `release/2.2.0` app plus two fixes: the APK build finishes, and the installed app no longer closes when it opens.
+- Signed with the same key as the earlier published APKs.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.2.0). The tag `v2.2.0` is on the build commit.
+- Checked on an Android 16 emulator: 5 of 5 cold starts, an update from 2.1.4 with records and total kept, a custom emoji category, saving an expense, and the first setup screen. Not checked: a real phone, App Lock turned on, and saving or restoring a backup in this APK.
 
 If you update from 2.1.1, you also get the sounds, vibration and Credits screen listed under 2.1.2 to 2.1.5 below.
 

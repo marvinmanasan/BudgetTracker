@@ -4,6 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — 2.2.0 published
+
+- Why: the owner asked to publish the 2.2.0 APK and to bring its documents up to date.
+- The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.2.0) has the APK and its notes. The README, features page and release notes no longer say that 2.2.0 has no APK.
+- The APK comes from commit `7183f3e` on the branch `fix-apk-build`. That is this branch plus two code fixes, which this branch does not have:
+  - The emoji font loads in a way that lets the APK build finish.
+  - App Lock's part for the recent-apps preview changes the window on the main thread. Before, an installed app closed as soon as it opened. Expo Go does not load that part, so it never showed there.
+- To build 2.2.0 again, use `7183f3e` or the tag `v2.2.0`, not this branch.
+- Checks: the APK on an Android 16 emulator. See the [release notes](../RELEASE_NOTES.md) for what was and was not checked.
+
+---
+
 ## 2026-12-24 — Documentation brought up to date
 
 - Why: the owner asked for it. Several docs still described older versions. No app code changed.

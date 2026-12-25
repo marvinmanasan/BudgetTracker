@@ -80,15 +80,17 @@ About `npm test`:
 
 1. Bump `version` in `package.json` and `app.json`, and `android.versionCode` in `app.json`.
 2. Run all checks.
-3. Build the APK:
+3. Build the APK in one of two ways. Both need Bulsa's existing signing key: a new key breaks updates for current users.
 
-   ```sh
-   npx eas-cli@latest build --platform android --profile preview
-   ```
+   - **GitHub Actions** (no Expo build used). On the branch `github-apk-build`, set `SOURCE` (the full commit hash), `VERSION` and `BUILD` in `.github/workflows/apk.yml`, then push. The run signs the APK with the repository secret `BULSA_SIGNING` and refuses any other key. Download `Bulsa-X.Y.Z` from the run within 30 days. Never publish `not-for-install`.
+   - **EAS**, with its stored signing credentials. Forks use their own Expo account.
 
-   Use Bulsa's existing EAS signing credentials. A new key breaks updates for current users. Forks use their own Expo account.
-   This APK is for phones (ARM) only. To install on an x86 emulator, use `--profile emulator`. Never publish that larger build.
-4. Install the APK as an update on a phone that has data. Check that it installs, works offline, and keeps records after a restart.
+     ```sh
+     npx eas-cli@latest build --platform android --profile preview
+     ```
+
+   This APK is for phones (ARM) only. On an x86 emulator it closes at start; for one, build with EAS and `--profile emulator`. Never publish that larger build.
+4. Install the APK as an update on a phone that has data. Check that it installs, opens, works offline, and keeps records after a restart. An Expo Go test is not enough, because Expo Go does not run the code in `modules/`.
 5. Add an entry to [RELEASE_NOTES.md](RELEASE_NOTES.md).
 6. Create a GitHub Release tagged `vX.Y.Z` and attach the APK.
 

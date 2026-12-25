@@ -6,7 +6,7 @@ Bulsa is an offline budget tracker for Android. You record money by hand, plan s
 
 ## Features
 
-This list describes the current source. Check [release notes](RELEASE_NOTES.md) for what is in the downloadable APK.
+This list describes version 2.2.0.
 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Your own categories and income sources, each with an emoji from your keyboard.
@@ -21,7 +21,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. The next version is 2.2.0. Its APK is not published yet, so the newest features in the list above, such as App Lock and emojis, are not in the download.
+Latest release: **Bulsa 2.2.0** (Android build 23): App Lock, emojis for your categories, a backup reminder and clearer main screens.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

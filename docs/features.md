@@ -1,6 +1,6 @@
 # Bulsa features
 
-What Bulsa 2.2.0 does, and its limits. The 2.2.0 APK is not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 2.2.0 does, and its limits. The APK is on [GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.2.0). See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
