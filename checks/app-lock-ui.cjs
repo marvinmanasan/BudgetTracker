@@ -25,7 +25,7 @@ const mocks = {
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: { background: '#fff' }, preferences: { appLock } }) },
   '../lib/app-lock': createLoader()('src/lib/app-lock.ts'),
   '../services/app-lock': { setRecordsCovered: gate.setRecordsCovered, hideFromRecents: async value => { hidden.push(value); }, unlock: async () => true },
-  './bulsa-button': {}, './bulsa-form': {}, './bulsa-ui': {},
+  './bulsa-button': {}, './bulsa-form': {}, './bulsa-ui': {}, './bulsa-screen': {},
 };
 const mod = { exports: {} };
 const code = ts.transpileModule(fs.readFileSync('src/components/app-lock.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;

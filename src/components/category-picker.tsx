@@ -1,5 +1,6 @@
 import { typingSound, withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
+import { buttonShadow, cardShadow } from '../constants/raised';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -191,7 +192,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  card: { backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.track, padding: 16, gap: 10 },
+  card: { backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C), padding: 16, gap: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   divider: { flex: 1, height: 1, backgroundColor: C.track },
   link: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
@@ -201,9 +202,9 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   manageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderColor: C.track },
   manageName: { flex: 1, minWidth: 96 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  preview: { width: 52, height: 52, borderRadius: 14, backgroundColor: C.selected, borderWidth: 2, borderColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  preview: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.button, boxShadow: buttonShadow(C), alignItems: 'center', justifyContent: 'center' },
   nameField: { flex: 1, minWidth: 0, gap: 4 },
-  nameInput: { borderBottomWidth: 1, borderBottomColor: C.track, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 44, paddingVertical: 6, paddingHorizontal: 0 },
+  nameInput: { borderBottomWidth: 1, borderBottomColor: C.outline, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 44, paddingVertical: 6, paddingHorizontal: 0 },
   emojiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   emojiInput: { flex: 1, minWidth: 0 },
 });

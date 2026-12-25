@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
-let nav=[],slots=[],cursor=0;
+let barHeights=[],nav=[],slots=[],cursor=0;
 let onFocus, feedbacks=[];
 const scopedRouter = { push: path => nav.push(path) };
 const Tabs=Object.assign(()=>{}, {Screen:'Tab'}),Stack=Object.assign(()=>{}, {Screen:'StackScreen'});
@@ -11,6 +11,7 @@ const mocks={
  'react-native':{Platform:{OS:'android'},Image:'Image',Text:'Text',View:'View',Pressable:'Pressable',Switch:'Switch',StyleSheet:{create:x=>x},BackHandler:{addEventListener:()=>({remove(){}})}},
  'services/feedback':{withInteractionSound:action=>action,interactionSound() {},feedback:kind=>feedbacks.push(kind)},
  'react-native-reanimated':{default:{View:'AnimatedView'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},'constants/motion':{Motion:{press:{scale:0.96,opacity:0.75},tabIndicator:{duration:160}}},
+ 'components/saved-toast':{liftSavedMessage(height){barHeights.push(height);}},
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},

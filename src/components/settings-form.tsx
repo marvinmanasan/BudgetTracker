@@ -1,6 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Linking, Switch, Text, TextInput, View } from 'react-native';
+import { cardShadow } from '../constants/raised';
+import { paydayResource, quickAddsResource } from '../hooks/daily-store';
+import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -12,6 +15,7 @@ import { IconTile, ListRow, SegmentedControl, type Segment, type SymbolName } fr
 import { ThemePicker } from './theme-picker';
 import { APP_VERSION, feedbackUrl } from '../constants/feedback';
 import { authenticate, canLock, unlock } from '../services/app-lock';
+import { paydayPlanText } from '../lib/payday-text';
 import { SOUND_PROFILES, SOUND_STYLES, type AppearanceChoice } from '../lib/preferences';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -22,10 +26,10 @@ const APPEARANCE: Segment<AppearanceChoice>[] = [
 ];
 const PROFILE_LABELS = { minimal: 'Minimal', balanced: 'Balanced', immersive: 'Immersive' };
 const PROFILE_DETAILS = { minimal: 'Save and error sounds', balanced: 'Save, error, and control sounds', immersive: 'All sounds, including typing' };
-const PROFILES = SOUND_PROFILES.map(value => ({ value, label: PROFILE_LABELS[value], icon: sym('speaker.wave.2', 'volume_up') }));
+const PROFILES = SOUND_PROFILES.map(value => ({ value, label: PROFILE_LABELS[value] }));
 const STYLE_LABELS = { refined: 'Refined', classic: 'Classic' };
 const STYLE_DETAILS = { refined: 'Soft, quiet ticks and a gentle chime', classic: 'The original brighter tones' };
-const STYLES = SOUND_STYLES.map(value => ({ value, label: STYLE_LABELS[value], icon: sym('music.note', 'music_note') }));
+const STYLES = SOUND_STYLES.map(value => ({ value, label: STYLE_LABELS[value] }));
 const NAME_LABEL = 'Display Name (Optional)';
 const icons = {
   person: sym('person', 'person'),
@@ -39,12 +43,17 @@ const icons = {
   feedback: sym('bubble.left', 'chat'),
   privacy: sym('hand.raised', 'policy'),
   credits: sym('doc.text', 'description'),
+  quickAdd: { ...sym('bolt', 'bolt'), hue: 'gold' } as SymbolName,
+  payday: { ...sym('calendar', 'event'), hue: 'orange' } as SymbolName,
+  whatsNew: { ...sym('sparkles', 'celebration'), hue: 'plum' } as SymbolName,
 };
 
 export function SettingsForm() {
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C, dark, preferences, saving: writing, error, save } = useBulsaTheme();
+  const { data: quickAdds } = useSharedResource(quickAddsResource);
+  const { data: payday, loaded: paydayRead } = useSharedResource(paydayResource);
   const [name, setName] = useState(preferences.displayName);
   const [appearance, setAppearance] = useState<AppearanceChoice>(preferences.appearance);
   const [sounds, setSounds] = useState(preferences.sounds);
@@ -86,7 +95,8 @@ export function SettingsForm() {
     setNotice('');
     try { await Linking.openURL(feedbackUrl()); } catch { setNotice('Could not open a browser on this phone.'); }
   }
-  const card = { backgroundColor: C.surface, borderRadius: 20 };
+  const card = { backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C) };
+  const section = { gap: 12, paddingTop: 8 };
   const footer = <>
     {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={ui.error}>{notice}</Text>}
@@ -96,16 +106,16 @@ export function SettingsForm() {
   return <BulsaScreen header={<BackButton disabled={saving} />} footer={footer}>
     <Text accessibilityRole="header" style={ui.title}>Settings</Text>
 
-    <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 8, paddingLeft: 16, paddingRight: 18 }]}>
+    <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }]}>
       <IconTile icon={icons.person} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={ui.caption}>{NAME_LABEL}</Text>
         <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
-          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.track, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
+          placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 48, borderBottomWidth: 1, borderBottomColor: C.outline, paddingTop: 2, paddingBottom: 4, paddingHorizontal: 0, color: C.text, fontSize: 16, fontWeight: '600' }} />
       </View>
     </View>
 
-    <View style={{ gap: 12 }}>
+    <View style={section}>
       <Text accessibilityRole="header" style={ui.heading}>Theme</Text>
       {/* While Bulsa is set to Light or Dark, the phone's own choice is not known, so System previews what shows now. */}
       <ThemePicker value={themeStyle} dark={appearance === 'system' ? dark : appearance === 'dark'} disabled={saving} onChange={look => { setThemeStyle(look); setMessage(''); }} />
@@ -113,7 +123,15 @@ export function SettingsForm() {
       <Text style={ui.caption}>Text size follows your phone. Your choice applies when you save.</Text>
     </View>
 
-    <View style={{ gap: 10 }}>
+    <View style={section}>
+      <Text accessibilityRole="header" style={ui.heading}>Shortcuts</Text>
+      <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
+        <ListRow icon={icons.quickAdd} title="Quick add" subtitle={quickAdds ? quickAdds.map(chip => chip.name).join(', ') || 'Add your first one' : undefined} disabled={saving} onPress={() => router.push('/quick-adds')} />
+        <ListRow icon={icons.payday} title="Payday" subtitle={payday ? paydayPlanText(payday) : paydayRead ? 'Set your payday' : undefined} disabled={saving} onPress={() => router.push('/payday-setup')} last />
+      </View>
+    </View>
+
+    <View style={section}>
       <Text accessibilityRole="header" style={ui.heading}>Sound and Vibration</Text>
       <SegmentedControl label="Sound profile" options={PROFILES} value={soundProfile} disabled={saving} onChange={choice => { setSoundProfile(choice); setMessage(''); }} />
       <Text style={ui.caption}>{PROFILE_DETAILS[soundProfile]}</Text>
@@ -124,7 +142,9 @@ export function SettingsForm() {
         {([
           { key: 'sounds', icon: icons.sound, title: 'Sounds', detail: 'Play sounds for your selected profile', value: sounds, set: setSounds },
           { key: 'haptics', icon: icons.vibration, title: 'Vibration', detail: 'A light tap for choices, saves and errors', value: haptics, set: setHaptics },
-        ] as const).map((row, index) => <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
+        ] as const).map((row, index) => <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 }}>
+          {/* The line starts under the text, as in ListRow. */}
+          {index > 0 && <View style={{ position: 'absolute', left: 52, right: 0, top: 0, height: 1, backgroundColor: C.track }} />}
           <IconTile icon={row.icon} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{row.title}</Text>
@@ -137,9 +157,9 @@ export function SettingsForm() {
       <Text style={ui.caption}>Sounds mix with your music and follow your phone’s volume. Your choice applies when you save.</Text>
     </View>
 
-    <View style={{ gap: 10 }}>
+    <View style={section}>
       <Text accessibilityRole="header" style={ui.heading}>Security</Text>
-      <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 8, paddingHorizontal: 16 }]}>
+      <View style={[card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12, paddingHorizontal: 16 }]}>
         <IconTile icon={icons.fingerprint} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>App Lock</Text>
@@ -150,7 +170,7 @@ export function SettingsForm() {
       </View>
     </View>
 
-    <View style={{ gap: 10 }}>
+    <View style={section}>
       <Text accessibilityRole="header" style={ui.heading}>Your Records</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
         <ListRow icon={icons.wallet} title="Manage Wallets" disabled={saving} onPress={() => router.goToTab('/wallets')} />
@@ -161,11 +181,12 @@ export function SettingsForm() {
 
     <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
       <ListRow icon={icons.feedback} title="Send Feedback" subtitle="Opens a public GitHub page in your browser" disabled={saving} onPress={() => void sendFeedback()} />
+      <ListRow icon={icons.whatsNew} title="What’s New" disabled={saving} onPress={() => router.push('/whats-new')} />
       <ListRow icon={icons.credits} title="Credits and Licenses" disabled={saving} onPress={() => router.push('/credits')} />
       <ListRow icon={icons.privacy} title="Privacy Policy" disabled={saving} onPress={() => router.push('/privacy')} last />
     </View>
 
-    <View style={[card, { padding: 16, gap: 10 }]}>
+    <View style={[card, { padding: 16, gap: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconTile icon={icons.lock} />
         <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>Privacy and Storage</Text>

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 import { THEME_COLORS } from '../constants/bulsa';
+import { cardShadow } from '../constants/raised';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { THEME_STYLES, type ThemeStyle } from '../lib/preferences';
@@ -44,13 +45,13 @@ export function ThemePicker({ value, dark, disabled = false, onChange }: { value
   const { colors: C } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
   // The longer label needs about 112 px at normal text size, beside the check (20) and its gap (4).
-  const sideBySide = (contentWidth - 12) / 2 - 22 - 24 >= 112 * Math.max(1, fontScale);
+  const sideBySide = (contentWidth - 12) / 2 - 20 - 24 >= 112 * Math.max(1, fontScale);
   return <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={{ flexDirection: sideBySide ? 'row' : 'column', gap: 12 }}>
     {THEME_STYLES.map(look => {
       const selected = look === value;
       return <Pressable key={look} accessibilityRole="radio" accessibilityLabel={LABELS[look]} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
         onPress={() => { if (!selected) feedback('selection'); onChange(look); }}
-        style={({ pressed }) => ({ flex: sideBySide ? 1 : undefined, minWidth: 0, padding: 10, gap: 10, borderRadius: 20, borderWidth: 1, borderColor: C.ring, backgroundColor: C.surface, boxShadow: '0px 2px 8px rgba(0,0,0,0.08)', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ flex: sideBySide ? 1 : undefined, minWidth: 0, padding: 10, gap: 10, borderRadius: 20, backgroundColor: C.surface, boxShadow: cardShadow(C), opacity: pressed ? 0.75 : 1 })}>
         <Preview look={look} dark={dark} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Text style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text }}>{LABELS[look]}</Text>
@@ -61,7 +62,7 @@ export function ThemePicker({ value, dark, disabled = false, onChange }: { value
             </Svg>
           </SelectionFade>
         </View>
-        <SelectionFade visible={selected} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 19, borderWidth: 2, borderColor: C.accent }} />
+        <SelectionFade visible={selected} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 20, borderWidth: 2, borderColor: C.accent }} />
       </Pressable>;
     })}
   </View>;

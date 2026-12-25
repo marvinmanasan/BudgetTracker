@@ -3,6 +3,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
+import { POPUP_SHADOW } from '../constants/raised';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BackButton } from './bulsa-form';
 
@@ -16,12 +17,12 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
     <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
       {dismissOnBackdropPress && <Pressable accessible={false} importantForAccessibility="no" disabled={busy} onPress={withInteractionSound(close, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, backgroundColor: plain ? C.surface : C.background, borderWidth: 1, borderColor: C.track, overflow: 'hidden' }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, backgroundColor: plain ? C.surface : C.background, borderWidth: 1, borderColor: C.ring, boxShadow: POPUP_SHADOW, overflow: 'hidden' }}>
           {!plain && <View style={{ paddingHorizontal: 20, paddingTop: 8 }}><BackButton disabled={busy} onPress={close} /></View>}
           <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: plain ? 20 : 8, gap: 16 }}>
             {children}
           </ScrollView>
-          {!!footer && <View style={{ padding: 16, gap: 8, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}
+          {!!footer && <View style={{ padding: 16, gap: 12, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

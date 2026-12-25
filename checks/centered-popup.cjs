@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 let reduced=false,closed=0;
 const jsx={jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
 const mocks = {
- '../services/feedback':{withInteractionSound:action=>action},'react/jsx-runtime':jsx,'react-native':{Modal:'Modal',Pressable:'Backdrop',View:'View',ScrollView:'Scroll',KeyboardAvoidingView:'Keyboard',Platform:{OS:'android'}},'react-native-safe-area-context':{SafeAreaView:'Safe'},'react-native-reanimated':{useReducedMotion:()=>reduced},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{background:'#fff',track:'#888'}})},'./bulsa-form':{BackButton:'Back'}};
+ '../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),'../services/feedback':{withInteractionSound:action=>action},'react/jsx-runtime':jsx,'react-native':{Modal:'Modal',Pressable:'Backdrop',View:'View',ScrollView:'Scroll',KeyboardAvoidingView:'Keyboard',Platform:{OS:'android'}},'react-native-safe-area-context':{SafeAreaView:'Safe'},'react-native-reanimated':{useReducedMotion:()=>reduced},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{background:'#fff',track:'#888'}})},'./bulsa-form':{BackButton:'Back'}};
 const mod={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/components/centered-popup.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(n=>mocks[n]??require(n),mod,mod.exports);
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children)]:[];

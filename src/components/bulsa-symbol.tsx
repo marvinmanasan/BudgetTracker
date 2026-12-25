@@ -1,7 +1,22 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Platform, useWindowDimensions } from 'react-native';
+import { loadAsync, useFonts } from 'expo-font';
+import type { ReactElement } from 'react';
+import { Platform, Text, useWindowDimensions, View } from 'react-native';
+import { FILLED_FONT, FILLED_SYMBOLS } from '../constants/filled-symbols';
 import type { SymbolName } from '../lib/category-icons';
 import { EmojiGlyph } from './emoji-glyph';
+
+// Loaded from the first moment, behind the splash screen, so solid icons do not appear late.
+void loadAsync(FILLED_FONT).catch(() => {});
+
+/** The solid drawing of an icon, for the colored tiles. The box already follows the phone font setting. */
+function FilledGlyph({ glyph, box, tintColor, style, outline }: { glyph: number; box: number; outline: ReactElement } & Pick<SymbolViewProps, 'tintColor' | 'style'>) {
+  const [loaded, error] = useFonts(FILLED_FONT);
+  if (error) return outline;
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: box, height: box }, style]}>
+    {loaded && <Text allowFontScaling={false} style={{ fontFamily: 'BulsaSymbolsFilled', fontSize: box, lineHeight: box, color: tintColor ?? undefined, includeFontPadding: false }}>{String.fromCharCode(glyph)}</Text>}
+  </View>;
+}
 
 /** Icon box size for a symbol of `size`: on Android it grows with the phone font setting (see BulsaSymbol). */
 export function symbolBox(size: number, fontScale: number) {
@@ -15,9 +30,12 @@ export function symbolBox(size: number, fontScale: number) {
  */
 // name also accepts the app's plain-string SymbolName (src/lib/category-icons.ts); those names are
 // checked against expo-symbols' Android list in checks/category-icons.cjs.
-export function BulsaSymbol({ size = 24, style, name, ...props }: Omit<SymbolViewProps, 'name'> & { name: SymbolViewProps['name'] | SymbolName }) {
+// filled: the solid drawing, where there is one (Android and web).
+export function BulsaSymbol({ size = 24, style, name, filled = false, ...props }: Omit<SymbolViewProps, 'name'> & { name: SymbolViewProps['name'] | SymbolName; filled?: boolean }) {
   const { fontScale } = useWindowDimensions();
   const box = symbolBox(size, fontScale);
   if (typeof name === 'object' && 'emoji' in name && name.emoji) return <EmojiGlyph emoji={name.emoji} box={box} color={props.tintColor} style={style} />;
-  return <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} {...props} />;
+  const outline = <SymbolView size={size} style={[{ width: box, height: box }, style]} name={name as SymbolViewProps['name']} {...props} />;
+  const glyph = filled && Platform.OS !== 'ios' && typeof name === 'object' && name.android ? FILLED_SYMBOLS[name.android as string] : undefined;
+  return glyph ? <FilledGlyph glyph={glyph} box={box} tintColor={props.tintColor} style={style} outline={outline} /> : outline;
 }

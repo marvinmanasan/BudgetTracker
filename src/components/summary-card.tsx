@@ -1,4 +1,5 @@
 import type { BulsaColors } from '@/constants/bulsa';
+import { cardShadow } from '../constants/raised';
 import { displayText } from '../constants/type';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 
@@ -21,7 +22,7 @@ export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCard
     <View style={styles.card}>
       <View style={styles.heading}>
         {tone && <IconTile size={32} icon={tone === 'income' ? Icons.income : Icons.expense} tone={tone === 'income' ? 'income' : 'warning'} />}
-        <Text style={styles.label}>{label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.label}>{label}</Text>
       </View>
       <View>
         {/* Amounts stay on one line: long totals shrink instead of wrapping mid-number. The floor (50%) is low
@@ -33,8 +34,8 @@ export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCard
 }
 
 const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
-  card: { flex: 1, minWidth: 0, backgroundColor: LightColors.surface, borderRadius: 20, padding: 16, gap: 8 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  label: { flexShrink: 1, color: LightColors.muted, fontSize: 14, lineHeight: 21 },
+  card: { flex: 1, minWidth: 0, backgroundColor: LightColors.surface, borderRadius: 20, padding: 16, gap: 8, boxShadow: cardShadow(LightColors) },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  label: { flexShrink: 1, maxWidth: '100%', color: LightColors.muted, fontSize: 14, lineHeight: 20 },
   amount: { color: LightColors.text, ...displayText(LightColors, 20, 28), flexShrink: 1 },
 });

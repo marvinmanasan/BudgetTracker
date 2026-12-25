@@ -27,5 +27,5 @@ export function SegmentHighlight({ x, y, width, height, color, radius }: { x: nu
   const left = useSharedValue(x), top = useSharedValue(y);
   useEffect(() => { left.set(withTiming(x, Motion.value)); top.set(withTiming(y, Motion.value)); }, [left, top, x, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: left.get() }, { translateY: top.get() }] }));
-  return <Animated.View pointerEvents="none" accessible={false} style={[{ position: 'absolute', left: 0, top: 0, width, height, borderRadius: radius, backgroundColor: color }, slide]} />;
+  return <Animated.View pointerEvents="none" accessible={false} style={[{ position: 'absolute', left: 0, top: 0, width, height, borderRadius: radius, backgroundColor: color, boxShadow: '0px 1px 3px rgba(0,0,0,0.22)' }, slide]} />;
 }

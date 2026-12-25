@@ -1,9 +1,13 @@
 // Icons for categories. Preset categories have fixed icons; custom categories may use an emoji from
 // the phone's keyboard (saved as typed in custom_choices.icon). No icon means the tag icon.
 // Pure data so storage, backup and checks can use it without React Native.
+import type { TileHue } from '../constants/bulsa';
 
-/** `emoji`, when set, is drawn instead of the named symbol (see BulsaSymbol). */
-export type SymbolName = { ios: string; android: string; web: string; emoji?: string };
+/**
+ * `emoji`, when set, is drawn instead of the named symbol (see BulsaSymbol). `hue` is the color of its
+ * tile (see IconTile); an icon without one gets the pocket's color.
+ */
+export type SymbolName = { ios: string; android: string; web: string; emoji?: string; hue?: TileHue };
 const symbol = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
 
 // The ready-made icons offered before emojis. No longer offered, but saved categories and backups
@@ -47,6 +51,23 @@ const PRESET_SYMBOLS: Record<string, SymbolName> = {
   'transfer fee': symbol('arrow.left.arrow.right', 'swap_horiz'),
 };
 export const TAG_SYMBOL = symbol('tag', 'sell');
+
+// The colors of the approved drawings, by lower-case name.
+const KNOWN_HUES: Record<string, TileHue> = {
+  food: 'red', transport: 'blue', bills: 'gold', shopping: 'plum', school: 'teal', other: 'slate', health: 'green', coffee: 'orange',
+  salary: 'green', allowance: 'teal', freelance: 'blue', business: 'orange', gift: 'plum', 'transfer fee': 'slate',
+  'wallet-cash': 'green', 'wallet-gcash': 'blue', 'wallet-gotyme': 'teal', 'wallet-maribank': 'orange', 'wallet-maya': 'green',
+};
+const HUES: readonly TileHue[] = ['red', 'blue', 'gold', 'plum', 'green', 'teal', 'slate', 'orange'];
+
+/** Tile color for a category name or a wallet id. Any other name always gets the same color, on every phone. */
+export function tileHue(name: string): TileHue {
+  const key = name.trim().toLowerCase();
+  if (Object.hasOwn(KNOWN_HUES, key)) return KNOWN_HUES[key];
+  let sum = 0;
+  for (let at = 0; at < key.length; at++) sum = (sum * 31 + key.charCodeAt(at)) % 1_000_003;
+  return HUES[sum % HUES.length];
+}
 
 export function isCategoryIconId(value: unknown): value is CategoryIconId {
   return typeof value === 'string' && CUSTOM_CATEGORY_ICONS.some(icon => icon.id === value);
@@ -96,10 +117,10 @@ export function savedIconSymbol(value: string | null | undefined): SymbolName {
   return isEmoji(value) ? { ...TAG_SYMBOL, emoji: value } : TAG_SYMBOL;
 }
 
-/** Icon for a category name: preset icon, else the custom category's own icon, else the tag. */
+/** Icon and tile color for a category name: preset icon, else the custom category's own icon, else the tag. */
 export function categorySymbol(name: string, customIcons?: ReadonlyMap<string, string | null | undefined>): SymbolName {
   const key = name.trim().toLowerCase();
   // Own keys only: a custom category named "constructor" or "toString" must not hit Object.prototype.
-  if (Object.hasOwn(PRESET_SYMBOLS, key)) return PRESET_SYMBOLS[key];
-  return savedIconSymbol(customIcons?.get(key));
+  if (Object.hasOwn(PRESET_SYMBOLS, key)) return { ...PRESET_SYMBOLS[key], hue: tileHue(key) };
+  return { ...savedIconSymbol(customIcons?.get(key)), hue: tileHue(key) };
 }

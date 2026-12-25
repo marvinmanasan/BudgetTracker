@@ -2,7 +2,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 let checkWait=null,links=[],prompts=[],lockable=true,passes=true,feedbacks=[],slots=[],cursor=0,writes=[],saved=true,navigation=[],tabSwitches=[],guard=null,saving=false,focused=true;
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched'},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
+let daily={quickAdds:null,payday:null,paydayRead:false};
 const mocks={
+ '../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
+ '../hooks/daily-store':{quickAddsResource:'quickAdds',paydayResource:'payday'},'../hooks/shared-data':{useSharedResource:name=>({data:daily[name],loaded:daily[name]!==null||daily[name+'Read'],})},
+ '../lib/payday-text':require('./load-typescript.cjs').createLoader()('src/lib/payday-text.ts'),
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
@@ -15,7 +19,7 @@ const mocks={
  '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);await checkWait;return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  './theme-picker':{ThemePicker:'ThemePicker'},
- './bulsa-ui':{IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
+ './bulsa-ui':{Icons:{},walletIdIcon:id=>id,IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??(name==='../types/daily'?{POCKET_FABRICS:['theme','canvas','black-denim','banig']}:require(name)),result,result.exports);return result.exports;}
 mocks['./validation'] = read('src/lib/validation.ts');
@@ -95,8 +99,16 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  theme.preferences={...theme.preferences,soundStyle:'classic'};tree=render();assert.equal(guard.dirty,false);
  // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
  row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
- for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
+ // Shortcuts say what is set. Nothing is claimed before the records are read.
+ assert(texts(tree).includes('Shortcuts'));const said=()=>{tree=render();return ['Quick add','Payday'].map(title=>row(tree,title).props.subtitle);};
+ assert.deepEqual(said(),[undefined,undefined]);
+ daily={quickAdds:[{name:'Jeep'},{name:'Kape'},{name:'Lunch'}],payday:{cadence:'semimonthly',anchorDate:'2026-12-31'}};assert.deepEqual(said(),['Jeep, Kape, Lunch','15th and end of the month']);
+ daily={quickAdds:[],payday:null,paydayRead:true};assert.deepEqual(said(),['Add your first one','Set your payday']);
+ const {paydayPlanText}=mocks['../lib/payday-text'],words=(cadence,anchorDate)=>paydayPlanText({cadence,anchorDate});
+ assert.deepEqual([words('weekly','2026-12-25'),words('biweekly','2026-12-25'),words('monthly','2026-12-30'),words('monthly','2026-12-22'),words('monthly','2026-12-11'),words('monthly','2026-12-31'),words('once','2027-01-05')],
+  ['Every Friday','Every two weeks, Friday','30th of every month','22nd of every month','11th of every month','End of every month','January 5, 2027']);
  row(tree,'Send Feedback').props.onPress();await tick();assert.deepEqual(links,['https://feedback']);
  // App Lock: the phone's own check must pass before the setting is saved, on and off.
  const lock=t=>switches(t).find(n=>n.props.accessibilityLabel==='App Lock'),count=writes.length;
@@ -119,17 +131,17 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched'};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,6);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,9);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
  assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;
  const wallets=[{id:'cash',name:'Cash'},{id:'gcash',name:'GCash'},{id:'gotyme',name:'GoTyme'}];
  tree=intro({wallets});
  for (const wallet of wallets) {
-   button(tree,wallet.name).props.onPress();
+   row(tree,wallet.name).props.onPress();
    assert.deepEqual(navigation.at(-1),{pathname:'/wallets/[id]',params:{id:wallet.id,setup:'intro'}});
  }
- button(tree,'Add Another Wallet').props.onPress();
+ row(tree,'Add Another Wallet').props.onPress();
  assert.deepEqual(navigation.at(-1),{pathname:'/wallets/add',params:{setup:'intro'}});
  assert.equal(writes.length,writesBeforeIntro,'Choosing a wallet must leave introduction available on Back');
  button(tree,'Skip for Now').props.onPress();await tick();

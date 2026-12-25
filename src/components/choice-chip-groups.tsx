@@ -17,7 +17,7 @@ export type ChoiceChipSection = { title?: string; options: ChoiceChipOption[]; h
 
 const GAP = 8;
 // Width the chips' container loses to its card (padding and border) before it can be measured.
-const CARD_INSET = 36;
+const CARD_INSET = 32;
 /**
  * Room a selected stacked Chip needs beside its longest word (see Chip in bulsa-ui): 2 dp border and
  * 5 dp padding on each side, the check icon (its box grows with the phone font setting) and its 4 dp
@@ -72,13 +72,13 @@ export function ChoiceChipGroups({ label, sections, value, disabled = false, onC
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  group: { gap: 10 },
+  group: { gap: 16 },
   section: { gap: 8 },
-  sectionTitle: { color: C.muted, fontSize: 14, lineHeight: 21, fontWeight: '600' },
+  sectionTitle: { color: C.muted, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   // Same text as a selected Chip label: the widest state.
-  chipText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  chipText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   // Chips in one row share the tallest chip's height.
   fill: { flexGrow: 1 },
 });

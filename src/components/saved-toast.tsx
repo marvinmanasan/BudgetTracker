@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
@@ -22,10 +23,24 @@ export function hideSavedMessage() { current = { text: '', at: Date.now() }; emi
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const snapshot = () => current;
 
+// Height of the tab bar, with the phone's own bar. It grows to two rows with large text.
+let tabBarHeight = 0;
+const heightListeners = new Set<() => void>();
+/** Called by the tab bar, so a message always shows above it. */
+export function liftSavedMessage(height: number) {
+  if (height === tabBarHeight) return;
+  tabBarHeight = height;
+  heightListeners.forEach(listener => listener());
+}
+const subscribeHeight = (listener: () => void) => { heightListeners.add(listener); return () => { heightListeners.delete(listener); }; };
+const readHeight = () => tabBarHeight;
+
 export function SavedToastHost() {
   const shown = useSyncExternalStore(subscribe, snapshot, snapshot);
   const text = shown.text;
-  const { colors: C } = useBulsaTheme();
+  const barHeight = useSyncExternalStore(subscribeHeight, readHeight, readHeight);
+  const { colors: C, dark } = useBulsaTheme();
+  const message = messageColors(C, dark);
   const insets = useSafeAreaInsets();
   useEffect(() => {
     if (!text) return;
@@ -33,12 +48,12 @@ export function SavedToastHost() {
     return () => clearTimeout(timer);
   }, [shown, text]);
   // Sits above the tab bar and above pinned bottom buttons (about 88 dp), never covering them.
-  return <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96, alignItems: 'center' }}>
+  return <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom + 96, barHeight + 12), alignItems: 'center' }}>
     {!!text && <Animated.View key={shown.at} entering={FadeInDown.duration(180)} exiting={FadeOut.duration(140)}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${text} Dismiss.`} accessibilityLiveRegion="polite" onPress={withInteractionSound(hideSavedMessage, 'close')}
-      style={{ maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: C.summary, elevation: 6, shadowColor: 'black', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-      <BulsaSymbol name={Icons.check} size={18} tintColor={C.onSummary} accessible={false} />
-      <Text style={{ flexShrink: 1, color: C.onSummary, fontSize: 15, lineHeight: 22, fontWeight: '500' }}>{text}</Text>
+      style={{ maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, backgroundColor: message.face, boxShadow: MESSAGE_SHADOW }}>
+      <BulsaSymbol name={Icons.check} size={18} tintColor={message.ink} accessible={false} />
+      <Text style={{ flexShrink: 1, color: message.ink, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>{text}</Text>
     </Pressable>
     </Animated.View>}
   </View>;

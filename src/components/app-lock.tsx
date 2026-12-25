@@ -7,6 +7,7 @@ import { shouldLock } from '../lib/app-lock';
 import { hideFromRecents, setRecordsCovered, unlock } from '../services/app-lock';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
+import { PageGrain } from './bulsa-screen';
 import { IconTile } from './bulsa-ui';
 
 const LOCK_ICON = { ios: 'lock', android: 'lock', web: 'lock' } as const;
@@ -30,11 +31,12 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     const first = setTimeout(() => void check(), 0);
     return () => clearTimeout(first);
   }, [check]);
-  return <SafeAreaView style={{ flex: 1, backgroundColor: C.background, justifyContent: 'center', padding: 24, gap: 16 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: C.background, justifyContent: 'center', padding: 24, gap: 24 }}>
+    <PageGrain />
     <View style={{ alignItems: 'center', gap: 12 }}>
-      <IconTile icon={LOCK_ICON} size={56} />
+      <IconTile icon={LOCK_ICON} size={72} />
       <Text accessibilityRole="header" style={[ui.title, { textAlign: 'center' }]}>Bulsa Is Locked</Text>
-      <Text style={[ui.body, { textAlign: 'center' }]}>Use your fingerprint, face or phone PIN to open it.</Text>
+      <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>Use your fingerprint, face or phone PIN to open it.</Text>
     </View>
     <BulsaButton title="Unlock" disabled={busy} onPress={() => void check()} />
   </SafeAreaView>;

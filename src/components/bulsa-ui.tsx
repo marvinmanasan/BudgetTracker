@@ -5,6 +5,8 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { BulsaSymbol } from './bulsa-symbol';
 import { BudgetCalendar } from './budget-calendar';
+import { TILE_COLORS, TILE_ICON, type BulsaColors, type TileHue } from '../constants/bulsa';
+import { TILE_EDGE, buttonShadow, cardShadow } from '../constants/raised';
 import { displayText } from '../constants/type';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -13,7 +15,7 @@ import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
 import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { formatCentavos } from '../lib/money';
-import type { SymbolName } from '../lib/category-icons';
+import { tileHue, type SymbolName } from '../lib/category-icons';
 import { SegmentHighlight } from './motion-views';
 import { feedback, interactionSound, typingSound } from '../services/feedback';
 
@@ -55,18 +57,30 @@ export const Icons = {
   arrow: sym('arrow.right', 'arrow_forward'),
 };
 
-/** Wallet icon by id, as on the Wallets tab: Cash a bill, the preset e-wallets a phone, the preset banks a bank. */
+/** Wallet icon and tile color by id, as on the Wallets tab: Cash a bill, the preset e-wallets a phone, the preset banks a bank. */
 export function walletIdIcon(id: string | undefined): SymbolName {
-  if (id === 'wallet-cash') return Icons.cash;
-  if (id === 'wallet-gcash' || id === 'wallet-maya') return { ios: 'iphone', android: 'smartphone', web: 'smartphone' };
-  if (id === 'wallet-gotyme' || id === 'wallet-maribank') return { ios: 'building.columns', android: 'account_balance', web: 'account_balance' };
-  return Icons.wallet;
+  if (!id) return Icons.wallet;
+  const hue = tileHue(id);
+  if (id === 'wallet-cash') return { ...Icons.cash, hue };
+  if (id === 'wallet-gcash' || id === 'wallet-maya') return { ios: 'iphone', android: 'smartphone', web: 'smartphone', hue };
+  if (id === 'wallet-gotyme' || id === 'wallet-maribank') return { ios: 'building.columns', android: 'account_balance', web: 'account_balance', hue };
+  return { ...Icons.wallet, hue };
 }
 
 /** Wallet icon: banknotes for Cash, a wallet for everything else. */
 export function walletIcon(name: string | undefined): SymbolName {
-  return name?.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet;
+  return name?.trim().toLowerCase() === 'cash' ? { ...Icons.cash, hue: 'green' } : Icons.wallet;
 }
+
+// A chosen chip: a light tint of its icon's hue behind the text, and the hue on its border and icon.
+const CHIP_TINTS: Record<TileHue, { light: string; dark: string; ink: string }> = {
+  red: { light: '#FBE0D8', dark: '#4A231A', ink: '#FFA68F' }, blue: { light: '#DCE8F6', dark: '#1E3553', ink: '#9CC5F5' },
+  gold: { light: '#F8E6BE', dark: '#46340F', ink: '#F2C766' }, plum: { light: '#F3DEEB', dark: '#452339', ink: '#F0A9D2' },
+  green: { light: '#DAEDDD', dark: '#1E3B29', ink: '#93D3A6' }, teal: { light: '#D5ECEB', dark: '#173A3C', ink: '#86D3D3' },
+  slate: { light: '#E4E4EC', dark: '#303247', ink: '#BFC3E6' }, orange: { light: '#FCE3CB', dark: '#4A2A12', ink: '#FFB47A' },
+};
+const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue ? { ink: C.accent, tint: C.selected }
+  : dark ? { ink: CHIP_TINTS[hue].ink, tint: CHIP_TINTS[hue].dark } : { ink: TILE_COLORS[hue].light, tint: CHIP_TINTS[hue].light };
 
 /**
  * Dark Total Budget card used on Overview and Wallets: the original card's size and padding (20),
@@ -114,21 +128,26 @@ export function ChangeAmounts({ before, after, afterColor, fontSize = 15, align 
   </View>;
 }
 
-/** Small square tile holding an accent icon (rows, wallet cards). */
-export function IconTile({ icon, size = 40, tone }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning' }) {
-  const { colors: C } = useBulsaTheme();
+const tileBox = (size: number, fontScale: number) => Math.ceil(size * Math.min(1.5, fontScale));
+/**
+ * Solid square tile with a cream icon (rows, wallet cards). Its color comes from `hue`, then `tone`, then
+ * the icon itself (see tileHue). Without any of them it is a piece of the pocket: thread on leather or denim.
+ */
+export function IconTile({ icon, size = 40, tone, hue }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning'; hue?: TileHue }) {
+  const { colors: C, dark } = useBulsaTheme();
   const { fontScale } = useResponsive();
-  const box = Math.ceil(size * Math.min(1.5, fontScale));
-  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}>
-    <BulsaSymbol name={icon} size={Math.round(size * 0.5)} tintColor={tone ? C[tone] : C.accent} accessible={false} />
+  const box = tileBox(size, fontScale);
+  const color = hue ?? (tone === 'income' ? 'green' : tone === 'warning' ? 'red' : icon.hue);
+  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: color ? TILE_COLORS[color][dark ? 'dark' : 'light'] : C.summary, boxShadow: TILE_EDGE, alignItems: 'center', justifyContent: 'center' }}>
+    <BulsaSymbol filled name={icon} size={Math.round(size * 0.6)} tintColor={color ? TILE_ICON : C.thread} accessible={false} />
   </View>;
 }
 
 export type ChipKind = 'choice' | 'value' | 'add';
 /**
  * The three chip kinds (see the shared design rules):
- * choice = pick one of several (white, selected = tan + 2px accent + check);
- * value = shows a current value you can tap to change (soft fill + icon);
+ * choice = pick one of several (outline; selected = tint + 2px border + check, in the icon's hue if it has one);
+ * value = shows a current value you can tap to change (raised like a small button + icon);
  * add = reveals something optional (dashed border, accent text, plus icon).
  * `stacked` puts the icon above the label (used in equal-width category grids).
  */
@@ -136,15 +155,16 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
   kind?: ChipKind; label: string; icon?: SymbolName; selected?: boolean; onPress?: () => void; disabled?: boolean; stacked?: boolean;
   trailingClose?: boolean; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaTheme();
   const isChoice = kind === 'choice';
   const on = isChoice && selected;
   const leading = kind === 'add' ? Icons.plus : icon;
-  const border = kind === 'value' ? { borderWidth: 0 } : on ? { borderWidth: 2, borderColor: C.accent } : kind === 'add' ? { borderWidth: 1, borderColor: C.outline, borderStyle: 'dashed' as const } : { borderWidth: 1, borderColor: C.track };
+  const { ink, tint } = chipColors(C, dark, isChoice ? icon?.hue : undefined);
+  const border = kind === 'value' ? { borderWidth: 0, boxShadow: buttonShadow(C) } : on ? { borderWidth: 2, borderColor: ink } : kind === 'add' ? { borderWidth: 1, borderColor: C.outline, borderStyle: 'dashed' as const } : { borderWidth: 1, borderColor: C.track };
   // 1px less padding when the border is 2px so selecting never changes the chip's size.
-  const pad = stacked ? (on ? 5 : 6) : (on ? 13 : kind === 'value' ? 14 : 13);
-  const labelNode = <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 22, fontWeight: on || kind === 'add' ? '600' : '500', color: kind === 'add' ? C.accent : C.text, textAlign: stacked ? 'center' : 'left', flexShrink: 1 }}>{label}</Text>;
-  const check = on ? <BulsaSymbol name={Icons.check} size={16} tintColor={C.accent} accessible={false} /> : null;
+  const pad = stacked ? (on ? 5 : 6) : (on ? 14 : kind === 'value' ? 16 : 15);
+  const labelNode = <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 24, fontWeight: on || kind === 'add' ? '600' : '500', color: kind === 'add' ? C.accent : C.text, textAlign: stacked ? 'center' : 'left', flexShrink: 1 }}>{label}</Text>;
+  const check = on ? <BulsaSymbol name={Icons.check} size={16} tintColor={ink} accessible={false} /> : null;
   return <Pressable
     accessibilityRole={isChoice ? 'radio' : 'button'}
     accessibilityState={isChoice ? { checked: on, disabled } : { disabled }}
@@ -153,17 +173,17 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     hitSlop={2}
     onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
     style={({ pressed }) => [{
-      minHeight: stacked ? 64 : 44, paddingHorizontal: pad, paddingVertical: stacked ? pad : 6, borderRadius: 14,
-      flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 6,
-      backgroundColor: on ? C.selected : kind === 'value' ? C.soft : kind === 'add' ? 'transparent' : C.surface,
+      minHeight: stacked ? 64 : 44, maxWidth: '100%', paddingHorizontal: pad, paddingVertical: stacked ? pad - 1 : 6, borderRadius: 16,
+      flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 8,
+      backgroundColor: on ? tint : kind === 'value' ? C.button : kind === 'add' ? 'transparent' : C.surface,
       opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     }, border, style]}>
     {stacked ? <>
-      {leading && <BulsaSymbol name={leading} size={20} tintColor={C.accent} accessible={false} />}
+      {leading && <BulsaSymbol filled name={leading} size={24} tintColor={ink} accessible={false} />}
       {/* The check sits before the label, and wraps above it when a narrow chip has no room, so the label never splits. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4, maxWidth: '100%' }}>{check}{labelNode}</View>
     </> : <>
-      {check ?? (leading && <BulsaSymbol name={leading} size={18} tintColor={C.accent} accessible={false} />)}
+      {check ?? (leading && <BulsaSymbol filled={kind !== 'add'} name={leading} size={20} tintColor={ink} accessible={false} />)}
       {labelNode}
       {trailingClose && <BulsaSymbol name={Icons.close} size={16} tintColor={C.accent} accessible={false} />}
     </>}
@@ -191,14 +211,14 @@ export function ChipGrid({ children, max = 3, minItemWidth = 96, gap = 8 }: { ch
 
 export type Segment<T extends string> = { value: T; label: string; icon?: SymbolName };
 /**
- * Segmented choice (Add / Subtract / Set exact, Expense / Income, Daily…Custom). Solid accent
- * marks the active segment. All segments sit in one row when the longest label fits, otherwise
+ * Segmented choice (Add / Subtract / Set exact, Expense / Income, Daily…Custom). A raised piece
+ * in a groove marks the active segment. All segments sit in one row when the longest label fits, otherwise
  * they wrap into a grid (2×2 for four) so nothing scrolls off-screen.
  */
 export function SegmentedControl<T extends string>({ label, options, value, onChange, disabled = false }: {
   label: string; options: Segment<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
   const [measured, setMeasured] = useState(0);
   const [measuredHeight, setMeasuredHeight] = useState(0);
@@ -207,7 +227,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   // 1. one row, icon beside label; 2. one row, icon above label (narrower); 3. a grid (2×2 for four).
   const longestLabel = options.reduce((max, option) => Math.max(max, estimateTextWidth(option.label, 16, fontScale, true)), 0);
   const hasIcons = options.some(option => option.icon);
-  const iconWidth = hasIcons ? Math.ceil(18 * Math.max(1, fontScale)) + 6 : 0;
+  const iconWidth = hasIcons ? Math.ceil(20 * Math.max(1, fontScale)) + 6 : 0;
   const oneRow = columnWidth(row, 4, options.length);
   const inline = oneRow >= longestLabel + iconWidth + 16;
   const stacked = !inline && hasIcons && oneRow >= longestLabel + 12;
@@ -223,16 +243,16 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     const next = Math.floor(nativeEvent.layout.width), height = nativeEvent.layout.height;
     setMeasured(previous => (previous === next ? previous : next));
     setMeasuredHeight(previous => (previous === height ? previous : height));
-  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.soft }}>
-    {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.accent} radius={12} width={width} height={rowHeight}
+  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.groove, boxShadow: `inset 0px 1px 3px rgba(0,0,0,${dark ? 0.5 : 0.14})` }}>
+    {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.segment} radius={12} width={width} height={rowHeight}
       x={4 + (activeIndex % columns) * (width + 4)} y={4 + Math.floor(activeIndex / columns) * (rowHeight + 4)} />}
     {options.map(option => {
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
         disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
-        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.accent : 'transparent', opacity: pressed ? 0.75 : 1 })}>
-        {option.icon && <BulsaSymbol name={option.icon} size={18} tintColor={active ? C.onAccent : C.accent} accessible={false} />}
-        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: active ? C.onAccent : C.text, flexShrink: 1 }}>{option.label}</Text>
+        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : 8, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        {option.icon && <BulsaSymbol name={option.icon} size={20} tintColor={active ? C.accent : C.muted} accessible={false} />}
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: active ? '700' : '600', color: active ? C.accent : C.muted, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;
     })}
   </View>;
@@ -246,16 +266,16 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   const { colors: C } = useBulsaTheme();
   const [focused, setFocused] = useState(false);
   const accent = tone ? C[tone] : C.text;
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 18, gap: 4, borderWidth: emphasis ? 2 : 1, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.track }}>
-    <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{label}</Text>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text accessible={false} style={{ ...displayText(C, 36), color: tone ? C[tone] : C.accent }}>₱</Text>
+  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 14, gap: 4, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
+    <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text accessible={false} style={{ ...displayText(C, 36), color: tone ? C[tone] : C.progress }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
         style={{ flex: 1, minWidth: 0, ...displayText(C, 36), color: accent, paddingVertical: 4 }} />
     </View>
-    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
+    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
     {footer}
   </View>;
 }
@@ -269,16 +289,18 @@ export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLa
   const stack = compact && fontScale > 1.15;
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
     disabled={disabled || !onPress} onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
-    style={({ pressed }) => ({ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 64, paddingVertical: subtitle ? 12 : 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     {icon && <IconTile icon={icon} tone={tone} />}
     <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 2 : 8 }}>
       {subtitle ? <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>
-        <Text style={{ fontSize: 14, lineHeight: 21, color: C.muted }}>{subtitle}</Text>
+        <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{subtitle}</Text>
       </View> : <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{title}</Text>}
-      {!!value && <Text style={{ marginLeft: stack ? 0 : 'auto', flexShrink: 1, textAlign: stack ? 'left' : 'right', fontSize: 14, lineHeight: 21, color: tone ? C[tone] : C.muted }}>{value}</Text>}
+      {!!value && <Text style={{ marginLeft: stack ? 0 : 'auto', flexShrink: 1, textAlign: stack ? 'left' : 'right', fontSize: 14, lineHeight: 20, color: tone ? C[tone] : C.muted }}>{value}</Text>}
     </View>
-    {onPress && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />}
+    {onPress && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={{ marginRight: -7 }} />}
+    {/* The line starts under the text, not under the tile. */}
+    {!last && <View style={{ position: 'absolute', left: icon ? tileBox(40, fontScale) + 12 : 0, right: 0, bottom: 0, height: 1, backgroundColor: C.track }} />}
   </Pressable>;
 }
 
@@ -287,7 +309,7 @@ export function InfoHint({ text }: { text: string }) {
   const { colors: C } = useBulsaTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <BulsaSymbol name={Icons.info} size={18} tintColor={C.muted} accessible={false} />
-    <Text style={{ flex: 1, fontSize: 14, lineHeight: 21, color: C.muted }}>{text}</Text>
+    <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{text}</Text>
   </View>;
 }
 
@@ -318,7 +340,7 @@ export function DateChip({ label, value, onChange, disabled = false, issue, pref
         renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={typing ? `${label}, ${shown}` : `${label}, ${shown}. Change date`} onPress={typing ? undefined : open} disabled={disabled} />} />
     </View>
     {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={text => { typingSound(value, text); onChange(text); }} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
-      keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.track, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
-    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 21, color: C.warning }}>{issue}</Text>}
+      keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.outline, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
+    {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
   </View>;
 }

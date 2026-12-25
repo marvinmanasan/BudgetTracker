@@ -11,11 +11,12 @@ const mocks={
  './savings-deadline':{SavingsDeadline:'Deadline'},
  'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s}},
  '@/constants/bulsa':palettes,
+ '@/constants/raised':createLoader()('src/constants/raised.ts'),'../constants/raised':createLoader()('src/constants/raised.ts'),
  '../constants/type':createLoader()('src/constants/type.ts'),
  '../lib/money':createLoader()('src/lib/money.ts'),
  'expo-router':{useRouter:()=>({push(){}})},
  '../hooks/use-safe-router':{useSafeRouter:()=>({push(){}})},
- './bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./bulsa-ui':{ListRow:'ListRow',IconTile:'IconTile',InfoHint:'InfoHint',Icons:{}},'./monthly-limit-notice':{TextLink:'TextLink'},
+ './bulsa-symbol':{BulsaSymbol:'Symbol'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./bulsa-ui':{ListRow:'ListRow',IconTile:'IconTile',InfoHint:'InfoHint',Icons:{}},'./monthly-limit-notice':{TextLink:'TextLink'},
  '../lib/savings-summary':createLoader()('src/lib/savings-summary.ts'),
  '../hooks/use-savings':{useSavings:()=>({data:{goals:[{id:'main',title:'My Goal',targetCentavos:10000}],contributions:[{id:'saved',goalId:'main',amountCentavos:12000,date:'2026-11-12',note:''}]},loading:false,error:'',reload(){}})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
@@ -32,13 +33,13 @@ const everyPalette=Object.values(palettes.THEME_COLORS).flatMap(look=>[look.ligh
 for(const palette of everyPalette){
  colors=palette;
  const formStyles=component('src/components/bulsa-form.tsx').useUI();
- assert.equal(formStyles.selected.borderColor,palette.accent);
- assert.notEqual(formStyles.selected.borderColor,formStyles.choice.borderColor,'Selection remains distinguishable even when dark fills match');
+ assert(formStyles.selected.boxShadow.endsWith('2px '+palette.accent));
+ assert.notEqual(formStyles.selected.boxShadow,formStyles.choice.boxShadow,'Selection remains distinguishable even when dark fills match');
  const primary=button({title:'Save',onPress(){}});
  assert.equal(primary.props.style({pressed:false})[0].backgroundColor,palette.primary);
  assert.equal(primary.props.children.props.style[0].color,palette.onPrimary);
  const secondary=button({title:'Cancel',secondary:true,disabled:true,selected:true,onPress(){}});
- assert.equal(secondary.props.style({pressed:false})[1].backgroundColor,palette.soft);
+ assert.equal(secondary.props.style({pressed:false})[1].backgroundColor,palette.button);
  assert.equal(secondary.props.children.props.style[1].color,palette.accent);
  assert.equal(secondary.props.accessibilityState.disabled,true);assert.equal(secondary.props.accessibilityState.selected,true);
  const selectedPrimary=button({title:'Selected',selected:true,onPress(){}});
