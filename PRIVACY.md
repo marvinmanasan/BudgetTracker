@@ -1,6 +1,6 @@
 # Bulsa Privacy Policy
 
-Effective December 24, 2026
+Effective December 25, 2026
 
 ## In Short
 

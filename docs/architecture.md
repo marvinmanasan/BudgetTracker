@@ -83,8 +83,8 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Backup and restore
 
-1. Export: read all financial tables, write version 7 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 7 accepted.
+1. Export: read all financial tables, write version 8 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 8 accepted.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -151,7 +151,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 |---|---|
 | `src/components/bulsa-ui.tsx` | `Chip` (choice / value / add), `ChipGrid` (equal-width, measured, adaptive columns), `SegmentedControl` (one row; icons above labels when tight; grid last), `AmountCard`, `ListRow` (optional `subtitle`), `IconTile`, `InfoHint`, `DateChip`, `ChangeAmounts` (wrapping before → after with an arrow icon), `walletIcon` (by name), `walletIdIcon` (by id, as on the Wallets tab), `Icons` |
 | `src/components/motion-views.tsx` | The kit's moving parts: `ProgressFill`, `SegmentHighlight`. Still when a screen opens, move only on a new value (`Motion.value`), follow Reduce Motion |
-| `TotalBudgetCard` (in `bulsa-ui.tsx`) | Dark Total Budget card for Overview and Wallets: original size and padding plus wallet icon; `action` and `accessory` slots; the action moves under the amount when text is above 1.3× or the width is under 340 dp |
+| `TotalBudgetCard` (in `bulsa-ui.tsx`) | The Total Budget card used before 3.0.0. No screen uses it now, because the pocket replaced it: original size and padding plus wallet icon; `action` and `accessory` slots; the action moves under the amount when text is above 1.3× or the width is under 340 dp |
 | `src/components/bulsa-screen.tsx` | `footer` prop: the one pinned primary action |
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
 | `src/lib/category-icons.ts` | Preset icons, the 20 earlier ready-made icons (kept for saved categories), emoji rules (`isEmoji`, `pickEmoji`), `categorySymbol` (own-key lookup) |

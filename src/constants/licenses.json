@@ -562,6 +562,17 @@
    ]
   },
   {
+   "name": "react-native-view-shot",
+   "version": "6.1.1",
+   "license": "MIT",
+   "ids": [
+    "MIT"
+   ],
+   "copyright": [
+    "Copyright (c) 2016 Gaëtan Renaudeau"
+   ]
+  },
+  {
    "name": "react-native-worklets",
    "version": "0.13.3",
    "license": "MIT",
@@ -673,17 +684,17 @@
  "native": [
   {
    "name": "androidx.activity:activity",
-   "version": "1.8.2",
+   "version": "1.10.1",
    "license": "Apache-2.0"
   },
   {
    "name": "androidx.activity:activity-compose",
-   "version": "1.8.2",
+   "version": "1.10.1",
    "license": "Apache-2.0"
   },
   {
    "name": "androidx.activity:activity-ktx",
-   "version": "1.8.2",
+   "version": "1.10.1",
    "license": "Apache-2.0"
   },
   {
@@ -797,6 +808,16 @@
    "license": "Apache-2.0"
   },
   {
+   "name": "androidx.compose.material:material-ripple",
+   "version": "1.12.0",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "androidx.compose.material:material-ripple-android",
+   "version": "1.12.0",
+   "license": "Apache-2.0"
+  },
+  {
    "name": "androidx.compose.material3:material3",
    "version": "1.5.0-beta01",
    "license": "Apache-2.0"
@@ -814,16 +835,6 @@
   {
    "name": "androidx.compose.material3:material3-ripple-android",
    "version": "1.5.0-beta01",
-   "license": "Apache-2.0"
-  },
-  {
-   "name": "androidx.compose.material:material-ripple",
-   "version": "1.12.0",
-   "license": "Apache-2.0"
-  },
-  {
-   "name": "androidx.compose.material:material-ripple-android",
-   "version": "1.12.0",
    "license": "Apache-2.0"
   },
   {
@@ -1137,6 +1148,11 @@
    "license": "Apache-2.0"
   },
   {
+   "name": "androidx.media:media",
+   "version": "1.7.0",
+   "license": "Apache-2.0"
+  },
+  {
    "name": "androidx.media3:media3-common",
    "version": "1.9.1",
    "license": "Apache-2.0"
@@ -1194,11 +1210,6 @@
   {
    "name": "androidx.media3:media3-session",
    "version": "1.9.1",
-   "license": "Apache-2.0"
-  },
-  {
-   "name": "androidx.media:media",
-   "version": "1.7.0",
    "license": "Apache-2.0"
   },
   {
@@ -1287,12 +1298,12 @@
    "license": "Apache-2.0"
   },
   {
-   "name": "androidx.viewpager2:viewpager2",
+   "name": "androidx.viewpager:viewpager",
    "version": "1.0.0",
    "license": "Apache-2.0"
   },
   {
-   "name": "androidx.viewpager:viewpager",
+   "name": "androidx.viewpager2:viewpager2",
    "version": "1.0.0",
    "license": "Apache-2.0"
   },
@@ -1683,12 +1694,12 @@
   },
   {
    "name": "expo.modules.router:expo.modules.router",
-   "version": "58.1.0",
+   "version": "58.1.1",
    "license": "MIT"
   },
   {
    "name": "expo.modules.ui:expo.modules.ui",
-   "version": "58.1.2",
+   "version": "58.2.0",
    "license": "MIT"
   },
   {
@@ -1757,6 +1768,11 @@
    "license": "MIT"
   },
   {
+   "name": "io.github.expo:expo-modules-v2-react",
+   "version": "0.3.0",
+   "license": "MIT"
+  },
+  {
    "name": "io.github.expo.kolibri:kolibri-android",
    "version": "0.3.0",
    "license": "MIT"
@@ -1769,11 +1785,6 @@
   {
    "name": "io.github.expo.pika:pika-api",
    "version": "1.1.0",
-   "license": "MIT"
-  },
-  {
-   "name": "io.github.expo:expo-modules-v2-react",
-   "version": "0.3.0",
    "license": "MIT"
   },
   {
@@ -1800,6 +1811,11 @@
    "name": "org.checkerframework:checker-qual",
    "version": "3.43.0",
    "license": "MIT"
+  },
+  {
+   "name": "org.jetbrains:annotations",
+   "version": "23.0.0",
+   "license": "Apache-2.0"
   },
   {
    "name": "org.jetbrains.kotlin:kotlin-annotations-jvm",
@@ -1864,11 +1880,6 @@
   {
    "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
    "version": "1.7.3",
-   "license": "Apache-2.0"
-  },
-  {
-   "name": "org.jetbrains:annotations",
-   "version": "23.0.0",
    "license": "Apache-2.0"
   },
   {

@@ -4,6 +4,19 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — 3.0.0 prepared for release
+
+- Why: the owner asked to prepare the release and to check code, documents and secrets first. Nothing is published yet.
+- **Credits** now list `react-native-view-shot`, which makes the month wrap picture. The Android library list was made again from the 3.0.0 build: the same 241 libraries, with five newer version numbers.
+- **Privacy Policy** has the date of its last change, December 25, 2026. The words did not change.
+- **Android build 25**, so that this APK is not mixed up with test build 24. No feature changed.
+- **Documents:** the user guide and architecture still named backup version 7. It is 8. The user guide lists what a backup now holds.
+- Checks: all 105 checks, lint and types. A secret scan of the files, the whole Git history, the Android bundle and the logs of the GitHub builds found nothing.
+- `npm audit` lists `css-select`, `css-what` and `domutils` (needed by `react-native-svg`) and `semver`. The first three are not in the Android bundle. `semver` only reads Bulsa's own library versions.
+- Still open: a real phone, App Lock turned on, and saving and restoring a backup in the APK.
+
+---
+
 ## 2026-12-25 — 2.2.0 published
 
 - Why: the owner asked to publish the 2.2.0 APK and to bring its documents up to date.

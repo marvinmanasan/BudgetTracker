@@ -427,10 +427,11 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 
 - Wallets, income, expenses, starting balances, adjustments and transfers.
 - Spending limits, category limits, saved timelines, deleted-month settings, and your custom categories and income sources.
-- Savings goals, deadlines and savings records.
-- Not included: your settings, such as display name, appearance, sounds, wallet order and App Lock.
+- Savings goals, deadlines and savings records, with ipon weeks and opened goals.
+- Quick add chips, no-spend days, earned patches and your payday schedule.
+- Not included: your settings, such as display name, theme, pocket fabric, sounds, wallet order and App Lock.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 7. Versions 1 through 6 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 8. Versions 1 through 7 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 

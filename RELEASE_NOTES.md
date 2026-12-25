@@ -1,8 +1,8 @@
 # Bulsa Release Notes
 
-## 3.0.0 — Android Build 24
+## 3.0.0 — Android Build 25
 
-Not published yet. The APK is built and works on an Android 16 emulator.
+Not published yet. Build 24 was a test build and works on an Android 16 emulator. Build 25 has the same features. It only completes the Credits list and corrects the date of the Privacy Policy.
 
 **Save a backup before you update.** This version adds new kinds of records. Older versions cannot open them afterwards, and cannot restore a backup made with 3.0.0. Your records themselves do not change.
 
@@ -29,6 +29,11 @@ Not published yet. The APK is built and works on an Android 16 emulator.
 
 - New totals show as soon as a record is saved, without a full re-read.
 - Screens open and close faster.
+
+### Settings
+
+- **What's New** lists everything above, and opens each feature.
+- The **Privacy Policy** and **Credits** cover the new features.
 
 ## 2.2.0 — Android Build 23
 

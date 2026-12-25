@@ -1,5 +1,5 @@
 // The in-app privacy policy. Keep PRIVACY.md the same: checks/privacy.cjs compares them.
-export const PRIVACY_DATE = 'December 24, 2026';
+export const PRIVACY_DATE = 'December 25, 2026';
 export const PRIVACY_CONTACT = 'https://github.com/marvinmanasan/BudgetTracker/issues';
 export const PRIVACY_SECTIONS = [
   { title: 'In Short', text: 'Bulsa is an offline budget tracker. The developer does not collect, receive, sell or share your data. There is no account, no ads and no analytics.' },
