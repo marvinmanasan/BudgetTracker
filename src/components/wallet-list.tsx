@@ -27,8 +27,8 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   const { fontScale, contentWidth } = useResponsive();
   // The Restore chip lines up under the name: the tile (it grows with the font setting) and the gap.
   const indent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
-  // Room the tile and the longest word need, with a little more in large text, where the phone draws words wider than the estimate. Set balance stays on the same line when the rest fits it.
-  const nameBasis = indent + 4 + 16 * Math.max(0, fontScale - 1) + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
+  // Room the tile and the longest word need. Set balance stays on the same line when the rest fits it.
+  const nameBasis = indent + 4 + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
   // The amount goes under the name when large text leaves no room for both.
   const under = configured && nameBasis + amountEm(secret ? HIDDEN_AMOUNT : formatCentavos(balanceCentavos), font) * 16 * fontScale + 24 + 20 * Math.max(1, fontScale) > contentWidth - 32;
   const amount = configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;
@@ -37,7 +37,7 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
     {!first && <View style={[styles.divider, { marginLeft: 16 + indent, backgroundColor: C.track }]} />}
     <View style={styles.row}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}. ${balance}. ${included ? 'Included in' : 'Excluded from'} Total Budget${hidden ? '. Hidden' : ''}`} accessibilityHint="View activity, adjust balance or manage this wallet."
-        onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id } }), 'open')} style={({ pressed }) => [styles.open, !configured && { flexBasis: nameBasis }, pressed && styles.pressed]}>
+        onPress={withInteractionSound(() => router.push({ pathname: '/wallets/[id]', params: { id } }), 'open')} style={({ pressed }) => [styles.open, !configured && { flexBasis: nameBasis, minWidth: Math.min(nameBasis, contentWidth - 32) }, pressed && styles.pressed]}>
         <IconTile icon={walletIdIcon(id)} />
         <View style={styles.words}>
           <Text style={[styles.name, { color: C.text }]}>{name}</Text>
