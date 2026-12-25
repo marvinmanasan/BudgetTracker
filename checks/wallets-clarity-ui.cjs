@@ -2,7 +2,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), vm = requ
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader(), palettes = load('src/constants/bulsa.ts');
 let colors = palettes.LightColors, slots = [], cursor = 0, routes = [], focus, flagCalls = [], reloads = 0, saveBusy = false, saveError = '';
-let backPress = null, navListeners = {}, params = {};
+let backPress = null, navListeners = {}, params = {}, moneyHidden = false;
 let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, generalCentavos: 25, wallets: [
   { id: 'wallet-cash', name: 'Cash', included: true, configured: true, hidden: false, balanceCentavos: 100000 },
   { id: 'bank', name: 'A very long bank wallet name & family savings', included: false, configured: true, hidden: false, balanceCentavos: 55000 },
@@ -12,7 +12,7 @@ let ledger = { loading: false, error: '', balances: { totalCentavos: 120025, gen
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
  '../../services/feedback':{withInteractionSound:action=>action,interactionSound() {}},
-  react: { Fragment: 'Fragment', useCallback: fn => fn, useEffect: fn => { fn(); }, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
+  react: { memo: component => component, Fragment: 'Fragment', useCallback: fn => fn, useEffect: fn => { fn(); }, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; }, useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; } },
   'react/jsx-runtime': jsx,
   'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View', Switch: 'Switch', StyleSheet: { create: styles => styles },
     BackHandler: { addEventListener: (type, fn) => { assert.equal(type, 'hardwareBackPress'); backPress = fn; return { remove() { backPress = null; } }; } } },
@@ -20,32 +20,49 @@ const mocks = {
   'expo-router': { useLocalSearchParams: () => params, useFocusEffect: fn => { focus = fn; },
     useNavigation: () => ({ addListener: (type, fn) => { navListeners[type] = fn; return () => { if (navListeners[type] === fn) delete navListeners[type]; }; } }) },
   '../../hooks/use-safe-router': { useSafeRouter: () => ({ push: route => routes.push(route) }) },
-  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors }), useBulsaStyles: factory => factory(colors) },
+  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {} }), useBulsaStyles: factory => factory(colors) },
   '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, async reload() { reloads++; } }), useSaveAction: () => ({ busy: saveBusy, error: saveError, run: async fn => { await fn(); return true; } }) },
-  '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false }) },
+  '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false, contentWidth: 312 }) },
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
-  '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', TotalBudgetCard: 'TotalBudgetCard', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
+  '../../components/overview-parts': { cardLook: () => ({}), EndLink: 'EndLink', Press: 'Press', useAmountFont: () => ({}) },
+  '../../components/overview-pocket': { TotalPocket: 'TotalPocket' }, '../../components/money-text': { MoneyText: 'MoneyText' },
+  '../../constants/raised': { buttonShadow: () => '' },
+  '../../hooks/money-privacy': { ...load('src/hooks/money-privacy.ts'), useMoneyHidden: () => moneyHidden },
+  '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
   '../../storage/wallets': { setWalletFlags: async (...args) => { flagCalls.push(args); } },
   '../../lib/responsive': load('src/lib/responsive.ts'),
   '../../lib/money': load('src/lib/money.ts'),
 };
-const mod = { exports: {} };
-vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/app/(tabs)/wallets.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => mocks[name] ?? require(name), mod, mod.exports);
-const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.action), ...nodes(tree.props?.accessory), ...nodes(tree.props?.children)] : [];
-const text = tree => Array.isArray(tree) ? tree.map(text).join('') : tree && typeof tree === 'object' ? [tree.props?.label, tree.props?.caption, text(tree.props?.action), text(tree.props?.children)].filter(Boolean).join(' ') : tree == null || typeof tree === 'boolean' ? '' : String(tree);
+// Every file asks for its neighbors by its own path; the mocks have one name for each.
+const get = name => {
+  const path = name.replace(/^\.\//, 'components/').replace(/^(@\/|(\.\.\/)+)/, '');
+  return mocks[name] ?? mocks['../../' + path] ?? mocks['@/' + path] ?? require(name);
+};
+function part(file) {
+  const mod = { exports: {} };
+  vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(get, mod, mod.exports);
+  return mod.exports;
+}
+const list = part('src/components/wallet-list.tsx');
+mocks['../../components/wallet-list'] = list;
+const mod = { exports: part('src/app/(tabs)/wallets.tsx') };
+const drawn = new Set(Object.values(list));
+const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? drawn.has(tree.type) ? nodes(tree.type(tree.props)) : [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.beside), ...nodes(tree.props?.children)] : [];
+const text = tree => Array.isArray(tree) ? tree.map(text).join('') : tree && typeof tree === 'object' ? drawn.has(tree.type) ? text(tree.type(tree.props)) : [tree.props?.label, tree.props?.title, tree.props?.caption, tree.type === 'MoneyText' && mocks['../../hooks/money-privacy'].amountText(tree.props.centavos, moneyHidden), text(tree.props?.children)].filter(Boolean).join(' ') : tree == null || typeof tree === 'boolean' ? '' : String(tree);
 const render = () => { cursor = 0; return mod.exports.default(); };
 const named = (tree, label) => nodes(tree).find(node => node.props?.accessibilityLabel === label || (label.startsWith('Open ') && node.props?.accessibilityLabel?.startsWith(label + '.')));
 const original = JSON.stringify(ledger);
 for (const palette of Object.values(palettes.THEME_COLORS).flatMap(look => [look.light, look.dark])) {
   colors = palette; slots = []; routes = [];
   let tree = render(); const list = nodes(tree);
-  const total = list.find(node => node.type === 'TotalBudgetCard');
+  const total = list.find(node => node.type === 'TotalPocket');
   assert(total && list.indexOf(total) < list.indexOf(named(tree, 'Transfer Money Between Wallets')), 'Balance is the first financial summary');
-  assert.equal(total.props.amountCentavos, 120025, 'Total Budget shows the ledger total unchanged');
+  assert.equal(total.props.totalCentavos, 120025, 'Total Budget shows the ledger total unchanged');
   assert.equal(total.props.caption, '3 wallets included (1 hidden)');
-  assert.equal(total.props.accessory.props.accessibilityLabel, 'About Your Balances', 'The about toggle replaces the card icon');
-  assert(total.props.accessory.props.style({ pressed: false }).some(style => style?.minWidth >= 44 && style?.minHeight >= 44), 'About toggle keeps a 44dp touch area');
-  assert.equal(total.props.action.props.label, 'Adjust');
+  assert.equal(total.props.tall, true, 'The pocket has room for Adjust');
+  assert.equal(total.props.beside.props.accessibilityLabel, 'About Your Balances', 'The about toggle stands beside "Total Budget"');
+  assert(total.props.beside.props.style({ pressed: false }).some(style => style?.width >= 48 && style?.height >= 48), 'About toggle has a 48dp touch area');
+  assert.match(text(named(tree, 'Adjust Total Budget')), /^Adjust$/);
   const add = list.find(node => node.type === 'Chip' && node.props.label === 'Add wallet');
   assert.equal(add.props.kind, 'add'); add.props.onPress(); assert.equal(routes.pop(), '/wallets/add');
   const transferRow = named(tree, 'Transfer Money Between Wallets');
