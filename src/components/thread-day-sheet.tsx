@@ -9,13 +9,13 @@ import { useResponsive } from '../hooks/use-responsive';
 import { longDay } from '../lib/day-names';
 import type { DayState } from '../lib/thread';
 import { withInteractionSound } from '../services/feedback';
-import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
+import { DaysButton } from './days-button';
 
 const LINES: Record<DayState, string> = {
-  sewn: 'This day has records.', star: 'A no-spend day. Tap again to undo.',
+  sewn: 'This day has records.', star: 'Sewn as a no-spend day.',
   loose: 'Nothing is recorded on this day.', open: 'Nothing is recorded today yet.', blank: '',
 };
 export type PickedDay = { date: string; state: DayState; isToday: boolean; /** What the ₱0 choice does, or null when the day has an expense. */ noSpend: 'mark' | 'unmark' | null };
@@ -32,7 +32,7 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
   const [height, setHeight] = useState(400);
   const down = useSharedValue(1);
   useEffect(() => { down.set(withTiming(open ? 0 : 1, Motion.tuck)); }, [down, open]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * (height + 24) }] }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * height * 1.1 }] }));
   useFocusEffect(useCallback(() => {
     if (!open) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
@@ -53,8 +53,8 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
           <BulsaSymbol name={Icons.close} size={24} tintColor={C.muted} accessible={false} />
         </Pressable>
       </View>
-      <BulsaButton title="Add Expense" disabled={busy} onPress={() => onAddExpense(shown.date)} />
-      {shown.noSpend && <BulsaButton secondary selected={shown.noSpend === 'unmark'} sound="selection" title={shown.isToday ? 'I spent ₱0 today' : 'I spent ₱0 that day'}
+      <DaysButton title="Add Expense" icon={Icons.expense} disabled={busy} onPress={() => onAddExpense(shown.date)} />
+      {shown.noSpend && <DaysButton secondary selected={shown.noSpend === 'unmark'} sound="selection" title={shown.isToday ? 'I spent ₱0 today' : 'I spent ₱0 that day'}
         accessibilityLabel={shown.noSpend === 'unmark' ? 'Take back the no-spend day' : undefined}
         onPress={() => onNoSpend(shown.date, shown.noSpend!)} />}
     </View>
