@@ -140,7 +140,7 @@ export default function SavingsScreen() {
     {canManage && <HeaderDeleteButton accessibilityLabel="Delete Savings Goal" accessibilityHint="Opens a confirmation" disabled={busy}
       onPress={() => confirmDelete(goal!, summary!.history)} />}
   </View>}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Text accessibilityRole="header" style={[ui.title, { flexShrink: 1 }]}>{canManage && !showTiles ? goal!.title : 'Savings goals'}</Text>
       {canManage && !showTiles && editButton}
     </View>
@@ -181,7 +181,7 @@ export default function SavingsScreen() {
       </View>}
 
       {!!goal && !!summary && <>
-        {showTiles && <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        {showTiles && <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{goal.title}</Text>
           {editButton}
         </View>}
