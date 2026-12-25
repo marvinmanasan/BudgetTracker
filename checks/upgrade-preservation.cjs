@@ -401,7 +401,7 @@ async function fromVersion15() {
     db.exec('DELETE FROM quick_adds'); sql.length = 0;
     load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.deepEqual(sql, ['PRAGMA user_version', 'PRAGMA foreign_keys = ON'], 'A version 16 database opens without any upgrade work');
+    assert.deepEqual(sql, ['PRAGMA user_version', 'PRAGMA foreign_keys = ON', 'PRAGMA journal_mode = WAL'], 'A version 16 database opens without any upgrade work');
     assert.deepEqual(chips(), []);
     console.log('Version 15 upgrade passed: every record equal, rollback at each step, starter chips once, no read of the long tables.');
   } finally { for (const db of connections) db.close(); }

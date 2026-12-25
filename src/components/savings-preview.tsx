@@ -2,7 +2,7 @@ import { SavingsDeadline } from './savings-deadline';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { Text, View } from 'react-native';
 import { useSavings } from '../hooks/use-savings';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { savingsSummary } from '../lib/savings-summary';
 import { formatCentavos, percentLabel } from '../lib/money';
 import { ReadState, useUI } from './bulsa-form';
@@ -15,7 +15,7 @@ import { SavingsProgress } from './savings-progress';
 export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { data, loading, error, reload } = useSavings();
   const goal = data?.goals[0];
   const open = () => router.push(goal ? '/savings' : '/savings-goal');

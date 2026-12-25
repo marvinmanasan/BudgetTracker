@@ -12,7 +12,7 @@ import { ActivityHeroAmount } from '../components/activity-amount';
 import { ADJUSTMENT_ICON } from '../components/activity-filters';
 import { UndoNotice } from '../components/undo-notice';
 import { MoneyReview } from '../components/money-review';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
@@ -24,7 +24,7 @@ import { displayDate } from '../lib/display-date';
 
 // Warning-bordered delete button with a trash icon (never the primary action).
 function DeleteButton({ title, disabled, onPress }: { title: string; disabled: boolean; onPress: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: C.warning, backgroundColor: C.surface, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>
     <BulsaSymbol name={Icons.trash} size={20} tintColor={C.warning} accessible={false} />
@@ -36,7 +36,7 @@ export default function ActivityRecord() {
   const router = useSafeRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { symbolFor } = useCategoryIcons();
   const { record } = useLocalSearchParams<{ record?: string | string[] }>();
   const ledger = useLedger();

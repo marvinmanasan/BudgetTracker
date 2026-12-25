@@ -19,7 +19,7 @@ import { SavingsDeadline } from '../components/savings-deadline';
 import { SavingsHistory } from '../components/savings-history';
 import { showSaved } from '../hooks/daily-store';
 import { breakOpen, clearSavingsError, dropCoin, openAgain, punchWeek, startIponCard, useSavingsTaps } from '../hooks/savings-undo';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useSaveAction } from '../hooks/use-ledger';
 import { useResponsive } from '../hooks/use-responsive';
@@ -43,7 +43,7 @@ export default function SavingsScreen() {
   const router = useSafeRouter();
   const { goalId } = useLocalSearchParams<{ goalId?: string }>();
   const ui = useUI();
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
   const { data, loading, error, reload } = useSavings();
   const { busy, error: deleteError, run, clearError } = useSaveAction();

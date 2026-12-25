@@ -1,12 +1,12 @@
 import { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
 
 /** "If you spend today": one amount can be picked, and a second tap takes it back. The answer shows at once, so nothing slides here. */
 export const PaydayPicks = memo(function PaydayPicks({ label, amounts, picked, onPick }: { label: string; amounts: readonly string[]; picked: number | null; onPick: (at: number) => void }) {
-  const { colors: C, dark } = useBulsaTheme(), { contentWidth, fontScale } = useResponsive();
+  const { colors: C, dark } = useBulsaLook(), { contentWidth, fontScale } = useResponsive();
   // Four in one row while the longest amount fits, otherwise two and two.
   const longest = Math.max(...amounts.map(amount => amount.length)) * 10 * fontScale;
   const wide = (contentWidth - 8 - 6 * (amounts.length - 1)) / amounts.length >= longest + 8;

@@ -8,7 +8,7 @@ import type { Ledger } from '../types/wallet';
 import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { displayDate, readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { RealMoney } from './flow-parts';
 import { SpendingProgress, SpentLine } from './monthly-limit-notice';
@@ -25,7 +25,7 @@ export function briefRange(start: string, end: string, today: string) {
 
 /** Soft pill with an icon at the top of a Budgets status card ("Weekly · Dec 9–13"). */
 export function CadencePill({ icon, label }: { icon: SymbolName; label: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, backgroundColor: C.soft, flexShrink: 1 }}>
     <BulsaSymbol name={icon} size={16} tintColor={C.accent} accessible={false} />
     <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>{label}</Text>
@@ -34,7 +34,7 @@ export function CadencePill({ icon, label }: { icon: SymbolName; label: string }
 
 /** Big remaining figure + its short caption. Over the limit switches to the warning color. */
 export function StatusAmount({ remaining, caption, accessibilityLabel }: { remaining: number; caption: string; accessibilityLabel: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { contentWidth } = useResponsive();
   return <View accessible accessibilityLabel={accessibilityLabel} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
     <RealMoney centavos={Math.abs(remaining)} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={remaining < 0 ? C.warning : C.text} maxWidth={contentWidth - 34} />
@@ -44,7 +44,7 @@ export function StatusAmount({ remaining, caption, accessibilityLabel }: { remai
 
 export function BudgetPeriodCard({ period, data }: { period: BudgetPeriod; data: Ledger }) {
   const ui = useUI();
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   const router = useSafeRouter();
   const today = useCurrentDate();
   let spent: number;

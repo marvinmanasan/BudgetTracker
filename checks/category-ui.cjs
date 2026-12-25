@@ -35,7 +35,7 @@ async function categorySaveChecks(){
   '../storage/choices':{getChoices:async()=>[]},
   '../storage/categories':{saveCategoryAllocations:async(...args)=>writes.push(args)},
   '../hooks/use-ledger':{useLedger:()=>ledgerFailure?{data:null,error:ledgerFailure,reload:async()=>{reloads++;}}:({error:'',data:{transactions:[{type:'expense',category:'Old Place',amountCentavos:500,date:'2026-11-05'},{type:'expense',category:'Food',amountCentavos:2500,date:'2026-11-06'},{type:'expense',category:'Food',amountCentavos:999,date:'2026-10-31'}]}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async fn=>{await fn();return true;}})},
-  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})},
   '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
   './stitches':{SewnBar:'SewnBar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},

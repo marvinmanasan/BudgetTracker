@@ -1,6 +1,6 @@
 import { withInteractionSound } from '../services/feedback';
 import { CenteredPopup } from '../components/centered-popup';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
@@ -34,7 +34,7 @@ const stepEntrance = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
  * is a checkbox, not a radio. Same size selected or not (1px less padding under the 2px border).
  */
 function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabel }: { label: string; icon: SymbolName; selected: boolean; disabled: boolean; onPress: () => void; accessibilityLabel: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} hitSlop={2} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
       minHeight: 48, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -48,7 +48,7 @@ function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabe
 export default function ResetSelectedData() {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run } = useSaveAction();
   const undo = useTransactionUndo();

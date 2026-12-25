@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { feedback, interactionSound } from '../services/feedback';
 import { formatCentavos } from '../lib/money';
@@ -10,7 +10,7 @@ import { MessageMotion } from './motion-views';
 
 // Floating message with Undo and a close ×. The screen decides where it sits.
 export function UndoBar({ message, error, busy, onUndo, onDismiss }: { message: string; error?: string; busy: boolean; onUndo?: () => void; onDismiss: () => void }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const colors = messageColors(C, dark);
   return <MessageMotion accessibilityRole="alert" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingVertical: 2, borderRadius: 16, backgroundColor: colors.face, boxShadow: MESSAGE_SHADOW }}>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

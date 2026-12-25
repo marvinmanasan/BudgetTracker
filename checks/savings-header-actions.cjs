@@ -15,7 +15,7 @@ const mocks = {
   'expo-router': { useLocalSearchParams: () => params },
   '../hooks/use-safe-router': { useSafeRouter: () => ({ push: route => routes.push(route), setParams(next) { params = next; } }) },
   '../components/confirm-popup': { ConfirmPopup: 'ConfirmPopup' },
-  '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {}, dark: false }) },
+  '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {}, dark: false }) ,useBulsaLook:() => ({ colors: {}, dark: false }) },
   '../hooks/use-savings': { savingsResource: 'savings', useSavings: () => ({ ...state, reload() {} }) },
   '../hooks/daily-store': { showSaved: (...args) => shown.push(args) }, '../hooks/use-responsive': { useResponsive: () => ({ contentWidth: 342, fontScale: 1 }) },
   '../hooks/savings-undo': {

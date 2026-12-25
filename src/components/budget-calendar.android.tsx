@@ -4,14 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, Text } from 'react-native';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 // renderTrigger: draw your own opener (e.g. a "Today" date chip) instead of the Calendar button.
 export function BudgetCalendar({ label, value, onChange, disabled, renderTrigger }: {
   label: string; value: string; onChange: (value: string) => void; disabled: boolean; renderTrigger?: (open: () => void) => ReactNode;
 }) {
   const [date, setDate] = useState<Date | null>(null);
-  const { dark, colors } = useBulsaTheme();
+  const { dark, colors } = useBulsaLook();
   function open() {
     let iso = localDate();
     try { iso = parseDisplayDate(value); } catch { /* Start invalid typed dates at today. */ }

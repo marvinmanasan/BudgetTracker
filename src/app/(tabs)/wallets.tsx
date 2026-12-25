@@ -8,7 +8,7 @@ import { Chip, IconTile, Icons } from '../../components/bulsa-ui';
 import { cardLook, EndLink } from '../../components/overview-parts';
 import { TotalPocket } from '../../components/overview-pocket';
 import { AdjustButton, WalletRow } from '../../components/wallet-list';
-import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../../hooks/use-ledger';
 import { useSafeRouter } from '../../hooks/use-safe-router';
 import { interactionSound, withInteractionSound } from '../../services/feedback';
@@ -18,7 +18,7 @@ export default function Wallets() {
   const router = useSafeRouter();
   const navigation = useNavigation();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { view } = useLocalSearchParams<{ view?: string }>();
   const [about, setAbout] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');

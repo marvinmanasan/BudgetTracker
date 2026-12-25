@@ -4,14 +4,14 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import { POPUP_SHADOW, ring } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { BackButton } from './bulsa-form';
 
 // plain: the redesign's review style - white card, no Back row (the footer's Keep Editing closes it;
 // Android Back and onRequestClose still close it).
 export function CenteredPopup({ children, onClose, busy = false, stepKey = 'content', dismissOnBackdropPress = false, footer, plain = false }: PropsWithChildren<{ onClose: () => void; busy?: boolean; stepKey?: string; footer?: ReactNode; dismissOnBackdropPress?: boolean; plain?: boolean }>) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { screenPadding } = useResponsive();
   const reducedMotion = useReducedMotion();
   const close = () => { if (!busy) onClose(); };

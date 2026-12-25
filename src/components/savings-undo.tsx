@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
 import { useMoneyHidden } from '../hooks/money-privacy';
 import { dismissSavingsUndo, undoSavings, useSavingsTaps } from '../hooks/savings-undo';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
 
@@ -32,7 +32,7 @@ export function SavingsUndoHost() {
 
 /** It slides in once. The next coin only changes its words. */
 function Bar({ text, error, busy }: { text: string; error: string; busy: boolean }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { face, ink, muted } = messageColors(C, dark);
   const up = useSharedValue(12), shown = useSharedValue(0);
   useEffect(() => { up.set(withTiming(0, RISE)); shown.set(withTiming(1, SHOW)); }, [shown, up]);

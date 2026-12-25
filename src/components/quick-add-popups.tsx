@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { POPUP_SHADOW, ring } from '../constants/raised';
 import { displayText } from '../constants/type';
 import { useSharedResource } from '../hooks/shared-data';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { choicesResource } from '../hooks/use-choices';
 import { useResponsive } from '../hooks/use-responsive';
@@ -47,7 +47,7 @@ const POPUP_WIDTH = 520;
 function useRoom() { const { width } = useResponsive(); return Math.min(width - 48, POPUP_WIDTH) - 40; }
 /** A small window over the screen, as wide as the cards under it. */
 function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () => void; children: ReactNode }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const still = useReducedMotion();
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={still ? 'none' : 'fade'} presentationStyle="overFullScreen" onRequestClose={() => { if (!busy) { interactionSound('close'); onClose(); } }}>
     <SafeAreaView style={styles.behind}>
@@ -62,7 +62,7 @@ function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () =>
 
 /** The big amount, whose label turns into what is wrong with it. */
 function AmountField({ value, bad, editable, autoFocus, onChange, onSubmit }: { value: string; bad: boolean; editable: boolean; autoFocus?: boolean; onChange: (text: string) => void; onSubmit: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const field = useRef<React.ComponentRef<typeof TextInput>>(null);
   return <Pressable accessible={false} onPress={() => field.current?.focus()} style={[styles.amount, { backgroundColor: C.surface, borderColor: bad ? C.warning : C.accent }]}>
     <Text accessibilityLiveRegion="polite" style={[styles.small, { color: bad ? C.warning : C.muted }]}>{bad ? NO_PRICE : 'Amount'}</Text>
@@ -87,7 +87,7 @@ function Buttons({ save, busy, onSave, onClose }: { save: string; busy: boolean;
 
 /** Asked once for a starter chip, before its first save. */
 export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: QuickAddChip; walletName: string; onSave: (amountCentavos: number) => Promise<void>; onClose: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { symbolFor } = useCategoryIcons();
   const [bad, setBad] = useState(false);
   const [amount, setAmount] = useState(() => amountInput(chip.amountCentavos));
@@ -114,7 +114,7 @@ export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: Q
 
 /** A new quick add, or a change to one. chip: null for a new one. */
 export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddChip | null; chips: readonly QuickAddChip[]; onSave: (chip: QuickAddInput) => Promise<void>; onClose: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { data: custom } = useSharedResource(choicesResource('expense'));
   const [id] = useState(() => chip?.id ?? newRecordId('chip'));
   const [name, setName] = useState(chip?.name ?? '');
@@ -168,7 +168,7 @@ function Categories({ names, value, disabled, onChange }: { names: string[]; val
 }
 
 const CategoryChoice = memo(function CategoryChoice({ name, width, selected, disabled, onChange }: { name: string; width: number; selected: boolean; disabled: boolean; onChange: (name: string) => void }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const icon = useCategoryIcons().symbolFor(name);
   const { ink, tint } = chipColors(C, dark, icon.hue);
   return <Press accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={() => { onChange(name); interactionSound('tap'); }}

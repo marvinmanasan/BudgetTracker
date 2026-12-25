@@ -32,7 +32,7 @@ const mocks = {
   'react/jsx-runtime': { jsx, jsxs: jsx }, 'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View' },
   '../services/feedback': { withInteractionSound: action => action }, '@/components/bulsa-screen': { BulsaScreen: 'Screen' },
   '@/components/bulsa-form': { BackButton: 'Back', useUI: () => ({}) }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' },
-  '@/hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) }, '@/constants/licenses.json': data,
+  '@/hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) ,useBulsaLook:() => ({ colors: {} }) }, '@/constants/licenses.json': data,
 };
 const mod = { exports: {} };
 const code = ts.transpileModule(fs.readFileSync('src/app/credits.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;

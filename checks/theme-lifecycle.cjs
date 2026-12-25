@@ -36,7 +36,7 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...no
  assert.deepEqual(first.props.value.colors,{...palettes.THEME_COLORS.stitched.light,font:'FamiljenGrotesk'},'Stitched leather is the default');
  await first.props.value.save({themeStyle:'denim'});const second=looks.render();
  assert.deepEqual(second.props.value.colors,{...palettes.THEME_COLORS.denim.light,font:'Bitter'});
- assert.equal(second.type,first.type);assert.equal(second.props.children,first.props.children);assert.equal(second.key,first.key);
+ assert.equal(second.type,first.type);assert.equal(second.props.children.type,first.props.children.type);assert.equal(second.props.children.props.children,first.props.children.props.children);assert.deepEqual(second.props.children.props.value,{colors:second.props.value.colors,dark:false},'The colors alone are the same colors');assert.equal(second.key,first.key);
  looks.setFonts(false);assert.deepEqual(looks.render().props.value.colors,{...palettes.THEME_COLORS.denim.light,font:undefined},'Without its font a look keeps its colors');looks.unmount();
  const failed=harness();failed.setReadError(true);failed.render();await tick();tree=failed.render();assert.equal(tree.type,'SafeArea');assert(nodes(tree).some(n=>n.props?.children==='settings read failed'));failed.setReadError(false);nodes(tree).find(n=>n.type==='Button').props.onPress();await tick();assert.equal(failed.render().type,'Provider');failed.unmount();
  const stale=harness();let finish;stale.setRead(()=>new Promise(resolve=>{finish=resolve;}));stale.render();stale.unmount();const before=stale.changes;finish({...lib.DEFAULT_PREFERENCES});await tick();assert.equal(stale.changes,before,'Unmounted initial read must not update state');

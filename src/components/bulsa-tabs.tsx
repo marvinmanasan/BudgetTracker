@@ -3,7 +3,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Image, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '@/constants/motion';
-import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { useBulsaLook } from '@/hooks/use-bulsa-theme';
 import { feedback } from '@/services/feedback';
 import { liftSavedMessage } from '@/components/saved-toast';
 
@@ -37,7 +37,7 @@ function TabButton({ title, focused, color, highlight, horizontal, icon, bold, o
 }
 
 function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: BarProps) {
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   const { width, fontScale } = useWindowDimensions();
   const [measurement, setMeasurement] = useState({ scale: 0, width: 0 });
   const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
@@ -79,7 +79,7 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
 }
 
 export default function BulsaTabs() {
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   return <Tabs tabBar={Platform.OS === 'web' ? undefined : props => <AdaptiveTabBar {...props} />}
     // Responsive tab switches: every tab is drawn once at start, behind the splash (lazy: false),
     // and a hidden tab never redraws (freezeOnBlur), so a tap only shows an already-drawn screen.

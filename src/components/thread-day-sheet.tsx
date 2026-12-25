@@ -4,7 +4,7 @@ import { BackHandler, Pressable, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Motion } from '../constants/motion';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { longDay } from '../lib/day-names';
 import type { DayState } from '../lib/thread';
@@ -24,7 +24,7 @@ export type PickedDay = { date: string; state: DayState; isToday: boolean; /** W
 export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSpend }: {
   day: PickedDay | null; busy: boolean; error: string; onClose: () => void; onAddExpense: (date: string) => void; onNoSpend: (date: string, action: 'mark' | 'unmark') => void;
 }) {
-  const ui = useUI(), { colors: C } = useBulsaTheme(), { screenPadding } = useResponsive(), insets = useSafeAreaInsets();
+  const ui = useUI(), { colors: C } = useBulsaLook(), { screenPadding } = useResponsive(), insets = useSafeAreaInsets();
   // The last day stays while the sheet slides away.
   const [last, setLast] = useState(day);
   if (day && day !== last) setLast(day);

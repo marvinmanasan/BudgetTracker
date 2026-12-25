@@ -40,7 +40,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
  '../hooks/use-current-date':{useCurrentDate:()=> '2026-11-15'},
  '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}}),useBulsaLook:()=>({colors:{accent:'#8A533A',warning:'#984F40',track:'#EADFD5'}})},
  '../lib/choices':load('src/lib/choices.ts'),'../lib/money':load('src/lib/money.ts'),
  '../lib/display-date':load('src/lib/display-date.ts'),
  '../lib/validation':{localDate:()=> '2026-11-15'},
@@ -137,7 +137,7 @@ assert.equal(nodes(history()).some(n=>n.type==='ManageRow'&&n.props.title==='His
 historySlots=[false];historyState={data:null,loaded:false,loading:false,error:'History read failed',reload:async()=>{}};
 assert.equal(history().type,'ReadState','A failed first read shows Try Again');
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
-componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}})};
+componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})};
 componentMocks['./savings-deadline']={SavingsDeadline:'Deadline'};
 let savings={data:{goals:[],contributions:[]},loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/use-savings']={useSavings:()=>savings};
@@ -180,7 +180,7 @@ categoryState.error='';categoryState.loading=true;categoryState.resolved='2026-1
 assert(!categoryRow(),'A new month shows a busy placeholder, never the old month');
 categoryState.loading=false;categoryState.resolved='2026-12';categoryRow();assert.equal(categoryScans,1,'Loaded category results still calculate');
 
-componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}})};
+componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}}),useBulsaLook:()=>({colors:{accent:'#8A533A'}})};
 console.log('Budgets redesign rows passed: savings and category summaries, summaries stay current.');
 
 // Spending limits: one Manage row (list in a popup), New limit / Custom dates always below.
@@ -260,7 +260,7 @@ ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read
 ruleState={...ruleState,loaded:true,loading:false};
 // Same-month refresh keeps the monthly figures; a new month shows Reading.
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};
-componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}})};
+componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})};
 limitState={value:500000,loading:true,error:'',reload:async()=>{},resolvedMonth:'2026-12'};
 assert(texts(notice({spent:0})).includes('₱5,000.00left to spend'),'Same-month refresh keeps figures');
 limitState={...limitState,resolvedMonth:'2026-11'};

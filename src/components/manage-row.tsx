@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -20,7 +20,7 @@ export const ManageIcons = {
  * The line sits above each row, so the card hides the first one (see ManageCard).
  */
 export function ManageRow({ icon, title, value, onPress, warning = false }: { icon: SymbolName; title: string; value: string; onPress: () => void; warning?: boolean }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { compact, fontScale } = useResponsive();
   const stack = fontScale > 1.3 || (compact && fontScale > 1.15);
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={() => { interactionSound('tap'); onPress(); }}

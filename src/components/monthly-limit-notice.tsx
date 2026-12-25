@@ -5,7 +5,7 @@ import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-nat
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { formatCentavos, percentLabel, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons, type SymbolName } from './bulsa-ui';
@@ -20,14 +20,14 @@ import { useResponsive } from '../hooks/use-responsive';
  * Overview keeps its bar while amounts are hidden; the text under it does.
  */
 export function SpendingProgress({ spent, limit, label = 'Spending limit used' }: { spent: number; limit: number; label?: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <SewnBar value={spent} whole={limit} label={label} color={C.progress} trackColor={C.track} overColor={C.warning} />;
 }
 
 /** The line under a spending bar: "₱8,774.50 spent of ₱10,000.00" and the share used at the right. */
 export function SpentLine({ spent, limit }: { spent: number; limit: number }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
     <Text style={[ui.caption, { flexShrink: 1 }]}>{formatCentavos(spent)} spent of {formatCentavos(limit)}</Text>
     <Text style={[ui.caption, { marginLeft: 'auto', fontWeight: '600', color: spent > limit ? C.warning : C.text }]}>{percentLabel(spent, limit)}</Text>
@@ -41,7 +41,7 @@ export function SpentLine({ spent, limit }: { spent: number; limit: number }) {
 export function SoftButton({ title, icon, onPress, disabled = false, accessibilityLabel, expanded, style }: {
   title: string; icon?: SymbolName; onPress: () => void; disabled?: boolean; accessibilityLabel?: string; expanded?: boolean; style?: StyleProp<ViewStyle>;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
     accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => [{
@@ -58,7 +58,7 @@ export function SoftButton({ title, icon, onPress, disabled = false, accessibili
  * cards in place of full-width buttons. 48 dp tall so it stays an easy tap target.
  */
 export function TextLink({ title, onPress, accessibilityLabel }: { title: string; onPress: () => void; accessibilityLabel?: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 8, opacity: pressed ? 0.75 : 1 })}>
     <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
@@ -76,7 +76,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const stackAction = fontScale > 1.3 || (narrow && fontScale > 1.15);
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const today = useCurrentDate();
   const { value, loading, error, reload, resolvedMonth } = useMonthlyLimit(month);
   if (compact) {

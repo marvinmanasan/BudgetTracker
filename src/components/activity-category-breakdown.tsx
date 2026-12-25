@@ -6,7 +6,7 @@ import { spendingStatistics } from '../lib/spending-statistics';
 import { monthName } from '../lib/display-date';
 import { formatCentavos, percentLabel } from '../lib/money';
 import { useCurrentDate } from '../hooks/use-current-date';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { BulsaSymbol } from './bulsa-symbol';
 import { chipColors, IconTile, type SymbolName } from './bulsa-ui';
@@ -25,7 +25,7 @@ export function ActivityCategoryBreakdown({ data, month, walletId, selected, onS
   data: Ledger; month: string; walletId?: string; selected?: string; onSelect?: (category: string | undefined, month: string) => void;
 }) {
   const ui = useUI();
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { symbolFor } = useCategoryIcons();
   const today = useCurrentDate();
   const [open, setOpen] = useState(true);

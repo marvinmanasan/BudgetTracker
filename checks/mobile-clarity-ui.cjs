@@ -15,7 +15,7 @@ const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'&&n.props.title===tit
 // edit-total-budget (redesign): segmented modes, AmountCard, wallet cards, reason chips.
 mocks['react-native'].TextInput='TextInput';mocks['../components/bulsa-symbol']={BulsaSymbol:'Symbol'};
 mocks['../components/bulsa-ui']={walletIdIcon:id=>({ios:id,android:id,web:id}),AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})};
-mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:new Proxy({},{get:(_,k)=>String(k)})})};
+mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:new Proxy({},{get:(_,k)=>String(k)})}),useBulsaLook:()=>({colors:new Proxy({},{get:(_,k)=>String(k)})})};
 // Guarded router over the expo-router mock; goToTab returns to the existing tab bar. Saved message and discard guard are recorded.
 let tabSwitches=[],toasts=[],leaves=0;
 mocks['../hooks/use-safe-router']={useSafeRouter:()=>({...mocks['expo-router'].useRouter(),goToTab:href=>tabSwitches.push(href)})};
@@ -49,7 +49,7 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  assert(button(edit(),'Confirm'),'Failed save keeps its review');assert.equal(writes.length,beforeFailed);assert.equal(back,backBeforeFailure);assert.deepEqual(replacements,[]);assert.deepEqual(tabSwitches,[]);assert.deepEqual(toasts,[],'A failed save shows no saved message');
  saveSucceeds=true;
  slots=[];
- mocks['./money-text']={MoneyText:'Money'};mocks['./overview-parts']={cardLook:()=>({}),HueTile:'HueTile',useAmountFont:()=>({})};mocks['react-native'].StyleSheet={create:styles=>styles};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
+ mocks['./money-text']={MoneyText:'Money'};mocks['./overview-parts']={cardLook:()=>({}),HueTile:'HueTile',useAmountFont:()=>({})};mocks['react-native'].StyleSheet={create:styles=>styles};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}}),useBulsaLook:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
  mocks['./bulsa-symbol']={BulsaSymbol:'Symbol'};mocks['./bulsa-ui']=mocks['../components/bulsa-ui'];
  const stats=component('src/components/period-summary.tsx','PeriodSummary');
  const summaryData={...data,transactions:[

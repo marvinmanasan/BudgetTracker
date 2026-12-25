@@ -1,5 +1,5 @@
 import type { BulsaColors } from '../constants/bulsa';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { Text } from 'react-native';
 import { displayText } from '../constants/type';
 import { useResponsive } from '../hooks/use-responsive';
@@ -18,7 +18,7 @@ export function activityAmountText(item: Pick<ActivityRow, 'amount' | 'type'>) {
 
 /** The big figure on Record details. */
 export function ActivityHeroAmount({ item }: { item: ActivityRow }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { contentWidth } = useResponsive();
   return <RealMoney centavos={Math.abs(item.amount)} sign={item.type === 'transfer' || !item.amount ? undefined : item.amount > 0 ? '+' : '−'} color={amountColor(item, C)}
     size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={contentWidth} />;
@@ -26,7 +26,7 @@ export function ActivityHeroAmount({ item }: { item: ActivityRow }) {
 
 // wide = alone beside the icon, so it may use all the room; plain = text colour (used on selected rows).
 export function ActivityAmount({ item, plain = false, wide = false }: { item: ActivityRow; plain?: boolean; wide?: boolean }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}
     style={{ color: plain ? C.text : amountColor(item, C), ...displayText(C, 16, 24), textAlign: 'right', flexShrink: 1, maxWidth: wide ? '100%' : '55%' }}>
     {activityAmountText(item)}

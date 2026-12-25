@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { formatCentavos } from '../lib/money';
 import { ProgressFill } from './motion-views';
 
@@ -8,7 +8,7 @@ import { ProgressFill } from './motion-views';
 export function SavingsProgress({ title, savedCentavos, targetCentavos, progress }: {
   title: string; savedCentavos: number; targetCentavos: number; progress: number;
 }) {
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={title}
     accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100), text: `${formatCentavos(savedCentavos)} saved of ${formatCentavos(targetCentavos)}` }}
     style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.track }}>

@@ -2,7 +2,7 @@ import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { displayText, liftHeading } from '../constants/type';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { monthName, shiftMonth } from '../lib/display-date';
@@ -24,13 +24,13 @@ export const RECORD_TYPES: { value: NonNullable<ActivityFilters['type']>; label:
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function SectionTitle({ label }: { label: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{label}</Text>;
 }
 
 // "‹ December 2026 ›" stepper with an "All months" chip. Tapping the month opens a month grid for long jumps.
 function MonthStepper({ value, onChange }: { value: string; onChange: (month: string) => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const today = useCurrentDate();
   const base = value || today.slice(0, 7);
   const [choosing, setChoosing] = useState(false);
@@ -72,7 +72,7 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
   filters: ActivityFilters; month: string; monthError: string; expenseCategories: string[]; incomeSources: string[]; payments: string[];
   onChange: (filters: ActivityFilters) => void; onMonth: (month: string) => void; onClear: () => void;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { symbolFor } = useCategoryIcons();
   const allCategoryNames = [...new Set([...expenseCategories, ...incomeSources])].sort((a, b) => a.localeCompare(b));
   const categoryOptions = filters.type === 'expense' ? expenseCategories : filters.type === 'income' ? incomeSources : filters.type ? [] : allCategoryNames;

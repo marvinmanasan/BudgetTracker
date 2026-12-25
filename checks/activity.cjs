@@ -71,7 +71,8 @@ for(const wallet of [undefined,'cash','missing']){
   }
 }
 // Typing more letters reuses each row's searchable text instead of building it again.
-const typedList=activitySections(ledger);let fieldReads=0;
+// (Copies of the records: rows stay with their record, and these were searched above.)
+const typedList=activitySections({...ledger,transactions:ledger.transactions.map(row=>({...row}))});let fieldReads=0;
 for(const row of typedList.flatMap(section=>section.data)){const fields=row.fields;Object.defineProperty(row,'fields',{get(){fieldReads++;return fields;}});}
 const typedRows=typedList.flatMap(section=>section.data).length;
 for(const query of ['s','sa','sal','missing'])filterActivityList(typedList,{query});

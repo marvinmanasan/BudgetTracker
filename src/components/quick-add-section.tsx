@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { quickAddsResource } from '../hooks/daily-store';
 import { HIDDEN_AMOUNT, useMoneyHidden } from '../hooks/money-privacy';
 import { useSharedResource } from '../hooks/shared-data';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { categoryPlanResource } from '../hooks/use-category-plan';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -49,7 +49,7 @@ export const QuickAddSection = memo(function QuickAddSection() {
 });
 
 const QuickChip = memo(function QuickChip({ chip, width, icon, hue, onTap }: { chip: QuickAddChip; width: number; icon: SymbolName; hue: TileHue; onTap: (chip: QuickAddChip) => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const hidden = useMoneyHidden();
   const price = shortPesos(chip.amountCentavos);
   const label = chip.needsCategory ? `Choose a category for ${chip.name}` : !chip.confirmed ? `Set the price of ${chip.name}` : hidden ? `Save ${chip.name}` : `Save ${chip.name}, ${price}`;

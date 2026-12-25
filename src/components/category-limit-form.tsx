@@ -9,7 +9,7 @@ import { parseBalance } from '../lib/form-money';
 import { formatCentavos, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useResponsive } from '../hooks/use-responsive';
@@ -32,7 +32,7 @@ import { feedback } from '../services/feedback';
 export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, retry }: { month: string; initial: CategoryPlan; sourceError: string; sourceLoading: boolean; retry: () => Promise<void> | void }) {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
   // Beside the icon tile, inside the card.
   const rowRoom = contentWidth - 44 - Math.ceil(40 * Math.min(1.5, fontScale));

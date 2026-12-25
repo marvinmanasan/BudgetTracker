@@ -25,13 +25,14 @@ const resource = first => { let data = first, error = '', readAt = version; cons
 const day = (n, more = {}) => ({ id: `r${n}`, type: 'expense', amountCentavos: 100, category: 'Food', date: `2026-12-${String(n).padStart(2, '0')}`, walletId: 'w', ...more });
 const ledgerOf = days => ({ wallets: [], transactions: days.map(n => day(n)), transfers: [], changes: [] });
 const resources = { ledger: resource(ledgerOf([1, 2, 3])), savings: resource({ goals: [], contributions: [] }), noSpend: resource([]), rules: resource([]), limits: resource([]), patches: resource([]) };
-let appState, thread = 0, factsMade = 0;
+let appState, factsMade = 0;
+const threadsSeen = new Set();
 const plain = createLoader()('src/lib/patches.ts'), threads = createLoader()('src/lib/thread.ts');
 const load = createLoader({
   'react-native': { AppState: { addEventListener: (_, run) => { appState = run; return { remove() { appState = null; } }; } } },
   '../lib/validation': { localDate: () => today }, '../storage/data-version': { dataVersion: () => version },
   '../lib/patches': { ...plain, patchFacts: records => { factsMade++; return plain.patchFacts(records); } },
-  '../lib/thread': { ...threads, threadIndex: (...all) => { thread++; return threads.threadIndex(...all); } },
+  '../lib/thread': { ...threads, sharedThreadIndex: (...all) => { const index = threads.sharedThreadIndex(...all); threadsSeen.add(index); return index; } },
   '../storage/patches': { addEarnedPatches: async (ids, date) => { if (failAdd) throw new Error('disk'); adds.push([ids, date]); version++; return [...resources.patches.get().data, ...ids.map(patchId => ({ patchId, earnedOn: date, sewnOn: null }))]; } },
   './daily-store': { noSpendResource: resources.noSpend, patchesResource: resources.patches, showSaved: (target, saved) => target.put(saved) },
   './ledger-store': { ledgerResource: resources.ledger }, './use-monthly-limit': { monthlyLimitsResource: resources.limits },
@@ -80,8 +81,8 @@ const save = days => { version++; resources.ledger.put(ledgerOf(days)); };
   stop(); assert.equal(timers.size + idles.size, 0); assert.equal(appState, null); assert.equal(resources.ledger.listeners.size, 0);
 
   // The wrap and the patches share one thread.
-  const [ledger, savings, noSpend] = [resources.ledger.get().data, { goals: [], contributions: [] }, []]; thread = 0;
-  assert.equal(sharedThread(ledger, savings, noSpend), sharedThread(ledger, savings, noSpend)); sharedPatchFacts({ ledger, savings, noSpend, rules: [], monthlyLimits: [], today }); assert.equal(thread, 1);
+  const [ledger, savings, noSpend] = [resources.ledger.get().data, { goals: [], contributions: [] }, []]; threadsSeen.clear();
+  assert.equal(sharedThread(ledger, savings, noSpend), sharedThread(ledger, savings, noSpend)); sharedPatchFacts({ ledger, savings, noSpend, rules: [], monthlyLimits: [], today }); assert.equal(threadsSeen.size, 1);
 
   // 10,000 records: far below one frame on this computer.
   performance.now = real.now;

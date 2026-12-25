@@ -28,7 +28,7 @@ let slots = [], cursor = 0, routes = [], preferences = {}, sounds = [];
 const react = { useState(first) { const at = cursor++; if (!(at in slots)) slots[at] = first; return [slots[at], next => { slots[at] = next; }]; }, useCallback: work => work, useMemo: work => work(), useEffect() {}, useRef: current => ({ current }), useSyncExternalStore: (_, read) => read() };
 const load = createLoader({
   'expo-sqlite': expo, react, 'react-native': { AccessibilityInfo: { getRecommendedTimeoutMillis: async () => undoAsked }, AppState: { addEventListener: () => ({ remove() {} }) } },
-  'expo-router': { useFocusEffect() {} }, './use-bulsa-theme': { useBulsaTheme: () => ({ preferences }) }, '../services/feedback': { feedback: kind => sounds.push(kind) },
+  'expo-router': { useFocusEffect() {} }, './use-bulsa-theme': { useBulsaTheme: () => ({ preferences }) ,useBulsaLook:() => ({ preferences }) }, '../services/feedback': { feedback: kind => sounds.push(kind) },
   './use-safe-router': { useSafeRouter: () => ({ push: route => routes.push(route), navigate: route => routes.push(route) }) },
 });
 const quick = load('src/hooks/use-quick-add.ts'), { ledgerResource } = load('src/hooks/ledger-store.ts'), { quickAddsResource } = load('src/hooks/daily-store.ts');

@@ -3,12 +3,12 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '../constants/motion';
 import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { interactionSound } from '../services/feedback';
 
 /** The message of quick add, with only Undo in it. It comes up and fades out again; the screen decides where. message: '' while there is none. */
 export const UndoMessage = memo(function UndoMessage({ message, bottom, onUndo }: { message: string; bottom: number; onUndo?: () => void }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const colors = messageColors(C, dark);
   const still = useReducedMotion();
   // What it said last stays readable while it fades out.

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { TILE_EDGE } from '../constants/raised';
 import { TILE_COLORS, TILE_ICON, type TileHue } from '../constants/bulsa';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound } from '../services/feedback';
@@ -16,7 +16,7 @@ const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: 
 export const PaydayIcons = { date: sym('calendar', 'event'), bell: sym('bell.fill', 'notifications'), limit: sym('gauge.medium', 'speed'), cash: Icons.cash };
 
 export function PaydayTile({ icon, hue }: { icon: SymbolName; hue: TileHue }) {
-  const { dark } = useBulsaTheme(), { fontScale } = useResponsive();
+  const { dark } = useBulsaLook(), { fontScale } = useResponsive();
   // With very large text, the words need the room more than the picture does.
   if (fontScale > 1.6) return null;
   const size = Math.ceil(40 * Math.min(1.5, Math.max(1, fontScale)));
@@ -31,7 +31,7 @@ export function PaydayCard({ children }: { children: ReactNode }) {
 }
 /** Lies on the top edge of the next row, so it takes no height. */
 export function PaydayDivider() {
-  const { colors: C } = useBulsaTheme(), { fontScale } = useResponsive();
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
   return <View style={{ height: 1, marginBottom: -1, marginLeft: fontScale > 1.6 ? 0 : 52, backgroundColor: C.track }} />;
 }
 
@@ -48,7 +48,7 @@ export function PaydayRowText({ title, text, value }: { title: string; text?: st
 
 /** Opens something. value stands at the end of the line, text under the title. */
 export function PaydayRow({ icon, hue, title, text, value, edge = false, hint, spoken, onPress }: { icon: SymbolName; hue: TileHue; title: string; text?: string; value?: string; /** The arrow stands 7 further right, as on the everyday screen. */ edge?: boolean; hint?: string; /** Said instead of text. */ spoken?: string; onPress: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, spoken ?? text, value].filter(Boolean).join(', ')} accessibilityHint={hint} onPress={withInteractionSound(onPress, 'open')}
     style={({ pressed }) => [row, { paddingVertical: 8 }, pressed && { opacity: 0.65 }]}>
     <PaydayTile icon={icon} hue={hue} />
@@ -62,7 +62,7 @@ const SLIDE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) }, COLOR =
 
 /** The whole row is the switch. It moves at once; whoever owns it saves after. */
 export function PaydaySwitch({ title, text, value, onChange, disabled = false }: { title: string; text: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const at = useSharedValue(value ? 1 : 0), green = useSharedValue(value ? 1 : 0);
   useEffect(() => { at.set(withTiming(value ? 1 : 0, SLIDE)); green.set(withTiming(value ? 1 : 0, COLOR)); }, [at, green, value]);
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * 20 }] }));

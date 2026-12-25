@@ -18,7 +18,7 @@ import { QuickAddSection } from '@/components/quick-add-section';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { UpdateCard } from '@/components/update-card';
 import { displayText } from '@/constants/type';
-import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useCurrentDate } from '@/hooks/use-current-date';
 import { useLedger } from '@/hooks/use-ledger';
 import { useSafeRouter } from '@/hooks/use-safe-router';
@@ -83,7 +83,7 @@ const TopBar = memo(function TopBar() {
 
 const SetUpWallets = memo(function SetUpWallets() {
   const router = useSafeRouter(), ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={[cardLook(C), styles.card]}>
     <Text accessibilityRole="header" style={ui.heading}>Start With Your Wallets</Text>
     <Text style={ui.body}>Add the money you have before recording transactions. New entries start in Cash.</Text>

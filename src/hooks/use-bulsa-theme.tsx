@@ -12,6 +12,11 @@ import { LOOK_FONTS } from '../constants/type';
 type ThemeState = { colors: BulsaColors; dark: boolean; preferences: Preferences; saving: boolean; error: string; save: (patch: Partial<Preferences>) => Promise<boolean> };
 const ThemeContext = createContext<ThemeState>({ colors: LightColors, dark: false, preferences: DEFAULT_PREFERENCES, saving: false, error: '', save: async () => false });
 
+// The look on its own. Saving any other setting (the last wallet, the wrap that was opened) changes
+// the theme state above, and a part that only needs its colors must not redraw for that.
+type Look = Pick<ThemeState, 'colors' | 'dark'>;
+const LookContext = createContext<Look>({ colors: LightColors, dark: false });
+
 // Saved without going through the theme, so tapping the pocket never redraws the whole app.
 const startPrivacy = (saved: Preferences) => startMoneyPrivacy(!!saved.hideAmounts, async hideAmounts => { await updatePreferences({ hideAmounts }); });
 
@@ -46,6 +51,7 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
   const themeStyle = preferences?.themeStyle ?? DEFAULT_PREFERENCES.themeStyle;
   // Colors and font travel together, so a new look needs one redraw and no screen is mounted again.
   const colors = useMemo<BulsaColors>(() => ({ ...THEME_COLORS[themeStyle][dark ? 'dark' : 'light'], font: fontsLoaded ? LOOK_FONTS[themeStyle] : undefined }), [themeStyle, dark, fontsLoaded]);
+  const look = useMemo<Look>(() => ({ colors, dark }), [colors, dark]);
   async function save(patch: Partial<Preferences>) {
     if (pending.current || !latest.current) return false;
     // Nothing to change (the same wallet as last time): no write, and no redraw of the whole app.
@@ -60,10 +66,13 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
     <Text accessibilityLiveRegion="polite" style={{ color: error ? colors.warning : colors.text, fontSize: 16 }}>{loading ? 'Reading your settings…' : error}</Text>
     {!loading && <Pressable accessibilityRole="button" onPress={() => void reload()} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: colors.accent, fontSize: 18 }}>Try Again</Text></Pressable>}
   </View></SafeAreaView>;
-  return <ThemeContext.Provider value={{ colors, dark, preferences, saving, error, save }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ colors, dark, preferences, saving, error, save }}><LookContext.Provider value={look}>{children}</LookContext.Provider></ThemeContext.Provider>;
 }
+/** The look and every setting. For colors alone use useBulsaLook. */
 export function useBulsaTheme() { return useContext(ThemeContext); }
+/** The colors, and whether they are the dark ones. */
+export function useBulsaLook() { return useContext(LookContext); }
 export function useBulsaStyles<T>(factory: (colors: BulsaColors) => T): T {
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   return useMemo(() => factory(colors), [factory, colors]);
 }

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Motion } from '../constants/motion';
 import { primaryFace, primaryShadow } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 
@@ -9,7 +9,7 @@ const SHARE = { ios: 'square.and.arrow.up', android: 'share', web: 'share' } as 
 
 /** The main button of the month wrap: BulsaButton's look with an icon. */
 export function SharePictureButton({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel="Share Picture" accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('tap'); onPress(); }}
     style={({ pressed }) => [styles.button, { backgroundColor: C.primary, backgroundImage: primaryFace(C), boxShadow: primaryShadow(C) }, pressed && Motion.pressWide.look, disabled && styles.disabled]}>
     <BulsaSymbol name={SHARE} size={20} tintColor={C.onPrimary} accessible={false} />

@@ -8,7 +8,7 @@ import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, IconTile, Icons, InfoHint, walletIdIcon } from '../components/bulsa-ui';
 import { showSavedMessage } from '../components/saved-toast';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { Divider, ReviewAmount, signOf } from '../components/flow-parts';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
@@ -28,7 +28,7 @@ type Issue = { field: 'amount' | 'reason' | 'other'; message: string };
 export default function AdjustBalance() {
   const router = useRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { wallet: walletId } = useLocalSearchParams<{ wallet?: string }>();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run } = useSaveAction();

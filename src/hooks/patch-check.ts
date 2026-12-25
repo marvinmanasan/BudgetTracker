@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { newPatches, patchFacts, type PatchFacts, type PatchRecords } from '../lib/patches';
-import { threadIndex, type ThreadIndex } from '../lib/thread';
+import { sharedThreadIndex, type ThreadIndex } from '../lib/thread';
 import { localDate } from '../lib/validation';
 import { dataVersion } from '../storage/data-version';
 import { addEarnedPatches } from '../storage/patches';
@@ -20,15 +20,10 @@ import { spendingLimitsResource } from './use-spending-limits';
 /** Every copy the patches are worked out from. */
 const sources = [ledgerResource, savingsResource, noSpendResource, spendingLimitsResource, monthlyLimitsResource] as const;
 
-let thread: { from: readonly unknown[]; index: ThreadIndex } | null = null;
 const sameItems = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((item, at) => item === b[at]);
 
-/** The thread of these copies, worked out once for the patches and the month wrap. */
-export function sharedThread(ledger: Ledger, savings: Savings, noSpend: NoSpendDay[]): ThreadIndex {
-  const from = [ledger, savings, noSpend];
-  if (!thread || !sameItems(thread.from, from)) thread = { from, index: threadIndex(ledger, savings.contributions, noSpend) };
-  return thread.index;
-}
+/** The thread of these copies, worked out once for the patches and every screen. */
+export const sharedThread = (ledger: Ledger, savings: Savings, noSpend: NoSpendDay[]): ThreadIndex => sharedThreadIndex(ledger, savings.contributions, noSpend);
 
 let facts: { from: readonly unknown[]; result: PatchFacts } | null = null;
 /** What the patches look at, worked out once per copy of the records and day. */

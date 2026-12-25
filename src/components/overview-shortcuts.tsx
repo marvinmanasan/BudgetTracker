@@ -5,7 +5,7 @@ import type { TileHue } from '../constants/bulsa';
 import { patchesResource, noSpendResource } from '../hooks/daily-store';
 import { HIDDEN_AMOUNT, useMoneyHidden } from '../hooks/money-privacy';
 import { useSharedResource } from '../hooks/shared-data';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { usePayday } from '../hooks/use-payday';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -23,7 +23,7 @@ import { cardLook, DailyIcons, HueTile, RowLine } from './overview-parts';
 
 function Row({ icon, hue, title, status, spoken, route, first = false }: { icon: SymbolName; hue: TileHue; title: string; status: string; spoken?: string; route: string; first?: boolean }) {
   const router = useSafeRouter();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, spoken ?? status].filter(Boolean).join('. ')} onPress={withInteractionSound(() => router.push(route as Href), 'open')}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <HueTile icon={icon} hue={hue} />
@@ -66,7 +66,7 @@ const PatchesRow = memo(function PatchesRow() {
 });
 
 export const OverviewShortcuts = memo(function OverviewShortcuts({ data }: { data: Ledger }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={[cardLook(C), styles.card]}>
     <WrapRow data={data} /><SahodRow /><AlkansyaRow /><PatchesRow />
   </View>;

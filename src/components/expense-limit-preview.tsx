@@ -6,7 +6,7 @@ import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { periodSpending } from '../lib/budget-periods';
 import { resolveSpendingLimit } from '../lib/spending-limits';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { displayDate, monthName } from '../lib/display-date';
 import { monthlyTotals } from '../lib/ledger';
 import { formatCentavos, spendingLimitStatus } from '../lib/money';
@@ -57,7 +57,7 @@ function useExpenseLimit({ date, data, amount, original }: LimitProps) {
 export function ExpenseLimitPreview(props: LimitProps) {
   const [expanded, setExpanded] = useState(false);
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const result = useExpenseLimit(props);
   if (!result) return null;
   const { title, dateLabel, limit, spent, projected } = result;

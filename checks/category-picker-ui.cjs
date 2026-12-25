@@ -18,7 +18,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,typingS
  react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; }, useRef: value => ({current:value}), useEffect() {} },
  'react-native': { Alert:{alert(){}}, Pressable:'Pressable', StyleSheet:{create:value=>value}, Text:'Text', TextInput:'TextInput', View:'View' },
  '../constants/bulsa': {}, '../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
- '../hooks/use-bulsa-theme': {useBulsaStyles: create => create({background:'#fff',track:'#ddd',selected:'#eee',accent:'#854d32',text:'#211',warning:'#984F40',surface:'#fff',muted:'#685A53'}),useBulsaTheme:()=>({colors:{accent:'#854d32',muted:'#685A53'}})},
+ '../hooks/use-bulsa-theme': {useBulsaStyles: create => create({background:'#fff',track:'#ddd',selected:'#eee',accent:'#854d32',text:'#211',warning:'#984F40',surface:'#fff',muted:'#685A53'}),useBulsaTheme:()=>({colors:{accent:'#854d32',muted:'#685A53'}}),useBulsaLook:()=>({colors:{accent:'#854d32',muted:'#685A53'}})},
  '../hooks/use-responsive': {useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},
  '../lib/choices': {PRESET_CHOICES:{expense:['Food','Transport','Bills','Shopping','School','Other'],income:['Salary','Allowance','Freelance','Business','Gift','Other']}},
  '../lib/category-icons': icons, '../lib/responsive': loader('src/lib/responsive.ts'),

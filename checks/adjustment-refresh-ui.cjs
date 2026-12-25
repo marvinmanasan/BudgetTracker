@@ -21,7 +21,7 @@ const mocks = {
   '../components/bulsa-form': { BackButton: 'Back', Field: 'Field', ReadState: 'ReadState', useUI: () => ({}) },
   '../components/bulsa-symbol': { BulsaSymbol: 'Symbol' },
   '../components/bulsa-ui': { AmountCard: 'AmountCard', ChangeAmounts: 'Change', Chip: 'Chip', IconTile: 'IconTile', InfoHint: 'Hint', Icons: new Proxy({}, { get: (_, k) => ({ android: String(k) }) }), walletIdIcon: () => ({ android: 'wallet' }) },
-  '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: { warning: 'w', income: 'i', text: 't', muted: 'm', track: 'k', surface: 's' } }) },
+  '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: { warning: 'w', income: 'i', text: 't', muted: 'm', track: 'k', surface: 's' } }) ,useBulsaLook:() => ({ colors: { warning: 'w', income: 'i', text: 't', muted: 'm', track: 'k', surface: 's' } }) },
   '../hooks/use-ledger': {
     useLedger: () => ({ data: displayed, balances: deriveBalances(displayed), loading: false, error: '', reload: async () => { reloads++; displayed = current; } }),
     useSaveAction: () => ({ busy, error: saveError, run: async work => { try { await work(); return true; } catch (cause) { saveError = cause.message; return false; } } }),

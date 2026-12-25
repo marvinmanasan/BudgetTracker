@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { usePocketLook } from '../hooks/use-pocket-look';
 import { useResponsive } from '../hooks/use-responsive';
@@ -28,7 +28,7 @@ export const OverviewThread = memo(function OverviewThread() {
 
 function ThreadCard({ index }: { index: ThreadIndex }) {
   const router = useSafeRouter(), today = useCurrentDate(), look = usePocketLook(), ui = useUI();
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { contentWidth: width } = useResponsive();
   const [height, setHeight] = useState(ROW_HEIGHT);
   const [error, setError] = useState('');

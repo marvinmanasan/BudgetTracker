@@ -11,7 +11,7 @@ let periodState={loaded:true,periods:[period],loading:false,error:'',reload:asyn
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action, interactionSound() {}},
  '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{}})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences:{}}),useBulsaLook:()=>({colors:{},preferences:{}})},
  '../components/budget-calendar':{BudgetCalendar:'Calendar'},
  '../components/centered-popup':{CenteredPopup:'Popup'},
  '../hooks/use-current-date':{useCurrentDate:()=>today},
@@ -219,7 +219,7 @@ let calendar='2026-11-20',listener,timerCallback,cleanup,latest,removed=false;
 let keyboardDismissed=0,chosenDate='';
 mocks['react-native'].Keyboard={dismiss:()=>keyboardDismissed++};
 mocks['@expo/ui/community/datetime-picker']={DateTimePicker:'NativeDatePicker'};
-mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({dark:false,colors:{},preferences:{}})};
+mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({dark:false,colors:{},preferences:{}}),useBulsaLook:()=>({dark:false,colors:{},preferences:{}})};
 const calendarComponent=read('src/components/budget-calendar.android.tsx').BudgetCalendar;
 const calendarProps={label:'Choose Start Date',value:'11-16-2026',disabled:false,onChange:value=>{chosenDate=value;}};
 slots=[];

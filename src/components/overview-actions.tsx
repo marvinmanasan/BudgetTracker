@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow, primaryFace, primaryShadow } from '../constants/raised';
-import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { estimateTextWidth, shouldStack } from '../lib/responsive';
@@ -14,7 +14,7 @@ import { Press } from './overview-parts';
 /** Add Expense and Add Income. */
 export const OverviewActions = memo(function OverviewActions() {
   const router = useSafeRouter();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const styles = useBulsaStyles(createStyles);
   const { fontScale, contentWidth } = useResponsive();
   // One above the other when both labels, with icon and padding, cannot sit side by side.

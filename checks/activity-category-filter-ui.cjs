@@ -8,7 +8,7 @@ const icon=name=>({ios:name,android:name,web:name});
 const mocks = {
  '../services/feedback':{withInteractionSound:action=>action},'./bulsa-symbol':{BulsaSymbol:'Symbol'},'./flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,react:{useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
  '../constants/type':require('./load-typescript.cjs').createLoader()('src/constants/type.ts'),
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},'../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:name=>icon('cat-'+name)})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})},'../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:name=>icon('cat-'+name)})},
  '../lib/display-date':load('src/lib/display-date.ts'),'../hooks/use-current-date':{useCurrentDate:()=>'2026-12-10'},
  './bulsa-ui':{Chip:'Chip',ChipGrid:'ChipGrid',walletIcon:name=>icon('wallet-'+name),Icons:new Proxy({},{get:(_,name)=>icon(String(name))})}};
 const mod={exports:{}};

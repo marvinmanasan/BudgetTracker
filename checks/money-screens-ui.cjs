@@ -34,7 +34,7 @@ const mocks = {
   'react-native-reanimated': { useReducedMotion: () => false }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useFocusEffect() {}, useRouter: () => router, useCanGoBack: () => true, useLocalSearchParams: () => params, useNavigation: () => ({ setParams() {} }) },
   'services/feedback': { withInteractionSound: action => action, interactionSound() {}, typingSound() {}, feedback() {} },
-  'hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {}, saving: false, save: async patch => { saves.push(patch); return saveWorks; } }) },
+  'hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {}, saving: false, save: async patch => { saves.push(patch); return saveWorks; } }) ,useBulsaLook:() => ({ colors, preferences: {}, saving: false, save: async patch => { saves.push(patch); return saveWorks; } }) },
   'hooks/use-current-date': { useCurrentDate: () => today },
   'hooks/use-responsive': { useResponsive: () => ({ width: 390, fontScale: 1, compact: false, screenPadding: 24, contentWidth: 342 }) },
   'hooks/use-safe-router': { useSafeRouter: () => router }, 'hooks/use-discard-guard': { useDiscardGuard: () => ({ discardPopup: null, allowLeave() {} }) },

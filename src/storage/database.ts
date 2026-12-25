@@ -63,6 +63,9 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       );
     }
     await db.execAsync('PRAGMA foreign_keys = ON');
+    // A save then waits for the phone's storage once and not several times. It is still written
+    // completely before it counts as saved (synchronous stays FULL).
+    await db.execAsync('PRAGMA journal_mode = WAL');
     if (version < 6) {
       // Read the old independent file without changing or deleting it. Only the
       // main database is written, so table/copy/version changes commit together.

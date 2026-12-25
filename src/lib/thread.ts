@@ -46,6 +46,15 @@ export function threadIndex(data: Pick<Ledger, 'transactions' | 'transfers'>, co
   return { expenseDays, starDays, sewnDays, firstDay: dates[0] ?? null, runs };
 }
 
+// Worked out once per copy of the records, for every screen, the patches and the month wrap. A copy
+// is a new object only when its records changed, so comparing the objects is enough.
+type ThreadSource = Parameters<typeof threadIndex>;
+let shared: { from: ThreadSource; index: ThreadIndex } | null = null;
+export function sharedThreadIndex(...from: ThreadSource): ThreadIndex {
+  if (!shared || shared.from.some((copy, at) => copy !== from[at])) shared = { from, index: threadIndex(...from) };
+  return shared.index;
+}
+
 export function dayState(index: ThreadIndex, date: string, today: string): DayState {
   if (date > today) return 'blank';
   if (index.starDays.has(date)) return 'star';

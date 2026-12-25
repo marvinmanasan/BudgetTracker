@@ -12,7 +12,7 @@ import { CenteredPopup } from '../components/centered-popup';
 import { ConfirmPopup } from '../components/confirm-popup';
 import { showSavedMessage } from '../components/saved-toast';
 import { HeaderDeleteButton } from '../components/header-delete-button';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { useSaveAction } from '../hooks/use-ledger';
@@ -354,7 +354,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
 
 function ReviewRow({ label, value, disabled, onEdit, strong = false, last = false }: { label: string; value: string; disabled: boolean; onEdit: () => void; strong?: boolean; last?: boolean }) {
   const ui = useUI();
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderColor: colors.track }}>
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={ui.caption}>{label}</Text>

@@ -8,7 +8,7 @@ import { cardLook, DailyIcons, HueTile, RowLine } from '../components/overview-p
 import type { TileHue } from '../constants/bulsa';
 import { paydayResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound } from '../services/feedback';
@@ -29,7 +29,7 @@ const NEWS: News[] = [
 /** Everything that is new in this version, in plain words. */
 export default function WhatsNew() {
   const router = useSafeRouter(), ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { data: payday } = useSharedResource(paydayResource);
   return <BulsaScreen header={<BackButton />}>
     <View>

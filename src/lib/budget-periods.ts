@@ -1,5 +1,6 @@
 import type { BudgetPeriod } from '../storage/budget-periods';
 import type { Ledger } from '../types/wallet';
+import { ExactSum } from './exact-sum';
 import { validateDate } from './validation';
 
 export type { BudgetPeriod } from '../storage/budget-periods';
@@ -22,15 +23,15 @@ export function validateBudgetPeriod(period: BudgetPeriod): void {
 
 export function periodSpending(data: Ledger, period: BudgetPeriod): number {
   validateBudgetPeriod(period);
-  let total = 0n;
+  const total = new ExactSum();
   for (const record of data.transactions) {
     if (record.type === 'expense' && record.date >= period.startDate && record.date <= period.endDate) {
       if (!Number.isSafeInteger(record.amountCentavos) || record.amountCentavos <= 0) throw new Error('Invalid expense amount.');
-      total += BigInt(record.amountCentavos);
+      total.add(record.amountCentavos);
     }
   }
-  const result = Number(total);
-  if (!Number.isSafeInteger(result)) throw new Error('Spending exceeds the supported money range.');
+  const result = total.total();
+  if (result === null) throw new Error('Spending exceeds the supported money range.');
   return result;
 }
 

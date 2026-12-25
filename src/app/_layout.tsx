@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect } from 'react';
 import { View } from 'react-native';
-import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { BulsaThemeProvider, useBulsaLook, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { AppLock } from '@/components/app-lock';
 import { CrashScreen } from '@/components/crash-screen';
 import { preloadEmojiFont } from '@/components/emoji-glyph';
@@ -80,7 +80,7 @@ function Navigation() {
 
 // Outside the lock: a locked start draws no Navigation, and its clock and battery icons must still
 // be readable when Bulsa and the phone use different appearances.
-function ThemedStatusBar() { return <StatusBar style={useBulsaTheme().dark ? 'light' : 'dark'} />; }
+function ThemedStatusBar() { return <StatusBar style={useBulsaLook().dark ? 'light' : 'dark'} />; }
 
 export default function RootLayout() { return <BulsaThemeProvider><ThemedStatusBar /><AppLock><Navigation /></AppLock></BulsaThemeProvider>; }
 

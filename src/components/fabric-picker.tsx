@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import Svg, { Circle, Defs, G, Image, Path, Pattern, Rect } from 'react-native-svg';
 import { Motion } from '../constants/motion';
 import { pocketLook, type PocketLook } from '../constants/fabrics';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { BANIG_PATCHES } from '../lib/patches';
 import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
@@ -76,7 +76,7 @@ export function FabricPicker({ value, banigLeft, disabled, onChoose, onLocked }:
 
 /** How near Banig is, in stitches. */
 export const BanigCard = memo(function BanigCard({ left }: { left: number }) {
-  const { colors: C } = useBulsaTheme(), ui = useUI();
+  const { colors: C } = useBulsaLook(), ui = useUI();
   const sewn = BANIG_PATCHES - left;
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={left ? `Banig opens at ${BANIG_PATCHES} sewn patches` : 'Banig is open'} accessibilityValue={{ min: 0, max: BANIG_PATCHES, now: sewn, text: `${sewn} of ${BANIG_PATCHES}` }}
     style={[ui.card, styles.card]}>

@@ -73,7 +73,7 @@ const load = createLoader({ react, '../storage/payday': storage, '../storage/no-
 const noPeriods = { periods: [], loaded: true, error: '', staleError: '', reload() {} };
 theme.colors = load('src/constants/bulsa.ts').LightColors;
 Object.assign(native, {
-  '../hooks/use-bulsa-theme': { useBulsaTheme: () => theme }, '../hooks/use-current-date': { useCurrentDate: () => today }, '../hooks/money-privacy': { HIDDEN_AMOUNT: '₱••••', useMoneyHidden: () => hidden },
+  '../hooks/use-bulsa-theme': { useBulsaTheme: () => theme ,useBulsaLook:() => theme }, '../hooks/use-current-date': { useCurrentDate: () => today }, '../hooks/money-privacy': { HIDDEN_AMOUNT: '₱••••', useMoneyHidden: () => hidden },
   '../hooks/use-ledger': { useSaveAction: () => ({ busy: false, error: '', clearError() {}, run: async work => { try { return await work() !== false; } catch (error) { toast = error.message; return false; } } }) },
   '../hooks/use-discard-guard': { useDiscardGuard: dirty => { guard = dirty; return { discardPopup: null, allowLeave: () => { left++; } }; } },
   './budget-calendar': { BudgetCalendar: 'Calendar' }, './confirm-popup': { ConfirmPopup: 'Confirm' }, './header-delete-button': { HeaderDeleteButton: 'Clear' }, './saved-toast': { showSavedMessage: text => { toast = text; } },

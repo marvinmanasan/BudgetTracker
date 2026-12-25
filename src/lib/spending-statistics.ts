@@ -1,4 +1,5 @@
 import type { Ledger } from '../types/wallet';
+import { ExactSum } from './exact-sum';
 import { validateDate, validateCentavos } from './validation';
 
 export type SpendingPeriod = 'day' | 'week' | 'month' | 'year';
@@ -41,15 +42,19 @@ export function shiftSpendingDate(anchor: string, period: SpendingPeriod, direct
 }
 export function spendingStatistics(data: Ledger, anchor: string, period: SpendingPeriod, walletId?: string) {
   const range = spendingRange(anchor, period);
-  let total = 0n, income = 0n, count = 0;
-  const categories = new Map<string, bigint>();
+  const total = new ExactSum(), income = new ExactSum();
+  let count = 0;
+  const categories = new Map<string, ExactSum>();
   for (const row of data.transactions) {
     if ((walletId !== undefined && row.walletId !== walletId) || row.date < range.start || row.date > range.end) continue;
     validateCentavos(row.amountCentavos, true);
-    if (row.type === 'income') { income += BigInt(row.amountCentavos); continue; }
-    total += BigInt(row.amountCentavos); count++;
-    categories.set(row.category, (categories.get(row.category) ?? 0n) + BigInt(row.amountCentavos));
+    if (row.type === 'income') { income.add(row.amountCentavos); continue; }
+    total.add(row.amountCentavos); count++;
+    let category = categories.get(row.category);
+    if (!category) { category = new ExactSum(); categories.set(row.category, category); }
+    category.add(row.amountCentavos);
   }
-  if (total > BigInt(Number.MAX_SAFE_INTEGER) || income > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Totals exceed the safe money range.');
-  return { ...range, totalCentavos: Number(total), incomeCentavos: Number(income), count, categories: Array.from(categories, ([category, amount]) => ({ category, amountCentavos: Number(amount) })).sort((a, b) => b.amountCentavos - a.amountCentavos || a.category.localeCompare(b.category)) };
+  const totalCentavos = total.total(), incomeCentavos = income.total();
+  if (totalCentavos === null || incomeCentavos === null) throw new Error('Totals exceed the safe money range.');
+  return { ...range, totalCentavos, incomeCentavos, count, categories: Array.from(categories, ([category, amount]) => ({ category, amountCentavos: amount.total()! })).sort((a, b) => b.amountCentavos - a.amountCentavos || a.category.localeCompare(b.category)) };
 }

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow, cardShadow } from '../constants/raised';
 import { displayText, liftHeading } from '../constants/type';
-import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -15,7 +15,7 @@ export function Field({ label, inputRef, issue, grouped, action, ...props }: Tex
   grouped?: boolean; action?: React.ReactNode;
 }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const input = <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={C.muted} {...props}
     onChangeText={props.onChangeText && (text => { typingSound(props.value, text); props.onChangeText?.(text); })}
     style={[ui.input, grouped && ui.groupedInput, props.style]} />;
@@ -29,7 +29,7 @@ export function BackButton({ disabled = false, onPress, title = '‹ Back' }: { 
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   // The ‹ of the title is drawn as an icon.
   const arrow = title.startsWith('‹ ');
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('close'); if (onPress) onPress(); else if (canGoBack) router.back(); else router.replace('/'); }} style={({ pressed }) => [ui.back, (pressed || disabled) && { opacity: 0.65 }]}>{arrow && <BulsaSymbol name={BACK} size={20} tintColor={C.accent} accessible={false} style={{ marginLeft: -7, marginRight: -2 }} />}<Text style={ui.backLabel}>{arrow ? title.slice(2) : title}</Text></Pressable>;

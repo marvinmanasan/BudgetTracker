@@ -2,7 +2,7 @@ import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { monthName, shiftMonth } from '../lib/display-date';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -12,7 +12,7 @@ const EARLIER = { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_le
 const LATER = { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as const;
 
 export function MonthPicker({ value, onChange, allowAll = false, compact = false, bare = false }: {value:string; onChange:(month:string)=>void; allowAll?:boolean; compact?:boolean; bare?:boolean}) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { fontScale } = useWindowDimensions();
   const ui = useUI(), current = useCurrentDate().slice(0,7), selected = value || current;
   const [choosing, setChoosing] = useState(false);

@@ -3,7 +3,7 @@ import { MoneyReview } from '@/components/money-review';
 import { previewSelectedDeletion } from '@/lib/selected-deletion';
 import { deleteSelectedTransactions } from '@/storage/selected-deletion';
 import { CenteredPopup } from '@/components/centered-popup';
-import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { useBulsaLook } from '@/hooks/use-bulsa-theme';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeRouter } from '@/hooks/use-safe-router';
 import { createContext, memo, useCallback, useContext, useDeferredValue, useMemo, useRef, useState } from 'react';
@@ -51,7 +51,7 @@ const RecordRow = memo(function RecordRow({ item, first, last, selecting, select
   item: ActivityRow; first: boolean; last: boolean; selecting: boolean; selected: boolean; blocked: boolean;
   symbolFor: (name: string) => SymbolName; onOpen: (key: string) => void; onToggle: (key: string) => void;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const eligible = item.type === 'expense' || item.type === 'income';
   const icon = eligible ? symbolFor(item.title) : item.type === 'transfer' ? Icons.transfer : item.type === 'opening' ? Icons.wallet : ADJUSTMENT_ICON;
   // Normal: one card per day with dividers. Select mode: separate cards, selected = 2px accent.
@@ -97,7 +97,7 @@ const RowGap = () => <View style={{ height: 8 }} />;
 function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone = 'soft', grow = false, accessibilityLabel }: {
   title: string; icon?: SymbolName; badge?: number; onPress: () => void; disabled?: boolean; tone?: 'soft' | 'danger' | 'text'; grow?: boolean; accessibilityLabel?: string;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { fontScale } = useResponsive();
   const color = tone === 'danger' ? C.warning : C.accent;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
@@ -121,7 +121,7 @@ function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone 
 const SearchContext = createContext<{ query: string; setQuery: (value: string) => void }>({ query: '', setQuery() {} });
 
 function SearchField({ onEdit }: { onEdit: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { query, setQuery } = useContext(SearchContext);
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 15, paddingRight: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.ring, borderRadius: 16 }}>
     <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
@@ -151,7 +151,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const router = useSafeRouter();
   const navigation = useNavigation<{ setParams: (params: { wallet?: string; message?: string }) => void }>();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { screenPadding } = useResponsive();
   const { symbolFor } = useCategoryIcons();
   const { message, wallet } = useLocalSearchParams<{ message?: string; wallet?: string }>();
@@ -212,13 +212,15 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const matchingSet = useMemo(() => new Set(matchingIds), [matchingIds]);
   const chosenIds = useMemo(() => selectedIds.filter(id => matchingSet.has(id)), [selectedIds, matchingSet]);
   const chosenSet = useMemo(() => new Set(chosenIds), [chosenIds]);
+  // Only listed records can be touched, and chosenIds leaves out what a filter hides. Not asking for
+  // the list here keeps this the same after a save, so the rows on screen do not redraw.
   const toggleSelection = useCallback((key: string) => {
     const id = key.slice('transaction-'.length);
-    if (blocked || !matchingSet.has(id)) return;
+    if (blocked) return;
     interactionSound('selection');
     setNotice(''); setSelecting(true); setSelectionError('');
     setSelectedIds(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id]);
-  }, [blocked, matchingSet]);
+  }, [blocked]);
   const openRecord = useCallback((key: string) => {
     setNotice('');
     interactionSound('open');
@@ -317,6 +319,8 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       keyboardShouldPersistTaps="handled"
       sections={sections}
       extraData={renderRow}
+      // Five screens of rows are kept ready each way. The usual ten made the first look at a long history slow.
+      windowSize={11}
       keyExtractor={item => item.key}
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}

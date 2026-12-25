@@ -2,7 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { shouldLock } from '../lib/app-lock';
 import { hideFromRecents, setRecordsCovered, unlock } from '../services/app-lock';
 import { BulsaButton } from './bulsa-button';
@@ -14,7 +14,7 @@ const LOCK_ICON = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const checking = useRef(false);
   const [busy, setBusy] = useState(true);
   const check = useCallback(async () => {

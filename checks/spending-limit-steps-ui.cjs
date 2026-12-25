@@ -20,7 +20,7 @@ const mocks = {
  '../components/bulsa-symbol':{BulsaSymbol:'Icon'},
  '../components/bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  '../components/header-delete-button':{HeaderDeleteButton:'DeleteButton'},'../components/centered-popup':{CenteredPopup:'Popup'},
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences,saving:false,save:async patch=>{preferenceWrites.push(patch);Object.assign(preferences,patch);return true;}})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},preferences,saving:false,save:async patch=>{preferenceWrites.push(patch);Object.assign(preferences,patch);return true;}}),useBulsaLook:()=>({colors:{},preferences,saving:false,save:async patch=>{preferenceWrites.push(patch);Object.assign(preferences,patch);return true;}})},
  '../hooks/use-category-icons':{useCategoryIcons:()=>({renames,symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
  '../hooks/use-spending-limits':{useSpendingLimits:()=>({rules,loading:false,error:'',reload(){}})},
  '../hooks/use-ledger':{useSaveAction:()=>({busy:false,error:actionError,clearError:()=>{actionError='';},run:async work=>{actionError='';try{await work();return true;}catch(cause){actionError=cause.message;return false;}}})},

@@ -15,7 +15,7 @@ const mocks = {
   'components/overview-parts': { cardLook: () => ({}) }, 'components/quick-add-popups': { QuickAddForm: 'Form' }, 'components/undo-message': { UndoMessage: 'UndoMessage' },
   'components/quick-add-list': { QuickAddRow: 'Row', useRowHeights: () => ({ stacked: false, row: 64, heightOf: item => item?.needsCategory ? 124 : 64 }) },
   'hooks/daily-store': { quickAddsResource: {}, showSaved: (_, saved) => { chips = saved; } }, 'hooks/shared-data': { useSharedResource: () => ({ data: chips, loading: false, error: '', reload() {} }) },
-  'hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) }, 'hooks/use-quick-add': { afterUndoTime: end => { endUndo = end; stopped = false; return () => { stopped = true; }; } },
+  'hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) ,useBulsaLook:() => ({ colors: {} }) }, 'hooks/use-quick-add': { afterUndoTime: end => { endUndo = end; stopped = false; return () => { stopped = true; }; } },
   'services/feedback': { feedback() {} },
   'storage/quick-adds': {
     addQuickAdd: input => store('add', () => [...chips, { ...chip(input.name, chips.length), ...input }]), updateQuickAdd: input => store('update', () => chips.map(item => item.id === input.id ? { ...item, ...input } : item)),

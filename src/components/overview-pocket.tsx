@@ -3,7 +3,7 @@ import { memo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { toggleMoneyHidden, useMoneyHidden } from '../hooks/money-privacy';
 import { useMoneyMoved } from '../hooks/money-moved';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { toggleQuickAddFind, useQuickAddFind } from '../hooks/use-quick-add';
 import { usePayday } from '../hooks/use-payday';
@@ -60,7 +60,7 @@ export const OverviewPocket = memo(function OverviewPocket({ totalCentavos }: { 
 
 export const Greeting = memo(function Greeting({ name }: { name: string }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   // The open paper comes up over this line.
   const covered = !!useTodaysFind()?.open;
   // Under the payday card it keeps the usual distance.

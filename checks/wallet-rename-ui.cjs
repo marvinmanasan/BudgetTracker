@@ -11,7 +11,7 @@ const mocks = {
   'react-native': { Pressable: 'Pressable', Switch: 'Switch', Text: 'Text', View: 'View' },
   'expo-router': { useLocalSearchParams: () => ({ id }) },
   '../../services/feedback': { withInteractionSound: fn => fn },
-  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {}, save: async () => true }) },
+  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {}, save: async () => true }) ,useBulsaLook:() => ({ colors: {}, save: async () => true }) },
   '../../hooks/use-ledger': {
     useLedger: () => ({ balances: { wallets: [wallet('wallet-cash', 'Cash'), wallet('wallet-gcash', 'GCash')] }, data: { changes: [], transactions: [], transfers: [] }, loading: false, error: '', reload: async () => {} }),
     useSaveAction: () => ({ busy: false, error, clearError: () => { error = ''; }, run: async work => { try { await work(); return true; } catch (cause) { error = cause.message; return false; } } }),

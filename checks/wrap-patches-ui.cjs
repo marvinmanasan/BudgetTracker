@@ -53,7 +53,7 @@ assert.equal(press(cell('place', { onPress() {}, label: 'Sew 7 days in a row. 3 
 
 // Fabrics: Leather and Blue denim follow the theme, each theme remembers its own, and Banig is as bright as white text allows.
 const { pocketLook } = load('src/constants/fabrics.ts');
-let theme; const { usePocketLook: currentLook } = component('src/hooks/use-pocket-look.ts', { './use-bulsa-theme': { useBulsaTheme: () => theme } });
+let theme; const { usePocketLook: currentLook } = component('src/hooks/use-pocket-look.ts', { './use-bulsa-theme': { useBulsaTheme: () => theme ,useBulsaLook:() => theme } });
 theme = { dark: false, preferences: { themeStyle: 'denim', pocketFabrics: { stitched: 'banig' } } }; assert.equal(currentLook().name, 'Blue denim');
 theme = { dark: false, preferences: { themeStyle: 'stitched', pocketFabrics: { stitched: 'banig' } } }; assert.equal(currentLook().name, 'Banig');
 theme = { dark: true, preferences: { themeStyle: 'stitched' } }; assert.equal(currentLook(), pocketLook('theme', 'stitched', true));

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { buttonShadow } from '../constants/raised';
 import { amountText, HIDDEN_AMOUNT, HIDDEN_LABEL, useMoneyHidden } from '../hooks/money-privacy';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { formatCentavos } from '../lib/money';
@@ -62,7 +62,7 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
 const ADJUST = { ink: '#2B1A13', icon: '#6A3112' };
 /** On the pocket, under the total. */
 export function AdjustButton({ onPress }: { onPress: () => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Press accessibilityRole="button" accessibilityLabel="Adjust Total Budget" hitSlop={2} onPress={withInteractionSound(onPress, 'open')}
     style={[styles.adjust, { backgroundColor: C.thread, boxShadow: buttonShadow(C) }]}>
     <BulsaSymbol name={Icons.edit} size={20} tintColor={ADJUST.icon} accessible={false} />

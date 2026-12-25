@@ -10,7 +10,7 @@ import { QuickAddForm } from '../components/quick-add-popups';
 import { UndoMessage } from '../components/undo-message';
 import { quickAddsResource, showSaved } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { afterUndoTime } from '../hooks/use-quick-add';
 import { heldOrder, rowTops, steppedOrder } from '../lib/overview';
 import { MAX_QUICK_ADDS } from '../lib/quick-adds';
@@ -22,7 +22,7 @@ const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : '
 /** Add, change, order and remove the quick adds. */
 export default function QuickAdds() {
   const ui = useUI(), insets = useSafeAreaInsets();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { data, loading, error, reload } = useSharedResource(quickAddsResource);
   const { stacked, row, heightOf } = useRowHeights();
   const [form, setForm] = useState<{ chip: QuickAddChip | null } | null>(null);

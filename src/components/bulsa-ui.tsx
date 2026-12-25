@@ -8,7 +8,7 @@ import { BudgetCalendar } from './budget-calendar';
 import { TILE_COLORS, TILE_ICON, type BulsaColors, type TileHue } from '../constants/bulsa';
 import { TILE_EDGE, buttonShadow, cardShadow } from '../constants/raised';
 import { displayText } from '../constants/type';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
 import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
@@ -90,7 +90,7 @@ export const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue
  * beside the amount (e.g. Wallets' Adjust chip); `accessory` replaces the icon (e.g. an info button).
  */
 export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: { amountCentavos: number; caption: string; action?: ReactNode; accessory?: ReactNode }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { width, fontScale } = useResponsive();
   // Large text or a very narrow phone: the action (Wallets' Adjust) goes under the amount so the
   // amount keeps its size instead of shrinking beside it.
@@ -120,7 +120,7 @@ export function TotalBudgetCard({ amountCentavos, caption, action, accessory }: 
  * font (Oppo A16), because Android measured it narrower than it drew.
  */
 export function ChangeAmounts({ before, after, afterColor, fontSize = 15, align = 'end' }: { before: string; after: string; afterColor?: string; fontSize?: number; align?: 'start' | 'end' }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const text = { fontSize, lineHeight: Math.round(fontSize * 1.47), color: C.text };
   return <View accessible accessibilityLabel={`${before} to ${after}`}
     style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: align === 'end' ? 'flex-end' : 'flex-start', columnGap: 6, flexShrink: 1, maxWidth: '100%', marginLeft: align === 'end' ? 'auto' : 0 }}>
@@ -136,7 +136,7 @@ const tileBox = (size: number, fontScale: number) => Math.ceil(size * Math.min(1
  * the icon itself (see tileHue). Without any of them it is a piece of the pocket: thread on leather or denim.
  */
 export function IconTile({ icon, size = 40, tone, hue }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning'; hue?: TileHue }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { fontScale } = useResponsive();
   const box = tileBox(size, fontScale);
   const color = hue ?? (tone === 'income' ? 'green' : tone === 'warning' ? 'red' : icon.hue);
@@ -157,7 +157,7 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
   kind?: ChipKind; label: string; icon?: SymbolName; selected?: boolean; onPress?: () => void; disabled?: boolean; stacked?: boolean;
   trailingClose?: boolean; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
 }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const isChoice = kind === 'choice';
   const on = isChoice && selected;
   const leading = kind === 'add' ? Icons.plus : icon;
@@ -221,7 +221,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   label: string; options: Segment<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean;
   /** Smaller labels, for the choices in Settings. */ small?: boolean;
 }) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
   const [measured, setMeasured] = useState(0);
   const [measuredHeight, setMeasuredHeight] = useState(0);
@@ -266,7 +266,7 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   label: string; value: string; onChangeText: (value: string) => void; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>; editable?: boolean;
   emphasis?: boolean; tone?: 'income' | 'warning'; footer?: ReactNode; issue?: string;
 } & Pick<TextInputProps, 'autoFocus' | 'onSubmitEditing' | 'returnKeyType' | 'placeholder' | 'keyboardType'>) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const [focused, setFocused] = useState(false);
   const { contentWidth, fontScale } = useResponsive();
   const [row, setRow] = useState(0);
@@ -293,7 +293,7 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
 export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLabel, disabled = false, last = false, tone }: {
   icon?: SymbolName; title: string; subtitle?: string; value?: string; onPress?: () => void; accessibilityLabel?: string; disabled?: boolean; last?: boolean; tone?: 'income' | 'warning';
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { compact, fontScale } = useResponsive();
   const stack = compact && fontScale > 1.15;
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ')}
@@ -315,7 +315,7 @@ export function ListRow({ icon, title, subtitle, value, onPress, accessibilityLa
 
 /** The one short hint a screen may have, with an info icon. */
 export function InfoHint({ text }: { text: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <BulsaSymbol name={Icons.info} size={20} tintColor={C.muted} accessible={false} />
     <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{text}</Text>
@@ -338,7 +338,7 @@ export function friendlyDate(display: string, today = localDate()) {
 export function DateChip({ label, value, onChange, disabled = false, issue, prefix }: {
   label: string; value: string; onChange: (value: string) => void; disabled?: boolean; issue?: string; prefix?: string;
 }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const typing = Platform.OS !== 'android';
   // Follows midnight, so a form left open never calls yesterday "Today".
   const today = useCurrentDate();

@@ -6,7 +6,7 @@ import { CenteredPopup } from '../components/centered-popup';
 import { showSavedMessage } from '../components/saved-toast';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { BulsaScreen } from '../components/bulsa-screen';
@@ -60,7 +60,7 @@ function evenSplit(magnitude: number, count: number) {
 export default function EditTotalBudget() {
   const router = useSafeRouter();
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { fontScale, contentWidth } = useResponsive();
   const { data, balances, loading, error: readError, reload } = useLedger();
   const { busy, error, run, clearError } = useSaveAction();

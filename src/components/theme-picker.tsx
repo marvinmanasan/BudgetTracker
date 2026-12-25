@@ -3,7 +3,7 @@ import Svg, { Circle, ClipPath, Defs, G, Image, Path, Rect } from 'react-native-
 import { THEME_COLORS } from '../constants/bulsa';
 import { Motion } from '../constants/motion';
 import { cardShadow } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { THEME_STYLES, type ThemeStyle } from '../lib/preferences';
 import { feedback } from '../services/feedback';
@@ -43,7 +43,7 @@ function Preview({ look, dark }: { look: ThemeStyle; dark: boolean }) {
 
 /** The two looks as cards. dark: which color set the previews show. */
 export function ThemePicker({ value, dark, disabled = false, onChange }: { value: ThemeStyle; dark: boolean; disabled?: boolean; onChange: (value: ThemeStyle) => void }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
   // The longer label needs about 108 px at normal text size, beside the check (20) and its gap (8).
   const sideBySide = (contentWidth - 12) / 2 - 20 - 28 >= 108 * Math.max(1, fontScale);

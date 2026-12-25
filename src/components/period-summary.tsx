@@ -8,7 +8,7 @@ import { spendingRange, spendingStatistics, shiftSpendingDate, type SpendingPeri
 import { readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useUI } from './bulsa-form';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
 import { MoneyText } from './money-text';
@@ -23,7 +23,7 @@ const shortMonths = (text: string) => text.replace(/\b(January|February|March|Ap
 
 /** One total of the chosen time: income in green with a plus, spending in red with a minus. */
 function TotalCard({ label, centavos, width, scope }: { label: 'Income' | 'Expenses'; centavos: number; width: number; scope: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const font = useAmountFont(), income = label === 'Income', moved = useCounted(centavos, scope);
   return <View style={[cardLook(C), styles.card, { width }]}>
     <View style={styles.cardTop}>
@@ -37,7 +37,7 @@ function TotalCard({ label, centavos, width, scope }: { label: 'Income' | 'Expen
 
 export const PeriodSummary = memo(function PeriodSummary({ data }: { data: Ledger }) {
   const today = useCurrentDate(), ui = useUI();
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   const { fontScale, contentWidth } = useResponsive();
   // Income/Expenses cards stack when two typical amounts cannot sit side by side. Amounts may shrink to 75%
   // to stay on one line, so the fit uses 75% of the amount width plus card padding.

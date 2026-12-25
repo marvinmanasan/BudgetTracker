@@ -1,42 +1,45 @@
 import type { Ledger } from '../types/wallet';
+import { ExactSum } from './exact-sum';
 
-function exact(value: number): bigint {
+function exact(value: number): number {
   if (!Number.isSafeInteger(value)) throw new Error('Money is outside the safe range.');
-  return BigInt(value);
+  return value;
 }
 
-function safe(value: bigint): number {
-  const number = Number(value);
-  if (!Number.isSafeInteger(number)) throw new Error('The balance is too large for the supported range.');
-  return number;
+function safe(sum: ExactSum): number {
+  const total = sum.total();
+  if (total === null) throw new Error('The balance is too large for the supported range.');
+  return total;
 }
 
 // Work from history rather than keeping a second mutable balance/total.
 export function deriveBalances(data: Ledger) {
-  const amounts = new Map(data.wallets.map(wallet => [wallet.id, 0n]));
+  const amounts = new Map(data.wallets.map(wallet => [wallet.id, new ExactSum()]));
   const configured = new Set(data.changes.filter(c => c.kind === 'opening').map(c => c.walletId));
-  let general = 0n;
-  const add = (id: string, value: bigint) => {
-    if (!amounts.has(id)) throw new Error('A money record refers to a missing wallet.');
-    amounts.set(id, amounts.get(id)! + value);
+  const general = new ExactSum();
+  const add = (id: string, value: number) => {
+    const amount = amounts.get(id);
+    if (!amount) throw new Error('A money record refers to a missing wallet.');
+    amount.add(value);
   };
   for (const change of data.changes) add(change.walletId, exact(change.deltaCentavos));
   for (const record of data.transactions) {
-    const effect = exact(record.amountCentavos) * (record.type === 'income' ? 1n : -1n);
-    if (record.walletId == null) general += effect;
+    const effect = record.type === 'income' ? exact(record.amountCentavos) : -exact(record.amountCentavos);
+    if (record.walletId == null) general.add(effect);
     else add(record.walletId, effect);
   }
   for (const transfer of data.transfers) {
     add(transfer.fromWalletId, -exact(transfer.amountCentavos));
     add(transfer.toWalletId, exact(transfer.amountCentavos));
   }
-  let total = general;
+  const total = new ExactSum(), generalCentavos = safe(general);
+  total.add(generalCentavos);
   const wallets = data.wallets.map(wallet => {
-    const balance = amounts.get(wallet.id)!;
-    if (wallet.included) total += balance;
-    return { ...wallet, balanceCentavos: safe(balance), configured: configured.has(wallet.id) };
+    const balanceCentavos = safe(amounts.get(wallet.id)!);
+    if (wallet.included) total.add(balanceCentavos);
+    return { ...wallet, balanceCentavos, configured: configured.has(wallet.id) };
   });
-  return { wallets, generalCentavos: safe(general), totalCentavos: safe(total) };
+  return { wallets, generalCentavos, totalCentavos: safe(total) };
 }
 
 // Worked out once per copy of the records and shared by every screen and save showing it. The shared
@@ -50,25 +53,23 @@ export function sharedBalances(data: Ledger) {
 }
 
 export function monthlyTotals(data: Ledger, month: string) {
-  let income = 0n, expenses = 0n;
+  const income = new ExactSum(), expenses = new ExactSum();
   const monthPrefix = month + '-';
   for (const record of data.transactions) {
     if (!record.date.startsWith(monthPrefix)) continue;
-    if (record.type === 'income') income += exact(record.amountCentavos);
-    else expenses += exact(record.amountCentavos);
+    (record.type === 'income' ? income : expenses).add(exact(record.amountCentavos));
   }
   return { incomeCentavos: safe(income), expenseCentavos: safe(expenses) };
 }
 
 // Validate every month in one transaction-list pass, including historical months.
 export function monthlyTotalsByMonth(data: Ledger) {
-  const groups = new Map<string, { income: bigint; expenses: bigint }>();
+  const groups = new Map<string, { income: ExactSum; expenses: ExactSum }>();
   for (const record of data.transactions) {
     const month = record.date.slice(0, 7);
-    const group = groups.get(month) ?? { income: 0n, expenses: 0n };
-    if (record.type === 'income') group.income += exact(record.amountCentavos);
-    else group.expenses += exact(record.amountCentavos);
-    groups.set(month, group);
+    let group = groups.get(month);
+    if (!group) { group = { income: new ExactSum(), expenses: new ExactSum() }; groups.set(month, group); }
+    (record.type === 'income' ? group.income : group.expenses).add(exact(record.amountCentavos));
   }
   return new Map([...groups].map(([month, group]) => [month, {
     incomeCentavos: safe(group.income), expenseCentavos: safe(group.expenses),

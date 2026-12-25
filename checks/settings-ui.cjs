@@ -10,7 +10,7 @@ const mocks={
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
  'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',TextInput:'TextInput',Switch:'Switch',Linking:{openURL:async url=>{links.push(url);}},BackHandler:{addEventListener:()=>({remove(){}})}},
  'expo-router':{useRouter:()=>({push:route=>navigation.push(route)}),useFocusEffect(){},useNavigation:()=>({isFocused:()=>focused})},
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving})},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({...theme,saving}),useBulsaLook:()=>({...theme,saving})},
  // Guarded router: push opens a screen; goToTab returns to the existing tab bar.
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>navigation.push(route),goToTab:route=>tabSwitches.push(route)})},
  '../services/feedback':{typingSound() {}, interactionSound() {}, previewSoundProfile() {}, feedback:kind=>feedbacks.push(kind),setFeedbackSettings:value=>feedbacks.push(value)},

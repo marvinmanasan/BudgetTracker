@@ -1,6 +1,6 @@
 import { memo, useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { displayDate } from '../lib/display-date';
 import { patchProgress, PATCHES, seasonText, type Patch, type PatchFacts } from '../lib/patches';
@@ -66,7 +66,7 @@ export const PatchCollection = memo(function PatchCollection({ earned, facts, to
 const STREAK = 7;
 /** Before the first patch: the nearest one large, the others as a list with their rules. */
 export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const ui = useUI(), look = usePanelLook(), { fontScale } = useResponsive();
   const [first, ...others] = PATCHES;
   const sewn = Math.min(facts?.streaks.current ?? 0, STREAK - 1), left = STREAK - sewn;

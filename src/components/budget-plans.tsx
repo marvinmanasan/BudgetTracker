@@ -15,14 +15,14 @@ import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from './bulsa-ui';
 import { ManageIcons, ManageRow } from './manage-row';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 /**
  * One choice in the Spending plans popup (Popup-PlanHistory draft): icon tile, name, dates and status
  * underneath, and a check on the plan being shown. Rows wrap their text, never their check.
  */
 function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: { icon: SymbolName; title: string; subtitle?: string; selected: boolean; onPress: () => void; last?: boolean }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, subtitle].filter(Boolean).join(', ')} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderColor: C.track, opacity: pressed ? 0.75 : 1 })}>
     <IconTile icon={icon} />

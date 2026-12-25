@@ -2,13 +2,13 @@ import { Pressable } from 'react-native';
 import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { raised } from './flow-parts';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 // Trash button for screen headers (spending limit, monthly limit).
 export function HeaderDeleteButton({ accessibilityLabel, accessibilityHint, disabled = false, onPress }: {
   accessibilityLabel: string; accessibilityHint?: string; disabled?: boolean; onPress: () => void;
 }) {
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}
     accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('open'); onPress(); }}
     style={({ pressed }) => ({

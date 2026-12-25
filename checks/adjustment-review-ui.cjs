@@ -32,7 +32,7 @@ const read=(file,mocks)=>{const module={exports:{}};const js=ts.transpileModule(
 const moneyReview=read('src/components/money-review.tsx',{
   'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},
   '../lib/money':load('src/lib/money.ts'),'../lib/wallet-order':load('src/lib/wallet-order.ts'),
-  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}}),useBulsaLook:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
 const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
   react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
@@ -44,7 +44,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,typingS
   '../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},
   '../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
   '../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':bulsaUI,
-  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors})},
+  '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaLook:()=>({colors})},
   '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},
   '../components/money-review':{MoneyReview:moneyReview},
   '../hooks/use-ledger':{useLedger:()=>({data:ledger,balances,loading:false,error:'',reload(){reloads++;}}),useSaveAction:()=>({busy:false,error:saveError,clearError(){saveError='';},run:async work=>{await work();return true;}})},

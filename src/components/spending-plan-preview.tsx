@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { HIDDEN_AMOUNT, HIDDEN_LABEL, amountText, useMoneyHidden } from '../hooks/money-privacy';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { useResponsive } from '../hooks/use-responsive';
@@ -30,7 +30,7 @@ const wholeMonth = (start: string, end: string) => { const month = limitWindow('
 export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: { data: Ledger }) {
   const router = useSafeRouter();
   const today = useCurrentDate(), month = today.slice(0, 7);
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { rules, ...limits } = useSpendingLimits();
   const { periods, ...plans } = useBudgetPeriods();
   const monthly = useMonthlyLimit(month);

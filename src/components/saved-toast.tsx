@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
@@ -43,7 +43,7 @@ export function SavedToastHost() {
   const shown = useSyncExternalStore(subscribe, snapshot, snapshot);
   const text = shown.text;
   const barHeight = useSyncExternalStore(subscribeHeight, readHeight, readHeight);
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const message = messageColors(C, dark);
   const insets = useSafeAreaInsets();
   const { screenPadding } = useResponsive();

@@ -2,7 +2,7 @@ import { Pressable, Text } from 'react-native';
 import { Motion } from '../constants/motion';
 import { TILE_COLORS } from '../constants/bulsa';
 import { buttonShadow, primaryFace, primaryShadow } from '../constants/raised';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound, type InteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -17,7 +17,7 @@ const GREEN = { light: { face: '#DAEDDD', ring: TILE_COLORS.green.light, ink: '#
 export function DaysButton({ title, icon, secondary = false, selected, disabled = false, accessibilityLabel, sound = 'tap', onPress }: {
   title: string; icon?: SymbolName; secondary?: boolean; selected?: boolean; disabled?: boolean; accessibilityLabel?: string; sound?: InteractionSound; onPress: () => void;
 }) {
-  const { colors: C, dark } = useBulsaTheme(), green = secondary && selected ? GREEN[dark ? 'dark' : 'light'] : null;
+  const { colors: C, dark } = useBulsaLook(), green = secondary && selected ? GREEN[dark ? 'dark' : 'light'] : null;
   const ink = green ? green.ink : secondary ? C.accent : C.onPrimary;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled, selected }} disabled={disabled} onPress={withInteractionSound(onPress, sound)}
     style={({ pressed }) => [{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

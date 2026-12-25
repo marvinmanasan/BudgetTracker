@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 import { displayText } from '../constants/type';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { shortPesos } from '../lib/alkansya';
 import { IPON_TARGET_CENTAVOS, IPON_WEEKS, iponWeekAmount, type iponCard } from '../lib/ipon';
 import { interactionSound } from '../services/feedback';
@@ -89,7 +89,7 @@ export type IponCardProps = {
 };
 
 export const IponCard = memo(function IponCard({ card, title, width, error, onStart, onPunch, onBreak, intro = false }: IponCardProps) {
-  const { colors: C, dark } = useBulsaTheme();
+  const { colors: C, dark } = useBulsaLook();
   const inside = Math.min(width - 32, 420);
   const punched = card ? card.weeks.map(week => week.punched ? '1' : '0').join('') : '';
   // Only a week that is punched, or opened again, while the card is on screen moves.

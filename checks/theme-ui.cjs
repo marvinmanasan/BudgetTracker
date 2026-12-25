@@ -19,8 +19,8 @@ const mocks={
  './bulsa-symbol':{BulsaSymbol:'Symbol'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{ReadState:'ReadState',useUI:()=>({})},'./bulsa-ui':{ListRow:'ListRow',IconTile:'IconTile',InfoHint:'InfoHint',Icons:{}},'./manage-row':{ManageRow:'ManageRow',ManageIcons:{}},'./monthly-limit-notice':{TextLink:'TextLink'},
  '../lib/savings-summary':createLoader()('src/lib/savings-summary.ts'),
  '../hooks/use-savings':{useSavings:()=>({data:{goals:[{id:'main',title:'My Goal',targetCentavos:10000}],contributions:[{id:'saved',goalId:'main',amountCentavos:12000,date:'2026-11-12',note:''}]},loading:false,error:'',reload(){}})},
- '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
- '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
+ '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaLook:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
+ '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaLook:()=>({colors}),useBulsaStyles:factory=>factory(colors)},
 };
 function component(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);return result.exports;}
 const button=component('src/components/bulsa-button.tsx').BulsaButton;

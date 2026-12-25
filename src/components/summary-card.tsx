@@ -1,7 +1,7 @@
 import type { BulsaColors } from '@/constants/bulsa';
 import { cardShadow } from '../constants/raised';
 import { displayText } from '../constants/type';
-import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaStyles } from '@/hooks/use-bulsa-theme';
 
 import { StyleSheet, Text, View } from "react-native";
 import { formatCentavos } from '../lib/money';
@@ -15,7 +15,7 @@ type SummaryCardProps = { label: string; tone?: 'income' | 'expense'} & (
 // below, so it keeps the card's full width and both cards show their amounts at the same size.
 export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCardProps) {
   const styles = useBulsaStyles(createStyles);
-  const { colors } = useBulsaTheme();
+  const { colors } = useBulsaLook();
   const prefix = amountCentavos !== undefined && amountCentavos > 0 ? tone === 'income' ? '+' : tone === 'expense' ? '−' : '' : '';
   const display = amountCentavos !== undefined ? prefix + formatCentavos(amountCentavos) : `₱${amount.toLocaleString('en-PH')}`;
   return (

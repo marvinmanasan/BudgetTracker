@@ -1,7 +1,7 @@
 import { typingSound, withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow, cardShadow } from '../constants/raised';
-import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -35,7 +35,7 @@ async function changeAndRead(work: () => Promise<void>, kind: ChoiceKind): Promi
 export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, retainedValue, onChoicesChange }: Props) {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   // Start from the shared copy (preloaded at app start) so the chips show at once.
   const [custom, setCustom] = useState<CustomChoice[]>(() => choicesResource(kind).get().data ?? []);
   const [loading, setLoading] = useState(() => choicesResource(kind).get().data === null);

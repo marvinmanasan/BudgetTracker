@@ -69,7 +69,7 @@ const none = { getNoSpendDays: async () => marked, getEarnedPatches: async () =>
 const load = createLoader({ react, '../storage/no-spend': { ...none, ...storage }, '../storage/patches': none, '../storage/payday': none, '../storage/quick-adds': none, '../storage/wallets': none, '../storage/savings': none, 'expo-router': native['expo-router'],
   ...Object.fromEntries(['grain-leather', 'grain-denim', 'fabric-canvas', 'fabric-banig'].map(name => [`../../assets/images/${name}.png`, name])) });
 theme.colors = load('src/constants/bulsa.ts').LightColors;
-native['../hooks/use-bulsa-theme'] = { useBulsaTheme: () => theme };
+native['../hooks/use-bulsa-theme'] = { useBulsaTheme: () => theme ,useBulsaLook:() => theme };
 native['../hooks/use-current-date'] = { useCurrentDate: () => today };
 const stitch = { DaySymbol: 'DaySymbol', MonthMark: 'MonthMark' };
 const daysButton = { DaysButton: 'Button' };

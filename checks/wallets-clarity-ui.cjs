@@ -20,7 +20,7 @@ const mocks = {
   'expo-router': { useLocalSearchParams: () => params, useFocusEffect: fn => { focus = fn; },
     useNavigation: () => ({ addListener: (type, fn) => { navListeners[type] = fn; return () => { if (navListeners[type] === fn) delete navListeners[type]; }; } }) },
   '../../hooks/use-safe-router': { useSafeRouter: () => ({ push: route => routes.push(route) }) },
-  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {} }), useBulsaStyles: factory => factory(colors) },
+  '../../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors, preferences: {} }),useBulsaLook:() => ({ colors, preferences: {} }), useBulsaStyles: factory => factory(colors) },
   '../../hooks/use-ledger': { useLedger: () => ({ ...ledger, async reload() { reloads++; } }), useSaveAction: () => ({ busy: saveBusy, error: saveError, run: async fn => { await fn(); return true; } }) },
   '../../hooks/use-responsive': { useResponsive: () => ({ width: 360, fontScale: 1, compact: false, contentWidth: 312 }) },
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },

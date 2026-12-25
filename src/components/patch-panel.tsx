@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { pocketLook } from '../constants/fabrics';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { FabricPanel } from './pocket';
 
 /** The cloth the patches lie on: always the theme's own, whatever fabric the pocket has. */
@@ -12,7 +12,7 @@ export function usePanelLook() {
 
 const RADIUS = 20;
 export function PatchPanel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const look = usePanelLook(), { colors: C } = useBulsaTheme();
+  const look = usePanelLook(), { colors: C } = useBulsaLook();
   const [box, setBox] = useState({ width: 0, height: 0 });
   return <View onLayout={({ nativeEvent: { layout } }) => {
     const next = { width: Math.round(layout.width), height: Math.round(layout.height) };

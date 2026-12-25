@@ -1,3 +1,4 @@
+import type { Transaction } from '../types/transaction';
 import type { ActivityOrder, Ledger } from '../types/wallet';
 import { formatCentavos } from './money';
 
@@ -92,6 +93,28 @@ export function filterActivityList(sections: ActivitySection[], filters: Omit<Ac
   }) })).filter(section => section.data.length > 0);
 }
 
+// The row of an expense or income, kept with its record: after a save only the new record gets a new
+// row, so the list redraws one row and not every row on the screen.
+const transactionRows = new WeakMap<Transaction, { walletName: string; row: ActivityRow }>();
+function transactionRow(t: Transaction, walletName: string): ActivityRow {
+  const kept = transactionRows.get(t);
+  if (kept?.walletName === walletName) return kept.row;
+  const savedAt = savedTimeLabel(t.createdAt);
+  const row: ActivityRow = { key: `transaction-${t.id}`, date: t.date, title: t.category,
+    detail: `${t.type === 'income' ? 'Income' : 'Expense'} · ${walletName}`,
+    timeLabel: savedAt,
+    amount: t.amountCentavos * (t.type === 'income' ? 1 : -1), type: t.type,
+    fields: [
+      { label: 'Wallet', value: walletName },
+      { label: 'Saved At', value: savedAt },
+      { label: 'Payment Method', value: t.paymentMethod },
+      ...(t.note ? [{ label: 'Note', value: t.note }] : []),
+    ],
+  };
+  transactionRows.set(t, { walletName, row });
+  return row;
+}
+
 // Presentation only: never mutate records or recalculate financial balances here.
 export function activitySections(ledger: Ledger, wallet?: string): ActivitySection[] {
   const names = new Map(ledger.wallets.map(w => [w.id, w.name]));
@@ -99,18 +122,7 @@ export function activitySections(ledger: Ledger, wallet?: string): ActivitySecti
   const rows: ActivityRow[] = [];
   for (const t of ledger.transactions) {
     if (wallet && t.walletId !== wallet) continue;
-    const savedAt = savedTimeLabel(t.createdAt);
-    rows.push({ key: `transaction-${t.id}`, date: t.date, title: t.category,
-      detail: `${t.type === 'income' ? 'Income' : 'Expense'} · ${name(t.walletId)}`,
-      timeLabel: savedAt,
-      amount: t.amountCentavos * (t.type === 'income' ? 1 : -1), type: t.type,
-      fields: [
-        { label: 'Wallet', value: name(t.walletId) },
-        { label: 'Saved At', value: savedAt },
-        { label: 'Payment Method', value: t.paymentMethod },
-        ...(t.note ? [{ label: 'Note', value: t.note }] : []),
-      ],
-    });
+    rows.push(transactionRow(t, name(t.walletId)));
   }
   for (const t of ledger.transfers) {
     if (wallet && t.fromWalletId !== wallet && t.toWalletId !== wallet) continue;

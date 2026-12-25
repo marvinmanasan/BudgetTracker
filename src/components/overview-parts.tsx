@@ -5,7 +5,7 @@ import { TILE_COLORS, TILE_ICON, type BulsaColors, type TileHue } from '../const
 import { Motion } from '../constants/motion';
 import { cardShadow, TILE_EDGE } from '../constants/raised';
 import type { MovedMoney } from '../hooks/money-moved';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { quickAddCount } from '../hooks/use-quick-add';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
@@ -64,7 +64,7 @@ export function useCounted(centavos: number, scope = ''): MovedMoney {
 
 /** A colored tile with a cream icon. hue: one of the eight, or any two colors of its own. */
 export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 }: { icon: SymbolName; hue?: TileHue; color?: string; ink?: string; size?: 32 | 40 }) {
-  const { dark } = useBulsaTheme();
+  const { dark } = useBulsaLook();
   const { fontScale } = useResponsive();
   const box = Math.ceil(size * Math.min(1.5, fontScale));
   return <View style={{
@@ -79,7 +79,7 @@ export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 
 
 /** The line over a row. It starts under the text, after the row's tile. */
 export function RowLine({ inset = 0 }: { inset?: number }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { fontScale } = useResponsive();
   return <View style={{ position: 'absolute', top: 0, left: inset + Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: inset, height: 1, backgroundColor: C.track }} />;
 }
@@ -98,7 +98,7 @@ export function quickAddTile(name: string, category: string, symbolFor: (name: s
 
 /** "Budgets ›" at the end of a heading or a card's first line. */
 export function EndLink({ title, onPress, accessibilityLabel, chevron = true }: { title: string; onPress: () => void; accessibilityLabel?: string; chevron?: boolean }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress, 'open')}
     style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginLeft: 'auto', paddingLeft: 8, opacity: pressed ? 0.7 : 1 })}>
     <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
@@ -117,7 +117,7 @@ export function SectionTop({ title, children }: { title: string; children?: Reac
 
 /** One quiet line of help with its small sign. */
 export function InfoLine({ text }: { text: string }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <BulsaSymbol name={Icons.info} size={20} tintColor={C.muted} accessible={false} />
     <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{text}</Text>

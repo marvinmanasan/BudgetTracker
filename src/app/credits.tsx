@@ -5,7 +5,7 @@ import { BulsaScreen } from '@/components/bulsa-screen';
 import { BackButton, useUI } from '@/components/bulsa-form';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import type { SymbolName } from '@/lib/category-icons';
-import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
+import { useBulsaLook } from '@/hooks/use-bulsa-theme';
 import licenses from '@/constants/licenses.json';
 
 const CHEVRON_UP: SymbolName = { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' };
@@ -17,7 +17,7 @@ const LICENSE_NAMES: Record<string, string> = {
 // One tappable row that shows or hides the content under it.
 function ExpandRow({ title, expanded, onPress }: { title: string; expanded: boolean; onPress: () => void }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${title}, ${expanded ? 'hide' : 'show'}`} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
     <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{title}</Text>
@@ -30,7 +30,7 @@ function ExpandRow({ title, expanded, onPress }: { title: string; expanded: bool
 const ROWS_PER_FRAME = 40;
 function NativeLibraries() {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const [count, setCount] = useState(ROWS_PER_FRAME);
   useEffect(() => {
     if (count >= licenses.native.length) return;
@@ -47,7 +47,7 @@ function NativeLibraries() {
 // (scripts/generate-licenses.cjs), so it names exactly what ships in the app.
 export default function CreditsScreen() {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const [open, setOpen] = useState<string | null>(null);
   const card = [ui.card, { paddingHorizontal: 16, paddingVertical: 4, gap: 0 }];
   return <BulsaScreen header={<BackButton />}>

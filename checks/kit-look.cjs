@@ -23,7 +23,7 @@ const mocks = {
   react: { useState: value => [typeof value === 'function' ? value() : value, () => {}] }, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
   'react-native': { Platform: { OS: 'android' }, Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', View: 'View' },
   './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './budget-calendar': {}, './motion-views': { SegmentHighlight: 'Highlight' },
-  '../hooks/use-bulsa-theme': { useBulsaTheme: () => theme }, '../hooks/use-current-date': {}, '../hooks/use-responsive': { useResponsive: () => ({ contentWidth: width - 48, fontScale, width, compact: width < 380 }) },
+  '../hooks/use-bulsa-theme': { useBulsaTheme: () => theme ,useBulsaLook:() => theme }, '../hooks/use-current-date': {}, '../hooks/use-responsive': { useResponsive: () => ({ contentWidth: width - 48, fontScale, width, compact: width < 380 }) },
   '../services/feedback': {}, '../constants/motion': { Motion: { pressWide: { look: { transform: [{ scale: 0.97 }] } } } },
 };
 const module_ = { exports: {} };

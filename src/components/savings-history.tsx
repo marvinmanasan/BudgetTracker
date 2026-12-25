@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { formatCentavos } from '../lib/money';
 import { recordText, shortDate } from '../lib/savings-screen';
@@ -21,7 +21,7 @@ export const SavingsHistory = memo(function SavingsHistory({ title = '', records
   onEdit?: (record: SavingsContribution) => void; onDelete?: (record: SavingsContribution) => void;
 }) {
   const ui = useUI();
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const { fontScale } = useResponsive();
   // One coin a day makes a long list, and the ipon card comes after it.
   const [all, setAll] = useState(false);

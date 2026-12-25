@@ -13,7 +13,7 @@ const mocks={
  'react-native-reanimated':{default:{View:'AnimatedView'},useSharedValue:value=>({get:()=>value,set(){}}),useAnimatedStyle:build=>build(),withTiming:value=>value},'constants/motion':{Motion:{press:{scale:0.96,opacity:0.75},tabIndicator:{duration:160}}},
  'components/saved-toast':{liftSavedMessage(height){barHeights.push(height);}},
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
- 'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
+ 'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaLook:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
  'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalPocket:'TotalPocket'},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
  'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},

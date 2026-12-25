@@ -2,7 +2,7 @@ import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, Easing, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
-import { useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { monthDay } from '../lib/day-names';
 import { shiftLimitDate } from '../lib/spending-limits';
 
@@ -39,7 +39,7 @@ const Bill = memo(function Bill({ at, x, y, full }: { at: number; x: number; y: 
 });
 
 const Envelopes = memo(function Envelopes({ from, drawn, filled, width, fontScale }: { from: string; drawn: number; filled: boolean; width: number; fontScale: number }) {
-  const { colors: C } = useBulsaTheme();
+  const { colors: C } = useBulsaLook();
   const layout = sobreLayout(width, drawn, filled, fontScale);
   const names = Array.from({ length: drawn }, (_, at) => { const date = shiftLimitDate(from, at); return at && date.endsWith('-01') ? monthDay(date, true) : String(Number(date.slice(8))); });
   // One size for every date, small enough that the longest one stays under its own envelope.
