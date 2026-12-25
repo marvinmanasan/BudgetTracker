@@ -85,10 +85,13 @@ Date.now = realNow;
   const js = ts.transpileModule(fs.readFileSync('src/app/_layout.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   vm.runInThisContext('(function(require,module,exports,setTimeout){' + js + '})')(name => ({
     'react/jsx-runtime': { jsx, jsxs: jsx }, 'expo-status-bar': { StatusBar: 'StatusBar' }, '@/components/app-lock': { AppLock: 'AppLock' },
-    '@/hooks/use-bulsa-theme': { BulsaThemeProvider: 'Theme', useBulsaTheme: () => ({ dark: true }) },
+    '@/hooks/use-bulsa-theme': { BulsaThemeProvider: 'Theme', useBulsaTheme: () => ({ dark: true, colors: { background: 'page color' } }) }, 'react-native': { View: 'View' },
   })[name] ?? fake, layout, layout.exports, () => 0);
   const outside = nodes({ ...layout.exports.default(), props: { children: [layout.exports.default().props.children].flat().filter(node => node.type !== 'AppLock') } });
   const bar = outside.filter(node => typeof node.type === 'function').map(node => node.type({})).find(node => node?.type === 'StatusBar');
   assert.equal(bar?.props.style, 'light', 'Dark Bulsa shows light status icons while locked');
+  // Going back, the old screen fades out before the next one is drawn. What shows behind them is this color.
+  const navigation = nodes(layout.exports.default()).find(node => node.type?.name === 'Navigation').type({});
+  assert.equal([navigation.props.children].flat()[0].props.style?.backgroundColor, 'page color', 'The page color is behind every screen, not white');
 console.log('App Lock screen checks passed: cover on leaving, short trips, lock after 30 seconds, PIN screen, waiting popups, status bar and off.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

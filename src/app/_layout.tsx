@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRe
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect } from 'react';
+import { View } from 'react-native';
 import { BulsaThemeProvider, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { AppLock } from '@/components/app-lock';
 import { CrashScreen } from '@/components/crash-screen';
@@ -65,9 +66,12 @@ function Navigation() {
   };
   return (
     <ThemeProvider value={navigationTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      {/* Going back, the old screen is gone just before the next one is drawn. Without this color that moment is white. */}
+      <View style={{ flex: 1, backgroundColor: LightColors.background }}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </View>
       <SavedToastHost />
       <SavingsUndoHost />
     </ThemeProvider>
