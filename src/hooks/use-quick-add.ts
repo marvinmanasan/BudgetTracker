@@ -34,6 +34,9 @@ let earlier: Find | null = null;
 
 let state: State = { news: null, find: null };
 let saving = false;
+// A save takes a few milliseconds, so the second half of a double tap comes after it.
+const DOUBLE_TAP_MS = 350;
+let lastTap = { note: '', at: 0 };
 let count = 0;
 /** Goes up with every quick add and Undo, before the new records show. */
 export const quickAddCount = () => count;
@@ -93,9 +96,11 @@ function passedLimits(data: Ledger, record: Transaction) {
   });
 }
 
-/** Saves one quick add. A tap while another one is being saved does nothing. */
+/** Saves one quick add. A tap while another one is being saved, or a double tap on one chip, does nothing more. */
 export async function saveQuickAdd({ record, walletName }: { record: Transaction; walletName: string }): Promise<void> {
-  if (saving) return;
+  const at = Date.now(), note = record.note ?? '';
+  if (saving || (note === lastTap.note && at - lastTap.at >= 0 && at - lastTap.at < DOUBLE_TAP_MS)) return;
+  lastTap = { note, at };
   saving = true;
   try {
     const data = await saveTransaction(record);
@@ -109,6 +114,7 @@ export async function saveQuickAdd({ record, walletName }: { record: Transaction
       tell({ saved: { record, walletName, passed: passedLimits(data, record) }, error: '' }, fact && { fact, date: record.date, open: true });
     }, 0);
   } catch (cause) {
+    lastTap.at = 0;
     feedback('error');
     tell({ saved: null, error: `${record.note} was not saved. ${cause instanceof Error ? cause.message : 'Try again.'}` });
   } finally { saving = false; }
@@ -118,6 +124,7 @@ export async function saveQuickAdd({ record, walletName }: { record: Transaction
 export async function undoQuickAdd(): Promise<void> {
   const saved = state.news?.saved;
   if (!saved) return;
+  lastTap.at = 0;
   // Gone at once, so a second tap finds nothing to undo.
   show({ find: earlier && { ...earlier, open: false } });
   dismissQuickAddNews();

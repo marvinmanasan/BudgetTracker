@@ -18,6 +18,8 @@ const realTimeout = setTimeout, realClear = clearTimeout;
 global.setTimeout = (work, ms = 0, ...rest) => ms < 1000 ? realTimeout(work, ms, ...rest) : (timers.push({ at: now + ms, work }), timers.at(-1));
 global.clearTimeout = timer => { if (timers.includes(timer)) timers = timers.filter(other => other !== timer); else realClear(timer); };
 const pass = ms => { now += ms; const due = timers.filter(timer => timer.at <= now); timers = timers.filter(timer => timer.at > now); due.forEach(timer => timer.work()); };
+const realNow = Date.now;
+Date.now = () => realNow() + now;
 global.requestIdleCallback = work => { setImmediate(work); return 0; };
 const settle = () => new Promise(resolve => realTimeout(resolve, 25));
 
@@ -63,6 +65,8 @@ const refresh = () => Promise.all([ledgerResource, quickAddsResource, choicesRes
   // One tap is one expense, also when it is a double tap.
   hook().tap(chip('Jeep')); hook().tap(chip('Jeep')); await settle();
   assert.deepEqual([count(), total()], [1, 98500], 'A second tap while saving is ignored');
+  hook().tap(chip('Jeep')); await settle();
+  assert.equal(count(), 1, 'So is the second half of a double tap, after a fast save');
   // After the time there is nothing to undo any more.
   pass(5000); assert.equal(news(), null);
   await quick.undoQuickAdd(); await settle();
