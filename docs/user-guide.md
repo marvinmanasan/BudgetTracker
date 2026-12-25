@@ -302,7 +302,9 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 1. In **Budgets**, open **Bills**. Tap **Add a Bill** the first time or **Add bill** later.
 2. Enter a name and amount. Choose the monthly due day, category and optional wallet. A bill due on the 31st uses February’s last day, then March 31.
 3. Turn on **Remind me** to highlight it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money or send a phone notification.
-4. Tap the bill when it is due. Choose **Record Payment** to open a filled-in expense. Review and confirm it. If the expense is already in Activity, choose **I already recorded it** and pick that expense instead.
+4. Tap the bill when it is due. Choose **Record Payment** to open a filled-in expense. It keeps the bill’s category even if you removed it from your choices. Review and confirm it. If the expense is already in Activity, choose **I already recorded it** and pick that expense instead.
+
+If the first due date is next month, the bill still appears under **Upcoming**. Outside the current payment window, tap it to edit or delete it. It does not increase the amount due in this window.
 
 **Move this date** changes one occurrence. **Skip this month** leaves your money alone. **Bring it back** reverses a skip. If you linked the wrong payment, **It was not this expense** makes the bill due again and keeps the expense. Deleting a bill leaves past expenses in Activity.
 

@@ -10,7 +10,7 @@ import { RealMoney } from '../components/flow-parts';
 import { useBills } from '../hooks/use-bills';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import type { BillsView } from '../lib/bills';
+import type { BillsView, DueBill } from '../lib/bills';
 import { shortDay } from '../lib/day-names';
 import { monthName } from '../lib/display-date';
 
@@ -20,7 +20,7 @@ const dueCount = (view: BillsView, today: string) => {
   return `${count} ${count === 1 ? 'bill' : 'bills'} due ${view.sahod ? 'before' : 'by'} ${date}`;
 };
 
-/** Every bill of this month: what is left to pay, and what is done. */
+/** Upcoming bills, new schedules and completed payments. */
 export default function BillsScreen() {
   const ui = useUI(), router = useSafeRouter(), { contentWidth } = useResponsive();
   const { view, today, wallets, error, staleError, reload } = useBills();
@@ -29,6 +29,12 @@ export default function BillsScreen() {
   const month = monthName(today.slice(0, 7)).split(' ')[0];
   const picked = open && view ? [...view.upcoming, ...view.done].find(row => row.key === open) : undefined;
   const add = () => router.push('/bill');
+  const openBill = (row: DueBill) => {
+    // A future schedule outside the payment window is available for edits only.
+    if (row.month > today.slice(0, 7) && !view?.before.includes(row)) {
+      router.push({ pathname: '/bill', params: { id: row.bill.id } });
+    } else setOpen(row.key);
+  };
   return <BulsaScreen header={<BackButton />}>
     <View style={styles.head}>
       <Text accessibilityRole="header" style={ui.title}>Bills</Text>
@@ -49,7 +55,7 @@ export default function BillsScreen() {
         <View style={styles.section}>
           <Text accessibilityRole="header" style={ui.heading}>Upcoming</Text>
           <View style={[ui.card, styles.list]}>
-            {view.upcoming.length ? view.upcoming.map((row, at) => <BillRow key={row.key} real first={!at} row={row} wallets={wallets} today={today} onPress={() => setOpen(row.key)} />)
+            {view.upcoming.length ? view.upcoming.map((row, at) => <BillRow key={row.key} real first={!at} row={row} wallets={wallets} today={today} onPress={openBill} />)
               : <Text style={[ui.body, styles.none]}>No bills left this month.</Text>}
           </View>
         </View>

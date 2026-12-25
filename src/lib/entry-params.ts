@@ -26,7 +26,10 @@ export function entryStart(params: EntryParams, known: readonly string[] | null,
   const { bill: billId, month, copy } = params, { bills, transactions } = records;
   if (typeof billId === 'string' && typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && bills) {
     const due = billsIn(bills, transactions, month, month).find(row => row.bill.id === billId && row.state === 'due');
-    if (due) return { ...typedStart({ type: 'expense', amount: String(due.bill.amountCentavos), category: due.bill.category, note: due.bill.name }, known, today), walletId: due.bill.walletId ?? undefined, bill: due };
+    if (due) return {
+      type: 'expense', amount: groupedInput(due.bill.amountCentavos), category: due.bill.category,
+      note: due.bill.name, walletId: due.bill.walletId ?? undefined, bill: due,
+    };
   }
   const original = typeof copy === 'string' ? transactions.find(record => record.id === copy) : undefined;
   if (original) return {

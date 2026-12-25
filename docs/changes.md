@@ -4,6 +4,15 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-26 — Bill payments and first due dates (3.1.0)
+
+- Record Payment keeps the category saved with the bill even after removal from the picker. Link validation stays in place.
+- Upcoming includes a new bill whose first payment falls next month. Outside the payment window, tapping it opens Edit Bill. Changing the first due day can bring the payment into this month. Deleting a bill now keeps its form mounted until it can return to Bills.
+- Both cases failed before the changes. Web checks at 340 × 720 and 390 × 844 verified Travel after saving and reopening, plus editing, canceling deletion and deleting a future bill. The December total remained ₱1,500.55 with a ₱234.56 bill scheduled for January.
+- All 108 checks, lint and TypeScript passed. For 1,302 schedule comparisons, totals, reminders, completed and overdue rows matched. Past star calculations remain unchanged. Android verification remains open. No APK was built.
+
+---
+
 ## 2026-12-26 — Bill totals, last supported month and Duplicate (3.1.0)
 
 - Bills keeps every centavo when several valid bills exceed the safe range for a JavaScript number. The total fits the card using the actual screen padding. Individual amounts and storage limits stay unchanged.

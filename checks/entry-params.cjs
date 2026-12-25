@@ -30,6 +30,11 @@ for (const note of ['', '   ', 'x'.repeat(501), ['a']]) assert.equal(start({ not
 const bill = { id: 'b1', name: 'Internet', amountCentavos: 129900, category: 'Food', walletId: 'gcash', dueDay: 23, remind: true, startMonth: '2026-12', createdOn: '2026-12-01', endedOn: null };
 const transactions = [{ id: 't1', type: 'income', amountCentavos: 26800, category: 'Jeepney', note: 'Hi', date: '2026-12-21', paymentMethod: 'Not specified', walletId: 'cash' }];
 const from = (params, bills = { bills: [bill], months: [] }) => entryStart(params, known, today, { bills, transactions });
+const retired = { ...bill, category: 'Travel' };
+const payment = from({ bill: bill.id, month: '2026-12', category: 'Food' }, { bills: [retired], months: [] });
+assert.equal(payment.category, 'Travel', 'Record Payment keeps the saved category after removal');
+assert.equal(payment.amount, '1,299.00');
+assert.equal(start({ category: 'Travel' }).category, undefined, 'A link cannot supply a removed category');
 const paying = from({ bill: 'b1', month: '2026-12', amount: '1' });
 assert.deepEqual({ ...paying, bill: paying.bill?.bill.id }, { type: 'expense', amount: '1,299.00', category: 'Food', note: 'Internet', walletId: 'gcash', bill: 'b1' });
 for (const params of [{ bill: 'gone', month: '2026-12' }, { bill: 'b1' }, { bill: 'b1', month: '2026-13' }]) assert.deepEqual(from(params), { type: 'expense' }, 'An unknown bill opens an empty form');

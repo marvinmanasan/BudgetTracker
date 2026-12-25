@@ -63,6 +63,17 @@ assert.deepEqual(choices.map(row => row.id), ['b', 'c', 'a'], 'The same amount f
   let saved = await add();
   assert.deepEqual(saved.bills, [{ id: 'net', name: 'Internet', amountCentavos: 125000, category: 'Bills', walletId: 'wallet-cash', dueDay: 23, remind: true, startMonth: '2026-12', createdOn: day, endedOn: null }]);
   saved = await add({ id: 'early', dueDay: 5 }); assert.equal(saved.bills[1].startMonth, '2027-01', 'A day that has passed starts next month');
+  const due = lib.billsView(saved, [], null, day);
+  assert.deepEqual(due.upcoming.map(row => row.key), ['net/2026-12', 'early/2027-01']);
+  assert.deepEqual(due.overview.map(row => row.bill.id), ['net']);
+  assert.equal(due.beforeCentavos, 125000);
+  const payday = lib.billsView(saved, [], { ...plan, cadence: 'once', anchorDate: '2027-01-10' }, day);
+  assert.equal(payday.upcoming.filter(row => row.bill.id === 'early').length, 1);
+  assert.equal(payday.beforeCentavos, 250000);
+  const changed = await store.updateBill({ ...saved.bills[1], dueDay: 28 }, name, day);
+  assert.equal(changed.bills[1].startMonth, '2026-12', 'Moving the first due date back into this month matches the date preview');
+  saved = await store.updateBill({ ...changed.bills[1], dueDay: 5 }, name, day);
+  assert.equal(saved.bills[1].startMonth, '2027-01');
   for (const bad of [{ name: ' ' }, { name: 'x'.repeat(41) }, { amountCentavos: 0 }, { dueDay: 0 }, { dueDay: 32 }, { dueDay: 1.5 }, { category: '' }, { remind: 1 }, { id: '' }]) await assert.rejects(add({ id: 'bad', ...bad }), undefined, JSON.stringify(bad));
   assert.equal((await store.getBills(name)).bills.length, 2);
 

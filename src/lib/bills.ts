@@ -86,7 +86,8 @@ export function billsView(saved: Bills, transactions: readonly Transaction[], pl
   const due = all.filter(row => row.state === 'due');
   const beforePayday = (row: DueBill) => horizon ? row.dueDate < horizon : row.dueDate <= until;
   const before = due.filter(beforePayday);
-  const upcoming = due.filter(row => row.month <= month || beforePayday(row));
+  // Keep a new schedule reachable even when its first payment is outside this window.
+  const upcoming = due.filter(row => row.month <= month || beforePayday(row) || row.month === row.bill.startMonth);
   const reminderEnd = shiftLimitDate(today, REMIND_DAYS);
   const soon = (row: DueBill) => row.bill.remind && row.dueDate <= reminderEnd;
   return {

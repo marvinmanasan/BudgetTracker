@@ -53,7 +53,9 @@ export async function updateBill(input: BillInput, name = 'bulsa.db', today = lo
   const bill = checked(input);
   return withDatabase(name, async db => {
     const saved = await openBill(db, bill.id), start = firstMonth(bill.dueDay, today);
-    const startMonth = saved.dueDay !== bill.dueDay && start > saved.startMonth ? start : saved.startMonth;
+    // Before the first month starts, correcting the day can also bring the first payment forward.
+    const reschedule = start > saved.startMonth || saved.startMonth > today.slice(0, 7);
+    const startMonth = saved.dueDay !== bill.dueDay && reschedule ? start : saved.startMonth;
     await db.runAsync('UPDATE bills SET name=?,amountCentavos=?,category=?,walletId=?,dueDay=?,remind=?,startMonth=? WHERE id=?',
       bill.name, bill.amountCentavos, bill.category, bill.walletId, bill.dueDay, bill.remind ? 1 : 0, startMonth, bill.id);
     return readBills(db);

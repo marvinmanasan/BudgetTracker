@@ -32,19 +32,18 @@ import type { Wallet } from '../types/wallet';
 
 /** New Bill, or Edit Bill with an id. */
 export default function BillScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>(), ui = useUI();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { saved, view, wallets, today, error, reload } = useBills();
   // Read once: the form is the person's from then on.
   const [first] = useState(id);
   if (!saved || !view) return <BulsaScreen header={<BackButton />}><ReadState loading={!error} error={error} retry={reload} /></BulsaScreen>;
   const bill = first ? saved.bills.find(item => item.id === first && !item.endedOn) : undefined;
-  if (first && !bill) return <BulsaScreen header={<BackButton />}><View style={ui.card}><Text style={ui.body}>This bill no longer exists.</Text></View></BulsaScreen>;
-  return <BillForm key={first ?? 'new'} original={bill} wallets={wallets} today={today} />;
+  return <BillForm key={first ?? 'new'} editing={!!first} original={bill} wallets={wallets} today={today} />;
 }
 
 const DAYS = Array.from({ length: 31 }, (_, at) => at + 1);
 
-function BillForm({ original: incoming, wallets, today }: { original?: Bill; wallets: Wallet[]; today: string }) {
+function BillForm({ editing, original: incoming, wallets, today }: { editing: boolean; original?: Bill; wallets: Wallet[]; today: string }) {
   const ui = useUI(), router = useSafeRouter(), { colors: C } = useBulsaLook(), { symbolFor } = useCategoryIcons();
   const { contentWidth } = useResponsive();
   // Deleting takes the bill out of the list while this screen still closes.
@@ -60,6 +59,9 @@ function BillForm({ original: incoming, wallets, today }: { original?: Bill; wal
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null), amountRef = useRef<ComponentRef<typeof TextInput>>(null), scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/bills'); }, [router]);
+
+  // Keep the form mounted while its own deletion publishes the updated list and closes the screen.
+  if (editing && !incoming && !deleting) return <BulsaScreen header={<BackButton />}><View style={ui.card}><Text style={ui.body}>This bill no longer exists.</Text></View></BulsaScreen>;
 
   function report(field: 'name' | 'amount', message: string) {
     setIssue({ field, message });
