@@ -32,7 +32,7 @@ const mocks = {
   '../lib/alkansya': load('src/lib/alkansya.ts'), '../lib/savings-screen': load('src/lib/savings-screen.ts'),
   '../components/savings-deadline': { SavingsDeadline: 'Deadline' }, '../components/savings-correction-popup': { SavingsCorrectionPopup: 'Correction' },
   '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../hooks/use-current-date': { useCurrentDate: () => '2026-12-10' },
-  '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
+  '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../components/motion-views': { SelectionFade: 'SelectionFade' }, '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
 };
 const mod = { exports: {} };
 vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/app/savings.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => { assert(name in mocks, `Missing mock ${name}`); return mocks[name]; }, mod, mod.exports);
@@ -104,10 +104,10 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   const goal = { id: 'main', title: 'Trip', targetCentavos: 100000 }, record = (goalId, amountCentavos, date, week) => ({ id: goalId + date, goalId, amountCentavos, date, note: '', ...(week ? { week } : {}) });
   const show = (goals, contributions, next = {}) => { state = { loading: false, error: '', data: { goals, contributions } }; slots = []; params = next; };
   show([goal], [record('main', 100000, '2026-12-01')]);
-  assert(!of('Coins'), 'A full alkansya takes no more coins'); button('Break It Open').props.onPress(); await tick();
+  assert(!of('Coins'), 'A full alkansya takes no more coins'); assert(says('Goal reached')); button('Break It Open').props.onPress(); await tick();
   assert.deepEqual(taps.pop(), ['break', 'main']);
   state = { ...state, data: { ...state.data, goals: [{ ...goal, brokenOn: '2026-12-10' }] } }; render();
-  assert.deepEqual([of('Alkansya').props.broken, of('Alkansya').props.playBreak], [true, true]); assert(says('It is in Finished now.')); assert(says('Finished') && says('₱1,000 saved, opened today'));
+  assert.deepEqual([of('Alkansya').props.broken, of('Alkansya').props.playBreak], [true, true]); assert(says('You did it. Record where it goes.')); assert(says('Finished') && says('₱1,000 saved, opened today'));
   button('Start a New One').props.onPress(); assert.equal(routes.pop(), '/savings-goal');
   assert.equal(of('History').props.records.length, 1, 'All records stay'); assert.equal(of('History').props.onEdit, undefined); assert.equal(of('History').props.onDelete, undefined); assert(!button('Record Savings'));
   button('Open It Again').props.onPress(); assert.deepEqual(taps.pop(), ['open', 'main']); assert(says('Open it again to change its records.'));
@@ -119,19 +119,26 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   const chips = () => nodes(render()).filter(n => n.props?.accessibilityRole === 'radio');
   assert.deepEqual(chips().map(n => [n.props.accessibilityLabel.split(',')[0], n.props.accessibilityState.checked]), [['Trip', false], ['Phone', true]]);
   chips()[0].props.onPress(); assert.equal(params.goalId, 'main'); assert(chips()[0].props.accessibilityState.checked);
+  assert.deepEqual(nodes(render()).filter(n => n.type === 'SelectionFade').map(n => n.props.visible), [true, false], 'The outline fades from one goal to the other');
+  assert.equal(of('History').props.title, 'Trip', 'With more goals on screen, the records name theirs');
   nodes(render()).find(n => n.props?.accessibilityLabel === 'Create a goal').props.onPress(); assert.equal(routes.pop(), '/savings-goal');
   nodes(render()).find(n => n.props?.accessibilityLabel === 'Gifts, ₱1 saved, opened Nov 2').props.onPress(); assert.equal(params.goalId, 'done'); assert(of('Alkansya').props.broken && !of('Alkansya').props.playBreak, 'An old broken goal lies still');
 
   // The ipon: punched on its card, records on request, never coins or a typed amount.
   show([goal, ipon], records.slice(0, 2)); assert.equal(of('Ipon').props.card.nextWeek, 2); assert.equal(of('Alkansya').props.valueText, '₱1 saved of ₱1,000');
   of('Ipon').props.onPunch(2, 10000); assert.deepEqual(taps.pop(), ['punch', 'ipon', 2, 10000]);
-  of('Ipon').props.onRecords(); assert.equal(params.goalId, 'ipon');
+  of('SoftButton').props.onPress(); assert.equal(params.goalId, 'ipon', 'See 52-week ipon Records');
   assert.equal(nodes(render()).filter(n => n.type === 'Ipon').length, 1); assert(!of('Coins') && !of('Alkansya') && !button('Record Savings')); assert.equal(of('History').props.records[0].week, 1);
   show([goal, ipon], [...Array.from({ length: 52 }, (_, at) => ({ ...record('ipon', 5000 * (at + 1), '2026-12-01', at + 1), id: `w${at}` }))]);
   assert.equal(of('Ipon').props.card.state, 'finished'); of('Ipon').props.onBreak(); await tick(); assert.deepEqual(taps.pop(), ['break', 'ipon']); assert.equal(params.goalId, 'ipon', 'The broken ipon shows at the top');
 
+  // Broken open beside other goals: it keeps its place among the chips until another one is chosen.
+  show([goal, other], [record('main', 100000, '2026-12-01')], { goalId: 'main' }); button('Break It Open').props.onPress(); await tick(); taps.pop();
+  state = { ...state, data: { ...state.data, goals: [{ ...goal, brokenOn: '2026-12-10' }, other] } };
+  assert(says('It is in Finished now.')); assert.deepEqual(chips().map(n => n.props.accessibilityLabel), ['Trip, Finished', 'Phone, 0% full']);
+
   // Nothing open: a first alkansya and the ipon can start.
   show([done], [record('done', 100, '2026-11-01')]); assert(says('Start an alkansya')); button('Set Savings Goal').props.onPress(); assert.equal(routes.pop(), '/savings-goal');
-  assert.equal(of('Ipon').props.card, null); of('Ipon').props.onStart(); assert.deepEqual(taps.pop(), ['start']);
+  assert.equal(of('Ipon').props.card, null); assert.equal(of('Ipon').props.intro, true, 'Without goals the card says what the ipon is'); of('Ipon').props.onStart(); assert.deepEqual(taps.pop(), ['start']);
   console.log('Savings goal actions passed: shared trash button, Delete Goal / Keep Goal popup, snapshot delete, failure message, card Edit route and unavailable-state guards.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

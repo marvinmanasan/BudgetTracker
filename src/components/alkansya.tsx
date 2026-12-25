@@ -14,7 +14,7 @@ const WINDOW = { left: 51, top: 55, width: 28, height: 228 } as const;
 const settle = Easing.bezier(0.16, 1, 0.3, 1);
 const COIN_FALL = { duration: 420, easing: Easing.bezier(0.5, 0, 0.9, 0.6) };
 const LEVEL = { duration: 600, easing: settle };
-const BREAK = { duration: 700, easing: settle };
+const BREAK = { duration: 700, easing: settle }, SPILL = { duration: 200 }, SPILL_WAIT = 160;
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const CANE = [[0, '#9A7429'], [0.22, '#D8B566'], [0.45, '#E9CD89'], [0.75, '#C79F4C'], [1, '#86641F']] as const;
@@ -85,7 +85,7 @@ const FallingCoin = memo(function FallingCoin({ drops }: { drops: number }) {
     const done = at.get(), stops = [0, 0.2, 0.92, 1];
     return {
       opacity: done >= 1 ? 0 : interpolate(done, stops, [0, 1, 1, 0], Extrapolation.CLAMP),
-      transform: [{ translateY: interpolate(done, stops, [-34, -24, 22, 26]) }, { scaleY: interpolate(done, stops, [1, 0.88, 0.4, 0.2]) }],
+      transform: [{ translateY: interpolate(done, stops, [-34, -24, 22, 26]) }, { scaleY: interpolate(done, stops, [1, 1, 0.4, 0.2]) }],
     };
   });
   return <Animated.View style={[styles.coin, fall]}>
@@ -106,11 +106,11 @@ const Half = memo(function Half({ side, level }: { side: 'left' | 'right'; level
 });
 
 const Broken = memo(function Broken({ level, play }: { level: number; play: boolean }) {
-  const open = useSharedValue(play ? 0 : 1);
-  useEffect(() => { open.set(withTiming(1, BREAK)); }, [open]);
+  const open = useSharedValue(play ? 0 : 1), spilled = useSharedValue(play ? 0 : 1);
+  useEffect(() => { open.set(withTiming(1, BREAK)); spilled.set(withDelay(SPILL_WAIT, withTiming(1, SPILL))); }, [open, spilled]);
   const left = useAnimatedStyle(() => ({ transform: [{ translateX: -5 * open.get() }, { rotate: `${-3.5 * open.get()}deg` }] }));
   const right = useAnimatedStyle(() => ({ transform: [{ translateX: 5 * open.get() }, { rotate: `${3.5 * open.get()}deg` }] }));
-  const pile = useAnimatedStyle(() => ({ opacity: Math.min(1, open.get() * 1.4) }));
+  const pile = useAnimatedStyle(() => ({ opacity: spilled.get() }));
   return <>
     <Animated.View style={[styles.layer, pile]}><Svg {...box}>{PILE.map(([x, y]) => <FlatCoin key={`${x}-${y}`} x={x} y={y} r={14} />)}</Svg></Animated.View>
     <Animated.View style={[styles.layer, styles.foot, left]}><Half side="left" level={level} /></Animated.View>
@@ -154,19 +154,30 @@ export const Alkansya = memo(function Alkansya({ level, broken = false, dark, dr
   </View>;
 });
 
-/** The small one on a goal. It stands still. */
-export const MiniAlkansya = memo(function MiniAlkansya({ level }: { level: number }) {
+const MiniCane = memo(function MiniCane() {
   return <Svg width={24} height={48} viewBox="0 0 24 48">
-    <Defs><CaneColor id="mini-cane" /><ClipPath id="mini-window"><Rect x={9} y={9.5} width={6} height={34} rx={3} /></ClipPath></Defs>
+    <Defs><CaneColor id="mini-cane" /></Defs>
     <Rect x={2} y={4} width={20} height={43} rx={2.5} fill="url(#mini-cane)" />
     <Path d="M1.5 17Q12 19.5 22.5 17M1.5 33Q12 35.5 22.5 33" stroke="#6B4F18" strokeWidth={1.8} {...line} />
     <Ellipse cx={12} cy={4} rx={10} ry={3} fill="#EBCF90" stroke="#8A6A25" strokeWidth={1} />
     <Rect x={8.5} y={9} width={7} height={35} rx={3.5} fill="#33240B" />
-    <G clipPath="url(#mini-window)"><G transform={`translate(0 ${-34 * level})`}>
-      <Rect x={9} y={43.5} width={6} height={36} fill="#E9C25C" />
-      <Path d={Array.from({ length: 11 }, (_, at) => `M9 ${46.5 + 3 * at}H15`).join('')} stroke="#A67C22" strokeWidth={1} />
-    </G></G>
   </Svg>;
+});
+const MiniStack = memo(function MiniStack() {
+  return <Svg width={6} height={36} viewBox="9 43.5 6 36">
+    <Rect x={9} y={43.5} width={6} height={36} fill="#E9C25C" />
+    <Path d={Array.from({ length: 11 }, (_, at) => `M9 ${46.5 + 3 * at}H15`).join('')} stroke="#A67C22" strokeWidth={1} />
+  </Svg>;
+});
+/** The small one on a goal. Its coins rise with the big one's. */
+export const MiniAlkansya = memo(function MiniAlkansya({ level }: { level: number }) {
+  const up = useSharedValue(level);
+  useEffect(() => { up.set(withTiming(level, LEVEL)); }, [level, up]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -34 * up.get() }] }));
+  return <View accessible={false}>
+    <MiniCane />
+    <View style={styles.miniWindow}><Animated.View style={[styles.miniStack, slide]}><MiniStack /></Animated.View></View>
+  </View>;
 });
 
 /** A finished goal in the list. */
@@ -187,6 +198,8 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0 },
   window: { position: 'absolute', ...WINDOW, borderRadius: 14, overflow: 'hidden' },
   stack: { position: 'absolute', left: 0, top: 230 },
+  miniWindow: { position: 'absolute', left: 9, top: 9.5, width: 6, height: 34, borderRadius: 3, overflow: 'hidden' },
+  miniStack: { position: 'absolute', left: 0, top: 34 },
   coin: { position: 'absolute', left: 48, top: -17 },
   // Where the halves stand while they fall apart.
   foot: { transformOrigin: [65, 304, 0] },
