@@ -4,6 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — APKs built on GitHub, and two faults that only an APK shows
+
+- Why: the owner asked for the 2.2.0 and 3.0.0 APKs without using Expo builds.
+- **Build.** `.github/workflows/apk.yml` on the branch `github-apk-build` builds the commit named in the file, signs it with the Bulsa key and refuses any other key. The key is the repository secret `BULSA_SIGNING`.
+- **Fonts.** The APK build also runs the app's routes on the computer, where `loadAsync` throws at once. The three early font loads are `async` now, so the build finishes.
+- **Start-up crash.** While the app starts, Expo sends the foreground event from the JavaScript thread. `bulsa-privacy` changed the window there, and Android closed the app. It now changes the window on the main thread. Expo Go does not load the modules in `modules/`, so open the real APK before giving it to anyone.
+- Both fixes are in 3.0.0 and, for 2.2.0, on the branch `fix-apk-build`.
+- Checks on the emulator, each APK installed over the older one: 5 of 5 cold starts, records and totals kept, custom emojis and icons shown, saving an expense. In 3.0.0 also both looks in light mode, quick add with Undo, and Share Picture.
+- Still open: a real phone, dark mode in the APK, App Lock turned on, saving and restoring a backup, and a first install.
+
+---
+
 ## 2026-12-25 — Smoke test of 3.0.0, a faster app and Denim in blue
 
 - Why: the owner asked for a smoke test, more speed, and no brown buttons in Denim.
@@ -26,7 +38,7 @@ Times on the emulator in Expo Go, with the app code served minified and without 
 | Confirm Expense | 845 | 574 | 884 | 682 |
 
 - Checks: typecheck, lint and every file in `checks/`. On the Windows PC, `privacy.cjs` alone fails, because of its line endings; the other 104 pass. A web harness opened 39 screens and forms in Denim, light and dark, and looked for brown fills: only the gold coins and the red Delete buttons were found. The smoke test on the emulator covered all four looks, with no crash and no wrong total.
-- **Known problem: going back.** The closing screen's content disappears one to four frames before the slide (0.02 to 0.07 s), so an empty page shows for a moment. It is in every screen and was there before this work. A fade in place of the slide was tried and made the empty time longer, so it was not kept. The cause is not proven; it looks like native code in `react-native-reanimated` or `react-native-screens`, which Expo Go does not let us change. Try `react-native-reanimated` 4.7.2 in the next build.
+- **Going back in Expo Go.** The closing screen's content disappears one to four frames before the slide (0.02 to 0.07 s), so an empty page shows for a moment. A fade in place of the slide made it longer and was not kept. The installed APK did not show it: Settings and Savings, recorded once each, kept their content through the whole slide.
 - Also open: a real phone, an installed APK, and App Lock locking (the emulator has no PIN).
 - **Docs:** the user guide now lists What's New in Settings, and the architecture guide lists the files behind each daily feature.
 
