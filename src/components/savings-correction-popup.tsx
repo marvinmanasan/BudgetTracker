@@ -8,7 +8,10 @@ import { useSaveAction } from '../hooks/use-ledger';
 import { centavosInput } from '../lib/editing';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { formatCentavos, parseAmountToCentavos } from '../lib/money';
-import { deleteSavingsContribution, updateSavingsContribution, type SavingsContribution } from '../storage/savings';
+import { recordText } from '../lib/savings-screen';
+import { showSaved } from '../hooks/daily-store';
+import { savingsResource } from '../hooks/use-savings';
+import { deleteSavingsContributionWithState, updateSavingsContributionWithState, type SavingsContribution } from '../storage/savings';
 
 // Edit: amount, date and note, then a before/after review. Delete: one confirmation.
 // Every step uses the plain white popup (Savings-Fix draft). The edit step adds its own Back row
@@ -36,18 +39,19 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
   }
   async function confirm() {
     if (!deleting && !review) return;
-    const saved = await run(() => {
-      if (deleting) return deleteSavingsContribution(original);
-      if (review) return updateSavingsContribution(review, original);
-      return Promise.resolve(false);
+    const saved = await run(async () => {
+      if (deleting) showSaved(savingsResource, await deleteSavingsContributionWithState(original));
+      else if (review) showSaved(savingsResource, await updateSavingsContributionWithState(review, original));
     });
     if (saved) onSaved();
   }
+  // A record of the 52-week ipon names its week everywhere, so the right one is corrected.
+  const { week } = recordText(original);
   function details(value: SavingsContribution) {
     return <View style={{ gap: 2 }}>
       <Text style={ui.heading}>{formatCentavos(value.amountCentavos)}</Text>
-      <Text style={ui.body}>{displayDate(value.date)}</Text>
-      <Text style={ui.caption}>{value.note || 'No note'}</Text>
+      <Text style={ui.body}>{week ? `${week} · ` : ''}{displayDate(value.date)}</Text>
+      {(!week || !!recordText(value).note) && <Text style={ui.caption}>{value.note || 'No note'}</Text>}
     </View>;
   }
   const footer = deleting || review ? <>
@@ -62,10 +66,11 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
       <BackButton disabled={busy} onPress={onClose} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconTile icon={Icons.savings} size={48} />
-        <Text accessibilityRole="header" style={[ui.heading, { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 30 }]}>Edit Savings Record</Text>
+        <Text accessibilityRole="header" style={[ui.heading, { flex: 1, minWidth: 0, fontSize: 22, lineHeight: 30 }]}>{week ? `Edit ${week}` : 'Edit Savings Record'}</Text>
       </View>
     </View> : <Text accessibilityRole="header" style={ui.title}>{deleting ? 'Delete This Savings Record?' : 'Review Savings Correction'}</Text>}
-    {deleting ? <>{details(original)}<Text style={ui.body}>Only this record is removed. This cannot be undone.</Text></> : review ? <>
+    {deleting ? <>{details(original)}<Text style={ui.body}>{week ? `${week} opens again on your card, so you can punch it again.` : 'Only this record is removed.'} This cannot be undone.</Text></> : review ? <>
+      {!!week && <Text style={ui.body}>{week} stays punched.</Text>}
       <Text style={ui.caption}>Before</Text>{details(original)}
       <Text style={ui.caption}>After</Text>{details(review)}
     </> : <>

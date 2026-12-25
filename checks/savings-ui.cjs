@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader();
-let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, order = [], canGoBack = true, replaced = [], saveError = '';
+let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, order = [], canGoBack = true, replaced = [], saveError = '', shown = [];
 const jsx = { jsx: (type, props) => ({type, props}), jsxs: (type, props) => ({type, props}) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
@@ -14,9 +14,10 @@ const mocks = {
   './bulsa-screen': {BulsaScreen:'Screen'}, './bulsa-button':{BulsaButton:'Button'},
   './budget-calendar':{BudgetCalendar:'Calendar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',Icons:{}},'./bulsa-form': {BackButton:'Back', Field:'Field', ReadState:'ReadState', useUI:()=>({})},
   '../hooks/use-ledger': {useSaveAction: () => ({busy, error:saveError, clearError(){saveError='';}, run: async work => { try { await work(); return true; } catch { return false; } }})},
-  '../storage/savings': {saveSavingsGoal: async record => {if(fail) throw Error('write failed'); writes.push(record);}, recordSavingsContribution: async record => {if(fail) throw Error('write failed'); writes.push(record);}},
+  '../storage/savings': {saveSavingsGoalWithState: async record => {if(fail) throw Error('write failed'); writes.push(record);return 'saved';}, recordSavingsContributionWithState: async record => {if(fail) throw Error('write failed'); writes.push(record);return 'saved';}},
+  '../hooks/daily-store': {showSaved:(...args)=>shown.push(args)}, '../hooks/use-savings': {savingsResource:'savings'},
 };
-for(const name of ['form-money','money','editing','display-date','validation']) mocks[`../lib/${name}`] = load(`src/lib/${name}.ts`);
+for(const name of ['form-money','money','editing','display-date','validation','alkansya']) mocks[`../lib/${name}`] = load(`src/lib/${name}.ts`);
 const moduleResult = {exports:{}};
 const code = ts.transpileModule(fs.readFileSync('src/components/savings-form.tsx','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name => mocks[name] ?? require(name), moduleResult, moduleResult.exports);
@@ -69,5 +70,13 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   // Opened from a link there is no screen behind the form: a saved form must still close.
   slots=[];canGoBack=false;props={...props,initial:goal,contribution:true};tree=render();field(tree,'Amount saved').props.onChangeText('1');
   save(render()).props.onPress();await tick();assert.equal(backs,before);assert.deepEqual(replaced,['/savings']);
+  assert.equal(shown.length,writes.length,'Every save shows the saved goals and records at once');
+  // The ipon keeps its target and has no target date. A broken goal keeps the target it reached.
+  slots=[];props={...props,contribution:false,initial:{id:'ipon',title:'52-week ipon',targetCentavos:6890000,kind:'ipon'}};tree=render();
+  assert(!field(tree,'Target amount'),'The ipon target cannot be typed');assert(JSON.stringify(tree).includes('₱68,900'));assert(!nodes(tree).some(n=>n.type==='Chip'));
+  field(tree,'Goal name').props.onChangeText('Ipon 2027');save(render()).props.onPress();await tick();
+  assert.deepEqual(writes.at(-1),{id:'ipon',title:'Ipon 2027',targetCentavos:6890000},'Only its name changes');
+  slots=[];props={...props,initial:{...goal,brokenOn:'2026-12-12'}};tree=render();
+  assert(!field(tree,'Target amount')&&JSON.stringify(tree).includes('Open this alkansya again'));
   console.log('Savings form checks passed: amount/date validation, draft preservation, failed-save retry with stable ID, goal ID preservation and blocked controls. Native rendering not covered.');
 })().catch(error => {console.error(error);process.exitCode=1;});

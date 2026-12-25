@@ -52,8 +52,11 @@ async function main() {
     const screen = fs.readFileSync('src/app/savings.tsx', 'utf8');
     assert.match(screen, /SavingsCorrectionPopup/);
     // History rows use edit and delete icon buttons (Budgets-Savings draft) that open the popup.
-    assert.match(screen, /iconButton\(`Edit \$\{day\} savings`[^\n]*mode: 'edit'/);
-    assert.match(screen, /iconButton\(`Delete \$\{day\} savings`[^\n]*mode: 'delete'/);
+    const history = fs.readFileSync('src/components/savings-history.tsx', 'utf8');
+    assert.match(history, /iconButton\(`Edit \$\{name\} savings, \$\{amount\}`[^\n]*onEdit\(record\)/);
+    assert.match(history, /iconButton\(`Delete \$\{name\} savings, \$\{amount\}`[^\n]*onDelete\(record\)/);
+    // A broken goal must be opened again first, so its rows have no buttons.
+    assert.match(screen, /onEdit=\{broken \? undefined : [^\n]*mode: 'edit'[^\n]*onDelete=\{broken \? undefined : [^\n]*mode: 'delete'/);
     const popup = fs.readFileSync('src/components/savings-correction-popup.tsx', 'utf8');
     assert.match(popup, /CenteredPopup/);
     assert.match(popup, /Review Savings Correction/);
@@ -61,8 +64,8 @@ async function main() {
     assert.match(popup, /'edit'\} plain footer=\{footer\}/);
     assert.match(popup, /<BackButton disabled=\{busy\} onPress=\{onClose\} \/>[\s\S]*Edit Savings Record/);
     assert.match(popup, /Delete This Savings Record\?/);
-    assert.match(popup, /updateSavingsContribution\(review, original\)/);
-    assert.match(popup, /deleteSavingsContribution\(original\)/);
+    assert.match(popup, /showSaved\(savingsResource, await updateSavingsContributionWithState\(review, original\)\)/);
+    assert.match(popup, /showSaved\(savingsResource, await deleteSavingsContributionWithState\(original\)\)/);
     console.log('Savings corrections passed: exact stale guards, edit/delete, validation, overflow rollback, interrupted writes, retained goal/other records, independent ledger.');
   } finally { db.close(); }
 }

@@ -10,6 +10,7 @@ import { preloadDisplayFonts } from '@/constants/fonts';
 import { screenShown } from '@/hooks/money-moved';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
+import { SavingsUndoHost } from '@/components/savings-undo';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
 import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
 
@@ -61,6 +62,7 @@ function Navigation() {
         <Stack.Screen name="(tabs)" />
       </Stack>
       <SavedToastHost />
+      <SavingsUndoHost />
     </ThemeProvider>
   );
 }
