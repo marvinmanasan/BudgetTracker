@@ -4,6 +4,13 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — 2.2.0 published
+
+- Why: the owner asked to publish the 2.2.0 APK and to bring its documents up to date.
+- The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v2.2.0) has the APK and its notes. The README, features page and release notes no longer say that 2.2.0 has no APK.
+
+---
+
 ## 2026-12-25 — APKs built on GitHub, and two faults that only an APK shows
 
 - Why: the owner asked for the 2.2.0 and 3.0.0 APKs without using Expo builds.
@@ -39,7 +46,7 @@ Times on the emulator in Expo Go, with the app code served minified and without 
 
 - Checks: typecheck, lint and every file in `checks/`. On the Windows PC, `privacy.cjs` alone fails, because of its line endings; the other 104 pass. A web harness opened 39 screens and forms in Denim, light and dark, and looked for brown fills: only the gold coins and the red Delete buttons were found. The smoke test on the emulator covered all four looks, with no crash and no wrong total.
 - **Going back in Expo Go.** The closing screen's content disappears one to four frames before the slide (0.02 to 0.07 s), so an empty page shows for a moment. A fade in place of the slide made it longer and was not kept. The installed APK did not show it: Settings and Savings, recorded once each, kept their content through the whole slide.
-- Also open: a real phone, an installed APK, and App Lock locking (the emulator has no PIN).
+- Also open: a real phone, and App Lock locking (the emulator has no PIN). The installed APK was tested later, see the entry above.
 - **Docs:** the user guide now lists What's New in Settings, and the architecture guide lists the files behind each daily feature.
 
 ---

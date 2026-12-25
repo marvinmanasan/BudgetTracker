@@ -1,6 +1,6 @@
 # Bulsa features
 
-What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 3.0.0 does, and its limits. The 3.0.0 APK is built, but not published yet. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 

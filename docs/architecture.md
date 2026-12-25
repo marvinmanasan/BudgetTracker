@@ -172,7 +172,7 @@ Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 include
 ## Platforms
 
 - `app.config.js` adds build settings to `app.json`. APKs contain ARM code only, unless `BULSA_ALL_ARCHS=1` is set, as the `emulator` profile does.
-- Android is the only shipped target. Builds use EAS (`eas.json`, `preview` profile makes an APK).
+- Android is the only shipped target. APKs are built with GitHub Actions (branch `github-apk-build`) or EAS (`eas.json`, `preview` profile). See [contributing](../CONTRIBUTING.md#release).
 - Files ending in `.android.tsx` or `.web.tsx` swap in per platform.
 - The web build is a development preview. Backup and restore are disabled there.
 - Expo Go can preview Bulsa and uses a folder picker for saving Android backups. A development build is needed to test Bulsa's custom backup file picker. See the [emulator guide](emulator-scripts.md).

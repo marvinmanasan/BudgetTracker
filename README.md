@@ -23,7 +23,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest release: **Bulsa 2.1.1** (Android build 18): instant tab switching and smoother navigation. Versions 2.2.0 and 3.0.0 have no published APK yet, so the newest features in the list above, such as the two themes, quick add, App Lock and emojis, are not in the download.
+Latest release: **Bulsa 2.2.0** (Android build 23): App Lock, emojis for your categories, a backup reminder and clearer main screens. The 3.0.0 APK is built and works on the emulator, but it is not published yet. So the newest features in the list above, such as the two themes and quick add, are not in the download.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

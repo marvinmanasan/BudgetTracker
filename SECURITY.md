@@ -9,13 +9,13 @@ Bulsa stores personal financial records: balances, spending, income and savings.
 - Restore checks the file against a strict list of tables and columns, shows a review, needs typed `RESTORE`, and saves a safety copy first. A failed restore changes nothing.
 - After a restore, Bulsa keeps the newest 3 safety copies in its private storage and deletes older ones.
 - App Lock is optional. It uses the phone's own fingerprint, face or PIN check, so Bulsa stores no password. While it is on, the recent-apps preview is blank and screenshots are blocked. It does not encrypt the records. If the phone's screen lock is removed, Bulsa opens without asking.
-- Android's own cloud backup and device transfer are turned off from version 2.2.0 (`allowBackup` is false). In the published 2.1.1 and earlier, Android can copy app data to the phone owner's Google account if phone backup is on.
+- Android's own cloud backup and device transfer are turned off from version 2.2.0 (`allowBackup` is false). In 2.1.5 and earlier, Android can copy app data to the phone owner's Google account if phone backup is on.
 - Uninstalling the app or clearing its data deletes all records. Bulsa has no cloud recovery, so save a backup file first.
 
 ## For contributors
 
 - Never commit signing keys, keystores, `.env` files or real backup files. `.gitignore` blocks the usual names.
-- Android signing credentials live in EAS, not in this repo.
+- Android signing credentials live in EAS and in this repository's encrypted GitHub Actions secrets, never in its files.
 - Do not add network calls, tracking or third-party SDKs that send data off the phone.
 - Treat any imported file as untrusted. Validate before writing.
 
