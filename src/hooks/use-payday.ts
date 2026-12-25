@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { shortPesos } from '../lib/alkansya';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
+import { formatCentavos } from '../lib/money';
 import { nextPayday, perDayText, untilSahod } from '../lib/payday';
 import { resolveSpendingLimit, shiftLimitDate, type SpendingLimit } from '../lib/spending-limits';
 import { monthDay } from '../lib/day-names';
@@ -85,12 +86,14 @@ const limitName = (view: PaydayView) => `your ${view.limit?.name.toLowerCase() ?
 /** What the pocket says. word stands beside the amount. */
 export function pocketWords(view: PaydayView, pick: number | null) {
   const { until, limit, totalCentavos } = view, now = until.perDayCentavos ?? 0;
-  const after = pick === null ? null : until.whatIf[pick]?.perDayCentavos ?? null;
+  const next = pick === null ? null : until.whatIf[pick]?.perDayCentavos ?? null;
+  // Over the limit, a pick changes nothing on the pocket unless a new limit starts tomorrow.
+  const after = until.overLimitCentavos && !next ? null : next;
   return {
     amount: perDayPesos(after ?? now),
     word: after !== null ? 'a day from tomorrow' : until.days === 1 ? 'today' : 'a day',
-    line: until.overLimitCentavos ? `${shortPesos(until.overLimitCentavos)} over ${limitName(view)}`
-      : until.source === 'limit' && limit ? `${shortPesos(limit.leftCentavos)} left to spend` : `${shortPesos(totalCentavos)} in Total Budget`,
+    line: until.overLimitCentavos ? `${formatCentavos(until.overLimitCentavos)} over ${limitName(view)}`
+      : until.source === 'limit' && limit ? `${formatCentavos(limit.leftCentavos)} left to spend` : `${formatCentavos(totalCentavos)} in Total Budget`,
     spoken: perDayText(after ?? now),
   };
 }
@@ -98,7 +101,7 @@ export function pocketWords(view: PaydayView, pick: number | null) {
 /** What stays true when the limit is passed, or when there is nothing to share out. */
 export function paydayNote({ until, limit, totalCentavos }: PaydayView): string {
   if (until.overLimitCentavos) return [
-    totalCentavos > 0 ? `You still have ${shortPesos(totalCentavos)} in Total Budget.` : '',
+    totalCentavos > 0 ? `You still have ${formatCentavos(totalCentavos)} in Total Budget.` : '',
     limit?.startsAgain ? `Your ${limit.name.toLowerCase()} starts again on ${monthDay(limit.startsAgain)}.` : '',
   ].filter(Boolean).join(' ');
   return totalCentavos <= 0 ? 'There is no money in Total Budget to share out yet.' : '';
@@ -109,9 +112,9 @@ export function whatIfText(view: PaydayView, pick: number | null): string {
   const { until, totalCentavos } = view, over = until.overLimitCentavos;
   if (pick === null) return over ? 'Pick an amount to see what changes.' : 'Pick an amount to see the days after.';
   const { spendCentavos, perDayCentavos, overLimitCentavos } = until.whatIf[pick], now = until.perDayCentavos ?? 0;
-  if (over) return spendCentavos ? `${shortPesos(spendCentavos)} today makes it ${shortPesos(overLimitCentavos)} over.` : `You stay at ${shortPesos(over)} over.`;
+  if (over) return spendCentavos ? `${shortPesos(spendCentavos)} today makes it ${formatCentavos(overLimitCentavos)} over.` : `You stay at ${formatCentavos(over)} over.`;
   const extra = spendCentavos > Math.max(0, totalCentavos) ? ' That is more than your Total Budget.'
-    : overLimitCentavos ? ` That is ${shortPesos(overLimitCentavos)} over ${limitName(view)}.` : '';
+    : overLimitCentavos ? ` That is ${formatCentavos(overLimitCentavos)} over ${limitName(view)}.` : '';
   if (perDayCentavos === null) return `Sahod is tomorrow.${extra || ` ${shortPesos(Math.max(0, now - spendCentavos))} would be left for today.`}`;
   const others = until.days! - 1, change = shown(perDayCentavos) - shown(now);
   return `${others === 1 ? 'Tomorrow gets' : `The other ${others} days get`} ${perDayPesos(perDayCentavos)}${others === 1 ? '' : ' each'}, ${change ? `${shortPesos(Math.abs(change))} ${change > 0 ? 'more' : 'less'}` : 'same as now'}.${extra}`;

@@ -45,7 +45,7 @@ const routes = [], theme = { dark: false, preferences: { themeStyle: 'stitched' 
 let focused = true;
 const native = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: ({ children }) => children }, 'react-native': { Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', View: 'View', StyleSheet: { create: s => s, absoluteFill: {} }, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
-  'react-native-reanimated': { default: { View: 'View' }, useSharedValue: value => ({ get: () => value, set() {} }), useAnimatedStyle: f => f(), withTiming: v => v, Easing: { bezier() {}, out() {} } },
+  'react-native-reanimated': { default: { View: 'View' }, useSharedValue: value => ({ get: () => value, set() {} }), useAnimatedStyle: f => f(), withTiming: v => v, withDelay: (_, v) => v, Easing: { bezier() {}, out() {} } },
   'react-native-svg': Object.fromEntries(['default', 'G', 'Path', 'Rect', 'Text'].map(name => [name, `Svg${name}`])), 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useIsFocused: () => focused, useFocusEffect() {}, useCanGoBack: () => true, Redirect: 'Redirect' },
   '../hooks/use-safe-router': { useSafeRouter: () => Object.fromEntries(['push', 'replace', 'back', 'goToTab'].map(name => [name, to => routes.push([name, to])])) },
@@ -55,6 +55,7 @@ const native = {
   '../constants/motion': { Motion: {} }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
 };
 native['../components/bulsa-ui'] = native['./bulsa-ui'];
+native['./days-button'] = native['../components/days-button'] = { DaysButton: 'Button' };
 const fields = { BackButton: 'Back', ReadState: 'ReadState', RefreshError: 'RefreshError', useUI: () => new Proxy({}, { get: () => ({}) }) };
 Object.assign(native, { './bulsa-form': fields, '../components/bulsa-form': fields, './bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' } });
 
@@ -94,7 +95,7 @@ const text = () => { look(); return words(tree); };
 const open = (next, more = {}) => { slots = new Map(); type = next; props = more; routes.length = 0; };
 const label = wanted => look().find(node => node.props.accessibilityLabel?.startsWith(wanted));
 const button = title => look().find(node => node.type === 'Button' && node.props.title === title);
-const pick = value => look().find(node => node.type === 'Segments').props.onChange(value);
+const pick = at => label(`Spend today, ${['₱0', '₱100', '₱300', '₱600'][at]}`).props.onPress();
 const envelopes = () => look().find(node => node.props.accessibilityRole === 'image').props.accessibilityLabel;
 
 (async () => {
@@ -108,18 +109,22 @@ const envelopes = () => look().find(node => node.props.accessibilityRole === 'im
   paydayResource.put(plan()); hidden = true;
   assert.match(text(), /You can spend₱122a day₱1,225\.50 left to spend/, 'Real, even with money hidden on Overview'); hidden = false;
   assert.equal(envelopes(), '9 envelopes, December 22 to December 30, holding ₱122 each'); assert.match(text(), /Pick an amount to see the days after\./);
-  assert(label('Monthly limit, ₱8,774.50 spent of ₱10,000')); label('Next sahod, Thu, Dec 31').props.onPress(); assert.deepEqual(routes.pop(), ['push', '/payday-setup']);
+  assert(!label('Monthly limit'), 'The limit has a row only when it is passed'); label('Next sahod, Thu, Dec 31').props.onPress(); assert.deepEqual(routes.pop(), ['push', '/payday-setup']);
   pick('2'); assert.match(text(), /₱102a day from tomorrow/); assert.match(text(), /The other 8 days get ₱102 each, ₱20 less\./); assert.match(envelopes(), /holding ₱300 today and ₱102 on the other days/);
   pick('0'); assert.match(text(), /get ₱136 each, ₱14 more\./); pick('0'); assert.match(text(), /Pick an amount/, 'A second tap takes the pick back'); assert.deepEqual(saves, [], 'What-if saves nothing');
-  records({ spent: 999900 }); pick('1'); assert.match(text(), /That is ₱99 over your monthly limit\./); pick('1');
+  records({ spent: 999900 }); pick('1'); assert.match(text(), /That is ₱99\.00 over your monthly limit\./); pick('1');
+
+  // Midnight while it is open: one day less, one envelope less, and the pick stays.
+  records({ spent: 877450 }); pick('0'); today = '2026-12-23'; assert.match(text(), /8 days until sahod/); assert.match(envelopes(), /^8 envelopes, December 23 to December 30/); assert.match(text(), /The other 7 days get/); pick('0');
+  today = '2026-12-31'; assert.match(text(), /Sahod today/); today = '2027-01-01'; assert.match(text(), /14 days until sahod/, 'The count goes on to the next payday'); today = '2026-12-22'; assert.match(text(), /9 days until sahod/);
 
   // Over the limit.
-  records({ spent: 1064050 }); assert.match(text(), /₱0a day₱640\.50 over your monthly limit/); assert.match(text(), /You still have ₱53,971 in Total Budget\. Your monthly limit starts again on January 1\./);
-  assert.equal(envelopes(), '9 empty envelopes, December 22 to December 30'); assert.match(text(), /Pick an amount to see what changes/);
-  pick('0'); assert.match(text(), /You stay at ₱640\.50 over\./); pick('1'); assert.match(text(), /₱100 today makes it ₱740\.50 over\./); pick('1');
+  records({ spent: 1064050 }); assert.match(text(), /₱0a day₱640\.50 over your monthly limit/); assert.match(text(), /You still have ₱53,971\.00 in Total Budget\. Your monthly limit starts again on January 1\./);
+  assert.equal(envelopes(), '9 empty envelopes, December 22 to December 30'); label('Monthly limit, ₱10,640.50 spent of ₱10,000.00').props.onPress(); assert.deepEqual(routes.pop(), ['goToTab', '/budgets']); assert.match(text(), /Pick an amount to see what changes/);
+  pick('0'); assert.match(text(), /You stay at ₱640\.50 over\./); pick('1'); assert.match(text(), /₱100 today makes it ₱740\.50 over\./); assert.match(text(), /₱0a day₱640/, 'The pocket stays as it is'); pick('1');
 
   // No limit, and no money.
-  records({ limit: false }); assert.match(text(), /₱5,996a day₱53,971 in Total Budget/); label('No spending limit').props.onPress(); assert.deepEqual(routes.pop(), ['push', '/spending-limit']);
+  records({ limit: false }); assert.match(text(), /₱5,996a day₱53,971\.00 in Total Budget/);
   records({ limit: false, total: 0 }); assert.match(text(), /There is no money in Total Budget/); button('Add Income').props.onPress(); assert.deepEqual(routes.pop(), ['push', { pathname: '/entry', params: { type: 'income' } }]);
   records({ limit: false, total: 0, configured: false }); button('Set Up Wallets').props.onPress(); assert.deepEqual(routes.pop(), ['goToTab', '/wallets']);
 
@@ -129,7 +134,7 @@ const envelopes = () => look().find(node => node.props.accessibilityRole === 'im
 
   // Sahod today, until an income is recorded that day.
   today = '2026-12-31'; paydayResource.put(plan()); records({ limit: false }); assert.match(text(), /Sahod today/); assert.match(text(), /Next one in15 daysFriday, January 15/); assert.match(envelopes(), /^14 empty/);
-  assert.match(text(), /And 1 more day\. They fill up when you add your sahod\./); assert(button('Add Income')); assert(!look().some(node => node.type === 'Segments'));
+  assert.match(text(), /And 1 more day\. They fill up when you add your sahod\./); assert(button('Add Income')); assert(!label('Spend today'));
   records({ limit: false, income: '2026-12-31' }); assert.match(text(), /15 days until sahod/); assert.match(text(), /You can spend/); assert(!button('Add Income'));
 
   // One date: today, then past.
