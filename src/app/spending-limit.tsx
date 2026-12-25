@@ -1,6 +1,6 @@
 import { withInteractionSound } from '../services/feedback';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
+import { BackHandler, Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
@@ -80,6 +80,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const today = useCurrentDate();
+  const { fontScale } = useWindowDimensions();
   const { colors, preferences, saving, save } = useBulsaTheme();
   const { symbolFor, renames: allRenames } = useCategoryIcons();
   const { busy, error, run, clearError } = useSaveAction();
@@ -304,10 +305,10 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
       </View> : null}
     </View>
     {!pastRecurring && !window && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexBasis: 140 * fontScale, minWidth: 0 }}>
         <DateChip label="Start date" prefix="Start" value={start} disabled={busy} onChange={value => { setStart(value); clearMessages(); }} />
       </View>
-      <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexBasis: 140 * fontScale, minWidth: 0 }}>
         <DateChip label="End date" prefix="End" value={end} disabled={busy} onChange={value => { setEnd(value); clearMessages(); }} />
       </View>
     </View>}

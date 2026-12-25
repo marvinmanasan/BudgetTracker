@@ -175,11 +175,13 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
             </View>
           </View>;
         })}
-        {unlimited.map((name, index) => <View key={name} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>
+        {unlimited.map((name, index) => <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>
           {(rows.length > 0 || index > 0) && <RowLine />}
           <IconTile icon={symbolFor(name)} />
-          <Text style={[ui.body, { flex: 1, minWidth: 96, fontWeight: '500' }]}>{name}</Text>
-          <Chip kind="add" label="Add limit" accessibilityLabel={'Add limit for ' + name} disabled={blocked} onPress={() => openEditor(name)} />
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8 }}>
+            <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{name}</Text>
+            <Chip kind="add" label="Add limit" accessibilityLabel={'Add limit for ' + name} disabled={blocked} onPress={() => openEditor(name)} />
+          </View>
         </View>)}
       </View>}
       {/* Without the records, a row shows no spending instead of a wrong ₱0.00. */}
