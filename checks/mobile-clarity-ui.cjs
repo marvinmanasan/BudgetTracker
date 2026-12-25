@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
 let slots=[],cursor=0,writes=[],back=0;
-const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],next=>slots[i]=typeof next==='function'?next(slots[i]):next];},useCallback:f=>f,useMemo:f=>f()};
+const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],next=>slots[i]=typeof next==='function'?next(slots[i]):next];},useCallback:f=>f,useMemo:f=>f(),memo:f=>f};
 const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const data={wallets:[{id:'cash',name:'Cash',included:true,hidden:false}],transactions:[],transfers:[],changes:[{id:'opening',walletId:'cash',kind:'opening',deltaCentavos:50000,date:'2026-11-01',reason:'',targetCentavos:null}]};
 const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',ScrollView:'Scroll',Pressable:'Pressable',useWindowDimensions:()=>({width:390,fontScale:1}),BackHandler:{addEventListener:()=>({remove(){}})}},'expo-router':{useRouter:()=>({back(){back++},push(){}}),useFocusEffect(){}},'../hooks/use-current-date':{useCurrentDate:()=> '2026-11-27'},'../hooks/use-ledger':{useLedger:()=>({data,balances:load('src/lib/ledger.ts').deriveBalances(data),loading:false,error:''}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/total-budget':{setTotalBudget:async(...args)=>writes.push(args)}};
@@ -49,7 +49,7 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  assert(button(edit(),'Confirm'),'Failed save keeps its review');assert.equal(writes.length,beforeFailed);assert.equal(back,backBeforeFailure);assert.deepEqual(replacements,[]);assert.deepEqual(tabSwitches,[]);assert.deepEqual(toasts,[],'A failed save shows no saved message');
  saveSucceeds=true;
  slots=[];
- mocks['./summary-card']={SummaryCard:'Summary'};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
+ mocks['./money-text']={MoneyText:'Money'};mocks['./overview-parts']={cardLook:()=>({}),HueTile:'HueTile',useAmountFont:()=>({})};mocks['react-native'].StyleSheet={create:styles=>styles};mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A',onAccent:'#fff',soft:'#F2E4D4',text:'#382D29'}})};
  mocks['./bulsa-symbol']={BulsaSymbol:'Symbol'};mocks['./bulsa-ui']=mocks['../components/bulsa-ui'];
  const stats=component('src/components/period-summary.tsx','PeriodSummary');
  const summaryData={...data,transactions:[
@@ -59,14 +59,25 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  ]};
  const render=()=>stats({data:summaryData});
  const text=t=>nodes(t).filter(n=>n.type==='Text').map(n=>JSON.stringify(n.props.children)).join(' ');
- assert(text(render()).includes('Today'));assert.equal(nodes(render()).filter(n=>n.type==='Summary').length,2,'One income/expense pair replaces the monthly summary');assert(!button(render(),'View All Statistics'));assert(!button(render(),'Spending by Category'),'Category breakdown is no longer on Home');const period=()=>nodes(render()).find(n=>n.type==='SegmentedControl');assert.equal(period().props.label,'Period');assert.deepEqual(period().props.options.map(o=>o.label),['Day','Week','Month','Year']);assert.equal(period().props.value,'day','Day is the default period');assert(text(render()).includes('Nov 27, 2026'));{const next=button(render(),'Next Day');assert.equal(next.props.disabled,next.props.accessibilityState.disabled,'Next arrow exposes its disabled state');}period().props.onChange('week');assert.equal(period().props.value,'week');assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('Nov 16–22, 2026'));assert(text(render()).includes('Weekly Summary'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();period().props.onChange('year');assert(text(render()).includes('Jan 1 – Dec 31, 2026'),'Changing the period returns to the current range');
- const home=fs.readFileSync('src/app/(tabs)/index.tsx','utf8');assert(home.indexOf('PeriodSummary')<home.indexOf('SpendingPlanPreview'),'Monthly spending card follows the income and expense summary');assert(home.indexOf('SpendingPlanPreview')<home.indexOf('SavingsPreview'),'Monthly spending card stays above the savings goal');assert(!home.includes('View Wallets'),'Home does not repeat the View Wallets link');assert(home.includes('accessibilityLabel="Settings"')&&home.includes("router.push('/settings')"),'Settings icon button opens Settings');assert(home.includes('<TotalBudgetCard')&&home.includes('caption="Across your included wallets"'),'Overview uses the shared Total Budget card');assert(home.includes('Welcome to Bulsa')&&home.includes('A little room for what matters.'),'Original greeting copy stays');
- assert(home.includes('const router = useSafeRouter();')&&!home.includes('useRouter'),'Overview pushes are double-tap guarded');assert(home.includes("router.navigate('/wallets')")&&!home.includes("router.push('/wallets')"),'Set Up Wallets switches to the Wallets tab instead of stacking it');
+ const pick=value=>nodes(render()).find(n=>n.type==='SegmentedControl').props.onChange(value);
+ assert(text(render()).includes('This Month'),'The month is the default period, as drawn');
+ const totals=nodes(render()).filter(n=>n.props?.label==='Income'||n.props?.label==='Expenses');
+ assert.deepEqual(totals.map(n=>[n.props.label,n.props.centavos]),[['Income',50],['Expenses',300]],'One income/expense pair replaces the monthly summary');
+ assert(!button(render(),'View All Statistics'));assert(!button(render(),'Spending by Category'),'Category breakdown is no longer on Home');
+ const period=()=>nodes(render()).find(n=>n.type==='SegmentedControl');assert.equal(period().props.label,'Period');assert.deepEqual(period().props.options.map(o=>o.label),['Day','Week','Month','Year']);assert.equal(period().props.value,'month');pick('day');assert(text(render()).includes('Today'));assert(text(render()).includes('Nov 27, 2026'));{const next=button(render(),'Next Day');assert.equal(next.props.disabled,next.props.accessibilityState.disabled,'Next arrow exposes its disabled state');}period().props.onChange('week');assert.equal(period().props.value,'week');assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('Nov 16–22, 2026'));assert(text(render()).includes('Weekly Summary'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();period().props.onChange('year');assert(text(render()).includes('Jan 1 – Dec 31, 2026'),'Changing the period returns to the current range');
+ const home=fs.readFileSync('src/app/(tabs)/index.tsx','utf8'),pocket=fs.readFileSync('src/components/overview-pocket.tsx','utf8');
+ const order=['<OverviewPocket','<OverviewActions','<QuickAddSection','<OverviewThread','<OverviewShortcuts','<PeriodSummary','<SpendingPlanPreview','<OverviewSavings'].map(part=>home.indexOf(part));
+ assert(order.every((at,index)=>at>0&&(index===0||at>order[index-1])),'Overview keeps the order of the plan: daily things first, summaries after');
+ assert(!home.includes('View Wallets'),'Home does not repeat the View Wallets link');
+ assert(home.includes('accessibilityLabel="Settings"')&&home.includes("router.push('/settings')"),'Settings icon button opens Settings');
+ assert(pocket.includes('Welcome to Bulsa')&&pocket.includes('A little room for what matters.'),'Original greeting copy stays');
+ assert(!home.includes('useRouter'),'Overview pushes are double-tap guarded');
+ assert(home.includes("router.navigate('/wallets')")&&!home.includes("router.push('/wallets')"),'Set Up Wallets switches to the Wallets tab instead of stacking it');
  slots=[];
  const picker=component('src/components/month-picker.tsx','MonthPicker');
  const months=()=>picker({value:'2026-11',onChange(){}});
  nodes(months()).find(n=>n.props?.accessibilityLabel?.startsWith('Choose Month')).props.onPress();
  assert.equal(button(months(),'November').props.selected,true,'Selected month exposes selection state');
  assert.equal(button(months(),'December').props.selected,false);
- console.log('Clarity UI passed: reviewed add/subtract/exact payloads, cancel retention, default daily statistics, period navigation and accessible month selection.');
+ console.log('Clarity UI passed: reviewed add/subtract/exact payloads, cancel retention, default monthly statistics, period navigation and accessible month selection.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -34,7 +34,7 @@ let limitState={value:null,loading:false,error:'',reload:async()=>{}};
 const componentMocks={'../services/feedback':{withInteractionSound:action=>action,interactionSound() {}},
  react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},
  'react/jsx-runtime':jsx,
- 'react-native':{Text:'Text',View:'View',Pressable:'Pressable'},
+ 'react-native':{Text:'Text',View:'View',Pressable:'Pressable',useWindowDimensions:()=>({width:390,fontScale:1})},
  'expo-router':{useRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-safe-router':{useSafeRouter:()=>({push:route=>pushes.push(route)})},
  '../hooks/use-monthly-limit':{useMonthlyLimit:()=>limitState},
