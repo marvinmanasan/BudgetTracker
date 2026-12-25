@@ -1,0 +1,81 @@
+name: Build APK
+
+# Builds the phone APK on GitHub instead of EAS. The Run button (workflow_dispatch) shows on GitHub
+# only once this file is on main. Until then, a push to github-apk starts a build.
+on:
+  workflow_dispatch:
+  push:
+    branches: [github-apk]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: ./gradlew app:assembleRelease --no-daemon --console=plain
+
+      # Gradle signs with Android's public test key. With the secrets set, the APK is signed again with
+      # Bulsa's own key. Phones accept an update only with that key, so its certificate is checked.
+      - name: Sign and check
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BULSA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BULSA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BULSA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BULSA_KEY_PASSWORD }}
+          BULSA_CERTIFICATE: c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          version=$(node -p "require('./app.json').expo.version")
+          build=$(node -p "require('./app.json').expo.android.versionCode")
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p out
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            key="$RUNNER_TEMP/bulsa.jks"
+            trap 'rm -f "$key"' EXIT
+            printf %s "$KEYSTORE_BASE64" | base64 --decode > "$key"
+            file="out/Bulsa-$version.apk"
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$file" "$apk"
+            "$tools/apksigner" verify --print-certs "$file" | grep -q "SHA-256 digest: $BULSA_CERTIFICATE" || { echo "::error::This is not Bulsa's signing key. The APK could not update an installed Bulsa."; exit 1; }
+          else
+            file="out/Bulsa-$version-TEST-KEY.apk"
+            cp "$apk" "$file"
+            echo "::warning::No signing key is saved in the repository secrets. This APK only proves the build works; it cannot update an installed Bulsa."
+          fi
+          "$tools/apksigner" verify --print-certs "$file"
+          info=$("$tools/aapt2" dump badging "$file")
+          grep -E "^package|native-code" <<< "$info"
+          grep -q "name='com.marvinmanasan.bulsa' versionCode='$build' versionName='$version'" <<< "$info"
+          (cd out && sha256sum *.apk) | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bulsa-apk
+          path: out/*.apk
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
