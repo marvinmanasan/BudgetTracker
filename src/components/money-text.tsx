@@ -67,8 +67,9 @@ export function amountEm(text: string, font: AmountFont): number {
 export function fitAmount(whole: string, cents: string, font: AmountFont, size: number, centsSize: number, maxWidth?: number): number {
   if (!maxWidth) return 1;
   const width = amountEm(whole, font) * size + amountEm(cents, font) * centsSize;
-  // 1 dp of room for rounding.
-  return width <= maxWidth - 1 ? 1 : Math.max(0, maxWidth - 1) / width;
+  // Android rounds every character to whole pixels, so each may be drawn up to half a dp wider.
+  const room = Math.max(0, maxWidth - 1 - (whole.length + cents.length) / 2);
+  return width <= room ? 1 : room / width;
 }
 
 /** The same #RRGGBB color, see-through. Nested text on Android has no opacity of its own. */

@@ -94,7 +94,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
     const face = amountFont(style), text = draw({ centavos, font: face, maxWidth: width }).props.children[0];
     const size = flatStyle(text.props.style).fontSize, { whole, cents } = moneyParts(centavos);
     assert(size > 0 && size <= 42 * scale + 1e-9);
-    assert(amountEm(whole, face) * size + amountEm(cents, face) * size * 28 / 42 <= width, `${style} ${width} at ${scale}`);
+    assert(amountEm(whole, face) * size + amountEm(cents, face) * size * 28 / 42 + (whole + cents).length / 2 <= width, `${style} ${width} at ${scale}: Android draws each character up to half a pixel wider`);
     assert.equal(text.props.numberOfLines, 1);
   }
   assert.equal(fitAmount('₱1', '.00', font, 42, 28), 1);
