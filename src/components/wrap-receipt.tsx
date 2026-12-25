@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   label: { color: INK, fontSize: 16, lineHeight: 24 },
   amount: { fontVariant: ['tabular-nums', 'lining-nums'] },
   lift: { position: 'relative', top: -1 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, rowGap: 8 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 4, rowGap: 8 },
   stacked: { flexDirection: 'column' },
   small: { color: PALE, fontSize: 14, lineHeight: 20 },
 });

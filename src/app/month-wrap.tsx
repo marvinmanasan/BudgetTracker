@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   footer: { paddingTop: 8, marginBottom: -8, gap: 12 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   title: { flexShrink: 1 },
-  arrows: { flexDirection: 'row', marginRight: -12, marginVertical: -2 },
+  arrows: { flexDirection: 'row', marginLeft: 'auto', marginRight: -12, marginVertical: -2 },
   arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.35 },
   pressed: { opacity: 0.65 },

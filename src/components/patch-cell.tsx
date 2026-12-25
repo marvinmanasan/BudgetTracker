@@ -35,7 +35,7 @@ export const PatchCell = memo(function PatchCell({ patch, state, moving = false,
   const still = !loose && !onPress;
   // The same elements for a loose and a sewn patch: another one would start the drawing again, without its motion.
   return <View accessible={still} accessibilityRole={still ? 'image' : undefined} accessibilityLabel={still ? spoken : undefined}>
-    <Pressable accessible={!still} accessibilityRole={still ? undefined : 'button'} accessibilityLabel={still ? undefined : spoken} accessibilityState={expanded === undefined ? undefined : { expanded }}
+    <Pressable accessible={!still} accessibilityRole="button" accessibilityLabel={still ? undefined : spoken} accessibilityState={expanded === undefined ? undefined : { expanded }}
       disabled={still} onPress={() => { interactionSound('tap'); if (loose) onSew(patch.id); else onPress?.(patch.id); }}
       style={({ pressed }) => [styles.cell, pressed && styles.pressed]}>{drawing}</Pressable>
   </View>;
