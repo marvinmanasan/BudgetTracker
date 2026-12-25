@@ -11,9 +11,9 @@ permissions:
   contents: read
 
 env:
-  SOURCE: 7183f3ea7a1913f0d2c5692ac502161d13eda260 # branch fix-apk-build: release/2.2.0 and two fixes
-  VERSION: 2.2.0
-  BUILD: 23
+  SOURCE: fb40b69c069e1ca723910dc402cc433c8819faad # release/3.0.0
+  VERSION: 3.0.0
+  BUILD: 24
   # The certificate of every published Bulsa APK. An APK with another one cannot update the app.
   CERTIFICATE: c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920
 
