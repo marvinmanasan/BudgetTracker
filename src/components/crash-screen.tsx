@@ -1,11 +1,12 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { LightColors as C } from '@/constants/bulsa';
+import { lastLook } from '@/constants/bulsa';
 
-// Shown when a screen fails to draw. It uses no theme, data or shared component, because any
-// of those may be what failed. Records are in SQLite, so a drawing error does not touch them.
+// Shown when a screen fails to draw. It asks no theme, data or shared component, because any
+// of those may be what failed; it only takes the colors that were last on screen. Records are in SQLite, so a drawing error does not touch them.
 export function CrashScreen({ retry }: { retry: () => void }) {
+  const C = lastLook.colors;
   useEffect(() => { void SplashScreen.hideAsync().catch(() => {}); }, []);
   return <ScrollView style={{ flex: 1, backgroundColor: C.background }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
     <View style={{ gap: 16 }}>

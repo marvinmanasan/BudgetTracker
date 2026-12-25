@@ -148,7 +148,7 @@ export function IconTile({ icon, size = 40, tone, hue }: { icon: SymbolName; siz
 export type ChipKind = 'choice' | 'value' | 'add';
 /**
  * The three chip kinds (see the shared design rules):
- * choice = pick one of several (outline; selected = tint + 2px border + check, in the icon's hue if it has one);
+ * choice = pick one of several (outline; selected = tint + 2px border + check, in the icon's hue if it has one, always blue in Denim);
  * value = shows a current value you can tap to change (raised like a small button + icon);
  * add = reveals something optional (dashed border, accent text, plus icon).
  * `stacked` puts the icon above the label (used in equal-width category grids).
@@ -161,12 +161,13 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
   const isChoice = kind === 'choice';
   const on = isChoice && selected;
   const leading = kind === 'add' ? Icons.plus : icon;
-  const { ink, tint } = chipColors(C, dark, isChoice ? icon?.hue : undefined);
-  const border = kind === 'value' ? { borderWidth: 0, boxShadow: buttonShadow(C) } : on ? { borderWidth: 2, borderColor: ink } : kind === 'add' ? { borderWidth: 1, borderColor: C.outline, borderStyle: 'dashed' as const } : { borderWidth: 1, borderColor: C.track };
+  const hue = isChoice ? icon?.hue : undefined, { ink } = chipColors(C, dark, hue);
+  const chosen = chipColors(C, dark, C.oneChoice ? undefined : hue);
+  const border = kind === 'value' ? { borderWidth: 0, boxShadow: buttonShadow(C) } : on ? { borderWidth: 2, borderColor: chosen.ink } : kind === 'add' ? { borderWidth: 1, borderColor: C.outline, borderStyle: 'dashed' as const } : { borderWidth: 1, borderColor: C.track };
   // 1px less padding when the border is 2px so selecting never changes the chip's size.
   const pad = stacked ? (on ? 5 : 6) : (on ? 14 : kind === 'value' ? 16 : 15);
   const labelNode = <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 24, fontWeight: on || kind === 'add' ? '600' : '500', color: kind === 'add' ? C.accent : C.text, textAlign: stacked ? 'center' : 'left', flexShrink: 1 }}>{label}</Text>;
-  const check = on ? <BulsaSymbol name={Icons.check} size={16} tintColor={ink} accessible={false} /> : null;
+  const check = on ? <BulsaSymbol name={Icons.check} size={16} tintColor={chosen.ink} accessible={false} /> : null;
   return <Pressable
     accessibilityRole={isChoice ? 'radio' : 'button'}
     accessibilityState={isChoice ? { checked: on, disabled } : { disabled }}
@@ -177,7 +178,7 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     style={({ pressed }) => [{
       minHeight: stacked ? 64 : 44, maxWidth: '100%', paddingHorizontal: pad, paddingVertical: stacked ? pad - 1 : 6, borderRadius: 16,
       flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 8,
-      backgroundColor: on ? tint : kind === 'value' ? C.button : kind === 'add' ? 'transparent' : C.surface,
+      backgroundColor: on ? chosen.tint : kind === 'value' ? C.button : kind === 'add' ? 'transparent' : C.surface,
       opacity: disabled ? 0.45 : 1,
     }, border, pressed && Motion.pressWide.look, style]}>
     {stacked ? <>

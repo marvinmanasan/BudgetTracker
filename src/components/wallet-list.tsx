@@ -27,8 +27,8 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   const { fontScale, contentWidth } = useResponsive();
   // The Restore chip lines up under the name: the tile (it grows with the font setting) and the gap.
   const indent = Math.ceil(40 * Math.min(1.5, fontScale)) + 12;
-  // Room the tile and the longest word need. Set balance stays on the same line when the rest fits it.
-  const nameBasis = indent + 4 + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
+  // Room the tile and the longest word need, with a little more in large text, where the phone draws words wider than the estimate. Set balance stays on the same line when the rest fits it.
+  const nameBasis = indent + 4 + 16 * Math.max(0, fontScale - 1) + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
   // The amount goes under the name when large text leaves no room for both.
   const under = configured && nameBasis + amountEm(secret ? HIDDEN_AMOUNT : formatCentavos(balanceCentavos), font) * 16 * fontScale + 24 + 20 * Math.max(1, fontScale) > contentWidth - 32;
   const amount = configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;

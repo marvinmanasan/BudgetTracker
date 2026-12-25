@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { startMoneyPrivacy } from './money-privacy';
 import { getPreferences, updatePreferences } from '../storage/preferences';
 import { DEFAULT_PREFERENCES, resolveAppearance, samePreferences, type Preferences } from '../lib/preferences';
-import { LightColors, THEME_COLORS, type BulsaColors } from '../constants/bulsa';
+import { lastLook, LightColors, THEME_COLORS, type BulsaColors } from '../constants/bulsa';
 import { DISPLAY_FONT_FILES } from '../constants/fonts';
 import { LOOK_FONTS } from '../constants/type';
 
@@ -52,6 +52,7 @@ export function BulsaThemeProvider({ children }: PropsWithChildren) {
   // Colors and font travel together, so a new look needs one redraw and no screen is mounted again.
   const colors = useMemo<BulsaColors>(() => ({ ...THEME_COLORS[themeStyle][dark ? 'dark' : 'light'], font: fontsLoaded ? LOOK_FONTS[themeStyle] : undefined }), [themeStyle, dark, fontsLoaded]);
   const look = useMemo<Look>(() => ({ colors, dark }), [colors, dark]);
+  useEffect(() => { lastLook.colors = colors; }, [colors]);
   async function save(patch: Partial<Preferences>) {
     if (pending.current || !latest.current) return false;
     // Nothing to change (the same wallet as last time): no write, and no redraw of the whole app.

@@ -170,7 +170,7 @@ Three changes save without a review since 3.0.0: a quick add, an alkansya coin a
 
 The owner approved every 3.0.0 screen as a drawing and wants the app to match it 1 to 1. Stitched leather is the default and Denim pocket the second theme. A flat third theme was dropped. Gold on the Banig fabric is a little darker than drawn, because white text on the drawn gold was not readable (2.3:1). *(December 25, 2026)*
 
-Denim's main buttons, chosen rows and progress bars were copper brown and orange in the drawings. The owner found the brown wrong for a denim look, so they are denim blue now. Orange stays for the thread, rivets and the icons on the pocket. *(December 25, 2026)*
+Denim's main buttons, chosen rows and progress bars were copper brown and orange in the drawings. The owner found the brown wrong for a denim look, so they are denim blue now. A chosen category is blue too, instead of a tint of its icon's color. Orange stays for the thread, rivets and the icons on the pocket. *(December 25, 2026)*
 
 ## Money in integer centavos
 

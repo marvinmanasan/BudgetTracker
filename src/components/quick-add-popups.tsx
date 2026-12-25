@@ -170,11 +170,11 @@ function Categories({ names, value, disabled, onChange }: { names: string[]; val
 const CategoryChoice = memo(function CategoryChoice({ name, width, selected, disabled, onChange }: { name: string; width: number; selected: boolean; disabled: boolean; onChange: (name: string) => void }) {
   const { colors: C, dark } = useBulsaLook();
   const icon = useCategoryIcons().symbolFor(name);
-  const { ink, tint } = chipColors(C, dark, icon.hue);
+  const { ink } = chipColors(C, dark, icon.hue), chosen = chipColors(C, dark, C.oneChoice ? undefined : icon.hue);
   return <Press accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={() => { onChange(name); interactionSound('tap'); }}
     style={[styles.choice, { width, backgroundColor: C.surface, boxShadow: `inset 0px 0px 0px 1px ${C.track}` }]}>
-    <SelectionFade visible={selected} style={[styles.chosen, { backgroundColor: tint, boxShadow: `inset 0px 0px 0px 2px ${ink}` }]}>
-      <BulsaSymbol name={Icons.check} size={16} tintColor={ink} accessible={false} style={styles.check} />
+    <SelectionFade visible={selected} style={[styles.chosen, { backgroundColor: chosen.tint, boxShadow: `inset 0px 0px 0px 2px ${chosen.ink}` }]}>
+      <BulsaSymbol name={Icons.check} size={16} tintColor={chosen.ink} accessible={false} style={styles.check} />
     </SelectionFade>
     <BulsaSymbol filled name={icon} size={24} tintColor={ink} accessible={false} />
     <Text style={[styles.choiceName, { color: C.text }]}>{name}</Text>

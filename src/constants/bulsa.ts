@@ -10,12 +10,13 @@ const StitchedLight = {
   primary: '#8F3F1D', onPrimary: '#FFFFFF', ring: '#DFCCB5', thread: '#F6BE73', excluded: '#EFE4D6',
   switchThumb: '#FFFFFF', button: '#FFFCF7', groove: '#DAC6AD', segment: '#FFFCF7', primaryTop: '#A34C26',
   progress: '#A34C26', shadow: 'rgba(84, 46, 22, 0.16)',
-  tag: '#F6BE73', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#26150E', onMessage: '#FFFFFF', messageMuted: '#E3DCD6',
+  tag: '#F6BE73', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#26150E', onMessage: '#FFFFFF', messageMuted: '#E3DCD6', oneChoice: false,
 };
 
 // tag: the small button on the pocket. message: messages that float over a screen, dark on a light
 // screen and light on a dark one.
 // font: the look's title font, once it is loaded (see type.ts).
+// oneChoice: a chosen chip takes the look's own color, not the hue of its icon.
 export type BulsaColors = typeof StitchedLight & { font?: DisplayFont };
 const StitchedDark: BulsaColors = {
   background: '#170E0A', surface: '#281A14', text: '#FBF0E5', muted: '#D2BAAA', accent: '#F2AE7C',
@@ -24,7 +25,7 @@ const StitchedDark: BulsaColors = {
   primary: '#EDA26C', onPrimary: '#2A1409', ring: '#3D2B21', thread: '#FBCB85', excluded: '#281A14',
   switchThumb: '#FBF0E5', button: '#33221A', groove: '#0E0805', segment: '#54392B', primaryTop: '#F8BC8D',
   progress: '#F2AE7C', shadow: 'rgba(0, 0, 0, 0.5)',
-  tag: '#FBCB85', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#F4EEE6', onMessage: '#1D1612', messageMuted: '#54463D',
+  tag: '#FBCB85', onTag: '#2B1A13', tagIcon: '#6A3112', message: '#F4EEE6', onMessage: '#1D1612', messageMuted: '#54463D', oneChoice: false,
 };
 // Denim is blue all through. Orange is only for what is sewn: the thread, the rivets and the icons on
 // the pocket.
@@ -35,7 +36,7 @@ const DenimLight: BulsaColors = {
   primary: '#22467E', onPrimary: '#FFFFFF', ring: '#C8D5E4', thread: '#F7AC5C', excluded: '#DFE7F1',
   switchThumb: '#FFFFFF', button: '#FCFDFF', groove: '#C0CEDF', segment: '#FCFDFF', primaryTop: '#2F5B9C',
   progress: '#2F5B9C', shadow: 'rgba(24, 48, 88, 0.16)',
-  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#12203A', onMessage: '#FFFFFF', messageMuted: '#D3DDEA',
+  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#12203A', onMessage: '#FFFFFF', messageMuted: '#D3DDEA', oneChoice: true,
 };
 const DenimDark: BulsaColors = {
   background: '#0A1220', surface: '#172236', text: '#F0F5FD', muted: '#B2BFD5', accent: '#A5C5F5',
@@ -44,7 +45,7 @@ const DenimDark: BulsaColors = {
   primary: '#3863A8', onPrimary: '#FFFFFF', ring: '#2A3850', thread: '#FBBB75', excluded: '#172236',
   switchThumb: '#F0F5FD', button: '#202E47', groove: '#050A13', segment: '#364868', primaryTop: '#4474BE',
   progress: '#8DB4EE', shadow: 'rgba(0, 0, 0, 0.5)',
-  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#EAF0F9', onMessage: '#12203A', messageMuted: '#46566F',
+  tag: '#DCE8F8', onTag: '#12203A', tagIcon: '#22467E', message: '#EAF0F9', onMessage: '#12203A', messageMuted: '#46566F', oneChoice: true,
 };
 
 export const THEME_COLORS: Record<ThemeStyle, { light: BulsaColors; dark: BulsaColors }> = {
@@ -65,3 +66,5 @@ export type TileHue = keyof typeof TILE_COLORS;
 // The default look, for the crash screen and anything drawn before the settings are read.
 export const LightColors = StitchedLight;
 export const DarkColors = StitchedDark;
+// The colors on screen now. Only the crash screen reads them, because it cannot ask the theme.
+export const lastLook: { colors: BulsaColors } = { colors: StitchedLight };
