@@ -1,0 +1,30 @@
+# Makes the list of Android libraries for the Credits screen. Runs only from this branch and uses no secret.
+name: Native licences
+on:
+  push:
+    branches: [native-licences]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - working-directory: android
+        run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > ../deps.txt
+      - run: node scripts/generate-native-licenses.cjs deps.txt
+      - run: gzip -9 -c src/constants/licenses.json | base64 -w 200 | sed 's/^/LIC:/'
