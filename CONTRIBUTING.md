@@ -11,7 +11,7 @@ npm ci
 npx expo start
 ```
 
-- On Windows, use the [emulator guide](docs/emulator-scripts.md) to start or close the Expo Go preview. Testing the custom Android backup file picker requires a development build.
+- On Windows, use the [emulator guide](docs/emulator-scripts.md) to start or close the Expo Go preview. Expo Go cannot load the local modules in `modules/`. Testing the backup file picker, ringer-aware sounds or the blank recent-apps preview requires a development build.
 
 ## Checks
 
@@ -39,7 +39,7 @@ About `npm test`:
 - Branch from `main` with a descriptive name, such as `fix/backup-size-check` or `claude/readme-doc-links`. Avoid generic names.
 - Keep one topic per pull request.
 - Say what changed, why, and how you checked it.
-- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the data model for schema changes. Add an entry at the top of the [change log](docs/changes.md): what changed, why, checks and what is still open.
+- Update the docs in the same pull request when behavior changes: [user guide](docs/user-guide.md), [features](docs/features.md), and the [data model](docs/data-model.md) for schema changes. The privacy policy is in both `PRIVACY.md` and `src/constants/privacy.ts`. Change both, because `checks/privacy.cjs` compares them. Add an entry at the top of the [change log](docs/changes.md): what changed, why, checks and what is still open.
 
 ## Code rules
 
@@ -80,15 +80,17 @@ About `npm test`:
 
 1. Bump `version` in `package.json` and `app.json`, and `android.versionCode` in `app.json`.
 2. Run all checks.
-3. Build the APK:
+3. Build the APK in one of two ways. Both need Bulsa's existing signing key: a new key breaks updates for current users.
 
-   ```sh
-   npx eas-cli@latest build --platform android --profile preview
-   ```
+   - **GitHub Actions** (no Expo build used). On the branch `github-apk-build`, set `SOURCE` (the full commit hash), `VERSION` and `BUILD` in `.github/workflows/apk.yml`, then push. The run signs the APK with the repository secret `BULSA_SIGNING` and refuses any other key. Download `Bulsa-X.Y.Z` from the run within 30 days. Never publish `not-for-install`.
+   - **EAS**, with its stored signing credentials. Forks use their own Expo account.
 
-   Use Bulsa's existing EAS signing credentials. A new key breaks updates for current users. Forks use their own Expo account.
-   This APK is for phones (ARM) only. To install on an x86 emulator, use `--profile emulator`. Never publish that larger build.
-4. Install the APK as an update on a phone that has data. Check that it installs, works offline, and keeps records after a restart.
+     ```sh
+     npx eas-cli@latest build --platform android --profile preview
+     ```
+
+   This APK is for phones (ARM) only. On an x86 emulator it closes at start; for one, build with EAS and `--profile emulator`. Never publish that larger build.
+4. Install the APK as an update on a phone that has data. Check that it installs, opens, works offline, and keeps records after a restart. An Expo Go test is not enough, because Expo Go does not run the code in `modules/`.
 5. Add an entry to [RELEASE_NOTES.md](RELEASE_NOTES.md).
 6. Create a GitHub Release tagged `vX.Y.Z` and attach the APK.
 
