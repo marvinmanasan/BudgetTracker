@@ -14,9 +14,9 @@ concurrency:
   group: apk
 
 env:
-  SOURCE: 22c03e5392950e95508205fb2672145ab87b9512 # branch fix-apk-build: release/2.2.0 and one build fix
-  VERSION: 2.2.0
-  BUILD: 23
+  SOURCE: a39d0cf0397b8517b95f068fea8e15692c384f82 # release/3.0.0
+  VERSION: 3.0.0
+  BUILD: 24
   # The certificate of every published Bulsa APK. An APK with another one cannot update the app.
   CERTIFICATE: c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920
 
