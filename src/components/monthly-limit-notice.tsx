@@ -36,20 +36,20 @@ export function SpentLine({ spent, limit }: { spent: number; limit: number }) {
 
 /**
  * Secondary button shared by the Budgets screens: a raised face, accent text and an optional leading
- * icon. `small` is the quieter Edit button on cards.
+ * icon.
  */
-export function SoftButton({ title, icon, onPress, disabled = false, small = false, accessibilityLabel, expanded, style }: {
-  title: string; icon?: SymbolName; onPress: () => void; disabled?: boolean; small?: boolean; accessibilityLabel?: string; expanded?: boolean; style?: StyleProp<ViewStyle>;
+export function SoftButton({ title, icon, onPress, disabled = false, accessibilityLabel, expanded, style }: {
+  title: string; icon?: SymbolName; onPress: () => void; disabled?: boolean; accessibilityLabel?: string; expanded?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const { colors: C } = useBulsaTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
     accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => [{
-      ...raised(C), minHeight: 48, paddingHorizontal: small ? 15 : 13, paddingVertical: 6, borderRadius: 16,
+      ...raised(C), minHeight: 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     }, style]}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={C.accent} accessible={false} />}
-    <Text style={{ flexShrink: 1, color: small ? C.text : C.accent, fontSize: 16, lineHeight: 24, fontWeight: small ? '500' : '600', textAlign: 'center' }}>{title}</Text>
+    <Text style={{ flexShrink: 1, color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
   </Pressable>;
 }
 
@@ -126,7 +126,7 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
     <View style={{ flexDirection: stackAction ? 'column' : 'row', alignItems: stackAction ? 'flex-start' : 'center', gap: 8 }}>
       <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch', gap: 8 }}>
         {/* The arrows' touch areas reach into the card's padding, so the month lines up with the figures. */}
-        {picker && <View style={{ marginVertical: -8, marginHorizontal: -14 }}>{picker}</View>}
+        {picker && <View style={{ marginVertical: -12, marginHorizontal: -15 }}>{picker}</View>}
         <View>
           {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
             : error ? <Text style={ui.error}>{error}</Text>

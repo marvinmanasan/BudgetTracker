@@ -1,5 +1,5 @@
 import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
@@ -23,6 +23,7 @@ export default function ArrangeWallets() {
   const styles = useBulsaStyles(createStyles);
   const wallets = balances?.wallets ?? [];
   const visible = useMemo(() => balances?.wallets.filter(w => !w.hidden) ?? [], [balances]);
+  const { fontScale } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef<ComponentRef<typeof View>>(null);
   const bounds = useRef(new Map<string, { y: number; height: number }>());
@@ -95,7 +96,7 @@ export default function ArrangeWallets() {
     <Text accessibilityRole="header" style={ui.title}>Arrange Wallets</Text>
     <Text style={ui.body}>Drag the handle beside a wallet up or down. Lift your finger to save its place.</Text>
     {loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> :
-      <View ref={viewport} collapsable={false} style={{ flex: 1 }}>
+      <View ref={viewport} collapsable={false} style={styles.viewport}>
       <ScrollView ref={scroll} scrollEnabled={!preview} scrollEventThrottle={16}
         onScroll={event => { if (!active.current) offset.current = event.nativeEvent.contentOffset.y; }}
         onContentSizeChange={(_width, height) => { contentHeight.current = height; }} style={styles.scroller} contentContainerStyle={styles.room}>
@@ -109,7 +110,7 @@ export default function ArrangeWallets() {
         }
         return <View key={wallet.id} onLayout={({ nativeEvent: { layout } }) => bounds.current.set(wallet.id, layout)}
           style={[styles.row, { transform: [{ translateY }] }, dragging && styles.dragging]}>
-        {index > 0 && !dragging && <View pointerEvents="none" style={styles.divider} />}
+        {index > 0 && !dragging && <View pointerEvents="none" style={[styles.divider, { left: 54 + Math.ceil(40 * Math.min(1.5, fontScale)) }]} />}
         <View style={styles.identity}>
           <Text style={styles.position}>{index + 1}</Text>
           <IconTile icon={walletIdIcon(wallet.id)} />
@@ -156,7 +157,9 @@ const createStyles = (c: BulsaColors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16 },
   // Room for the card's edge, which the scrolling area would cut.
   scroller: { marginHorizontal: -8 },
-  room: { paddingHorizontal: 8, paddingTop: 2, paddingBottom: 24 },
+  room: { paddingHorizontal: 8, paddingTop: 2, paddingBottom: 32 },
+  // Reaches over the screen's bottom space, so a long list is not cut above it.
+  viewport: { flex: 1, marginBottom: -32 },
   list: { padding: 0, paddingVertical: 4, gap: 0 },
   // Every row keeps a 2px border (transparent until lifted) so lifting never changes its measured size.
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 14, paddingRight: 6, columnGap: 8, rowGap: 4, minHeight: 68, borderWidth: 2, borderColor: 'transparent', borderRadius: 16 },

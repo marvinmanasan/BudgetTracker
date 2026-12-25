@@ -304,12 +304,14 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   </View>;
   const showUndo = !!(undo.record || undo.error);
   // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
-  const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 24;
+  const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 32;
+  // The list reaches the edges of the screen, like every other page: records run on under the tab bar's line and cards keep their edges.
+  const listTop = selecting || staleError ? 16 : standalone ? 12 : 24;
   return <BulsaScreen scrollable={false} header={standalone ? <BackButton disabled={blocked} /> : undefined} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
     <RefreshError error={staleError} retry={() => void reload()} />
     {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <SectionList
-      style={{ flex: 1 }}
+      style={{ flex: 1, marginHorizontal: -screenPadding, marginTop: -listTop, marginBottom: -32 }}
       ref={list}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
@@ -318,7 +320,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       keyExtractor={item => item.key}
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: listBottom }}
+      contentContainerStyle={{ paddingHorizontal: screenPadding, paddingTop: listTop, paddingBottom: listBottom }}
       ItemSeparatorComponent={selecting ? RowGap : undefined}
       renderSectionHeader={({ section }) => {
         const spent = daySpent(section.data);

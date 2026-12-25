@@ -6,7 +6,7 @@ const jsx={jsx:element,jsxs:element,Fragment:'Fragment'};
 const ui={title:'title',heading:'heading',body:'body',caption:'caption',error:'error',row:'row',card:'card',soft:'soft'};
 // Colors are their own token names so checks can assert which token a state uses.
 const colors=new Proxy({},{get:(_,key)=>String(key)});
-const bulsaUI={AmountCard:'AmountCard',ChangeAmounts:'ChangeAmounts',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',
+const bulsaUI={walletIdIcon:id=>({ios:id,android:id,web:id}),AmountCard:'AmountCard',ChangeAmounts:'ChangeAmounts',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',
   Icons:new Proxy({},{get:(_,key)=>({ios:String(key),android:String(key),web:String(key)})})};
 const ledger={
   wallets:[

@@ -112,7 +112,7 @@ export default function AdjustBalance() {
         issue={issue?.field === 'amount' ? issue.message : undefined} footer={differenceLine} />
 
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>Reason</Text>
+        <Text accessibilityRole="header" style={ui.heading}>Reason</Text>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ADJUST_REASONS.map(option => <Chip key={option} label={option} kind={option === 'Other' && choice !== 'Other' ? 'add' : 'choice'}
             selected={choice === option} disabled={busy} onPress={() => { setChoice(option); if (issue?.field === 'other') setIssue(null); }} />)}

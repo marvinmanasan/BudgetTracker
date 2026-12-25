@@ -1,6 +1,6 @@
 import { withInteractionSound } from '../services/feedback';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, Switch, Text, View } from 'react-native';
+import { BackHandler, Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
@@ -80,6 +80,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const today = useCurrentDate();
+  const { fontScale } = useWindowDimensions();
   const { colors, preferences, saving, save } = useBulsaTheme();
   const { symbolFor, renames: allRenames } = useCategoryIcons();
   const { busy, error, run, clearError } = useSaveAction();
@@ -304,10 +305,10 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
       </View> : null}
     </View>
     {!pastRecurring && !window && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexBasis: 140 * fontScale, minWidth: 0 }}>
         <DateChip label="Start date" prefix="Start" value={start} disabled={busy} onChange={value => { setStart(value); clearMessages(); }} />
       </View>
-      <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexBasis: 140 * fontScale, minWidth: 0 }}>
         <DateChip label="End date" prefix="End" value={end} disabled={busy} onChange={value => { setEnd(value); clearMessages(); }} />
       </View>
     </View>}
@@ -320,7 +321,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
       {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 16, paddingRight: 4 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
           onPress={withInteractionSound(() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); })}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
           <IconTile icon={symbolFor(row.category)} />
           <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{row.category}</Text>
           <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>

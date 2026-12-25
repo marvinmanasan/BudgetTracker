@@ -132,7 +132,7 @@ export default function WalletDetails() {
             {/* Cash is the default wallet and cannot be renamed. */}
             {wallet.id !== cashWalletId && <Pressable accessibilityRole="button" accessibilityLabel="Rename Wallet" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(startRename, 'open')}
               style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, ...raised(C), alignItems: "center", justifyContent: "center", opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
-              <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
+              <BulsaSymbol filled name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
             </Pressable>}
           </View>
           {stackHeader && <Text accessibilityRole="header" style={ui.title}>{wallet.name}</Text>}

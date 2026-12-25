@@ -30,3 +30,11 @@ export function Divider() {
   const { colors: C } = useBulsaTheme();
   return <View style={{ height: 1, alignSelf: 'stretch', backgroundColor: C.track }} />;
 }
+
+/** The line above a row with an icon tile. It starts under the text, not under the tile. */
+export function RowLine({ top = 0 }: { top?: number }) {
+  const { colors: C } = useBulsaTheme();
+  const { fontScale } = useWindowDimensions();
+  // The tile grows with the text up to 1.5 times (see IconTile); 12 is the gap after it.
+  return <View pointerEvents="none" style={{ position: 'absolute', top, left: Math.ceil(40 * Math.min(1.5, fontScale)) + 12, right: 0, height: 1, backgroundColor: C.track }} />;
+}

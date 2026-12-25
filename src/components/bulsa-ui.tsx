@@ -74,13 +74,14 @@ export function walletIcon(name: string | undefined): SymbolName {
 }
 
 // A chosen chip: a light tint of its icon's hue behind the text, and the hue on its border and icon.
+// The ink is also the color of a thin bar beside that icon.
 const CHIP_TINTS: Record<TileHue, { light: string; dark: string; ink: string }> = {
   red: { light: '#FBE0D8', dark: '#4A231A', ink: '#FFA68F' }, blue: { light: '#DCE8F6', dark: '#1E3553', ink: '#9CC5F5' },
   gold: { light: '#F8E6BE', dark: '#46340F', ink: '#F2C766' }, plum: { light: '#F3DEEB', dark: '#452339', ink: '#F0A9D2' },
   green: { light: '#DAEDDD', dark: '#1E3B29', ink: '#93D3A6' }, teal: { light: '#D5ECEB', dark: '#173A3C', ink: '#86D3D3' },
   slate: { light: '#E4E4EC', dark: '#303247', ink: '#BFC3E6' }, orange: { light: '#FCE3CB', dark: '#4A2A12', ink: '#FFB47A' },
 };
-const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue ? { ink: C.accent, tint: C.selected }
+export const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue ? { ink: C.accent, tint: C.selected }
   : dark ? { ink: CHIP_TINTS[hue].ink, tint: CHIP_TINTS[hue].dark } : { ink: TILE_COLORS[hue].light, tint: CHIP_TINTS[hue].light };
 
 /**

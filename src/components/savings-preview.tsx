@@ -6,7 +6,8 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { savingsSummary } from '../lib/savings-summary';
 import { formatCentavos, percentLabel } from '../lib/money';
 import { ReadState, useUI } from './bulsa-form';
-import { IconTile, Icons, InfoHint, ListRow } from './bulsa-ui';
+import { IconTile, Icons, InfoHint } from './bulsa-ui';
+import { ManageIcons, ManageRow } from './manage-row';
 import { TextLink } from './monthly-limit-notice';
 import { SavingsProgress } from './savings-progress';
 
@@ -24,7 +25,7 @@ export function SavingsPreview({ row = false }: { row?: boolean } = {}) {
   try { if (goal && data) summary = savingsSummary(goal, data.contributions); }
   catch (cause) { calculationError = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   const amounts = goal && summary ? `${formatCentavos(summary.savedCentavos)} of ${formatCentavos(goal.targetCentavos)}` : '';
-  if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ListRow icon={Icons.target} title="Savings goals" onPress={open}
+  if (row) return error || !data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <ManageRow icon={ManageIcons.savings} title="Savings goals" onPress={open}
     value={amounts || (calculationError ? 'Open savings' : 'Set a goal')} />;
   // Overview card (redesign): goal name + target date + "Savings ›", "₱X of ₱Y", the bar, one hint.
   const shown = !readState && goal && summary ? { goal, summary } : null;

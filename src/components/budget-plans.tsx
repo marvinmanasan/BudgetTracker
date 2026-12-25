@@ -13,7 +13,8 @@ import { ReadState, useUI } from './bulsa-form';
 import { CenteredPopup } from './centered-popup';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
-import { IconTile, Icons, ListRow, type SymbolName } from './bulsa-ui';
+import { IconTile, Icons, type SymbolName } from './bulsa-ui';
+import { ManageIcons, ManageRow } from './manage-row';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 
 /**
@@ -55,7 +56,7 @@ export function BudgetPlans({ data, monthly, categories, rows }: { data: Ledger;
   // With an active limit its own caps take the "Category limits" row, so the month's row says so.
   const manage = (ruleActive: boolean) => <>
     {!selected && categories?.(ruleActive ? 'Monthly category limits' : 'Category limits')}
-    {!!periods.length && <ListRow icon={Icons.calendar} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
+    {!!periods.length && <ManageRow icon={ManageIcons.plans} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
     {history && <CenteredPopup plain onClose={() => setHistory(false)}
       footer={<BulsaButton secondary title="Close" onPress={() => setHistory(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>Spending plans</Text>
