@@ -1,0 +1,103 @@
+# Builds a Bulsa APK on GitHub, without an Expo build. It runs only from the branch github-apk-build.
+# To build another version, change the three values under env and push.
+name: APK
+
+on:
+  push:
+    branches: [github-apk-build]
+    paths: [.github/workflows/apk.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk
+
+env:
+  SOURCE: 923fd30adba9b9d4bed5f429277d76b61de3133e # release/2.2.0, frozen
+  VERSION: 2.2.0
+  BUILD: 23
+  # The certificate of every published Bulsa APK. An APK with another one cannot update the app.
+  CERTIFICATE: c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920
+
+jobs:
+  # No secret is used here, because this job runs code from many packages.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Make the Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - name: Build
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        env:
+          NODE_ENV: production
+      - name: Check the version
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging "$apk" | grep -E "^package:|^native-code|^minSdk|^targetSdk" | tee info.txt
+          grep -q "name='com.marvinmanasan.bulsa' versionCode='$BUILD' versionName='$VERSION'" info.txt
+          mkdir out && cp "$apk" out/unsigned.apk
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: not-for-install
+          path: out/unsigned.apk
+          retention-days: 7
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: not-for-install
+      - name: Sign with the Bulsa key
+        env:
+          BULSA_SIGNING: ${{ secrets.BULSA_SIGNING }}
+        run: |
+          if [ -z "$BULSA_SIGNING" ]; then
+            echo "::error::The build works. The signing key is not saved yet: add the repository secret BULSA_SIGNING, then re-run this job."
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/key"; mkdir "$key"; trap 'rm -rf "$key"' EXIT
+          printf %s "$BULSA_SIGNING" | base64 -d > "$key/all.json"
+          field() { jq -er ".$1" "$key/all.json"; }
+          field keystore | base64 -d > "$key/bulsa.jks"
+          export STORE_PASSWORD="$(field keystorePassword)" KEY_PASSWORD="$(field keyPassword)"
+          alias="$(field keyAlias)"
+          echo "::add-mask::$STORE_PASSWORD"; echo "::add-mask::$KEY_PASSWORD"; echo "::add-mask::$alias"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -c -P 16 4 unsigned.apk
+          "$tools/apksigner" sign --ks "$key/bulsa.jks" --ks-key-alias "$alias" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "Bulsa-$VERSION.apk" unsigned.apk
+          "$tools/apksigner" verify --print-certs "Bulsa-$VERSION.apk" | tee certs.txt
+          if ! grep -q "certificate SHA-256 digest: $CERTIFICATE" certs.txt; then
+            echo "::error::This is not the key of the published Bulsa APKs, so the APK could not update the app."
+            exit 1
+          fi
+          sha256sum "Bulsa-$VERSION.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Bulsa-${{ env.VERSION }}
+          path: Bulsa-${{ env.VERSION }}.apk
+          retention-days: 30
