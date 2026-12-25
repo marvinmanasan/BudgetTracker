@@ -6,14 +6,15 @@ import { saveCategoryAllocations, type CategoryPlan } from '../storage/categorie
 import { PRESET_CHOICES, limitCategory } from '../lib/choices';
 import { centavosInput } from '../lib/editing';
 import { parseBalance } from '../lib/form-money';
-import { formatCentavos, spendingLimitProgressPercent, spendingLimitStatus } from '../lib/money';
+import { formatCentavos, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useResponsive } from '../hooks/use-responsive';
-import { RealMoney } from './flow-parts';
+import { RealMoney, RowLine } from './flow-parts';
+import { SewnBar } from './stitches';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaButton } from './bulsa-button';
@@ -131,7 +132,6 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
   function closeEditor() { if (busy) return; setCategory(''); setAmount(''); setDraftError(''); setEditing(false); setOpened(null); }
   const limited = new Set(rows.map(row => row.category));
   const unlimited = [...spending.keys()].filter(name => !limited.has(name) && name.trim().toLowerCase() !== 'everything else');
-  const share = cap === null ? 0 : spendingLimitProgressPercent(Number(allocated <= BigInt(cap) ? allocated : BigInt(cap)), cap);
   const last = removed.at(-1);
   const footer = cap === null ? null : editing
     ? <BulsaButton title={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save Category Limit" disabled={blocked} onPress={saveCategory} />
@@ -151,18 +151,15 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
         <Text style={[ui.body, { color: C.muted }]}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{formatCentavos(Number(allocated))}</Text> of {formatCentavos(cap)} limit used by categories
         </Text>
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Monthly limit given to categories"
-          accessibilityValue={{ min: 0, max: 100, now: share, text: `${formatCentavos(Number(allocated))} of ${formatCentavos(cap)}` }}
-          style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: C.track }}>
-          <View style={{ height: '100%', width: `${share}%`, backgroundColor: allocated > BigInt(cap) ? C.warning : C.progress }} />
-        </View>
+        <SewnBar label="Monthly limit given to categories" value={Number(allocated)} whole={cap} color={C.progress} trackColor={C.track} overColor={C.warning} />
         {allocated > BigInt(cap) && <Text style={ui.error}>Category limits are above the monthly limit.</Text>}
       </View>
       {(rows.length > 0 || unlimited.length > 0) && <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, gap: 0 }]}>
         {rows.map((row, index) => {
           const limit = parseBalance(row.amount) ?? 0;
           const spent = spending.get(row.category) ?? 0;
-          return <View key={row.category} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
+          return <View key={row.category} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 16 }}>
+            {index > 0 && <RowLine />}
             <IconTile icon={symbolFor(row.category)} />
             <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
@@ -171,14 +168,15 @@ export function CategoryLimitForm({ month, initial, sourceError, sourceLoading, 
               </View>
               {!!data && <SpendingProgress label={`${row.category} limit used`} spent={spent} limit={limit} />}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <Text style={[ui.caption, { flexGrow: 1 }, spent > limit && { color: C.warning }]}>{data ? `${formatCentavos(spent)} spent${spent > limit ? ` · ${spendingLimitStatus(limit - spent)}` : ''}` : ''}</Text>
+                {!!data && <Text style={[ui.caption, { width: '100%' }, spent > limit && { color: C.warning }]}>{`${formatCentavos(spent)} spent${spent > limit ? ` · ${spendingLimitStatus(limit - spent)}` : ''}`}</Text>}
                 <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={'Edit limit for ' + row.category} disabled={blocked} onPress={() => openEditor(row.category, row.amount)} />
                 <Chip kind="value" icon={Icons.trash} label="Remove" accessibilityLabel={'Remove limit for ' + row.category} disabled={blocked} onPress={() => void remove(row)} />
               </View>
             </View>
           </View>;
         })}
-        {unlimited.map((name, index) => <View key={name} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 8, borderTopWidth: rows.length || index ? 1 : 0, borderColor: C.track }}>
+        {unlimited.map((name, index) => <View key={name} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 12, minHeight: 64, paddingVertical: 8 }}>
+          {(rows.length > 0 || index > 0) && <RowLine />}
           <IconTile icon={symbolFor(name)} />
           <Text style={[ui.body, { flex: 1, minWidth: 96, fontWeight: '500' }]}>{name}</Text>
           <Chip kind="add" label="Add limit" accessibilityLabel={'Add limit for ' + name} disabled={blocked} onPress={() => openEditor(name)} />

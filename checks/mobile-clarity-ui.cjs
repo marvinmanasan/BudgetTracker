@@ -14,7 +14,7 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...no
 const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'&&n.props.title===title)||n.props.accessibilityLabel===title);
 // edit-total-budget (redesign): segmented modes, AmountCard, wallet cards, reason chips.
 mocks['react-native'].TextInput='TextInput';mocks['../components/bulsa-symbol']={BulsaSymbol:'Symbol'};
-mocks['../components/bulsa-ui']={AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})};
+mocks['../components/bulsa-ui']={walletIdIcon:id=>({ios:id,android:id,web:id}),AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',InfoHint:'InfoHint',SegmentedControl:'SegmentedControl',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})};
 mocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:new Proxy({},{get:(_,k)=>String(k)})})};
 // Guarded router over the expo-router mock; goToTab returns to the existing tab bar. Saved message and discard guard are recorded.
 let tabSwitches=[],toasts=[],leaves=0;

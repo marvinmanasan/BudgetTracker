@@ -199,7 +199,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   linkText: { color: C.accent, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   remove: { color: C.warning },
   dim: { opacity: 0.6 },
-  manageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderColor: C.track },
+  manageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 8, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderColor: C.track },
   manageName: { flex: 1, minWidth: 96 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   preview: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.button, boxShadow: buttonShadow(C), alignItems: 'center', justifyContent: 'center' },

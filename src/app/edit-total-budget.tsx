@@ -12,7 +12,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { AmountCard, ChangeAmounts, Chip, ChipGrid, IconTile, Icons, InfoHint, SegmentedControl, type Segment, type SymbolName } from '../components/bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, ChipGrid, IconTile, Icons, InfoHint, SegmentedControl, walletIdIcon, type Segment, type SymbolName } from '../components/bulsa-ui';
 import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
 import { MoneyReview } from '../components/money-review';
 import { totalBudgetPreview, adjustmentTarget, staleTotalBudgetReview, type AdjustmentMode } from '../lib/total-budget';
@@ -38,7 +38,6 @@ const money = (centavos: number) => formatCentavos(centavos);
 const signed = (centavos: number) => centavos === 0 ? money(0) : `${centavos > 0 ? '+' : '−'}${money(Math.abs(centavos))}`;
 /** Centavos as text the amount fields accept ("124.87"), without ₱ or commas. */
 const inputText = (centavos: number) => `${Math.trunc(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
-const walletIcon = (name: string) => name.trim().toLowerCase() === 'cash' ? Icons.cash : Icons.wallet;
 
 /** Change to Total Budget the typed amount asks for, or null while the amount is not usable. */
 function deltaFor(mode: AdjustmentMode, input: string, totalCentavos: number) {
@@ -263,7 +262,7 @@ export default function EditTotalBudget() {
                 accessibilityState={{ checked: !!draft, disabled: busy }} disabled={busy} onPress={withInteractionSound(() => toggleWallet(wallet.id), 'selection')}
                 style={({ pressed }) => ({ flexGrow: 1, flexBasis: 160, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
                 <View>
-                  <IconTile icon={walletIcon(wallet.name)} />
+                  <IconTile icon={walletIdIcon(wallet.id)} />
                   {!!draft && <View style={{ position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
                     <BulsaSymbol name={Icons.check} size={12} tintColor={C.onAccent} accessible={false} />
                   </View>}

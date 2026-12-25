@@ -38,7 +38,7 @@ async function categorySaveChecks(){
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}})},
   '../hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},
   './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
-  './bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},
+  './stitches':{SewnBar:'SewnBar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile',Icons:{}},
   './undo-notice':{UndoBar:'UndoBar'},'../services/feedback':{feedback(){}},
   './monthly-limit-notice':{SoftButton:'SoftButton',SpendingProgress:'Progress'},
  };

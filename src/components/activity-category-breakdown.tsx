@@ -9,10 +9,9 @@ import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { BulsaSymbol } from './bulsa-symbol';
-import { IconTile, type SymbolName } from './bulsa-ui';
+import { chipColors, IconTile, type SymbolName } from './bulsa-ui';
 import { useUI } from './bulsa-form';
 import { displayText } from '../constants/type';
-import { hueBar } from '../constants/hues';
 
 const collapseIcon: SymbolName = { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' };
 const expandIcon: SymbolName = { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' };
@@ -73,7 +72,7 @@ export function ActivityCategoryBreakdown({ data, month, walletId, selected, onS
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ marginLeft: 'auto', ...displayText(C, 16, 24), color: C.text, flexShrink: 1 }}>{formatCentavos(row.amountCentavos)}</Text>
               </View>
               <View style={{ height: 8, borderRadius: 4, backgroundColor: on ? C.surface : C.track, overflow: 'hidden' }}>
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: hueBar(icon, C, dark), width: `${largest > 0 ? Math.max(2, Math.round(row.amountCentavos / largest * 100)) : 0}%` }} />
+                <View style={{ height: 8, borderRadius: 4, backgroundColor: chipColors(C, dark, icon.hue).ink, width: `${largest > 0 ? Math.max(2, Math.round(row.amountCentavos / largest * 100)) : 0}%` }} />
               </View>
             </View>
           </Pressable>;

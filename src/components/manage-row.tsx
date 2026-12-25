@@ -4,6 +4,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from './bulsa-ui';
+import { RowLine } from './flow-parts';
 
 /** Icons and tile colors of the rows in Budgets, as drawn. */
 export const ManageIcons = {
@@ -25,8 +26,7 @@ export function ManageRow({ icon, title, value, onPress, warning = false }: { ic
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${value}`} onPress={() => { interactionSound('tap'); onPress(); }}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <IconTile icon={icon} />
-    {/* The line starts under the text, not under the tile. */}
-    <View pointerEvents="none" style={[styles.line, { left: Math.ceil(40 * Math.min(1.5, fontScale)) + 12, backgroundColor: C.track }]} />
+    <RowLine top={-1} />
     <View style={[styles.text, stack && styles.stacked]}>
       <Text style={[styles.title, !stack && styles.wide, { color: C.text }]}>{title}</Text>
       <Text style={[styles.value, !stack && { maxWidth: 96 * fontScale, textAlign: 'right' }, { color: warning ? C.warning : C.muted }]}>{value}</Text>
@@ -40,7 +40,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   text: { flex: 1, minWidth: 0, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2 },
-  line: { position: 'absolute', right: 0, top: -1, height: 1 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   wide: { flex: 1 },
   value: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
