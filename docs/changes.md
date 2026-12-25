@@ -4,6 +4,33 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-25 — Smoke test of 3.0.0, a faster app and Denim in blue
+
+- Why: the owner asked for a smoke test, more speed, and no brown buttons in Denim.
+- **Denim is blue.** Main buttons, chosen rows, progress bars, chosen categories, the Adjust button and the floating messages are denim blue in light and dark. Orange stays for the thread, rivets and the icons on the pocket. Stitched leather looks the same.
+- **Saving.** The closing slide starts first, and Overview is drawn again one frame later (`afterClosing`). Slides take 0.2 s instead of 0.45 s.
+- **Less redrawing.** A saved setting redraws only the parts that show settings (`useBulsaLook` for colors alone). Activity keeps the rows of unchanged records.
+- **Long histories.** Totals use plain numbers while they are exact (`src/lib/exact-sum.ts`), and a date that was checked once is not checked again.
+- **Storage.** `bulsa.db` uses write-ahead logging, so a save waits for the phone's storage once. Copy `bulsa.db-wal` together with `bulsa.db` when you copy the file by hand.
+- **Crash screen** uses the colors that were last on screen (`lastLook`).
+- **Wallets** keeps names such as GCash whole in large text. **Set balance** moves under the name when both do not fit.
+
+Times on the emulator in Expo Go (development mode), in ms:
+
+| Step | 6 records, before | 6 records, now | 2,000 records, before | 2,000 records, now |
+|---|---|---|---|---|
+| Open Add Expense | 505 | 335 | 351 | 340 |
+| Back from Add Expense | 388 | 271 | 368 | 305 |
+| Open Savings | 590 | 339 | 499 | 400 |
+| Back from Savings | 302 | 270 | 372 | 305 |
+| Confirm Expense | 845 | 574 | 884 | 682 |
+
+- Checks: typecheck, lint and every file in `checks/`. A web harness opened 39 screens and forms in Denim, light and dark, and looked for brown fills: only the gold coins and the red Delete buttons were found. The smoke test on the emulator covered all four looks, with no crash and no wrong total.
+- **Known problem: going back.** The closing screen's content disappears one to four frames before the slide (0.02 to 0.07 s), so an empty page shows for a moment. It is in every screen and was there before this work. A fade in place of the slide was tried and made the empty time longer, so it was not kept. The cause is not proven; it looks like native code in `react-native-reanimated` or `react-native-screens`, which Expo Go does not let us change. Try `react-native-reanimated` 4.7.2 in the next build.
+- Also open: a real phone, an installed APK, and App Lock locking (the emulator has no PIN).
+
+---
+
 ## 2026-12-25 — Bulsa 3.0.0: the new design and the daily features (parts 3 to 13)
 
 - Why: the owner approved the drawings of every screen and asked for them 1 to 1, working, fast and with good transitions.

@@ -28,6 +28,7 @@ Source version only. No published APK yet.
 ### Speed
 
 - New totals show as soon as a record is saved, without a full re-read.
+- Screens open and close faster.
 
 ## 2.2.0 — Android Build 23
 

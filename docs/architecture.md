@@ -113,6 +113,9 @@ Rules for new UI:
 |---|---|---|
 | Shared store | `src/hooks/shared-store.ts` | One copy per data type (ledger, savings, limits, plans, monthly limits, category plan, choices). `loaded` is tracked apart from `data` (a read can be null). `refreshAllSharedData()` after restore, reset, undo and category changes. |
 | Instant updates | `src/hooks/ledger-store.ts`, `put` in `shared-store.ts` | After a committed add, edit, delete or Undo of an income or expense, `showSavedLedger` shows the ledger the save returned. It is built from the snapshot the save already read and equals a fresh `getLedger()`. `put` ignores older reads still running and leaves the copy stale, so an idle read checks it against the database. |
+| Slide before redraw | `afterClosing` in `src/hooks/ledger-store.ts` | A form that closes after its save starts its closing slide first. The saved records show one frame later. |
+| Colors alone | `useBulsaLook` in `src/hooks/use-bulsa-theme.tsx` | The colors and whether they are dark. Use it in parts that need no other setting, so a saved setting does not redraw them. `useBulsaTheme` also gives the settings. |
+| Exact totals | `src/lib/exact-sum.ts` | Adds centavos as plain numbers while the sum is exact, and as BigInt only beyond that. |
 | Change counter | `src/storage/data-version.ts`, `withDatabase` in `database.ts` | Goes up only when SQLite's `total_changes()` moves (a real row change). |
 | Screen hook | `src/hooks/shared-data.ts` | `useSharedResource`: shows the copy at once; on focus, after the next frame, re-reads only if the counter moved since the copy was read (`refreshIfStale`). Identical results never notify screens. `loading` only on the first read; `staleError` for a failed quiet refresh. |
 | Preload | `src/hooks/preload-app-data.ts`, `src/app/_layout.tsx` | Reads everything at start; the splash stays up until done (max 3 s). Tabs use `lazy: false` (all drawn at start) and `freezeOnBlur` (hidden tabs never redraw). |
