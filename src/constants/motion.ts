@@ -38,4 +38,6 @@ export const Motion = {
   sewBarWait: 260,
   /** The message with Undo coming up over the tab bar. */
   message: { duration: 240, easing: settle },
+  /** A message or a card fading out. */
+  fade: { duration: 160, easing: Easing.bezier(0, 0, 0.58, 1) },
 } as const;

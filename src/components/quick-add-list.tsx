@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useResponsive } from '../hooks/use-responsive';
@@ -11,7 +11,9 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons } from './bulsa-ui';
 import { DailyIcons, HueTile, quickAddTile } from './overview-parts';
 
-const MOVE = { duration: 200 };
+const MOVE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) };
+// The paper a held row lies on.
+const LIFTED = { stitched: { light: '#F9DDB4', dark: '#54392B' }, denim: { light: '#F8DDBB', dark: '#364868' } };
 
 /** How tall each row is. The rows are placed by hand, so that one can be dragged over the others. */
 export function useRowHeights() {
@@ -19,19 +21,20 @@ export function useRowHeights() {
   // Little room: the three buttons go under the name instead of beside it.
   const stacked = width < 360 || fontScale > 1.3;
   const row = Math.ceil(44 * Math.max(1, fontScale) + 20) + (stacked ? 48 : 0);
-  const choose = Math.ceil(24 * Math.max(1, fontScale)) + 36;
+  // Its button and the room under it.
+  const choose = Math.max(48, Math.ceil(24 * fontScale) + 14) + 12;
   return { stacked, row, heightOf: (chip: QuickAddChip | undefined) => row + (chip?.needsCategory ? choose : 0) };
 }
 
 type RowProps = {
-  chip: QuickAddChip; top: number; place: string; first: boolean; held: boolean; stacked: boolean; height: number; rowHeight: number; disabled: boolean;
+  chip: QuickAddChip; top: number; /** The lowest top a held row can have. */ lowest: number; place: string; first: boolean; held: boolean; stacked: boolean; height: number; rowHeight: number; disabled: boolean;
   onEdit: (chip: QuickAddChip) => void; onRemove: (chip: QuickAddChip) => void;
   /** The row is held at this top. */
   onHold: (id: string, top: number) => void; onDrop: () => void; onStep: (chip: QuickAddChip, step: 1 | -1) => void;
 };
 
-export const QuickAddRow = memo(function QuickAddRow({ chip, top, place, first, held, stacked, height, rowHeight, disabled, onEdit, onRemove, onHold, onDrop, onStep }: RowProps) {
-  const { colors: C } = useBulsaTheme();
+export const QuickAddRow = memo(function QuickAddRow({ chip, top, lowest, place, first, held, stacked, height, rowHeight, disabled, onEdit, onRemove, onHold, onDrop, onStep }: RowProps) {
+  const { colors: C, dark, preferences } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
   const y = useSharedValue(top);
   const grip = useRef({ finger: 0, top: 0 });
@@ -39,13 +42,13 @@ export const QuickAddRow = memo(function QuickAddRow({ chip, top, place, first, 
   useEffect(() => { if (!held) y.set(withTiming(top, MOVE)); }, [held, top, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const follow = ({ nativeEvent }: GestureResponderEvent) => {
-    const at = grip.current.top + nativeEvent.pageY - grip.current.finger;
+    const at = Math.max(0, Math.min(lowest, grip.current.top + nativeEvent.pageY - grip.current.finger));
     y.set(at);
     onHold(chip.id, at);
   };
   const button = (icon: typeof Icons.edit, label: string, color: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.button, pressed && styles.pressed]}><BulsaSymbol name={icon} size={20} tintColor={color} accessible={false} /></Pressable>;
-  return <Animated.View style={[styles.row, { height }, held && { zIndex: 1, backgroundColor: C.selected, boxShadow: `0px 8px 16px -4px ${C.shadow}, 0px 2px 6px ${C.shadow}` }, slide]}>
+  return <Animated.View style={[styles.row, { height }, held && { zIndex: 1, backgroundColor: LIFTED[preferences.themeStyle][dark ? 'dark' : 'light'], boxShadow: '0px 6px 12px rgba(0,0,0,0.22)' }, slide]}>
     {!first && !held && <View style={[styles.line, { backgroundColor: C.track }]} />}
     <View style={[styles.content, stacked && styles.stacked, { height: rowHeight }]}>
       <View style={[styles.about, stacked && styles.wide]}>
@@ -64,7 +67,7 @@ export const QuickAddRow = memo(function QuickAddRow({ chip, top, place, first, 
           onStartShouldSetResponder={() => !disabled} onMoveShouldSetResponder={() => !disabled} onResponderTerminationRequest={() => false}
           // true: the list under it does not scroll while a row is held.
           onResponderGrant={event => { grip.current = { finger: event.nativeEvent.pageY, top }; follow(event); return true; }}
-          onResponderMove={follow} onResponderRelease={onDrop} onResponderTerminate={onDrop} style={styles.button}>
+          onResponderMove={follow} onResponderRelease={onDrop} onResponderTerminate={onDrop} style={[styles.button, styles.grip]}>
           <BulsaSymbol name={DailyIcons.drag} size={20} tintColor={C.muted} accessible={false} />
         </View>
       </View>
@@ -85,6 +88,7 @@ const styles = StyleSheet.create({
   detail: { fontSize: 14, lineHeight: 20 },
   buttons: { flexDirection: 'row' },
   button: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  grip: { marginRight: -3 },
   pressed: { opacity: 0.6 },
   choose: { paddingLeft: 68, paddingRight: 16 },
   chooseButton: { minHeight: 48 },

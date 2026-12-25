@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { Chip } from '../components/bulsa-ui';
 import { cardLook } from '../components/overview-parts';
 import { QuickAddRow, useRowHeights } from '../components/quick-add-list';
 import { QuickAddForm } from '../components/quick-add-popups';
-import { UndoBar } from '../components/undo-notice';
+import { UndoMessage } from '../components/undo-message';
 import { quickAddsResource, showSaved } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -20,7 +21,7 @@ const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : '
 
 /** Add, change, order and remove the quick adds. */
 export default function QuickAdds() {
-  const ui = useUI();
+  const ui = useUI(), insets = useSafeAreaInsets();
   const { colors: C } = useBulsaTheme();
   const { data, loading, error, reload } = useSharedResource(quickAddsResource);
   const { stacked, row, heightOf } = useRowHeights();
@@ -98,7 +99,7 @@ export default function QuickAdds() {
     setForm(null);
   }
   const full = chips.length >= MAX_QUICK_ADDS;
-  return <BulsaScreen header={<BackButton />} footer={removed && <UndoBar message={`${removed.name} removed.`} busy={false} onUndo={undoRemoval} onDismiss={() => void finishRemoval()} />}>
+  return <View style={styles.screen}><BulsaScreen header={<BackButton />}>
     <View>
       <Text accessibilityRole="header" style={ui.title}>Quick add</Text>
       <Text style={[styles.small, { color: C.muted }]}>One tap saves the expense. Drag the dots to reorder.</Text>
@@ -106,19 +107,25 @@ export default function QuickAdds() {
     {!data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       {chips.length > 0 && <View style={[cardLook(C), { height: total }]}>
         {/* Always in the saved order, so that a row is moved and never drawn anew. */}
-        {chips.map(chip => <QuickAddRow key={chip.id} chip={chip} top={tops.get(chip.id)!} place={`${ids.indexOf(chip.id) + 1} of ${ids.length}`} first={ids[0] === chip.id}
+        {chips.map(chip => <QuickAddRow key={chip.id} chip={chip} top={tops.get(chip.id)!} lowest={total - heightOf(chip)} place={`${ids.indexOf(chip.id) + 1} of ${ids.length}`} first={ids[0] === chip.id}
           held={held === chip.id} stacked={stacked} height={heightOf(chip)} rowHeight={row} disabled={held !== null && held !== chip.id}
           onEdit={item => { setProblem(''); setForm({ chip: item }); }} onRemove={item => void remove(item)} onHold={hold} onDrop={() => { setHeld(null); void saveOrder(ids); }} onStep={step} />)}
       </View>}
       {!!problem && <Text accessibilityLiveRegion="polite" style={ui.error}>{problem}</Text>}
-      <Chip kind="add" label="New quick add" disabled={full} style={styles.add} onPress={() => { setProblem(''); setForm({ chip: null }); }} />
-      <Text style={[styles.small, { color: C.muted }]}>{chips.length} of {MAX_QUICK_ADDS} used{full ? '. Remove one to add another.' : ''}</Text>
+      <View style={styles.more}>
+        <Chip kind="add" label="New quick add" disabled={full} style={styles.add} onPress={() => { setProblem(''); setForm({ chip: null }); }} />
+        <Text style={[styles.small, { color: C.muted }]}>{chips.length} of {MAX_QUICK_ADDS} used{full ? '. Remove one to add another.' : ''}</Text>
+      </View>
     </>}
     {form && <QuickAddForm key={form.chip?.id ?? 'new'} chip={form.chip} chips={chips} onClose={() => setForm(null)} onSave={save} />}
-  </BulsaScreen>;
+  </BulsaScreen>
+    <UndoMessage message={removed ? `${removed.name} removed.` : ''} bottom={insets.bottom + 24} onUndo={undoRemoval} />
+  </View>;
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  more: { gap: 8 },
   small: { fontSize: 14, lineHeight: 20 },
   add: { minHeight: 52 },
 });

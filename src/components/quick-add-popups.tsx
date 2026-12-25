@@ -1,6 +1,9 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { showSaved } from '../hooks/daily-store';
+import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { POPUP_SHADOW, ring } from '../constants/raised';
+import { displayText } from '../constants/type';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -10,16 +13,14 @@ import { PRESET_CHOICES } from '../lib/choices';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
 import { QUICK_ADD_NAME_MAX_LENGTH, validateQuickAdd } from '../lib/quick-adds';
-import { estimateTextWidth, shouldStack } from '../lib/responsive';
-import { feedback, typingSound } from '../services/feedback';
-import { addChoice, getChoices } from '../storage/choices';
+import { columnWidth, estimateTextWidth, fitColumns, longestWord, shouldStack } from '../lib/responsive';
+import { feedback, interactionSound, typingSound } from '../services/feedback';
 import type { QuickAddChip, QuickAddInput } from '../storage/quick-adds';
 import { BulsaButton } from './bulsa-button';
-import { useUI } from './bulsa-form';
-import { AmountCard, Chip } from './bulsa-ui';
-import { CenteredPopup } from './centered-popup';
-import { ChoiceChipGroups } from './choice-chip-groups';
-import { HueTile, quickAddTile } from './overview-parts';
+import { BulsaSymbol } from './bulsa-symbol';
+import { chipColors, Icons } from './bulsa-ui';
+import { SelectionFade } from './motion-views';
+import { HueTile, Press, quickAddTile } from './overview-parts';
 
 const NO_PRICE = 'Enter an amount above ₱0.';
 const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : 'Could not save. Try again.';
@@ -41,11 +42,41 @@ function useSaving() {
   return { busy, error, setError, run };
 }
 
+const POPUP_WIDTH = 520;
+/** A small window over the screen, as wide as the cards under it. */
+function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () => void; children: ReactNode }) {
+  const { colors: C } = useBulsaTheme();
+  const still = useReducedMotion();
+  return <Modal visible transparent animationType={still ? 'none' : 'fade'} presentationStyle="overFullScreen" onRequestClose={() => { if (!busy) { interactionSound('close'); onClose(); } }}>
+    <SafeAreaView style={styles.behind}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.middle}>
+        <View accessibilityViewIsModal style={[styles.popup, { backgroundColor: C.surface, boxShadow: `${ring(C)}, ${POPUP_SHADOW}` }]}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.inside}>{children}</ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  </Modal>;
+}
+
+/** The big amount, whose label turns into what is wrong with it. */
+function AmountField({ value, bad, editable, autoFocus, onChange, onSubmit }: { value: string; bad: boolean; editable: boolean; autoFocus?: boolean; onChange: (text: string) => void; onSubmit: () => void }) {
+  const { colors: C } = useBulsaTheme();
+  const field = useRef<React.ComponentRef<typeof TextInput>>(null);
+  return <Pressable accessible={false} onPress={() => field.current?.focus()} style={[styles.amount, { backgroundColor: C.surface, borderColor: bad ? C.warning : C.accent }]}>
+    <Text accessibilityLiveRegion="polite" style={[styles.small, { color: bad ? C.warning : C.muted }]}>{bad ? NO_PRICE : 'Amount'}</Text>
+    <View style={styles.amountLine}>
+      <Text accessible={false} style={[displayText(C, 36, 40), { color: C.progress }]}>₱</Text>
+      <TextInput ref={field} accessibilityLabel="Amount" value={value} editable={editable} autoFocus={autoFocus} keyboardType="decimal-pad" returnKeyType="done" selectionColor={C.accent} onSubmitEditing={onSubmit}
+        onChangeText={text => { typingSound(value, text); onChange(text); }} style={[styles.amountInput, displayText(C, 36), { color: C.text }]} />
+    </View>
+  </Pressable>;
+}
+
 /** Save and Cancel beside each other, or one above the other with large text. */
 function Buttons({ save, busy, onSave, onClose }: { save: string; busy: boolean; onSave: () => void; onClose: () => void }) {
   const { fontScale, contentWidth } = useResponsive();
   const width = estimateTextWidth('Saving…', 16, fontScale, true) + 34;
-  const side = shouldStack({ available: contentWidth - 40, gap: 12, itemWidths: [width, width] }) ? null : styles.half;
+  const side = shouldStack({ available: Math.min(contentWidth, POPUP_WIDTH) - 40, gap: 12, itemWidths: [width, width] }) ? null : styles.half;
   return <View style={side ? styles.buttons : styles.stack}>
     <View style={side}><BulsaButton title={busy ? 'Saving…' : save} disabled={busy} onPress={onSave} /></View>
     <View style={side}><BulsaButton secondary title="Cancel" disabled={busy} sound="close" onPress={onClose} /></View>
@@ -54,41 +85,39 @@ function Buttons({ save, busy, onSave, onClose }: { save: string; busy: boolean;
 
 /** Asked once for a starter chip, before its first save. */
 export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: QuickAddChip; walletName: string; onSave: (amountCentavos: number) => Promise<void>; onClose: () => void }) {
-  const ui = useUI();
+  const { colors: C } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
+  const [bad, setBad] = useState(false);
   const [amount, setAmount] = useState(() => amountInput(chip.amountCentavos));
   const { busy, error, setError, run } = useSaving();
   function save() {
     const centavos = parseAmountToCentavos(amount);
-    if (!centavos) { feedback('error'); setError(NO_PRICE); return; }
+    if (!centavos) { feedback('error'); setBad(true); return; }
     run(() => onSave(centavos));
   }
-  return <CenteredPopup plain busy={busy} onClose={onClose}>
+  return <QuickPopup busy={busy} onClose={onClose}>
     <View style={styles.top}>
       <HueTile {...quickAddTile(chip.name, chip.category, symbolFor)} />
       <View style={styles.grow}>
-        <Text accessibilityRole="header" style={ui.heading}>Set your {chip.name} price</Text>
-        {!!walletName && <Text style={[ui.caption, styles.small]}>Paid from {walletName}</Text>}
+        <Text accessibilityRole="header" style={[styles.heading, displayText(C, 20, 24), { color: C.text }]}>Set your {chip.name} price</Text>
+        {!!walletName && <Text style={[styles.small, { color: C.muted }]}>Paid from {walletName}</Text>}
       </View>
     </View>
-    <AmountCard emphasis autoFocus label="Amount" value={amount} editable={!busy} issue={error} returnKeyType="done" onSubmitEditing={save}
-      onChangeText={text => { setAmount(text); setError(''); }} />
-    <Text style={[ui.caption, styles.small]}>Asked only once. Next time, one tap saves it.</Text>
+    <AmountField autoFocus value={amount} editable={!busy} bad={bad} onSubmit={save} onChange={text => { setAmount(text); setBad(false); setError(''); }} />
+    <Text style={[styles.small, { color: C.muted }]}>Asked only once. Next time, one tap saves it.</Text>
+    {!!error && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>{error}</Text>}
     <Buttons save="Save" busy={busy} onSave={save} onClose={onClose} />
-  </CenteredPopup>;
+  </QuickPopup>;
 }
 
 /** A new quick add, or a change to one. chip: null for a new one. */
 export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddChip | null; chips: readonly QuickAddChip[]; onSave: (chip: QuickAddInput) => Promise<void>; onClose: () => void }) {
-  const ui = useUI();
   const { colors: C } = useBulsaTheme();
   const { data: custom } = useSharedResource(choicesResource('expense'));
   const [id] = useState(() => chip?.id ?? newRecordId('chip'));
   const [name, setName] = useState(chip?.name ?? '');
   const [amount, setAmount] = useState(() => chip ? amountInput(chip.amountCentavos) : '');
   const [category, setCategory] = useState(chip && !chip.needsCategory ? chip.category : '');
-  /** null: not adding a category now. */
-  const [newCategory, setNewCategory] = useState<string | null>(null);
   const [issue, setIssue] = useState<'name' | 'amount' | 'category' | null>(null);
   const { busy, error, setError, run } = useSaving();
   const clear = () => { setIssue(null); setError(''); };
@@ -104,42 +133,52 @@ export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddC
       await onSave({ id, name: ready.name, category, amountCentavos });
     });
   }
-  function saveCategory() {
-    const typed = newCategory?.trim() ?? '';
-    run(async () => {
-      await addChoice({ id: newRecordId('choice'), kind: 'expense', name: typed, icon: null });
-      showSaved(choicesResource('expense'), await getChoices('expense'));
-      setCategory(typed);
-      setNewCategory(null);
-      setIssue(null);
-    });
-  }
-  const sections = [{ options: [...PRESET_CHOICES.expense.map(item => ({ id: item, name: item })), ...(custom ?? [])].map(item => ({ id: item.id, name: item.name })) }];
-  const field = [styles.input, { color: C.text, borderColor: C.outline }];
+  const pick = useCallback((next: string) => { setCategory(next); setIssue(null); setError(''); }, [setError]);
+  const names = [...PRESET_CHOICES.expense, ...(custom ?? []).map(item => item.name)];
   const lost = chip?.needsCategory && !category;
-  return <CenteredPopup plain busy={busy} onClose={onClose} footer={<Buttons save={chip ? 'Save' : 'Add'} busy={busy} onSave={save} onClose={onClose} />}>
-    <Text accessibilityRole="header" style={ui.heading}>{chip ? `Edit ${chip.name}` : 'New quick add'}</Text>
+  return <QuickPopup busy={busy} onClose={onClose}>
+    <Text accessibilityRole="header" style={[styles.heading, displayText(C, 20, 24), { color: C.text }]}>{chip ? `Edit ${chip.name}` : 'New quick add'}</Text>
     <View>
-      <Text style={[ui.caption, styles.small]}>Name</Text>
-      <TextInput accessibilityLabel="Name" value={name} editable={!busy} maxLength={QUICK_ADD_NAME_MAX_LENGTH} returnKeyType="next" style={field}
+      <Text accessibilityLiveRegion="polite" style={[styles.small, { color: issue === 'name' ? C.warning : C.muted }]}>{issue === 'name' ? 'Enter a name.' : 'Name'}</Text>
+      <TextInput accessibilityLabel="Name" value={name} editable={!busy} maxLength={QUICK_ADD_NAME_MAX_LENGTH} returnKeyType="next" autoFocus={!chip} style={[styles.input, { color: C.text, borderColor: C.outline }]}
         onChangeText={text => { typingSound(name, text); setName(text); clear(); }} />
-      {issue === 'name' && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>Enter a name.</Text>}
     </View>
-    <AmountCard label="Amount" value={amount} editable={!busy} issue={issue === 'amount' ? NO_PRICE : ''} onChangeText={text => { setAmount(text); clear(); }} />
+    <AmountField value={amount} editable={!busy} bad={issue === 'amount'} onSubmit={save} onChange={text => { setAmount(text); clear(); }} />
     <View style={styles.category}>
       <Text accessibilityLiveRegion="polite" style={[styles.small, { color: issue === 'category' || lost ? C.warning : C.muted }]}>
         {lost ? 'Its category was deleted. Choose a new one.' : issue === 'category' ? 'Choose a category.' : 'Category'}</Text>
-      <ChoiceChipGroups label="Category" sections={sections} value={category} disabled={busy} onChange={value => { setCategory(value); clear(); }} />
-      {newCategory === null ? <Chip kind="add" label="New category" disabled={busy} onPress={() => { setNewCategory(''); clear(); }} style={styles.add} />
-        : <View style={styles.newCategory}>
-          <TextInput accessibilityLabel="New category name" placeholder="New category" placeholderTextColor={C.muted} value={newCategory} editable={!busy} autoFocus maxLength={80} returnKeyType="done" onSubmitEditing={saveCategory}
-            onChangeText={text => { typingSound(newCategory, text); setNewCategory(text); clear(); }} style={[field, styles.grow]} />
-          <Chip kind="value" label="Add" accessibilityLabel="Add category" disabled={busy || !newCategory.trim()} onPress={saveCategory} style={styles.add} />
-        </View>}
+      <Categories names={names} value={category} disabled={busy} onChange={pick} />
     </View>
-    {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
-  </CenteredPopup>;
+    {!!error && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>{error}</Text>}
+    <Buttons save={chip ? 'Save' : 'Add'} busy={busy} onSave={save} onClose={onClose} />
+  </QuickPopup>;
 }
+
+const GAP = 8;
+/** The categories in up to three columns; fewer when large text needs the room for a whole word. */
+function Categories({ names, value, disabled, onChange }: { names: string[]; value: string; disabled: boolean; onChange: (name: string) => void }) {
+  const { fontScale, contentWidth } = useResponsive();
+  const available = Math.min(contentWidth, POPUP_WIDTH) - 40;
+  const columns = fitColumns({ available, gap: GAP, minItemWidth: estimateTextWidth(longestWord(names), 16, fontScale, true) + 4, max: 3 });
+  const width = columnWidth(available, GAP, columns);
+  return <View accessibilityRole="radiogroup" accessibilityLabel="Category" style={styles.categories}>
+    {names.map(name => <CategoryChoice key={name} name={name} width={width} selected={name === value} disabled={disabled} onChange={onChange} />)}
+  </View>;
+}
+
+const CategoryChoice = memo(function CategoryChoice({ name, width, selected, disabled, onChange }: { name: string; width: number; selected: boolean; disabled: boolean; onChange: (name: string) => void }) {
+  const { colors: C, dark } = useBulsaTheme();
+  const icon = useCategoryIcons().symbolFor(name);
+  const { ink, tint } = chipColors(C, dark, icon.hue);
+  return <Press accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={() => { onChange(name); interactionSound('tap'); }}
+    style={[styles.choice, { width, backgroundColor: C.surface, boxShadow: `inset 0px 0px 0px 1px ${C.track}` }]}>
+    <SelectionFade visible={selected} style={[styles.chosen, { backgroundColor: tint, boxShadow: `inset 0px 0px 0px 2px ${ink}` }]}>
+      <BulsaSymbol name={Icons.check} size={16} tintColor={ink} accessible={false} style={styles.check} />
+    </SelectionFade>
+    <BulsaSymbol filled name={icon} size={24} tintColor={ink} accessible={false} />
+    <Text style={[styles.choiceName, { color: C.text }]}>{name}</Text>
+  </Press>;
+});
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -150,6 +189,17 @@ const styles = StyleSheet.create({
   stack: { gap: 8 },
   input: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 0, borderBottomWidth: 1, fontSize: 16, fontWeight: '600' },
   category: { gap: 8 },
-  add: { minHeight: 48 },
-  newCategory: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  choice: { minHeight: 64, paddingHorizontal: 2, paddingVertical: 4, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  choiceName: { fontSize: 16, lineHeight: 24, fontWeight: '500', textAlign: 'center' },
+  chosen: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 16 },
+  check: { position: 'absolute', right: 8, top: 8 },
+  behind: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' },
+  middle: { flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center' },
+  popup: { width: '100%', maxWidth: POPUP_WIDTH, flexShrink: 1, borderRadius: 24 },
+  inside: { padding: 20, gap: 16 },
+  heading: { flexShrink: 1 },
+  amount: { borderWidth: 2, borderRadius: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, gap: 4 },
+  amountLine: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  amountInput: { flex: 1, minWidth: 0, minHeight: 48, padding: 0 },
 });

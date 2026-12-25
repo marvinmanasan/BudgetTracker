@@ -79,7 +79,7 @@ const CHIP_TINTS: Record<TileHue, { light: string; dark: string; ink: string }> 
   green: { light: '#DAEDDD', dark: '#1E3B29', ink: '#93D3A6' }, teal: { light: '#D5ECEB', dark: '#173A3C', ink: '#86D3D3' },
   slate: { light: '#E4E4EC', dark: '#303247', ink: '#BFC3E6' }, orange: { light: '#FCE3CB', dark: '#4A2A12', ink: '#FFB47A' },
 };
-const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue ? { ink: C.accent, tint: C.selected }
+export const chipColors = (C: BulsaColors, dark: boolean, hue?: TileHue) => !hue ? { ink: C.accent, tint: C.selected }
   : dark ? { ink: CHIP_TINTS[hue].ink, tint: CHIP_TINTS[hue].dark } : { ink: TILE_COLORS[hue].light, tint: CHIP_TINTS[hue].light };
 
 /**
