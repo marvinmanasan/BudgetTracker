@@ -396,6 +396,7 @@ Open Settings with the settings icon button at the top right of Overview.
 - **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
 - **App Lock:** asks for your fingerprint, face or phone PIN when Bulsa opens, and again after 30 seconds away. Set a screen lock on your phone first. Turning it on or off needs the same check. If you remove the phone's screen lock, Bulsa opens without asking, and you can still turn App Lock off. While App Lock is on, the recent-apps preview is blank and Android blocks screenshots of Bulsa.
 - **Send Feedback:** opens a public GitHub page in your browser. You need a GitHub account to post. Leave out balances and other private details.
+- **What's New:** everything new in this version. Tap a feature with an arrow to open it.
 - **Privacy Policy:** what Bulsa stores and when data leaves your phone.
 - **Credits and Licenses:** the open-source software, font and sounds in Bulsa, with their licences.
 - **Privacy and Storage:** your records and preferences stay on this phone. Bulsa does not connect to your bank, sync between devices or offer cloud recovery. Keep a backup.
