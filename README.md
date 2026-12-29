@@ -23,7 +23,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest release: **Bulsa 2.2.0** (Android build 23): App Lock, emojis for your categories, a backup reminder and clearer main screens. The 3.0.0 APK is built and works on the emulator, but it is not published yet. So the newest features in the list above, such as the two themes and quick add, are not in the download.
+Latest release: **Bulsa 3.0.0** (Android build 25): two themes, quick add, your thread, Until sahod, an alkansya for each savings goal, the month wrap and patches.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

@@ -4,6 +4,14 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — 3.0.0 published
+
+- Why: the owner opened build 25 on their phone and asked to publish it.
+- The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.0.0) has the APK and its notes. `main` now holds 3.0.0, and the README, features page and release notes link to the release.
+- Known: three small visual bugs, fixed in 3.1.0.
+
+---
+
 ## 2026-12-25 — 3.0.0 prepared for release
 
 - Why: the owner asked to prepare the release and to check code, documents and secrets first. Nothing is published yet.

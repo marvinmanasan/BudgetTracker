@@ -2,7 +2,16 @@
 
 ## 3.0.0 — Android Build 25
 
-Not published yet. Build 24 was a test build and works on an Android 16 emulator. Build 25 has the same features. It only completes the Credits list and corrects the date of the Privacy Policy.
+Released December 30, 2026.
+
+### Android Release
+
+- APK: `Bulsa-3.0.0.apk`, package `com.marvinmanasan.bulsa`, version 3.0.0, Android build 25; 60,770,586 bytes.
+- SHA-256: `F585547DAECEA03EF380CCB6E0B72BC6E57174D9080A9DCAAE50307643BAE6FA`.
+- Built on GitHub from source commit `a6387ff8f4ffb19a6d6a550427de70e1648b5d6d`, [run 51780053554](https://github.com/marvinmanasan/BudgetTracker/actions/runs/51780053554).
+- Signed with the same key as the earlier published APKs.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.0.0). The tag `v3.0.0` is on the build commit.
+- The developer opened build 25 on their own phone. Test build 24 has the same features and was checked on an Android 16 emulator: 5 of 5 cold starts, an update from 2.2.0 with records and total kept, saving an expense, quick add with Undo, and Share Picture. Not recorded: App Lock turned on, and saving or restoring a backup in this APK.
 
 **Save a backup before you update.** This version adds new kinds of records. Older versions cannot open them afterwards, and cannot restore a backup made with 3.0.0. Your records themselves do not change.
 
