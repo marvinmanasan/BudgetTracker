@@ -14,7 +14,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | File | Holds |
 |---|---|
 | `bulsa.db` | All financial records (tables below). Schema version 18. It uses write-ahead logging, so the newest records can be in `bulsa.db-wal`: copy both files together. |
-| `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, last used wallets, show limit on expense form, sounds, vibration, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened and whether the update card was seen. Not in backups. |
+| `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, last used wallets, show limit on expense form, sounds, vibration, App Lock, backup reminder dates, theme, hidden amounts, the two Overview switches, early warnings and the ones already shown, pocket fabrics, the last month wrap opened and whether the update card was seen. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
 ## Tables in `bulsa.db`
@@ -39,7 +39,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `bills` | A monthly schedule | `id`, `name`, `amountCentavos` (> 0), `category`, optional `walletId`, `dueDay` (1–31), `remind`, `startMonth`, `createdOn`, optional `endedOn` |
 | `bill_months` | One exception or payment for a bill and month | Key (`billId`, `month`), optional `movedTo`, `status` (paid, linked, skipped or null), `transactionId` required only for paid or linked rows. A unique index prevents reusing an expense. |
 | `low_amounts` | One warning setting per wallet | `walletId` (key), `amountCentavos` (zero or more), `warn` (0 or 1) |
-| `day_amounts` | The amount a finished day keeps | `date` (key), `amountCentavos` (zero or more). Written only when a bill or limit change would have moved that day's amount |
+| `day_amounts` | The amount a finished day keeps | `date` (key), `amountCentavos` (zero or more). Written only when a change of a bill, its payment or a limit would have moved that day's amount |
 | `payday` | The one payday schedule | `id` (always 1), `cadence`, `anchorDate`, `lowPerDayCentavos`, `showLowFirst` |
 | `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable; one emoji, or the id of an earlier ready-made icon), `previousNames` (nullable JSON list) |
 
@@ -68,6 +68,7 @@ erDiagram
   wallets ||--o{ transfers : "toWalletId"
   monthly_limits ||--o{ category_allocations : "month"
   savings_goals ||--o{ savings_contributions : "goalId"
+  bills ||--o{ bill_months : "billId"
   transactions ||--o| activity_order : "recordId"
   transfers ||--o| activity_order : "recordId"
   balance_changes ||--o| activity_order : "recordId"

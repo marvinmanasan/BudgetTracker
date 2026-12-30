@@ -1,6 +1,6 @@
 # Bulsa features
 
-Bulsa 3.1.0 is not published. This page describes the current source. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 3.1.0 does, and its limits. This version is not published yet, so this page describes the source code. The latest APK is 3.0.0, on [GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.0.0). See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 
@@ -8,7 +8,7 @@ Bulsa 3.1.0 is not published. This page describes the current source. See the [r
 - After a saved expense or income, its bill moves out of or into the pocket and the total counts to its new value. Bulsa stays on the screen the entry was started from.
 - Add Expense and Add Income buttons.
 - **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week.
-- **Your thread:** the last 7 days, the days sewn, and **No-spend day**.
+- **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**.
 - Upcoming bills appear after Quick add when bills exist. Settings can hide them and Your thread independently.
 - Income and expense summary by Day, Week, Month or Year, starting with This Month. Date arrows and written date ranges.
 - Cards for the active spending limit and the first savings goal, with a bar and the share used or saved.
@@ -18,8 +18,8 @@ Bulsa 3.1.0 is not published. This page describes the current source. See the [r
 
 ## Your thread
 
-- A month of days. A day with an expense, income, transfer or savings record is sewn. Balance corrections do not count. A no-spend day has its own star. A past day without records is loose.
-- Mark today or a loose day as a no-spend day, or add what was missed on that date.
+- A month of days. A day with an expense, income, transfer or savings record is sewn. Balance corrections do not count. A day marked as nothing spent gets a star. A past day without records is loose.
+- Tap **Spent nothing today** for today, or mark a loose day the same way, or add what was missed on that date.
 - A finished day with expenses within its daily budget gets a star. It keeps that star when a bill or limit changes later. One missed day in seven does not break the streak.
 
 ## Until sahod
@@ -36,7 +36,7 @@ Bulsa 3.1.0 is not published. This page describes the current source. See the [r
 
 ## Patches and fabrics
 
-- 9 patches: 7 days within budget, 7-day streak, ₱10,000 saved, 3 days at ₱0, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan.
+- 8 patches: 7 days within budget, 7-day streak, ₱10,000 saved, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan. The earlier patch 3 days at ₱0 stays for people who earned it.
 - A new patch waits until it is tapped to be sewn on. A sewn patch stays, even if a record is removed later.
 - Pocket fabrics: the theme's own leather or blue denim, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
 
@@ -138,7 +138,7 @@ Bulsa 3.1.0 is not published. This page describes the current source. See the [r
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
-- Backup format version 9 adds bills, monthly payment links and exceptions, and low wallet amounts. It also includes quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 8 still restore.
+- Backups use format version 10. They include bills, monthly payment links and exceptions, low wallet amounts, the daily amounts that finished days keep, quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 9 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - After a restore, the newest 3 safety copies stay and older ones are deleted.

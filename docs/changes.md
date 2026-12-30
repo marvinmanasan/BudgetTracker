@@ -4,12 +4,28 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — 3.1.0 documents match the published 3.0.0 (3.1.0)
+
+- Why: 3.1.0 still said that 3.0.0 has no public APK, and three documents conflicted with `main`. `main` is now joined into `release/3.1.0`. It brought documents only, so merging 3.1.0 later has no conflicts.
+- Checked README, features, user guide, privacy policy, release notes, architecture, data model and contributing against the code. Corrected: the thread button is **Spent nothing today**, not No-spend day; database 18 and backup format 10 in every place; the shortcuts module in the folder list; the newer settings in the list of what `bulsa-settings.db` holds; how `npm test` runs; and that "3 days at ₱0" shows only for people who earned it before.
+- The privacy policy, in both places, names the daily amounts kept for the stars. Its date is now December 30, 2026, because its text differs from the policy in 3.0.0.
+
+---
+
 ## 2026-12-30 — Finished days keep their star (3.1.0)
 
 - Changing a bill or a limit used to recalculate every past day it covers, so stars that were already earned could disappear. The change now counts from that day on. Finished days keep the daily amount they had. This covers editing, skipping, moving, linking and paying a bill, and changing, replacing or deleting any spending limit. Changing or deleting the expense that paid a bill is covered too.
 - A day's own records still count. An expense added late, changed or deleted can take or give a star. A first limit still counts for the days before it.
 - Database 18 adds `day_amounts`, and backups are now version 10. Older databases and backups open with the table empty. Stars changed by edits made before this update are not restored, because the old amounts were never saved.
 - Added `checks/day-amounts.cjs`: 12 kinds of change, payments changed later, late expenses, repeated changes, a failed write, backup, full reset, and 10 years of records. All 109 checks, lint and type checking passed. Changing a limit over 3,652 finished days with 10,000 records took 27 ms in Node. No APK was built.
+
+---
+
+## 2026-12-30 — 3.0.0 published
+
+- Why: the owner opened build 25 on their phone and asked to publish it.
+- The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.0.0) has the APK and its notes. `main` now holds 3.0.0, and the README, features page and release notes link to the release.
+- Known: three small visual bugs, fixed in 3.1.0.
 
 ---
 

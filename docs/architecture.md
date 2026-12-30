@@ -21,6 +21,7 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 | `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on. Not in Expo Go. |
 | `modules/bulsa-backup/` | Small Kotlin Expo module that opens Android's "create file" picker for saving backups. |
 | `modules/bulsa-sound/` | Small Kotlin Expo module that reads the ringer mode, so sounds stay quiet in Vibrate and Silent. |
+| `modules/bulsa-shortcuts/` | Small Kotlin Expo module for the two shortcuts on the app icon. Not in Expo Go. |
 | `checks/` | Plain Node test scripts. |
 | `scripts/` | Emulator commands for Windows, and generators for the sounds and the licence list. |
 
@@ -49,10 +50,10 @@ Rules:
 
 - Two SQLite files:
   - `bulsa.db` holds financial records.
-  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
+  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, the two Overview switches, early warnings and the ones already shown, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - The ledger reader normalizes and validates each transaction in one pass. Keep the field list in sync with the SELECT and the saved transaction snapshot. Transfer review compares serialized records, so field order matters.
-- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 17).
+- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 18).
 
 ## A money change
 
@@ -84,8 +85,8 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Backup and restore
 
-1. Export: read all financial tables, write version 9 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
-2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 9 accepted. Parsing and restore each pass the input to `assignLegacyTransactionsToCash`, which validates a fresh snapshot before use and validates it again if legacy records change.
+1. Export: read all financial tables, write version 10 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
+2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 10 accepted. Parsing and restore each pass the input to `assignLegacyTransactionsToCash`, which validates a fresh snapshot before use and validates it again if legacy records change.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
 5. Replace all financial tables in one transaction, then read them back and compare. On any mismatch, nothing is replaced.
@@ -173,13 +174,13 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
 | `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |
 | `src/components/stitches.tsx` | Stitches, stars and `SewnBar` |
-| `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday, patches, bills and low amounts, read behind the splash screen |
+| `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday, patches, bills, low amounts and kept daily amounts, read behind the splash screen |
 | `src/hooks/money-privacy.ts`, `src/hooks/money-moved.ts` | The hide switch, and the one-time bill after a saved record. Both sit outside the settings so a tap redraws only the amounts |
 | `src/components/emoji-glyph.tsx` | `EmojiGlyph`: an emoji in one color, using the bundled Noto Emoji font. `BulsaSymbol` draws it when a symbol has `emoji` |
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 
-Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features. Schema v17 and backup format v9 add bills, monthly exceptions, wallet thresholds and the ninth patch (see [data model](data-model.md)).
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features. Schema v17 and backup format v9 add bills, monthly exceptions, wallet thresholds and the ninth patch. Schema v18 and backup format v10 add the daily amounts that finished days keep (see [data model](data-model.md)).
 
 ## Platforms
 

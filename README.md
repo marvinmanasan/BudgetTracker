@@ -17,7 +17,7 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 - Multiple savings goals with optional target dates and separate contribution histories.
 - Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
 - App Lock with your phone's fingerprint, face or PIN.
-- Quick add with Undo, a daily thread with no-spend days, and a countdown to payday.
+- Quick add with Undo, a daily thread with stars for days within budget, and a countdown to payday.
 - An alkansya for each savings goal, a 52-week ipon, a shareable month wrap, and patches to earn.
 - Two themes, Stitched leather and Denim pocket, in light and dark, with optional sounds and vibration.
 
@@ -25,9 +25,9 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-**3.1.0 (Android build 26) is not published.** The features above describe the source code.
+Latest release: **Bulsa 3.0.0** (Android build 25): two themes, quick add, your thread, Until sahod, an alkansya for each savings goal, the month wrap and patches.
 
-Latest release: **Bulsa 2.2.0** (Android build 23): App Lock, emojis for your categories, a backup reminder and clearer main screens. The 3.0.0 APK is built and works on the emulator, but it is not published yet. So the newest features in the list above, such as the two themes and quick add, are not in the download.
+**3.1.0 (Android build 26) is not published yet.** The list above describes its source code. Not in the download: monthly bills, early limit warnings and low wallet amounts, the Calendar and Compare views, Duplicate, and starting an entry from the app icon.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

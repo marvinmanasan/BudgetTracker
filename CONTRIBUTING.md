@@ -28,11 +28,11 @@ The workflow in `.github/workflows/checks.yml` runs the first three on every pul
 
 About `npm test`:
 
-- It runs every script in `checks/` with plain Node, one after another. The first failure stops the rest.
+- It runs every script in `checks/` with plain Node, up to four at a time, and prints the output of each one that fails. The timed checks run alone at the end.
 - Logic checks load `src/lib` and `src/storage` code with fake SQLite or Expo modules.
 - UI checks (`*-ui.cjs`) transpile a screen with TypeScript, mock React Native, and inspect the rendered tree. `checks/load-typescript.cjs` is the shared loader.
-- To add a check: create `checks/<name>.cjs` using `node:assert/strict`, then add `&& node checks/<name>.cjs` to the `test` script in `package.json`.
-- To run one check: `node checks/<name>.cjs`.
+- To add a check: create `checks/<name>.cjs` using `node:assert/strict`. `checks/run-all.cjs` finds it by itself.
+- To run one check: `node checks/<name>.cjs`. To run a few: `node checks/run-all.cjs money thread`.
 
 ## Branches and pull requests
 

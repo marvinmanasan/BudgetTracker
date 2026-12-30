@@ -60,7 +60,7 @@ From top to bottom, Overview shows:
 3. **Add Expense** and **Add Income**, each with its own icon.
 4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Tap **Edit** to add, change, order or remove chips. You can have 6.
 5. **Upcoming bills.** After you add a bill, see up to three upcoming items. Tap **All bills** for the rest.
-6. **Your thread.** Each day with a record gets a stitch. Tap **No-spend day** if you spent nothing today. Tap the month to see the whole month, and tap a loose day to add what you missed.
+6. **Your thread.** Each day with a record gets a stitch. Tap **Spent nothing today** if you did not spend. **Undo** takes it back. Tap the month to see the whole month, and tap a loose day to add what you missed.
 7. **Income and expense summary.** It opens on This Month. Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
 8. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
 9. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. Tap **Start** to create your first goal or **Savings** to open your goals.
@@ -352,7 +352,7 @@ The amount per day uses the smaller of two numbers: what is left of your spendin
 ## Month wrap, patches and fabrics
 
 - In **Activity**, choose **List** and open a finished month’s wrap. Amounts start hidden. **Share Picture** shares what you see on the screen.
-- **Your thread** gives a star for a no-spend day or a completed day within budget. Bulsa subtracts scheduled bills from the limit and divides the rest across its days. Expenses linked to bill payments are excluded from that daily comparison. Changing a bill or limit counts from that day on: finished days keep their star. Adding, changing or deleting a day’s own expense can still change its star. One missed day in seven does not break the streak.
+- **Your thread** gives a star for a completed day within budget or a day you mark as **Spent nothing**. Bulsa subtracts scheduled bills from the limit and divides the rest across its days. Expenses linked to bill payments are excluded from that daily comparison. Changing a bill or limit counts from that day on: finished days keep their star. Adding, changing or deleting a day’s own expense can still change its star. One missed day in seven does not break the streak.
 - **Patches** include **7 days within budget**. Those seven days need not be consecutive. Tap a new patch to sew it on.
 - **Fabrics** change your pocket. Banig opens after 5 sewn patches.
 
@@ -458,9 +458,10 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 - Savings goals, deadlines and savings records, with ipon weeks and opened goals.
 - Quick add chips, no-spend days, earned patches and your payday schedule.
 - Monthly bills, moved or skipped dates, payment links and low wallet amounts.
+- The daily amounts that finished days keep, so their stars stay the same.
 - Not included: your settings, such as display name, theme, pocket fabric, sounds, wallet order and App Lock.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 9. Versions 1 through 8 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 10. Versions 1 through 9 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 
