@@ -137,12 +137,12 @@ const tileBox = (size: number, fontScale: number) => Math.ceil(size * Math.min(1
  * Solid square tile with a cream icon (rows, wallet cards). Its color comes from `hue`, then `tone`, then
  * the icon itself (see tileHue). Without any of them it is a piece of the pocket: thread on leather or denim.
  */
-export function IconTile({ icon, size = 40, tone, hue }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning'; hue?: TileHue }) {
+export function IconTile({ icon, size = 40, tone, hue, flat = false }: { icon: SymbolName; size?: number; tone?: 'income' | 'warning'; hue?: TileHue; /** No drawn edge, for the rows of a long list. */ flat?: boolean }) {
   const { colors: C, dark } = useBulsaLook();
   const { fontScale } = useResponsive();
   const box = tileBox(size, fontScale);
   const color = hue ?? (tone === 'income' ? 'green' : tone === 'warning' ? 'red' : icon.hue);
-  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: color ? TILE_COLORS[color][dark ? 'dark' : 'light'] : C.summary, boxShadow: TILE_EDGE, alignItems: 'center', justifyContent: 'center' }}>
+  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: color ? TILE_COLORS[color][dark ? 'dark' : 'light'] : C.summary, boxShadow: flat ? undefined : TILE_EDGE, alignItems: 'center', justifyContent: 'center' }}>
     <BulsaSymbol filled name={icon} size={Math.round(size * 0.6)} tintColor={color ? TILE_ICON : C.thread} accessible={false} />
   </View>;
 }

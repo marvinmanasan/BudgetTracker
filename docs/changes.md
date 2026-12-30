@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — Full test of 3.1.0, Activity search and list (3.1.0)
+
+- **Search.** Results used to start below the spending, thread and month wrap cards, so typing seemed to do nothing. Those cards now step aside while Search has text.
+- **Long lists.** Record rows in Activity no longer draw the thin edge on their icon tile. With 3,000 records, Bulsa's own work per frame fell from about 7.4 to 4.9 ms while scrolling. Dropped frames under the 12% CPU cap stayed within the normal spread between runs.
+- **Emulator commands.** Expo Go kept its first `--no-dev` bundle, so later code changes never showed. The launcher now removes that cached file. `-CpuPercent 0` on a fresh emulator no longer stops with an error.
+- Checked in Expo Go with fictional records: setup, expenses, income, quick add and Undo, bills, a limit with the 90% warning, transfer, Activity, Duplicate, alkansya, thread, month wrap, both themes, dark and 1.3× text.
+- `privacy.cjs` fails on the Windows PC only because of its line endings. It passes on a copy with the original ones.
+- Still open: an installed APK on a phone, and backup, restore and reset by hand.
+
+---
+
 ## 2026-12-30 — Emulator commands cap the CPU (3.1.0)
 
 - `npm run emulator` limits the emulator to 12% of the PC's CPU, to test Bulsa under CPU pressure. `npm run emulator:cpu` changes the cap while the emulator runs.

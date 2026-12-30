@@ -123,6 +123,8 @@ if (!$?) { throw 'Could not configure the emulator CPU limit.' }
 $openApp = {
   param($adb, $Port)
   & $adb -e reverse "tcp:$Port" "tcp:$Port" | Out-Null
+  # With --no-dev, Expo Go keeps its first bundle and never loads newer code. Remove only that cached file.
+  & $adb -e shell 'am force-stop host.exp.exponent; su 0 rm -f /data/data/host.exp.exponent/files/.expo-internal/bundle' | Out-Null
   # A restored Expo Go error activity can swallow the intent. Restart without clearing data.
   & $adb -e shell am start -S -a android.intent.action.VIEW -d "exp://127.0.0.1:$Port" host.exp.exponent | Out-Null
 }

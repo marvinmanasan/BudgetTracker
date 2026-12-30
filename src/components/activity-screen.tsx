@@ -233,7 +233,8 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     }
     return { expenseCategories: [...expenses].sort(), incomeSources: [...incomes].sort(), payments: [...methods].sort() };
   }, [expanded, data]);
-  const filtering = !!(wallet || listQuery.trim() || month || filters.type || filters.category || filters.payment);
+  const searching = !!listQuery.trim();
+  const filtering = !!(wallet || searching || month || filters.type || filters.category || filters.payment);
   function clear() { setNotice(''); setFilters({}); setQuery(''); setMonth(''); navigation.setParams({ wallet: undefined }); }
   const walletName = data?.wallets.find(w => w.id === wallet)?.name ?? 'Unknown Wallet';
   const typeOption = RECORD_TYPES.find(option => option.value === filters.type);
@@ -255,7 +256,8 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
     {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
-    {data && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}
+    {/* While searching, the results come right under the search box instead of below these cards. */}
+    {data && !searching && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}
       onSelect={(category, shownMonth) => {
         setNotice('');
         // The same filters as the Filters popup, so the chips above the card show and undo them.
@@ -270,7 +272,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
           setCardMonth('');
         }
       }} />}
-    {data && !standalone && <ActivityDoors data={data} />}
+    {data && !standalone && !searching && <ActivityDoors data={data} />}
     {/* Below the cards, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}

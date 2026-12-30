@@ -36,7 +36,7 @@ export const RecordRow = memo(function RecordRow({ item, first, last, selecting,
     {selecting && (eligible
       ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>
       : <View style={{ width: 24 }} />)}
-    <IconTile icon={icon} />
+    <IconTile icon={icon} flat />
   </>;
   // The line between two records starts under the text, past the icon tile and its gap.
   const edge = bare ? 0 : 15, inset = edge + (stack ? 0 : Math.ceil(40 * Math.min(1.5, fontScale)) + 12);

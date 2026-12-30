@@ -36,6 +36,11 @@ public static class BulsaCpu {
       bool assigned;
       if (!IsProcessInJob(process.Handle, job, out assigned))
         throw new System.ComponentModel.Win32Exception();
+      Rate actual;
+      if (!QueryInformationJobObject(job, 15, out actual, Marshal.SizeOf(typeof(Rate)), IntPtr.Zero))
+        throw new System.ComponentModel.Win32Exception();
+      // Windows refuses to remove a limit that is not there.
+      if (percent == 0 && actual.Flags == 0) return;
       // Windows drops the name when the last handle closes, and a second job would multiply the caps.
       // Give the emulator its own handle (2 = same access), so the name lasts until it exits.
       IntPtr copy;
@@ -43,7 +48,6 @@ public static class BulsaCpu {
         throw new System.ComponentModel.Win32Exception();
       // JobObjectCpuRateControlInformation uses hundredths of total host CPU.
       Rate rate = new Rate { Flags = percent == 0 ? 0u : 5u, Value = percent * 100 };
-      Rate actual;
       if ((!assigned && !AssignProcessToJobObject(job, process.Handle)) ||
           !SetInformationJobObject(job, 15, ref rate, Marshal.SizeOf(rate)) ||
           !QueryInformationJobObject(job, 15, out actual, Marshal.SizeOf(rate), IntPtr.Zero))
