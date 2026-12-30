@@ -278,7 +278,7 @@ async function iponPlans() {
   await savings.updateSavingsContribution({ ...kept, amountCentavos: 100 }, kept, name);
   const newest = createdAt => connections.get(name).prepare("INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,walletId,createdAt) VALUES(?,'expense',1,'Food','2027-01-13','Cash','wallet-cash',?)").run(createdAt, createdAt);
   newest(new Date(Date.now() + 60000).toISOString()); await write('A clock corrected by a minute', () => coin('u', 100, '2027-01-14'));
-  newest(new Date(Date.now() + 3600000).toISOString()); await refuse('An expense from later than now', () => coin('x', 100, '2027-01-14'), /date is earlier/);
+  newest(new Date(Date.now() + 3600000).toISOString()); await refuse('An expense from later than now', () => coin('x', 100, '2027-01-14'), /saved later than now, on \d{4}-/);
   await refuse('After the last week', () => coin('x', 100, '2027-12-27'), /weeks are over/);
   await refuse('Break before the last week is over', () => savings.breakOpenGoal('a', '2027-12-26', name), /not reached/);
   await refuse('Another target', () => savings.saveSavingsGoal({ id: 'a', title: 'Ipon', targetCentavos: 500 }, name), /cannot change/);

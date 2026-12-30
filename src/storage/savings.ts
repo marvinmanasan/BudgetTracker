@@ -71,7 +71,8 @@ async function requireRealDay(db: SQLiteDatabase, goalId: string, startedOn: str
   const later = await db.getFirstAsync('SELECT id FROM savings_contributions WHERE goalId=? AND date>?', goalId, date);
   if (later) throw new Error('This ipon has a save with a later date. Check your phone’s date, or delete that save.');
   const saved = await db.getFirstAsync<{ newest: string | null }>('SELECT MAX(createdAt) AS newest FROM transactions');
-  if (date < startedOn || (saved?.newest && Date.parse(saved.newest) > Date.now() + CLOCK_SLACK_MS)) throw new Error('Your phone’s date is earlier than your newest records. Correct it, then save again.');
+  if (date < startedOn) throw new Error('This ipon starts on a later date. Check your phone’s date.');
+  if (saved?.newest && Date.parse(saved.newest) > Date.now() + CLOCK_SLACK_MS) throw new Error(`Bulsa has an expense or income saved later than now, on ${saved.newest.slice(0, 10)}. Check your phone’s date, or delete that record.`);
 }
 /** A phone corrects its clock by a little from time to time. */
 const CLOCK_SLACK_MS = 5 * 60 * 1000;
