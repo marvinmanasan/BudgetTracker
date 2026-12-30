@@ -47,6 +47,7 @@ export function applyReset(selection: ResetSelection, expectedSignature: string,
     if (resetsEverything(selection)) {
       await db.runAsync('DELETE FROM no_spend_days');
       await db.runAsync('DELETE FROM earned_patches');
+      await db.runAsync('DELETE FROM day_amounts');
       // Bills stay, like the payday, and start again from their next date.
       await db.runAsync('DELETE FROM bill_months');
       const today = localDate();

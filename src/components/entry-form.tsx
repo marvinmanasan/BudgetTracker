@@ -16,7 +16,7 @@ import { BulsaSymbol } from './bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
-import { billsResource } from '../hooks/daily-store';
+import { billsResource, dayAmountsResource } from '../hooks/daily-store';
 import { shownAfter, warningAfter } from '../hooks/limit-warnings';
 import { afterClosing, ledgerResource, showSavedEntry, showSavedLedger } from '../hooks/ledger-store';
 import { categorySymbol } from '../lib/category-icons';
@@ -177,7 +177,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
       const record: Transaction = { id, type, amountCentavos, category, date: storedDate, walletId: selectedWalletId, paymentMethod: payment.trim() || 'Not specified', note: note.trim() || undefined };
       const records = await saveTransaction(record, 'bulsa.db', bill && { billId: bill.bill.id, month: bill.month });
       saved = { records, record };
-      showRecords = () => { showSavedEntry(records, type); if (bill) void billsResource.refreshIfStale(); };
+      showRecords = () => { showSavedEntry(records, type); if (bill) { void dayAmountsResource.refreshIfStale(); void billsResource.refreshIfStale(); } };
     });
     // Not saved, or saved after this form lost the screen: then the records show right away.
     if (!done) { setHeld(null); showRecords(); return; }
@@ -210,7 +210,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
     if (!await run(async () => { await deleteTransaction(id); })) return;
     // Its old id stays with the deleted record.
     setId(newRecordId('entry')); setPaid(null); setReviewing(false); setHeld(null);
-    void ledgerResource.refreshIfStale(); void billsResource.refreshIfStale();
+    void ledgerResource.refreshIfStale(); void dayAmountsResource.refreshIfStale(); void billsResource.refreshIfStale();
   }
 
   if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>

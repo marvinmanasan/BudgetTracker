@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { localDate } from '../lib/validation';
 import { withDatabase } from './database';
+import { keepFinishedDays } from './day-amounts';
 import { limitWindow, shiftLimitDate, validateSpendingLimit, type LimitCadence, type SpendingLimit } from '../lib/spending-limits';
 
 export function getSpendingLimits(name = 'bulsa.db') {
@@ -16,9 +18,9 @@ export function limitReplacedBy(draft: SpendingLimit, expected?: SpendingLimit, 
  * `approvedId` is the limit the user agreed to replace, or null for none. With it, a save that
  * would delete any other limit is refused. Without it, nothing is asked.
  */
-export async function saveSpendingLimit(draft: SpendingLimit, expected?: SpendingLimit, name = 'bulsa.db', approvedId?: string | null) {
+export async function saveSpendingLimit(draft: SpendingLimit, expected?: SpendingLimit, name = 'bulsa.db', approvedId?: string | null, today = localDate()) {
   validateSpendingLimit(draft);
-  return withDatabase(name, async db => {
+  return withDatabase(name, db => keepFinishedDays(db, async () => {
     const current = await db.getFirstAsync<SpendingLimit>('SELECT * FROM spending_limits WHERE id=?', expected?.id ?? draft.id);
     assertExpectedLimit(current, expected);
     if (expected && expected.id !== draft.id) {
@@ -43,7 +45,7 @@ export async function saveSpendingLimit(draft: SpendingLimit, expected?: Spendin
       'INSERT INTO spending_limits(id,cadence,startDate,endDate,limitCentavos,allocations) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET cadence=excluded.cadence,startDate=excluded.startDate,endDate=excluded.endDate,limitCentavos=excluded.limitCentavos,allocations=excluded.allocations',
       draft.id, draft.cadence, draft.startDate, draft.endDate, draft.limitCentavos, draft.allocations,
     );
-  }, true);
+  }, today), true);
 }
 
 // A limit that continues the active timeline counts from the start of its current window.
@@ -101,7 +103,7 @@ function assertExpectedLimit(current: SpendingLimit | null, expected?: SpendingL
 }
 
 export function deleteSpendingLimit(expected: SpendingLimit, today: string, name = 'bulsa.db') {
-  return withDatabase(name, async db => {
+  return withDatabase(name, db => keepFinishedDays(db, async () => {
     const rule = await db.getFirstAsync<SpendingLimit>('SELECT * FROM spending_limits WHERE id=?', expected.id);
     assertExpectedLimit(rule, expected);
     if (expected.cadence === 'Custom' || expected.startDate >= today || (expected.endDate && expected.endDate < today)) {
@@ -109,5 +111,5 @@ export function deleteSpendingLimit(expected: SpendingLimit, today: string, name
     } else {
       await db.runAsync('UPDATE spending_limits SET endDate=? WHERE id=?', shiftLimitDate(today, -1), expected.id);
     }
-  }, true);
+  }, today), true);
 }

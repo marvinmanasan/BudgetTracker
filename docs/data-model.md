@@ -13,7 +13,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 
 | File | Holds |
 |---|---|
-| `bulsa.db` | All financial records (tables below). Schema version 17. It uses write-ahead logging, so the newest records can be in `bulsa.db-wal`: copy both files together. |
+| `bulsa.db` | All financial records (tables below). Schema version 18. It uses write-ahead logging, so the newest records can be in `bulsa.db-wal`: copy both files together. |
 | `bulsa-settings.db` | One `preferences` row with JSON: display name, appearance, intro done, wallet order, last used wallets, show limit on expense form, sounds, vibration, App Lock, backup reminder dates, theme, hidden amounts, pocket fabrics, the last month wrap opened and whether the update card was seen. Not in backups. |
 | `bulsa-choices.db` | Old file for custom choices. Read once during the v5 migration and left unchanged. |
 
@@ -39,6 +39,7 @@ What Bulsa stores and how it fits together. Source of truth: `src/storage/databa
 | `bills` | A monthly schedule | `id`, `name`, `amountCentavos` (> 0), `category`, optional `walletId`, `dueDay` (1–31), `remind`, `startMonth`, `createdOn`, optional `endedOn` |
 | `bill_months` | One exception or payment for a bill and month | Key (`billId`, `month`), optional `movedTo`, `status` (paid, linked, skipped or null), `transactionId` required only for paid or linked rows. A unique index prevents reusing an expense. |
 | `low_amounts` | One warning setting per wallet | `walletId` (key), `amountCentavos` (zero or more), `warn` (0 or 1) |
+| `day_amounts` | The amount a finished day keeps | `date` (key), `amountCentavos` (zero or more). Written only when a bill or limit change would have moved that day's amount |
 | `payday` | The one payday schedule | `id` (always 1), `cadence`, `anchorDate`, `lowPerDayCentavos`, `showLowFirst` |
 | `custom_choices` | A user-made category or income source | `kind` (`expense`/`income`), `name`, `nameKey` (unique per kind), `icon` (nullable; one emoji, or the id of an earlier ready-made icon), `previousNames` (nullable JSON list) |
 
@@ -54,7 +55,7 @@ Notes:
 - A renamed category cannot be removed while a current or future limit uses it, because its earlier names would go with it.
 - A month without a limit takes the last limit set before it when Bulsa is opened that month, unless a limit was deleted since. Skipped months stay empty.
 - One ipon runs at a time, and each of its weeks is paid once (unique indexes).
-- The thread, streaks, month wrap, amount per day and pocket notes are computed from the records, not stored.
+- The thread, streaks, month wrap, amount per day and pocket notes are computed from the records, not stored. Only the amounts in `day_amounts` are kept: they stand in for the computed amount of those days, and spending on them still counts. The first saved amount of a day stays.
 - Recurring `spending_limits` never overlap. A new one starts no earlier than the newest saved one.
 
 ## Relationships
@@ -72,7 +73,7 @@ erDiagram
   balance_changes ||--o| activity_order : "recordId"
 ```
 
-`budget_periods`, `spending_limits`, `removed_monthly_limits`, `custom_choices`, `quick_adds`, `no_spend_days`, `earned_patches` and `payday` stand alone.
+`budget_periods`, `spending_limits`, `removed_monthly_limits`, `custom_choices`, `quick_adds`, `no_spend_days`, `earned_patches`, `day_amounts` and `payday` stand alone.
 
 ## Schema history
 
@@ -92,21 +93,22 @@ erDiagram
 | 15 | `custom_choices.previousNames`. Repair: overlapping recurring spending limits, where the older one now ends the day before the next one starts. |
 | 16 | `quick_adds` with three starter chips, `no_spend_days`, `earned_patches`, `payday`; `savings_goals.kind` and `brokenOn`; `savings_contributions.week`. Existing records do not change. |
 | 17 | Adds `bills`, `bill_months` and `low_amounts`. Copies earned patches into a table that also accepts `within-budget-7`. |
+| 18 | Adds `day_amounts`, empty. Earlier changes of bills and limits are not known, so nothing is filled in. |
 
 To add a version: add one `if (version < N)` block at the end of `initializeDatabase`, inside `db.withTransactionAsync`, set `PRAGMA user_version = N`, raise the "newer version" guard, and add a check in `checks/upgrade-preservation.cjs`.
 
-## Backup file (version 9)
+## Backup file (version 10)
 
 ```json
 {
   "format": "bulsa-financial-backup",
-  "version": 9,
+  "version": 10,
   "createdAt": "2026-12-05T10:00:00.000Z",
   "tables": { "wallets": [], "transactions": [], "...": [] }
 }
 ```
 
 - `tables` holds every table above except settings. Allowed columns are listed in `backupColumns` (`src/lib/backup.ts`). Unknown keys fail.
-- Versions 1 through 8 still import. Files from before version 9 start with empty bill, bill-month and low-amount tables. Older versions may lack spending timelines, deleted-month settings, category icons, previous category names, or other newer records.
+- Versions 1 through 9 still import. Files from before version 9 start with empty bill, bill-month and low-amount tables. Files from before version 10 start without kept daily amounts. Older versions may lack spending timelines, deleted-month settings, category icons, previous category names, or other newer records.
 - Limits: 10 MB file, 50,000 financial rows.
 - When the schema changes, update `backupColumns`, the parser, and `checks/backup.cjs`.

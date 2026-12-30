@@ -352,7 +352,7 @@ The amount per day uses the smaller of two numbers: what is left of your spendin
 ## Month wrap, patches and fabrics
 
 - In **Activity**, choose **List** and open a finished month’s wrap. Amounts start hidden. **Share Picture** shares what you see on the screen.
-- **Your thread** gives a star for a no-spend day or a completed day within budget. Bulsa subtracts scheduled bills from the limit and divides the rest across its days. Expenses linked to bill payments are excluded from that daily comparison. One missed day in seven does not break the streak.
+- **Your thread** gives a star for a no-spend day or a completed day within budget. Bulsa subtracts scheduled bills from the limit and divides the rest across its days. Expenses linked to bill payments are excluded from that daily comparison. Changing a bill or limit counts from that day on: finished days keep their star. Adding, changing or deleting a day’s own expense can still change its star. One missed day in seven does not break the streak.
 - **Patches** include **7 days within budget**. Those seven days need not be consecutive. Tap a new patch to sew it on.
 - **Fabrics** change your pocket. Banig opens after 5 sewn patches.
 

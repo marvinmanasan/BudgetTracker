@@ -24,7 +24,7 @@ const resource = first => { let data = first, error = '', readAt = version; cons
 }; };
 const day = (n, more = {}) => ({ id: `r${n}`, type: 'expense', amountCentavos: 100, category: 'Food', date: `2026-12-${String(n).padStart(2, '0')}`, walletId: 'w', ...more });
 const ledgerOf = days => ({ wallets: [], transactions: days.map(n => day(n)), transfers: [], changes: [] });
-const resources = { ledger: resource(ledgerOf([1, 2, 3])), savings: resource({ goals: [], contributions: [] }), noSpend: resource([]), rules: resource([]), limits: resource([]), periods: resource([]), bills: resource({ bills: [], months: [] }), patches: resource([]) };
+const resources = { ledger: resource(ledgerOf([1, 2, 3])), savings: resource({ goals: [], contributions: [] }), noSpend: resource([]), rules: resource([]), limits: resource([]), periods: resource([]), bills: resource({ bills: [], months: [] }), patches: resource([]), kept: resource([]) };
 let appState, factsMade = 0;
 const threadsSeen = new Set();
 const plain = createLoader()('src/lib/patches.ts'), threads = createLoader()('src/lib/thread.ts');
@@ -34,7 +34,7 @@ const load = createLoader({
   '../lib/patches': { ...plain, patchFacts: records => { factsMade++; return plain.patchFacts(records); } },
   '../lib/thread': { ...threads, sharedThreadIndex: (...all) => { const index = threads.sharedThreadIndex(...all); threadsSeen.add(index); return index; } },
   '../storage/patches': { addEarnedPatches: async (ids, date) => { if (failAdd) throw new Error('disk'); adds.push([ids, date]); version++; return [...resources.patches.get().data, ...ids.map(patchId => ({ patchId, earnedOn: date, sewnOn: null }))]; } },
-  './daily-store': { billsResource: resources.bills, noSpendResource: resources.noSpend, patchesResource: resources.patches, showSaved: (target, saved) => target.put(saved) },
+  './daily-store': { billsResource: resources.bills, dayAmountsResource: resources.kept, noSpendResource: resources.noSpend, patchesResource: resources.patches, showSaved: (target, saved) => target.put(saved) },
   './ledger-store': { ledgerResource: resources.ledger }, './use-monthly-limit': { monthlyLimitsResource: resources.limits },
   './shared-data': {}, './use-budget-periods': { budgetPeriodsResource: resources.periods }, './use-savings': { savingsResource: resources.savings }, './use-spending-limits': { spendingLimitsResource: resources.rules },
 });

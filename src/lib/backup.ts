@@ -33,11 +33,12 @@ export const backupColumns = {
   bills: ['id', 'name', 'amountCentavos', 'category', 'walletId', 'dueDay', 'remind', 'startMonth', 'createdOn', 'endedOn'],
   bill_months: ['billId', 'month', 'movedTo', 'status', 'transactionId'],
   low_amounts: ['walletId', 'amountCentavos', 'warn'],
+  day_amounts: ['date', 'amountCentavos'],
 } as const;
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 9; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 10; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -80,7 +81,7 @@ function isIsoUtc(stamp: string) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(root.version as number)) fail();
+  if (root.format !== 'bulsa-financial-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(root.version as number)) fail();
   text(root.createdAt);
   if (!isIsoUtc(root.createdAt)) fail();
   const version = root.version as number;
@@ -150,6 +151,11 @@ export function validateBackup(value: unknown): FinancialBackup {
       source[table] = [];
     }
   }
+  if (version < 10) {
+    // Version 10 added the amounts that finished days keep.
+    if (Object.hasOwn(source, 'day_amounts')) fail();
+    source.day_amounts = [];
+  }
   keys(source, Object.keys(backupColumns));
   const tables = {} as BackupTables;
   let count = 0;
@@ -175,7 +181,7 @@ export function validateBackup(value: unknown): FinancialBackup {
           if (value !== 0 && value !== 1) fail();
         } else if (column.endsWith('Centavos')) {
           if (column === 'targetCentavos' && table === 'balance_changes' && value === null) { /* opening */ }
-          else money(value, column === 'deltaCentavos' || (column === 'targetCentavos' && table === 'balance_changes') ? -Number.MAX_SAFE_INTEGER : column === 'limitCentavos' || column === 'lowPerDayCentavos' || table === 'low_amounts' ? 0 : 1);
+          else money(value, column === 'deltaCentavos' || (column === 'targetCentavos' && table === 'balance_changes') ? -Number.MAX_SAFE_INTEGER : column === 'limitCentavos' || column === 'lowPerDayCentavos' || table === 'low_amounts' || table === 'day_amounts' ? 0 : 1);
         } else if ((column === 'note' || column === 'walletId' || (column === 'createdAt' && table === 'transactions')) && value === null) { /* legacy General, missing note or unrecorded saved time */ }
         else text(value, column !== 'note');
         row[column] = value as string | number | null;
@@ -320,7 +326,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 9, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 10, createdAt: root.createdAt, tables };
 }
 
 // Read older backups that still contain unassigned transactions into the new
@@ -372,6 +378,6 @@ export function parseBackup(json: string) {
 
 // What the restore review lists. The helper tables are not records of their own.
 export function backupCounts(backup: FinancialBackup) {
-  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits' && table !== 'bill_months')
+  return (Object.keys(backupColumns) as BackupTable[]).filter(table => table !== 'activity_order' && table !== 'removed_monthly_limits' && table !== 'bill_months' && table !== 'day_amounts')
     .map(table => ({ table, count: backup.tables[table].length }));
 }

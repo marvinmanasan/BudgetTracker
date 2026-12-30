@@ -3,7 +3,7 @@ import { billsView, type BillsView } from '../lib/bills';
 import type { Bills } from '../types/bill';
 import type { PaydayPlan } from '../types/daily';
 import type { Transaction } from '../types/transaction';
-import { billsResource, paydayResource, showSaved } from './daily-store';
+import { billsResource, dayAmountsResource, paydayResource, showSaved } from './daily-store';
 import { ledgerResource } from './ledger-store';
 import { useSharedResource } from './shared-data';
 import { useCurrentDate } from './use-current-date';
@@ -35,6 +35,12 @@ let saving = false;
 export async function keepBills(work: () => Promise<Bills>): Promise<boolean> {
   if (saving) return false;
   saving = true;
-  try { showSaved(billsResource, await work()); return true; }
+  try {
+    const saved = await work();
+    // First what finished days keep, so their stars never change on screen.
+    await dayAmountsResource.refreshIfStale();
+    showSaved(billsResource, saved);
+    return true;
+  }
   finally { saving = false; }
 }

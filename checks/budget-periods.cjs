@@ -95,16 +95,16 @@ async function main() {
     await assert.rejects(savings.saveSavingsGoal({...goal,deadline:'2027-02-29'},name));
     const backup=load('src/storage/backup.ts'), validation=load('src/lib/backup.ts');
     const saved=await backup.createFinancialBackup(name);
-    assert.equal(saved.version,9);
+    assert.equal(saved.version,10);
     assert.equal(saved.tables.budget_periods.length,2);
     assert.equal(saved.tables.savings_goals[0].deadline,'2027-02-28');
     const legacy=JSON.parse(JSON.stringify(saved));
-    legacy.version=1; for (const table of ['budget_periods','quick_adds','no_spend_days','earned_patches','payday','bills', 'bill_months', 'low_amounts']) delete legacy.tables[table]; delete legacy.tables.removed_monthly_limits; delete legacy.tables.spending_limits;
+    legacy.version=1; for (const table of ['budget_periods','quick_adds','no_spend_days','earned_patches','payday','bills', 'bill_months', 'low_amounts', 'day_amounts']) delete legacy.tables[table]; delete legacy.tables.removed_monthly_limits; delete legacy.tables.spending_limits;
     for (const row of legacy.tables.savings_goals) { delete row.deadline; delete row.kind; delete row.brokenOn; }
     for (const row of legacy.tables.transactions) delete row.createdAt;
     for (const row of legacy.tables.custom_choices) { delete row.icon; delete row.previousNames; }
     const normalized=validation.validateBackup(legacy);
-    assert.equal(normalized.version,9);
+    assert.equal(normalized.version,10);
     assert.deepEqual(normalized.tables.budget_periods,[]);
     assert.equal(normalized.tables.savings_goals[0].deadline,null);
     const bad=JSON.parse(JSON.stringify(saved));
@@ -134,7 +134,8 @@ async function main() {
     await assert.rejects(storage.deleteBudgetPeriod(period,name),/changed/);
     await storage.deleteBudgetPeriod(edited,name);
     const afterDelete=(await reopenedBackup.createFinancialBackup(name)).tables;
-    assert.deepEqual(afterDelete,{...beforeDelete,budget_periods:beforeDelete.budget_periods.filter(row=>row.id!==edited.id)});
+    assert.deepEqual(afterDelete,{...beforeDelete,budget_periods:beforeDelete.budget_periods.filter(row=>row.id!==edited.id),day_amounts:afterDelete.day_amounts});
+    assert(afterDelete.day_amounts.length>0&&afterDelete.day_amounts.every(row=>row.date>=edited.startDate&&row.date<=edited.endDate),'Finished days of a deleted plan keep the amount they had');
     await assert.rejects(storage.deleteBudgetPeriod(edited,name),/already deleted/);
     const limits = load('src/storage/spending-limits.ts');
     const timelines = load('src/lib/spending-limits.ts');

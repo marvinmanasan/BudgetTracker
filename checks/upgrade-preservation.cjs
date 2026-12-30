@@ -247,7 +247,7 @@ async function main() {
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 18);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -382,7 +382,7 @@ async function fromVersion15() {
     failOn = null; sql.length = 0;
     let load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
     assert.deepEqual(read(), before, 'Every version 15 record is equal after the upgrade');
     assert(!sql.some(text => /\btransactions\b|\btransfers\b|\bbalance_changes\b|\bactivity_order\b/.test(text)), 'The upgrade never reads the long tables, so its time does not grow with them');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
@@ -397,11 +397,23 @@ async function fromVersion15() {
     assert.deepEqual(saved.goals.map(goal => ({ ...goal })), [{ id: 'g1', title: 'Motor 🛵', targetCentavos: 6890000, deadline: '2027-01-31' }, { id: 'g2', title: 'Loose', targetCentavos: 1 }], 'An old goal is an ordinary, unbroken goal');
     await load('src/storage/backup.ts').createFinancialBackup('v15.db');
 
+    // From version 17 (3.1.0 before the kept amounts) only the empty table is added, and a failure keeps the old file.
+    db.exec("DROP TABLE day_amounts; INSERT INTO bills VALUES('net','Internet',155000,'Bills',NULL,28,1,'2026-12','2026-12-01',NULL); INSERT INTO bill_months VALUES('net','2026-12',NULL,'skipped',NULL); PRAGMA user_version = 17;");
+    const seventeen = schemaOf(), saved17 = () => jsonRows([...db.prepare('SELECT * FROM bills').all(), ...db.prepare('SELECT * FROM bill_months').all()]), bills17 = saved17();
+    failOn = /CREATE TABLE IF NOT EXISTS day_amounts/;
+    await assert.rejects(open(db)('src/storage/database.ts').openDatabase('v15.db'), /upgrade interrupted/);
+    assert.equal(schemaOf(), seventeen); assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
+    failOn = null; load = open(db);
+    await load('src/storage/database.ts').openDatabase('v15.db');
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
+    assert.deepEqual(read(), before); assert.deepEqual(saved17(), bills17);
+    assert.deepEqual(db.prepare('SELECT * FROM day_amounts').all(), [], 'No past amount is made up');
+
     // Opening it again does no work, and removed starter chips stay removed.
     db.exec('DELETE FROM quick_adds'); sql.length = 0;
     load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.deepEqual(sql, ['PRAGMA user_version', 'PRAGMA foreign_keys = ON', 'PRAGMA journal_mode = WAL'], 'A version 16 database opens without any upgrade work');
+    assert.deepEqual(sql, ['PRAGMA user_version', 'PRAGMA foreign_keys = ON', 'PRAGMA journal_mode = WAL'], 'An upgraded database opens without any upgrade work');
     assert.deepEqual(chips(), []);
     console.log('Version 15 upgrade passed: every record equal, rollback at each step, starter chips once, no read of the long tables.');
   } finally { for (const db of connections) db.close(); }

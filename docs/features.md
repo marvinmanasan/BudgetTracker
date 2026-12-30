@@ -20,7 +20,7 @@ Bulsa 3.1.0 is not published. This page describes the current source. See the [r
 
 - A month of days. A day with an expense, income, transfer or savings record is sewn. Balance corrections do not count. A no-spend day has its own star. A past day without records is loose.
 - Mark today or a loose day as a no-spend day, or add what was missed on that date.
-- A finished day with expenses within its daily budget gets a star. One missed day in seven does not break the streak.
+- A finished day with expenses within its daily budget gets a star. It keeps that star when a bill or limit changes later. One missed day in seven does not break the streak.
 
 ## Until sahod
 

@@ -1,4 +1,6 @@
+import { localDate } from '../lib/validation';
 import { withDatabase } from './database';
+import { keepFinishedDays } from './day-amounts';
 
 export type MonthlyLimit = { month: string; limitCentavos: number };
 
@@ -49,7 +51,8 @@ export async function getMonthlyLimit(month: string, name = 'bulsa.db'): Promise
 
 // expectedLimit is the limit the form loaded (null when none existed). The save is
 // refused if the stored row no longer matches, so a stale form cannot overwrite it.
-export async function setMonthlyLimit(month: string, limitCentavos: number, expectedLimit: number | null, name = 'bulsa.db'): Promise<void> {
+// Finished days keep the amount they had, also when the limit is deleted.
+export async function setMonthlyLimit(month: string, limitCentavos: number, expectedLimit: number | null, name = 'bulsa.db', today = localDate()): Promise<void> {
   validateMonth(month);
   if (!Number.isSafeInteger(limitCentavos) || limitCentavos < 0) {
     throw new Error('The monthly limit must be nonnegative safe integer centavos.');
@@ -67,15 +70,15 @@ export async function setMonthlyLimit(month: string, limitCentavos: number, expe
         throw new Error('Reduce category allocations before lowering the monthly limit.');
       }
     }
-    await db.runAsync(
+    await keepFinishedDays(db, () => db.runAsync(
       'INSERT INTO monthly_limits(month,limitCentavos) VALUES(?,?) ON CONFLICT(month) DO UPDATE SET limitCentavos=excluded.limitCentavos',
       month, limitCentavos,
-    );
+    ), today);
     await db.runAsync('DELETE FROM removed_monthly_limits WHERE month=?', month);
   }, true);
 }
 
-export async function deleteMonthlyLimit(month: string, expectedLimit: number, name = 'bulsa.db'): Promise<void> {
+export async function deleteMonthlyLimit(month: string, expectedLimit: number, name = 'bulsa.db', today = localDate()): Promise<void> {
   validateMonth(month);
   await withDatabase(name, async db => {
     const current = await db.getFirstAsync<MonthlyLimit>('SELECT month,limitCentavos FROM monthly_limits WHERE month=?', month);
@@ -83,7 +86,7 @@ export async function deleteMonthlyLimit(month: string, expectedLimit: number, n
       throw new Error('This limit changed. Refresh before deleting it.');
     }
     await db.runAsync('DELETE FROM category_allocations WHERE month=?', month);
-    await db.runAsync('DELETE FROM monthly_limits WHERE month=?', month);
+    await keepFinishedDays(db, () => db.runAsync('DELETE FROM monthly_limits WHERE month=?', month), today);
     await db.runAsync('INSERT OR IGNORE INTO removed_monthly_limits(month) VALUES(?)', month);
   }, true);
 }

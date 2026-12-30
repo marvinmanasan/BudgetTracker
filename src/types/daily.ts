@@ -23,3 +23,5 @@ export type PocketFabric = typeof POCKET_FABRICS[number];
 
 /** Added to a savings goal: an ordinary goal, or the 52-week ipon. brokenOn is set once the alkansya is broken open. */
 export type SavingsGoalKind = 'goal' | 'ipon';
+/** The amount a finished day keeps, saved when a bill or limit changed later. */
+export type DayAmount = { date: string; amountCentavos: number };

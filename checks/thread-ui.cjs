@@ -67,7 +67,7 @@ const storage = {
   unmarkNoSpendDay: async date => { saves.push(['unmark', date]); return marked = marked.filter(day => day.date !== date); },
 };
 const none = { getNoSpendDays: async () => marked, getEarnedPatches: async () => [], getPaydayPlan: async () => null, getQuickAdds: async () => [], getLedger: async () => null, getSavings: async () => null, getBills: async () => null, getLowAmounts: async () => [], getSpendingLimits: async () => [], getBudgetPeriods: async () => [], getMonthlyLimits: async () => [] };
-const load = createLoader({ react, '../storage/no-spend': { ...none, ...storage }, '../storage/patches': none, '../storage/payday': none, '../storage/quick-adds': none, '../storage/wallets': none, '../storage/savings': none, '../storage/bills': none, '../storage/spending-limits': none, '../storage/budget-periods': none, '../storage/budgets': none, 'expo-router': native['expo-router'],
+const load = createLoader({ react, '../storage/no-spend': { ...none, ...storage }, '../storage/patches': none, '../storage/day-amounts': none, '../storage/payday': none, '../storage/quick-adds': none, '../storage/wallets': none, '../storage/savings': none, '../storage/bills': none, '../storage/spending-limits': none, '../storage/budget-periods': none, '../storage/budgets': none, 'expo-router': native['expo-router'],
   './use-refresh-on-new-month': { useRefreshOnNewMonth() {} },
   ...Object.fromEntries(['grain-leather', 'grain-denim', 'fabric-canvas', 'fabric-banig'].map(name => [`../../assets/images/${name}.png`, name])) });
 theme.colors = load('src/constants/bulsa.ts').LightColors;
@@ -76,7 +76,7 @@ native['../hooks/use-current-date'] = { useCurrentDate: () => today };
 const stitch = { DaySymbol: 'DaySymbol', MonthMark: 'MonthMark' };
 const daysButton = { DaysButton: 'Button' };
 Object.assign(native, { './stitches': stitch, '../components/stitches': stitch, './days-button': daysButton, '../components/days-button': daysButton });
-const { ledgerResource } = load('src/hooks/ledger-store.ts'), { billsResource, noSpendResource } = load('src/hooks/daily-store.ts'), { spendingLimitsResource } = load('src/hooks/use-spending-limits.ts'), { budgetPeriodsResource } = load('src/hooks/use-budget-periods.ts'), { monthlyLimitsResource } = load('src/hooks/use-monthly-limit.ts'), { savingsResource } = load('src/hooks/use-savings.ts');
+const { ledgerResource } = load('src/hooks/ledger-store.ts'), { billsResource, dayAmountsResource, noSpendResource } = load('src/hooks/daily-store.ts'), { spendingLimitsResource } = load('src/hooks/use-spending-limits.ts'), { budgetPeriodsResource } = load('src/hooks/use-budget-periods.ts'), { monthlyLimitsResource } = load('src/hooks/use-monthly-limit.ts'), { savingsResource } = load('src/hooks/use-savings.ts');
 
 const expense = date => ({ id: `e${date}`, type: 'expense', amountCentavos: 100, category: 'Food', date, paymentMethod: 'x', walletId: 'c' });
 const ledger = transactions => ({ wallets: [], transactions, transfers: [], changes: [] });
@@ -95,7 +95,7 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
 (async () => {
   assert.equal(look().some(node => node.type === 'ReadState' && node.props.loading), true, 'Until the records are read, no thread is guessed');
   show([]); noSpendResource.put(marked); savingsResource.put({ goals: [], contributions: [] });
-  spendingLimitsResource.put([]); budgetPeriodsResource.put([]); monthlyLimitsResource.put([]); billsResource.put({ bills: [], months: [] });
+  spendingLimitsResource.put([]); budgetPeriodsResource.put([]); monthlyLimitsResource.put([]); billsResource.put({ bills: [], months: [] }); dayAmountsResource.put([]);
 
   // The month.
   assert(words(draw({ type: Thread, props: {} })).includes('December'));

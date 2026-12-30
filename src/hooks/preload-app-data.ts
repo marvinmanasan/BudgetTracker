@@ -1,7 +1,7 @@
 import { localDate } from '../lib/validation';
 import { budgetPeriodsResource } from './use-budget-periods';
 import { choicesResource } from './use-choices';
-import { billsResource, lowAmountsResource, noSpendResource, patchesResource, paydayResource, quickAddsResource } from './daily-store';
+import { billsResource, dayAmountsResource, lowAmountsResource, noSpendResource, patchesResource, paydayResource, quickAddsResource } from './daily-store';
 import { ledgerResource } from './ledger-store';
 import { monthlyLimitResource, monthlyLimitsResource } from './use-monthly-limit';
 import { savingsResource } from './use-savings';
@@ -25,5 +25,6 @@ export function preloadAppData() {
     patchesResource.preload(),
     billsResource.preload(),
     lowAmountsResource.preload(),
+    dayAmountsResource.preload(),
   ]);
 }

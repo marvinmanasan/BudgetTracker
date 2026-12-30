@@ -3,6 +3,7 @@ import { BILL_NAME_MAX_LENGTH, firstMonth, MAX_BILLS } from '../lib/bills';
 import { localDate, validateCentavos, validateDate } from '../lib/validation';
 import type { Bill, BillKey, BillMonth, Bills, LowAmount } from '../types/bill';
 import { withDatabase } from './database';
+import { keepFinishedDays } from './day-amounts';
 
 // Bills never move money. They remember what repeats, and which expense paid which month.
 
@@ -48,7 +49,7 @@ export async function addBill(input: BillInput, name = 'bulsa.db', today = local
   }, true);
 }
 
-/** Changes a bill from now on. A new day that has already passed this month starts next month, so a change never makes a bill late. */
+/** Changes a bill from today on: finished days keep the amount they had. A new day that has already passed this month starts next month, so a change never makes a bill late. */
 export async function updateBill(input: BillInput, name = 'bulsa.db', today = localDate()): Promise<Bills> {
   const bill = checked(input);
   return withDatabase(name, async db => {
@@ -56,8 +57,8 @@ export async function updateBill(input: BillInput, name = 'bulsa.db', today = lo
     // Before the first month starts, correcting the day can also bring the first payment forward.
     const reschedule = start > saved.startMonth || saved.startMonth > today.slice(0, 7);
     const startMonth = saved.dueDay !== bill.dueDay && reschedule ? start : saved.startMonth;
-    await db.runAsync('UPDATE bills SET name=?,amountCentavos=?,category=?,walletId=?,dueDay=?,remind=?,startMonth=? WHERE id=?',
-      bill.name, bill.amountCentavos, bill.category, bill.walletId, bill.dueDay, bill.remind ? 1 : 0, startMonth, bill.id);
+    await keepFinishedDays(db, () => db.runAsync('UPDATE bills SET name=?,amountCentavos=?,category=?,walletId=?,dueDay=?,remind=?,startMonth=? WHERE id=?',
+      bill.name, bill.amountCentavos, bill.category, bill.walletId, bill.dueDay, bill.remind ? 1 : 0, startMonth, bill.id), today);
     return readBills(db);
   }, true);
 }
@@ -72,52 +73,54 @@ export async function deleteBill(id: string, name = 'bulsa.db', today = localDat
 }
 
 /** Call inside the storage queue, in the same write as the expense, so a payment is never saved without its bill or the other way round. */
-export async function markBillPaid(db: SQLiteDatabase, { billId, month }: BillKey, transactionId: string, status: 'paid' | 'linked' = 'paid') {
+export async function markBillPaid(db: SQLiteDatabase, { billId, month }: BillKey, transactionId: string, status: 'paid' | 'linked' = 'paid', today = localDate()) {
   await openBill(db, billId);
   const old = await db.getFirstAsync<BillMonth>('SELECT status,transactionId FROM bill_months WHERE billId=? AND month=?', billId, month);
   // A month whose expense was deleted can be paid again.
   if (old?.transactionId && old.transactionId !== transactionId && await db.getFirstAsync("SELECT id FROM transactions WHERE id=? AND type='expense'", old.transactionId)) throw new Error('This bill is already paid for this month.');
   if (old?.status === 'skipped') throw new Error('This bill was skipped for this month. Bring it back first.');
-  await db.runAsync('INSERT INTO bill_months(billId,month,status,transactionId) VALUES(?,?,?,?) ON CONFLICT(billId,month) DO UPDATE SET status=excluded.status,transactionId=excluded.transactionId', billId, month, status, transactionId);
+  await keepFinishedDays(db, () => db.runAsync('INSERT INTO bill_months(billId,month,status,transactionId) VALUES(?,?,?,?) ON CONFLICT(billId,month) DO UPDATE SET status=excluded.status,transactionId=excluded.transactionId', billId, month, status, transactionId), today);
 }
 
 function checkMonth({ month }: BillKey) { validateDate(month + '-01'); }
 
 /** Marks a month paid by an expense that is already saved. No balance changes. */
-export async function linkBill(key: BillKey, transactionId: string, name = 'bulsa.db'): Promise<Bills> {
+export async function linkBill(key: BillKey, transactionId: string, name = 'bulsa.db', today = localDate()): Promise<Bills> {
   key = { ...key }; checkMonth(key);
   return withDatabase(name, async db => {
     if (!await db.getFirstAsync("SELECT id FROM transactions WHERE id=? AND type='expense'", transactionId)) throw new Error('This expense no longer exists.');
     if (await db.getFirstAsync('SELECT billId FROM bill_months WHERE transactionId=? AND NOT (billId=? AND month=?)', transactionId, key.billId, key.month)) throw new Error('This expense already paid another bill.');
-    await markBillPaid(db, key, transactionId, 'linked');
+    await markBillPaid(db, key, transactionId, 'linked', today);
     return readBills(db);
   }, true);
 }
 
-export async function skipBill(key: BillKey, name = 'bulsa.db'): Promise<Bills> {
+export async function skipBill(key: BillKey, name = 'bulsa.db', today = localDate()): Promise<Bills> {
   key = { ...key }; checkMonth(key);
   return withDatabase(name, async db => {
     await openBill(db, key.billId);
-    await db.runAsync("INSERT INTO bill_months(billId,month,status) VALUES(?,?,'skipped') ON CONFLICT(billId,month) DO UPDATE SET status='skipped',transactionId=NULL", key.billId, key.month);
+    await keepFinishedDays(db, () => db.runAsync("INSERT INTO bill_months(billId,month,status) VALUES(?,?,'skipped') ON CONFLICT(billId,month) DO UPDATE SET status='skipped',transactionId=NULL", key.billId, key.month), today);
     return readBills(db);
   }, true);
 }
 
-export async function moveBill(key: BillKey, movedTo: string, name = 'bulsa.db'): Promise<Bills> {
+export async function moveBill(key: BillKey, movedTo: string, name = 'bulsa.db', today = localDate()): Promise<Bills> {
   key = { ...key }; checkMonth(key); validateDate(movedTo);
   return withDatabase(name, async db => {
     await openBill(db, key.billId);
-    await db.runAsync('INSERT INTO bill_months(billId,month,movedTo) VALUES(?,?,?) ON CONFLICT(billId,month) DO UPDATE SET movedTo=excluded.movedTo', key.billId, key.month, movedTo);
+    await keepFinishedDays(db, () => db.runAsync('INSERT INTO bill_months(billId,month,movedTo) VALUES(?,?,?) ON CONFLICT(billId,month) DO UPDATE SET movedTo=excluded.movedTo', key.billId, key.month, movedTo), today);
     return readBills(db);
   }, true);
 }
 
 /** Puts a month back as it was: the Undo of skip, move and link. null means nothing was noted before. */
-export async function restoreBillMonth(key: BillKey, before: BillMonth | null, name = 'bulsa.db'): Promise<Bills> {
+export async function restoreBillMonth(key: BillKey, before: BillMonth | null, name = 'bulsa.db', today = localDate()): Promise<Bills> {
   key = { ...key }; before = before && { ...before }; checkMonth(key);
   return withDatabase(name, async db => {
-    await db.runAsync('DELETE FROM bill_months WHERE billId=? AND month=?', key.billId, key.month);
-    if (before) await db.runAsync('INSERT INTO bill_months(billId,month,movedTo,status,transactionId) VALUES(?,?,?,?,?)', key.billId, key.month, before.movedTo, before.status, before.transactionId);
+    await keepFinishedDays(db, async () => {
+      await db.runAsync('DELETE FROM bill_months WHERE billId=? AND month=?', key.billId, key.month);
+      if (before) await db.runAsync('INSERT INTO bill_months(billId,month,movedTo,status,transactionId) VALUES(?,?,?,?,?)', key.billId, key.month, before.movedTo, before.status, before.transactionId);
+    }, today);
     return readBills(db);
   }, true);
 }

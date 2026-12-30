@@ -1,15 +1,17 @@
+import { localDate } from '../lib/validation';
 import { withDatabase } from './database';
+import { keepFinishedDays } from './day-amounts';
 import { validateBudgetPeriod, validatePlanName } from '../lib/budget-periods';
 
 export type BudgetPeriod = { id: string; title: string; startDate: string; endDate: string; limitCentavos: number };
 
-export async function deleteBudgetPeriod(expected: BudgetPeriod, name = 'bulsa.db'): Promise<void> {
+export async function deleteBudgetPeriod(expected: BudgetPeriod, name = 'bulsa.db', today = localDate()): Promise<void> {
   const { id, title, startDate, endDate, limitCentavos } = expected;
   await withDatabase(name, async db => {
-    const result = await db.runAsync(
+    const result = await keepFinishedDays(db, () => db.runAsync(
       'DELETE FROM budget_periods WHERE id=? AND title=? AND startDate=? AND endDate=? AND limitCentavos=?',
       id, title, startDate, endDate, limitCentavos,
-    );
+    ), today);
     if (!result.changes) throw new Error('This plan changed or was already deleted. Reopen Budgets to check it.');
   }, true);
 }
@@ -18,7 +20,7 @@ export function getBudgetPeriods(name = 'bulsa.db'): Promise<BudgetPeriod[]> {
   return withDatabase(name, db => db.getAllAsync<BudgetPeriod>('SELECT id,title,startDate,endDate,limitCentavos FROM budget_periods ORDER BY startDate DESC,id'));
 }
 
-export async function saveBudgetPeriod(period: BudgetPeriod, expected?: BudgetPeriod, name = 'bulsa.db'): Promise<void> {
+export async function saveBudgetPeriod(period: BudgetPeriod, expected?: BudgetPeriod, name = 'bulsa.db', today = localDate()): Promise<void> {
   period = { ...period };
   expected = expected ? { ...expected } : undefined;
   validateBudgetPeriod(period);
@@ -36,6 +38,6 @@ export async function saveBudgetPeriod(period: BudgetPeriod, expected?: BudgetPe
     );
     if (custom) throw new Error('Another custom limit covers these dates. Choose different dates.');
     if (overlap) throw new Error(`These dates overlap ${overlap.title} (${overlap.startDate} to ${overlap.endDate}). Choose different dates.`);
-    await db.runAsync('INSERT INTO budget_periods(id,title,startDate,endDate,limitCentavos) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,startDate=excluded.startDate,endDate=excluded.endDate,limitCentavos=excluded.limitCentavos', period.id, period.title, period.startDate, period.endDate, period.limitCentavos);
+    await keepFinishedDays(db, () => db.runAsync('INSERT INTO budget_periods(id,title,startDate,endDate,limitCentavos) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,startDate=excluded.startDate,endDate=excluded.endDate,limitCentavos=excluded.limitCentavos', period.id, period.title, period.startDate, period.endDate, period.limitCentavos), today);
   }, true);
 }

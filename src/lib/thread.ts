@@ -1,7 +1,7 @@
 import type { MonthlyLimit } from '../storage/budgets';
 import type { SavingsContribution } from '../storage/savings';
 import type { Bills } from '../types/bill';
-import type { NoSpendDay } from '../types/daily';
+import type { DayAmount, NoSpendDay } from '../types/daily';
 import type { Ledger } from '../types/wallet';
 import { billsInWindow } from './bills';
 import type { BudgetPeriod } from './budget-periods';
@@ -13,7 +13,7 @@ import { validateDate } from './validation';
 export type DayState = 'sewn' | 'star' | 'loose' | 'open' | 'blank';
 export type ThreadDay = { date: string; state: DayState };
 /** What the amount for a day comes from. */
-export type DayBudget = { rules: SpendingLimit[]; periods: BudgetPeriod[]; monthlyLimits: readonly MonthlyLimit[]; bills: Bills };
+export type DayBudget = { rules: SpendingLimit[]; periods: BudgetPeriod[]; monthlyLimits: readonly MonthlyLimit[]; bills: Bills; /** Finished days from before a bill or limit changed. */ keptAmounts?: readonly DayAmount[] };
 /** Days with records, without today in it, so the same index stays right past midnight. */
 export type ThreadIndex = {
   expenseDays: ReadonlySet<string>;
@@ -34,11 +34,15 @@ const dayNumber = (date: string) => Date.parse(date + 'T00:00:00Z') / 86400000;
 
 /**
  * The amount for one day: the limit in use, without the bills listed on that day, shared evenly over the
- * limit's whole window. It stays the same all period, so a big day never makes the next ones harder.
+ * limit's whole window. It stays the same all period, so a big day never makes the next ones harder. A finished
+ * day keeps the amount it had when a bill or limit changes later.
  */
-function dayAmounts({ rules, periods, monthlyLimits }: DayBudget, bills: ReturnType<typeof billsInWindow>) {
+export function dayAmounts({ rules, periods, monthlyLimits, keptAmounts = [] }: Omit<DayBudget, 'bills'>, bills: ReturnType<typeof billsInWindow>) {
+  const kept = new Map(keptAmounts.map(row => [row.date, row.amountCentavos]));
   const months = new Map(monthlyLimits.map(row => [row.month, row.limitCentavos]));
   return (date: string): number | null => {
+    const own = kept.get(date);
+    if (own !== undefined) return own;
     const limit = limitOnDate({ rules, periods, monthlyCentavos: months.get(date.slice(0, 7)) ?? null }, date);
     if (!limit) return null;
     const days = dayNumber(limit.endDate) - dayNumber(limit.startDate) + 1;
@@ -78,12 +82,12 @@ export function threadIndex(data: Pick<Ledger, 'transactions' | 'transfers'>, co
 
 // Worked out once per copy of the records, for every screen, the patches and the month wrap. A copy
 // is a new object only when its records changed, so comparing the objects is enough.
-type ThreadSource = [data: Ledger, contributions: readonly Pick<SavingsContribution, 'date'>[], marked: readonly NoSpendDay[], rules: SpendingLimit[], periods: BudgetPeriod[], monthlyLimits: readonly MonthlyLimit[], bills: Bills];
+type ThreadSource = [data: Ledger, contributions: readonly Pick<SavingsContribution, 'date'>[], marked: readonly NoSpendDay[], rules: SpendingLimit[], periods: BudgetPeriod[], monthlyLimits: readonly MonthlyLimit[], bills: Bills, keptAmounts: readonly DayAmount[]];
 let shared: { from: ThreadSource; index: ThreadIndex } | null = null;
 export function sharedThreadIndex(...from: ThreadSource): ThreadIndex {
   if (!shared || shared.from.some((copy, at) => copy !== from[at])) {
-    const [data, contributions, marked, rules, periods, monthlyLimits, bills] = from;
-    shared = { from, index: threadIndex(data, contributions, marked, { rules, periods, monthlyLimits, bills }) };
+    const [data, contributions, marked, rules, periods, monthlyLimits, bills, keptAmounts] = from;
+    shared = { from, index: threadIndex(data, contributions, marked, { rules, periods, monthlyLimits, bills, keptAmounts }) };
   }
   return shared.index;
 }

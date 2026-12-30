@@ -65,7 +65,7 @@ let today = '2026-12-22', hidden = false, saves = [], fail = false, guard, toast
 const storage = { getPaydayPlan: async () => null, savePaydayPlan: async plan => { saves.push(plan); if (fail) throw new Error('Disk full'); return plan; }, clearPaydayPlan: async () => { saves.push('clear'); return null; } };
 const none = { getNoSpendDays: async () => [], getEarnedPatches: async () => [], getQuickAdds: async () => [], getBills: async () => ({ bills: [], months: [] }), getLowAmounts: async () => [] };
 const state = { ledger: { data: null, balances: null, error: '', staleError: '', reload() {} }, rules: [], month: null, loaded: true };
-const load = createLoader({ react, '../storage/payday': storage, '../storage/no-spend': none, '../storage/patches': none, '../storage/quick-adds': none, '../storage/bills': none, 'expo-router': native['expo-router'],
+const load = createLoader({ react, '../storage/payday': storage, '../storage/no-spend': none, '../storage/patches': none, '../storage/quick-adds': none, '../storage/bills': none, '../storage/day-amounts': none, 'expo-router': native['expo-router'],
   './use-ledger': { useLedger: () => state.ledger }, './use-current-date': { useCurrentDate: () => today },
   './use-spending-limits': { useSpendingLimits: () => ({ rules: state.rules, loaded: state.loaded, error: '', staleError: '', reload() {} }) }, './use-budget-periods': { useBudgetPeriods: () => noPeriods },
   './use-monthly-limit': { useMonthlyLimit: month => ({ value: state.month, resolvedMonth: month, error: '', staleError: '', reload() {} }) },

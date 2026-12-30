@@ -57,7 +57,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 17) {
+    if (version > 18) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -372,6 +372,15 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
         DROP TABLE earned_patches;
         ALTER TABLE earned_patches_v17 RENAME TO earned_patches;
         PRAGMA user_version = 17;
+      `);
+    });
+    if (version < 18) await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS day_amounts (
+          date TEXT PRIMARY KEY NOT NULL,
+          amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos)='integer' AND amountCentavos >= 0 AND amountCentavos <= 9007199254740991)
+        );
+        PRAGMA user_version = 18;
       `);
     });
     return db;
