@@ -21,7 +21,7 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: screenPadding }}>
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, backgroundColor: plain ? C.surface : C.background, boxShadow: `${ring(C)}, ${POPUP_SHADOW}`, overflow: 'hidden' }}>
           {!plain && <View style={{ paddingHorizontal: 20, paddingTop: 8 }}><BackButton disabled={busy} onPress={close} /></View>}
-          <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: plain ? 20 : 8, gap: 16 }}>
+          <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: 20, paddingTop: plain ? 20 : 2, gap: 16 }}>
             {children}
           </ScrollView>
           {!!footer && <View style={{ paddingVertical: 16, paddingHorizontal: 20, gap: 12, borderTopWidth: 1, borderColor: C.track }}>{footer}</View>}

@@ -10,6 +10,8 @@ const GRAIN = {
   stitched: { image: require('../../assets/images/page-leather.png'), light: 0.1, dark: 0.22 },
   denim: { image: require('../../assets/images/page-denim.png'), light: 0.14, dark: 0.22 },
 } as const;
+/** Room above a page: at the top of a tab, and under the row with Back. A title brings 4 dp of its own. */
+export const PAGE_TOP = 12, UNDER_BACK = 2;
 const GRAIN_WIDTH = 600, GRAIN_HEIGHT = 400;
 
 /**
@@ -48,10 +50,10 @@ export function BulsaScreen({ children, scrollable = true, header, scrollRef, fo
 
 const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: LightColors.background },
-  header: { paddingHorizontal: 24, paddingVertical: 4, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  withHeader: { paddingTop: 12 },
+  header: { paddingHorizontal: 24, paddingTop: 4, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  withHeader: { paddingTop: UNDER_BACK },
   // The line shows where the scrolling content ends.
   footer: { borderTopWidth: 1, borderColor: LightColors.ring, backgroundColor: LightColors.background },
   footerContent: { paddingTop: 12, paddingBottom: 16, gap: 12, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  content: { padding: 24, paddingBottom: 32, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
+  content: { padding: 24, paddingTop: PAGE_TOP, paddingBottom: 32, gap: 16, width: "100%", maxWidth: 600, alignSelf: "center" },
 });

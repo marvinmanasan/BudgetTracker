@@ -57,7 +57,7 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
       "PRAGMA user_version",
     );
     const version = versionRow?.user_version ?? 0;
-    if (version > 18) {
+    if (version > 19) {
       throw new Error(
         "This database uses a newer version. Update Bulsa before opening it.",
       );
@@ -381,6 +381,17 @@ async function initializeDatabase(name: string, legacyChoicesName?: string) {
           amountCentavos INTEGER NOT NULL CHECK(typeof(amountCentavos)='integer' AND amountCentavos >= 0 AND amountCentavos <= 9007199254740991)
         );
         PRAGMA user_version = 18;
+      `);
+    });
+    // v19: the ways to save the 52-week ipon. One that was started before keeps growing by ₱50.
+    if (version < 19) await db.withTransactionAsync(async () => {
+      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(savings_goals)');
+      for (const [column, definition] of [['plan', "TEXT CHECK(plan IS NULL OR plan IN ('any','same','grows'))"], ['startedOn', 'TEXT']]) {
+        if (!columns.some(item => item.name === column)) await db.execAsync(`ALTER TABLE savings_goals ADD COLUMN ${column} ${definition}`);
+      }
+      await db.execAsync(`
+        UPDATE savings_goals SET plan='grows' WHERE kind='ipon' AND plan IS NULL;
+        PRAGMA user_version = 19;
       `);
     });
     return db;

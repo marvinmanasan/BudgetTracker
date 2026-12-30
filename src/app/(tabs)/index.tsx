@@ -97,7 +97,8 @@ const styles = StyleSheet.create({
   brand: { fontWeight: '700' },
   // The denim font sits higher in its line.
   lower: { top: 2 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  // Above the greeting that reaches into it, so the whole Settings button takes a tap.
+  topBar: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   settings: { width: 48, height: 48, marginVertical: -2, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.75 },
   card: { padding: 16, gap: 12 },

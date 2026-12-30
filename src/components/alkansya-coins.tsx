@@ -10,11 +10,11 @@ export function coinLabel(centavos: number): string {
 }
 
 /** The coins to tap. left is what the goal still needs: a coin of exactly that much fills it. */
-export const AlkansyaCoins = memo(function AlkansyaCoins({ coins, left, width, onDrop }: { coins: readonly number[]; left: number; width: number; onDrop: (centavos: number) => void }) {
+export const AlkansyaCoins = memo(function AlkansyaCoins({ coins, left, width, row = 3, onDrop }: { coins: readonly number[]; left: number; width: number; row?: number; onDrop: (centavos: number) => void }) {
   const gap = 8;
-  // Three coins share the room, but a coin never gets smaller than a finger needs.
-  const size = Math.max(48, Math.min(56, Math.floor((width - 2 * gap) / 3)));
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: Math.min(16, Math.max(6, Math.floor((width - 3 * size) / 2))), rowGap: gap }}>
+  // The coins of a row share the room, but a coin never gets smaller than a finger needs.
+  const size = Math.max(48, Math.min(56, Math.floor((width - (row - 1) * gap) / row)));
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: Math.min(16, Math.max(6, Math.floor((width - row * size) / (row - 1)))), rowGap: gap }}>
     {coins.map(coin => {
       const label = coinLabel(coin), long = label.length > 5;
       return <Pressable key={coin} accessibilityRole="button" accessibilityLabel={`Drop ${shortPesos(coin)}`} accessibilityHint={coin === left ? 'Fills this alkansya' : undefined}

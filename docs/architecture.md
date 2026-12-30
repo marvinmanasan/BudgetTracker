@@ -53,7 +53,7 @@ Rules:
   - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, the two Overview switches, early warnings and the ones already shown, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - The ledger reader normalizes and validates each transaction in one pass. Keep the field list in sync with the SELECT and the saved transaction snapshot. Transfer review compares serialized records, so field order matters.
-- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 18).
+- Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 19).
 
 ## A money change
 
@@ -85,7 +85,7 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Backup and restore
 
-1. Export: read all financial tables, write version 10 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
+1. Export: read all financial tables, write version 11 JSON (`src/lib/backup.ts`), save through the Kotlin picker or the share sheet.
 2. Import: size check (10 MB), strict parse with an allowlist of tables and columns, versions 1 through 10 accepted. Parsing and restore each pass the input to `assignLegacyTransactionsToCash`, which validates a fresh snapshot before use and validates it again if legacy records change.
 3. Review: show current and incoming counts. User types `RESTORE`.
 4. Safety copy: write current records to `Bulsa-Before-Restore-*.json` in app storage (`src/services/restore-safety.ts`). If this fails, nothing is replaced. After a restore that worked, `deleteOldSafetyCopies` keeps the newest 3 readable copies.
@@ -180,7 +180,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/hooks/use-category-icons.ts` | Loads custom categories' icons on focus; `symbolFor(name)` |
 | `src/lib/preferences.ts` | Optional remembered wallets: `lastExpenseWalletId`, `lastIncomeWalletId`, `lastTransferFromId`, `lastTransferToId` |
 
-Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features. Schema v17 and backup format v9 add bills, monthly exceptions, wallet thresholds and the ninth patch. Schema v18 and backup format v10 add the daily amounts that finished days keep (see [data model](data-model.md)).
+Data: schema v14 adds `custom_choices.icon` (nullable). Backup format v6 includes it, and v1–v5 files restore with `icon: null`. Schema v15 adds `custom_choices.previousNames`, and backup format v7 includes it. Schema v16 and backup format v8 add the daily features. Schema v17 and backup format v9 add bills, monthly exceptions, wallet thresholds and the ninth patch. Schema v18 and backup format v10 add the daily amounts that finished days keep. Schema v19 and backup format v11 add the plan of the 52-week ipon (see [data model](data-model.md)).
 
 ## Platforms
 

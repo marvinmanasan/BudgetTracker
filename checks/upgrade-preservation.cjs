@@ -243,11 +243,11 @@ async function main() {
       console.log(`Kept original schema4 fixture in ${destination}`);
     }
     let db = await load('src/storage/database.ts').openDatabase(mainName, legacyName);
-    const raw = () => Object.fromEntries(financialTables.map(table => [table, jsonRows(dbForInspect().prepare(`SELECT rowid AS originalRowid,* FROM ${table} ORDER BY rowid`).all()).map(row => { if (table === 'savings_goals') { assert.equal(row.deadline, null); assert.equal(row.kind, 'goal'); assert.equal(row.brokenOn, null); const {deadline, kind, brokenOn, ...legacy} = row; return legacy; } if (table === 'savings_contributions') { assert.equal(row.week, null); const {week, ...legacy} = row; return legacy; } return row; })]));
+    const raw = () => Object.fromEntries(financialTables.map(table => [table, jsonRows(dbForInspect().prepare(`SELECT rowid AS originalRowid,* FROM ${table} ORDER BY rowid`).all()).map(row => { if (table === 'savings_goals') { assert.equal(row.deadline, null); assert.equal(row.kind, 'goal'); assert.equal(row.brokenOn, null); assert.equal(row.plan, null); assert.equal(row.startedOn, null); const {deadline, kind, brokenOn, plan, startedOn, ...legacy} = row; return legacy; } if (table === 'savings_contributions') { assert.equal(row.week, null); const {week, ...legacy} = row; return legacy; } return row; })]));
     // Inspection uses a separate read connection, never the user's app database.
     let inspect;
     function dbForInspect() { if (!inspect) { inspect = new DatabaseSync(path.join(folder, mainName)); connections.add(inspect); } return inspect; }
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 18);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 19);
     const originalSchemaStillPresent = () => {
       const current = new Map(jsonRows(dbForInspect().prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()).map(row => [row.name, row]));
       for (const original of fixture.beforeSchema) {
@@ -259,7 +259,7 @@ async function main() {
           assert.equal(timeColumn.notnull, 0, 'Historical transactions remain honestly time-unknown');
           continue;
         }
-        if (original.name === 'savings_goals') entry.sql = entry.sql.replace(", deadline TEXT, kind TEXT NOT NULL DEFAULT 'goal' CHECK(kind IN ('goal','ipon')), brokenOn TEXT)", ')');
+        if (original.name === 'savings_goals') entry.sql = entry.sql.replace(", deadline TEXT, kind TEXT NOT NULL DEFAULT 'goal' CHECK(kind IN ('goal','ipon')), brokenOn TEXT, plan TEXT CHECK(plan IS NULL OR plan IN ('any','same','grows')), startedOn TEXT)", ')');
         if (original.name === 'savings_contributions') entry.sql = entry.sql.replace(", week INTEGER CHECK(week IS NULL OR (typeof(week)='integer' AND week BETWEEN 1 AND 52)))", ')');
         assert.deepEqual(entry, original, `Original table/index must remain unchanged except the added savings columns: ${original.name}`);
       }
@@ -382,7 +382,7 @@ async function fromVersion15() {
     failOn = null; sql.length = 0;
     let load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 19);
     assert.deepEqual(read(), before, 'Every version 15 record is equal after the upgrade');
     assert(!sql.some(text => /\btransactions\b|\btransfers\b|\bbalance_changes\b|\bactivity_order\b/.test(text)), 'The upgrade never reads the long tables, so its time does not grow with them');
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
@@ -405,7 +405,7 @@ async function fromVersion15() {
     assert.equal(schemaOf(), seventeen); assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
     failOn = null; load = open(db);
     await load('src/storage/database.ts').openDatabase('v15.db');
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 19);
     assert.deepEqual(read(), before); assert.deepEqual(saved17(), bills17);
     assert.deepEqual(db.prepare('SELECT * FROM day_amounts').all(), [], 'No past amount is made up');
 

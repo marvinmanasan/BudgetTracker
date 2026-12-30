@@ -114,7 +114,10 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 
 - Each goal is a bamboo alkansya. Coins for set amounts save at once, with Undo for 5 seconds. **Record Savings** takes any amount, date and note.
 - A full alkansya can be broken open. It moves to the opened goals and can be opened again.
-- **52-week ipon:** ₱50 in week 1, ₱50 more each week, ₱68,900 in all. A late week waits. One runs at a time.
+- **52-week ipon:** choose how to save when you start. One runs at a time, and the choice stays until it ends.
+  - It cannot be filled in afterwards or ahead. A save counts on the day it is made, a week with a set amount opens on its Monday, and a paid week keeps at least its amount. An ipon from an earlier version has no start day, so its weeks stay open. Bulsa is offline and asks no server for the time, so a changed phone date is only noticed when newer records exist.
+  - **Any amount:** save what you can, any day. One save keeps the week, Monday to Sunday. A missed week restarts only the streak. It ends after 52 weeks and has no target.
+  - **Same each week** or **Grows each week:** choose the amount and see the last week and the total first. A late week waits.
 - Multiple goals, each with a name, target amount, and optional deadline.
 - Separate progress and contribution history for each goal.
 - Contributions have an amount, date, and optional note. They can be edited or deleted individually.
@@ -141,7 +144,7 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 ## Backup and restore
 
 - Save a JSON backup to a chosen folder, or share it. Transfers with a fee back up and restore like any other record.
-- Backups use format version 10. They include bills, monthly payment links and exceptions, low wallet amounts, the daily amounts that finished days keep, quick add chips, no-spend days, earned patches, the payday schedule, ipon weeks and opened goals. Versions 1 through 9 still restore.
+- Backups use format version 11. They include bills, monthly payment links and exceptions, low wallet amounts, the daily amounts that finished days keep, quick add chips, no-spend days, earned patches, the payday schedule, the ipon's plan and weeks, and opened goals. Versions 1 through 10 still restore.
 - Restore checks the file, shows a replacement review and needs typed `RESTORE`.
 - Saves a safety copy of current records before replacing. Recovery copies can be exported later.
 - After a restore, the newest 3 safety copies stay and older ones are deleted.

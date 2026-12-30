@@ -16,7 +16,7 @@ import { deleteSavingsContributionWithState, updateSavingsContributionWithState,
 // Edit: amount, date and note, then a before/after review. Delete: one confirmation.
 // Every step uses the plain white popup (Savings-Fix draft). The edit step adds its own Back row
 // and an icon + title header; review and delete keep Confirm and the way back in the footer.
-export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { record: SavingsContribution; mode: 'edit' | 'delete'; onClose: () => void; onSaved: () => void }) {
+export function SavingsCorrectionPopup({ record, mode, dateLocked = false, onClose, onSaved }: { record: SavingsContribution; /** An ipon save keeps its date. */ dateLocked?: boolean; mode: 'edit' | 'delete'; onClose: () => void; onSaved: () => void }) {
   const ui = useUI();
   const [original] = useState(() => ({ ...record }));
   const [amount, setAmount] = useState(() => centavosInput(original.amountCentavos));
@@ -75,7 +75,7 @@ export function SavingsCorrectionPopup({ record, mode, onClose, onSaved }: { rec
       <Text style={ui.caption}>After</Text>{details(review)}
     </> : <>
       <AmountCard label="Amount saved" emphasis value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} />
-      <DateChip label="Date" value={date} disabled={busy} onChange={value => { setDate(value); clearMessages(); }} />
+      {dateLocked ? <Text style={ui.body}>{date}</Text> : <DateChip label="Date" value={date} disabled={busy} onChange={value => { setDate(value); clearMessages(); }} />}
       <Field label="Note (Optional)" value={note} onChangeText={setNote} multiline editable={!busy} />
     </>}
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}

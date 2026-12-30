@@ -46,7 +46,7 @@ export function AlkansyaTile() {
   const router = useSafeRouter(), { data, error, reload } = useSavings();
   // Savings that could not be read are tried again with a tap.
   return <FeatureTile icon={ManageIcons.savings} title="Alkansya" value={error ? 'Could not load. Try again' : data ? alkansyaLine(data) : ''} warning={!!error}
-    onPress={() => { if (error) void reload(); else router.push(data && !data.goals.length ? '/savings-goal' : '/savings'); }} />;
+    onPress={() => { if (error) void reload(); else router.push('/savings'); }} />;
 }
 
 export function WarningsManageRow() {

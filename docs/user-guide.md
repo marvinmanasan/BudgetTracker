@@ -289,7 +289,7 @@ On the **month line**, use the arrows, or tap the month name, to change the mont
 | Tile | What it holds |
 |---|---|
 | **Bills** | Add monthly bills and check which payments are still due. |
-| **Alkansya** | Your savings goals and the 52-week ipon, or **New goal** if you have none. |
+| **Alkansya** | Your savings goals and the 52-week ipon. |
 | **Until sahod** | Set your payday or check how much you can spend per day. |
 | **Category limits** | The category limits of the spending limit in use, each with a spending bar, or those of the chosen month. With no limit yet, it asks for one first. |
 
@@ -370,13 +370,19 @@ The amount per day uses the smaller of two numbers: what is left of your spendin
 
 ### Save with the 52-week ipon
 
-Tap **Start 52-Week Ipon**, then punch one week at a time. Week 1 is ₱50, and each week adds ₱50. A late week waits for you. All 52 make ₱68,900.
+Choose how to save, then tap **Start 52-Week Ipon**. The choice cannot change after that. To choose again, delete the ipon and start a new one.
+
+- **Any amount:** tap a coin or **Other amount**, on any day. One save keeps the week, and a week runs from Monday to Sunday. If you miss a week, only your streak goes back to 0. Your money, saved weeks and best streak stay. After 52 weeks, tap **Break It Open**.
+- **Same each week:** choose one amount, such as ₱20, then punch one week at a time. A late week waits for you.
+- **Grows each week:** choose what each week adds. With ₱5, week 1 is ₱5 and week 52 is ₱260. A late week waits for you.
+
+You cannot save for another day or pay a later week ahead, so the card shows what you really did. If you made a mistake, delete the record. An ipon from an earlier version keeps growing by ₱50, and its weeks stay open.
 
 Savings never move wallet money.
 
 ### Set or edit a savings goal
 
-1. In **Budgets**, open the **Alkansya** tile. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Alkansya**.
+1. In **Budgets**, open the **Alkansya** tile. With no goal yet, tap **Set Savings Goal**. To add another goal later, tap **New goal**.
 2. Enter the **Goal name** and **Target amount**. For a deadline, tap **Target date (optional)** and set the date. **No target date** removes it.
 3. Tap **Save**.
 4. To switch goals, tap a goal chip at the top of **Alkansya**.
@@ -465,7 +471,7 @@ Restore replaces all financial records. It does not merge. Before replacing, Bul
 - The daily amounts that finished days keep, so their stars stay the same.
 - Not included: your settings, such as display name, theme, pocket fabric, sounds, wallet order and App Lock.
 
-The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 10. Versions 1 through 9 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
+The file is readable JSON and is not encrypted. Keep it private. Files up to 10 MB and 50,000 records are supported. Current exports use format version 11. Versions 1 through 10 still restore. Older files may lack newer spending plans, category limits, or deadlines. Review what the file contains before confirming replacement.
 
 ## Reset selected data
 

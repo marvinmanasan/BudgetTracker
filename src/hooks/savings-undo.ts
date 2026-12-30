@@ -5,6 +5,7 @@ import { shortPesos } from '../lib/alkansya';
 import { localDate } from '../lib/validation';
 import { feedback } from '../services/feedback';
 import { breakOpenGoal, openGoalAgain, punchIponWeek, recordSavingsContributionWithState, startIpon, undoSavingsContribution, type Savings, type SavingsContribution, type SavingsGoal } from '../storage/savings';
+import type { IponPlan } from '../types/daily';
 import { showSaved } from './daily-store';
 import { savingsResource } from './use-savings';
 
@@ -92,7 +93,7 @@ export function punchWeek(goalId: string, week: number, amountCentavos: number) 
   return tap(goalId, () => punchIponWeek({ id, goalId, week }), undefined,
     { id, message: `Week ${week} punched, ${shortPesos(amountCentavos)} saved.` });
 }
-export function startIponCard() { return tap('ipon', () => startIpon(newRecordId('goal'))); }
+export function startIponCard(plan: IponPlan, stepCentavos: number) { return tap('ipon', () => startIpon({ id: newRecordId('goal'), plan, stepCentavos })); }
 export function breakOpen(goalId: string) { return tap(goalId, () => breakOpenGoal(goalId)); }
 export function openAgain(goalId: string) { return tap(goalId, () => openGoalAgain(goalId)); }
 

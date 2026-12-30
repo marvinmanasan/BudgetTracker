@@ -34,6 +34,7 @@ export function alkansyaLine({ goals, contributions }: Savings): string {
   const goal = overviewGoal(goals, contributions);
   if (!goal) return goals.length ? 'Start a new one' : 'Start saving';
   const saved = savedByGoal(contributions).get(goal.id) ?? 0;
+  if (goal.plan === 'any') return `${shortPesos(saved)} saved`;
   if (alkansya(goal, saved).state === 'ready') return 'Ready to break open';
   return `${percentLabel(saved, goal.targetCentavos)} full`;
 }

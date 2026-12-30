@@ -25,6 +25,7 @@ const NEW_IN_3_1: News[] = [
   { icon: Icons.transfer, hue: 'blue', title: 'Compare months', text: 'See this month beside an earlier one. It is also in Activity, Summary.', route: '/compare-months' },
   { icon: Icons.copy, hue: 'teal', title: 'Duplicate', text: 'Open a record and copy it. The copy is dated today, and you review it first.' },
   { icon: DailyIcons.thread, hue: 'plum', title: 'Stars in your thread', text: 'A day within budget gets a star. One missed day in seven no longer breaks your streak.', route: '/thread' },
+  { icon: DailyIcons.alkansya, hue: 'green', title: 'Your own 52-week ipon', text: 'Save any amount and keep a weekly streak, or set an amount for each week. A missed week never takes your money or saved weeks.', route: '/savings' },
   { icon: Icons.filter, hue: 'green', title: 'Simpler Overview', text: 'Bills, Alkansya, Until sahod and category limits are tiles in Budgets. Totals and month wrap are in Activity, Summary.', route: '/budgets' },
   { icon: DailyIcons.tap, hue: 'slate', title: 'Shortcuts on the app icon', text: 'Hold the Bulsa icon to add an expense or income right away.' },
 ];

@@ -192,9 +192,9 @@ async function ipon() {
   const punch = (week, id = `w${week}`, goalId = 'i') => savings.punchIponWeek({ id, goalId, week, date }, name);
   const weeks = async () => (await savings.getSavings(name)).contributions.filter(row => row.goalId === 'i').map(row => row.week).filter(Boolean).sort((a, b) => a - b);
   await savings.saveSavingsGoal({ id: 'g', title: 'Motor', targetCentavos: 100 }, name);
-  const started = await write('Start', () => savings.startIpon('i', undefined, name));
-  assert.deepEqual(started.goals[1], { id: 'i', title: '52-week ipon', targetCentavos: 6890000, kind: 'ipon' });
-  const starts = await Promise.allSettled([savings.startIpon('j', 'Isa pa', name), savings.startIpon('i', undefined, name)]);
+  const started = await write('Start', () => savings.startIpon({ id: 'i', plan: 'grows', stepCentavos: 5000, date: '2025-12-15' }, name));
+  assert.deepEqual(started.goals[1], { id: 'i', title: '52-week ipon', targetCentavos: 6890000, kind: 'ipon', plan: 'grows', startedOn: '2025-12-15' });
+  const starts = await Promise.allSettled([savings.startIpon({ id: 'j', title: 'Isa pa', plan: 'any' }, name), savings.startIpon({ id: 'i', plan: 'any' }, name)]);
   assert(starts.every(result => result.status === 'rejected' && /One 52-week ipon/.test(result.reason.message)), 'One ipon runs at a time');
 
   await refuse('Week 2 first', () => punch(2), /Punch week 1 first/);
@@ -214,15 +214,17 @@ async function ipon() {
   for (const week of [3, 4, 5]) await punch(week);
   const record = (await savings.getSavings(name)).contributions.find(row => row.week === 3);
   assert.equal(record.amountCentavos, 15000);
-  await savings.updateSavingsContribution({ ...record, amountCentavos: 9900, note: 'Kulang' }, record, name);
+  await refuse('A paid week with less than its amount', () => savings.updateSavingsContribution({ ...record, amountCentavos: 14999 }, record, name), /Week 3 needs ₱150/);
+  await refuse('Another date', () => savings.updateSavingsContribution({ ...record, date: '2026-12-14' }, record, name), /cannot change/);
+  await savings.updateSavingsContribution({ ...record, amountCentavos: 15100, note: 'Sobra' }, record, name);
   assert.deepEqual(await weeks(), [1, 2, 3, 4, 5], 'A corrected week stays punched');
-  await savings.deleteSavingsContribution({ ...record, amountCentavos: 9900, note: 'Kulang' }, name);
+  await savings.deleteSavingsContribution({ ...record, amountCentavos: 15100, note: 'Sobra' }, name);
   await refuse('Week 6 while week 3 is open', () => punch(6), /Punch week 3 first/);
   await punch(3, 'again');
   await write('Undo a punch', () => savings.undoSavingsContribution('w5', name));
   assert.deepEqual(await weeks(), [1, 2, 3, 4], 'Undo opens the week again');
 
-  await refuse('Another target', () => savings.saveSavingsGoal({ id: 'i', title: 'Ipon', targetCentavos: 1 }, name), /always/);
+  await refuse('Another target', () => savings.saveSavingsGoal({ id: 'i', title: 'Ipon', targetCentavos: 1 }, name), /cannot change/);
   await refuse('Goal to ipon', () => savings.saveSavingsGoal({ id: 'g', title: 'Motor', targetCentavos: 100, kind: 'ipon' }, name), /swapped/);
   await refuse('New ipon through the goal form', () => savings.saveSavingsGoal({ id: 'n', title: 'New', targetCentavos: 6890000, kind: 'ipon' }, name), /swapped/);
   await savings.saveSavingsGoal({ id: 'i', title: 'Ipon 2027', targetCentavos: 6890000 }, name);
@@ -232,10 +234,10 @@ async function ipon() {
   await refuse('Break at week 51', () => savings.breakOpenGoal('i', date, name), /not reached/);
   const full = await punch(52);
   assert.equal(full.contributions.reduce((sum, row) => sum + row.amountCentavos, 0), 6890000, 'All 52 weeks make ₱68,900');
-  await savings.updateSavingsContribution({ ...full.contributions.find(row => row.week === 52), amountCentavos: 1 }, full.contributions.find(row => row.week === 52), name);
+  await savings.updateSavingsContribution({ ...full.contributions.find(row => row.week === 52), amountCentavos: 260001 }, full.contributions.find(row => row.week === 52), name);
   await write('Break a full card with a corrected week', () => savings.breakOpenGoal('i', date, name));
   await refuse('Punch a broken ipon', () => punch(1, 'late'), /Open it again/);
-  await write('Next ipon', () => savings.startIpon('i2', 'Ipon 2028', name));
+  await write('Next ipon', () => savings.startIpon({ id: 'i2', title: 'Ipon 2028', plan: 'grows', stepCentavos: 5000, date }, name));
   await refuse('Open the old one while another runs', () => savings.openGoalAgain('i', name), /One 52-week ipon/);
   await punch(1, 'next-1', 'i2');
   // The database itself refuses what the rules above prevent.
@@ -244,6 +246,46 @@ async function ipon() {
   assert.throws(() => db.exec("INSERT INTO savings_contributions VALUES('x','i2',1,'2026-12-15','',1)"), /UNIQUE/);
   for (const sql of ["UPDATE savings_goals SET kind='jar'", "INSERT INTO savings_contributions VALUES('x','i2',1,'2026-12-15','',53)", "UPDATE quick_adds SET position=6 WHERE id='quick-jeep'", "UPDATE quick_adds SET amountCentavos=0",
     "INSERT INTO payday VALUES(2,'weekly','2026-12-15',0,0)", "INSERT INTO payday VALUES(1,'daily','2026-12-15',0,0)", "INSERT INTO earned_patches VALUES('gold','2026-12-15',NULL)"]) assert.throws(() => db.exec(sql), /CHECK/, sql);
+}
+
+// The same amount every week, and any amount with a weekly streak.
+async function iponPlans() {
+  const name = 'ipon-plans', { write, refuse } = checked(() => savings.getSavings(name));
+  const start = more => () => savings.startIpon({ id: 's', plan: 'same', stepCentavos: 2000, date: '2026-12-15', ...more }, name);
+  for (const stepCentavos of [0, -1, 1.5, NaN, undefined]) await refuse(`Amount ${stepCentavos}`, start({ stepCentavos }), /centavos/);
+  await refuse('Too large', start({ stepCentavos: Number.MAX_SAFE_INTEGER }), /too large/);
+  const same = await write('Same', start());
+  assert.deepEqual(same.goals[0], { id: 's', title: '52-week ipon', targetCentavos: 104000, kind: 'ipon', plan: 'same', startedOn: '2026-12-15' });
+  for (const week of [1, 2]) await savings.punchIponWeek({ id: `s${week}`, goalId: 's', week, date: '2026-12-22' }, name);
+  await refuse('Ahead of its week', () => savings.punchIponWeek({ id: 's3', goalId: 's', week: 3, date: '2026-12-27' }, name), /Week 3 is not open yet/);
+  await refuse('With the phone set back', () => savings.punchIponWeek({ id: 's3', goalId: 's', week: 3, date: '2026-12-21' }, name), /not open|later date/);
+  await write('On its Monday', () => savings.punchIponWeek({ id: 's3', goalId: 's', week: 3, date: '2026-12-28' }, name));
+  assert.deepEqual((await savings.getSavings(name)).contributions.map(row => row.amountCentavos), [2000, 2000, 2000]);
+  await savings.deleteSavingsGoal(same.goals[0], (await savings.getSavings(name)).contributions, name);
+
+  const any = await write('Any', () => savings.startIpon({ id: 'a', plan: 'any', date: '2026-12-30' }, name));
+  assert.deepEqual(any.goals[0], { id: 'a', title: '52-week ipon', targetCentavos: 1, kind: 'ipon', plan: 'any', startedOn: '2026-12-30' });
+  await refuse('Punch without an amount', () => savings.punchIponWeek({ id: 'p', goalId: 'a', week: 1 }, name), /set amount/);
+  const coin = (id, amountCentavos, date, today = date) => savings.recordSavingsContributionWithState({ id, goalId: 'a', amountCentavos, date, note: '' }, name, today);
+  await write('Wednesday', () => coin('m', 5000, '2026-12-30')); await write('Two weeks later', () => coin('t', 10000, '2027-01-13'));
+  // A missed week cannot be filled in afterwards, and a later one not ahead.
+  await refuse('An old date', () => coin('x', 100, '2027-01-06', '2027-01-13'), /counts on the day/);
+  await refuse('A later date', () => coin('x', 100, '2027-01-20', '2027-01-13'), /counts on the day/);
+  await refuse('The phone set back to the missed week', () => coin('x', 100, '2027-01-06'), /later date/);
+  await refuse('The phone set back before the start', () => coin('x', 100, '2026-12-01'), /later date/);
+  const kept = (await savings.getSavings(name)).contributions.find(row => row.id === 't');
+  await refuse('Moved into the missed week', () => savings.updateSavingsContribution({ ...kept, date: '2027-01-06' }, kept, name), /cannot change/);
+  await savings.updateSavingsContribution({ ...kept, amountCentavos: 100 }, kept, name);
+  const newest = createdAt => connections.get(name).prepare("INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,walletId,createdAt) VALUES(?,'expense',1,'Food','2027-01-13','Cash','wallet-cash',?)").run(createdAt, createdAt);
+  newest(new Date(Date.now() + 60000).toISOString()); await write('A clock corrected by a minute', () => coin('u', 100, '2027-01-14'));
+  newest(new Date(Date.now() + 3600000).toISOString()); await refuse('An expense from later than now', () => coin('x', 100, '2027-01-14'), /date is earlier/);
+  await refuse('After the last week', () => coin('x', 100, '2027-12-27'), /weeks are over/);
+  await refuse('Break before the last week is over', () => savings.breakOpenGoal('a', '2027-12-26', name), /not reached/);
+  await refuse('Another target', () => savings.saveSavingsGoal({ id: 'a', title: 'Ipon', targetCentavos: 500 }, name), /cannot change/);
+  await savings.saveSavingsGoal({ id: 'a', title: 'Ipon ko', targetCentavos: 1 }, name);
+  await refuse('Delete with an old copy', () => savings.deleteSavingsGoal({ id: 'a', title: 'Ipon ko', targetCentavos: 1, kind: 'ipon' }, [], name), /changed/);
+  await write('Break after 52 weeks', () => savings.breakOpenGoal('a', '2027-12-27', name));
+  assert.throws(() => connections.get(name).exec("UPDATE savings_goals SET plan='daily'"), /CHECK/);
 }
 
 // The shared copies: a save shows at once, and a restore or reset refreshes them with all the others.
@@ -267,7 +309,7 @@ async function sharedCopies() {
 
 (async () => {
   try {
-    for (const check of [quickAdds, chipCategories, noSpendDays, paydayPlan, earnedPatches, alkansya, ipon, sharedCopies]) await check();
+    for (const check of [quickAdds, chipCategories, noSpendDays, paydayPlan, earnedPatches, alkansya, ipon, iponPlans, sharedCopies]) await check();
     console.log('Daily storage passed: quick adds, categories, no-spend days, payday, patches, coins, breaking, ipon weeks, double taps, rollback and shared copies.');
   } finally { for (const db of connections.values()) db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

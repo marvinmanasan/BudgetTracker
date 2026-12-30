@@ -113,7 +113,7 @@ const badCases = [
 for (const change of badCases) { const bad = clone(fixture); change(bad); assert.throws(() => validateBackup(bad)); }
 for (const damaged of ['{invalid', 'undefined', '', JSON.stringify(fixture).slice(0, -20)]) assert.throws(() => parseBackup(damaged), { message: 'This file is not a valid supported Bulsa financial backup.' }, 'A damaged file gets a plain message');
 assert.throws(() => parseBackup(' '.repeat(10 * 1024 * 1024 + 1)), /10 MB/);
-// Version 10: every older version still loads, and its new parts start empty with the starter chips.
+// Version 11: every older version still loads, and its new parts start empty with the starter chips.
 const daily = ['quick_adds', 'no_spend_days', 'earned_patches', 'payday', 'bills', 'bill_months', 'low_amounts', 'day_amounts'];
 function downgrade(version) {
   const old = clone(fixture); old.version = version;
@@ -127,11 +127,11 @@ function downgrade(version) {
 }
 for (let version = 1; version <= 7; version++) {
   const loaded = validateBackup(downgrade(version));
-  assert.equal(loaded.version, 10);
+  assert.equal(loaded.version, 11);
   assert.deepEqual(loaded.tables.quick_adds.map(row => [row.name, row.nameKey, row.category, row.amountCentavos, row.position, row.confirmed]),
     [['Jeep', 'jeep', 'Transport', 1300, 0, 0], ['Kape', 'kape', 'Food', 4500, 1, 0], ['Lunch', 'lunch', 'Food', 12000, 2, 0]], `Version ${version} brings the starter chips back`);
   for (const table of daily.slice(1)) assert.deepEqual(loaded.tables[table], [], `Version ${version} starts ${table} empty`);
-  assert.deepEqual(loaded.tables.savings_goals, [{ id: 'goal', title: 'Emergency', targetCentavos: 10000, deadline: null, kind: 'goal', brokenOn: null }]);
+  assert.deepEqual(loaded.tables.savings_goals, [{ id: 'goal', title: 'Emergency', targetCentavos: 10000, deadline: null, kind: 'goal', brokenOn: null, plan: null, startedOn: null }]);
   assert.deepEqual(loaded.tables.savings_contributions, [{ ...fixture.tables.savings_contributions[0], week: null }]);
   assert.deepEqual(validateBackup(loaded), loaded, 'Loading twice changes nothing');
   for (const change of [
@@ -152,14 +152,25 @@ Object.assign(current.tables, {
   low_amounts: [{ walletId: 'cash', amountCentavos: 0, warn: 1 }],
   day_amounts: [{ date: '2026-11-13', amountCentavos: 0 }, { date: '2026-11-14', amountCentavos: 2659 }],
 });
-current.tables.savings_goals.push({ id: 'ipon', title: 'Ipon', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: null }, { id: 'old-ipon', title: 'Ipon 2025', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: '2025-12-31' });
+current.tables.savings_goals.push({ id: 'ipon', title: 'Ipon', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: null, plan: 'grows', startedOn: null }, { id: 'old-ipon', title: 'Ipon 2025', targetCentavos: 6890000, deadline: null, kind: 'ipon', brokenOn: '2025-12-31', plan: 'grows', startedOn: null });
 current.tables.savings_contributions.push({ id: 'w1', goalId: 'ipon', amountCentavos: 5000, date: '2026-11-01', note: 'Week 1', week: 1 }, { id: 'w2', goalId: 'ipon', amountCentavos: 9000, date: '2026-11-08', note: 'Corrected', week: 2 }, { id: 'old-w1', goalId: 'old-ipon', amountCentavos: 5000, date: '2025-01-01', note: '', week: 1 });
-assert.deepEqual(parseBackup(serializeBackup(current)), current, 'A version 10 file keeps every new record');
+assert.deepEqual(parseBackup(serializeBackup(current)), current, 'A version 11 file keeps every new record');
 // A version 8 file is the same without bills and low amounts, and never knew the newer patch.
-const eight = clone(current); eight.version = 8; for (const table of ['bills', 'bill_months', 'low_amounts', 'day_amounts']) delete eight.tables[table];
+const noPlans = file => { for (const goal of file.tables.savings_goals) { delete goal.plan; delete goal.startedOn; } return file; };
+{ // The ways to save the ipon. A version 10 file has only the one that grows by ₱50.
+  const ten = noPlans(clone(current)); ten.version = 10; assert.deepEqual(validateBackup(ten), current);
+  { const bad = clone(ten); bad.tables.savings_goals.find(row => row.id === 'ipon').targetCentavos = 104000; assert.throws(() => validateBackup(bad), /not a valid/); }
+  { const bad = clone(current); bad.version = 10; assert.throws(() => validateBackup(bad), /not a valid/, 'Version 10 never had plans'); }
+  const plan = (fields, week = 1) => { const file = clone(current); Object.assign(file.tables.savings_goals.find(row => row.id === 'ipon'), fields); for (const row of file.tables.savings_contributions) if (row.goalId === 'ipon' && week === null) row.week = null; return file; };
+  for (const good of [plan({ plan: 'same', targetCentavos: 104000, startedOn: '2026-10-28' }), plan({ targetCentavos: 137800, startedOn: '2026-10-28' }), plan({ targetCentavos: 137800 }), plan({ plan: 'any', targetCentavos: 1, startedOn: '2026-12-30' }, null)]) assert.deepEqual(parseBackup(serializeBackup(good)), good);
+  for (const bad of [plan({ plan: null }), plan({ plan: 'daily' }), plan({ plan: 'same', targetCentavos: 104000 }), plan({ plan: 'same', targetCentavos: 104001, startedOn: '2026-10-28' }), plan({ targetCentavos: 6890001 }), plan({ startedOn: '2026-02-30' }), plan({ plan: 'any', targetCentavos: 1 }, null), plan({ plan: 'any', targetCentavos: 1, startedOn: '2026-02-30' }, null),
+    plan({ plan: 'any', targetCentavos: 2, startedOn: '2026-12-30' }, null), plan({ plan: 'any', targetCentavos: 1, startedOn: '2026-12-30' })]) assert.throws(() => validateBackup(bad), /not a valid|real calendar date/);
+  for (const fields of [{ plan: 'any' }, { startedOn: '2026-12-30' }]) { const bad = clone(current); Object.assign(bad.tables.savings_goals.find(row => row.kind === 'goal'), fields); assert.throws(() => validateBackup(bad), /not a valid/, 'Only an ipon has a plan'); }
+}
+const eight = noPlans(clone(current)); eight.version = 8; for (const table of ['bills', 'bill_months', 'low_amounts', 'day_amounts']) delete eight.tables[table];
 assert.deepEqual(validateBackup(eight), { ...current, tables: { ...current.tables, bills: [], bill_months: [], low_amounts: [], day_amounts: [] } });
 // A version 9 file is the same without the amounts that finished days keep.
-const nine = clone(current); nine.version = 9; delete nine.tables.day_amounts;
+const nine = noPlans(clone(current)); nine.version = 9; delete nine.tables.day_amounts;
 assert.deepEqual(validateBackup(nine), { ...current, tables: { ...current.tables, day_amounts: [] } });
 { const bad = clone(nine); bad.tables.day_amounts = []; assert.throws(() => validateBackup(bad), /not a valid/); }
 { const bad = clone(eight); bad.tables.bills = []; assert.throws(() => validateBackup(bad), /not a valid/); }
@@ -289,7 +300,7 @@ async function storageChecks() {
     assert.match(shared[0], /^test-cache\/Bulsa-Backup-\d+\.json$/);
     assert.deepEqual(shared[1], { mimeType: 'application/json', dialogTitle: 'Save Bulsa Backup', UTI: 'public.json' });
     assert.equal(targetBackup.tables.transactions.filter(row => row.category === 'Transfer Fee').length, 1, 'Restore replaces a ledger that already has fee history');
-    assert.equal(sourceBackup.version, 10, 'Exports use the current backup format');
+    assert.equal(sourceBackup.version, 11, 'Exports use the current backup format');
     assert.equal(sourceBackup.tables.transfers.length, 2);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-fee-transfer').createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.match(sourceBackup.tables.transfers.find(row => row.id === 'source-free-transfer').createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

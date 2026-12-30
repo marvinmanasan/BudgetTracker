@@ -158,7 +158,7 @@ componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
 componentMocks['./monthly-limit-notice']={TextLink:'TextLink'};
 // Budgets shows Savings as one tile that opens setup or the Savings screen.
 const savingsLink=()=>component('src/components/budget-rows.tsx','AlkansyaTile',{});
-let link=savingsLink();assert.equal(link.type,'FeatureTile');assert.equal(link.props.value,'Start saving');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+let link=savingsLink();assert.equal(link.type,'FeatureTile');assert.equal(link.props.value,'Start saving');link.props.onPress();assert.equal(pushes.pop(),'/savings');
 savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000,createdAt:'2026-11-01'}];
 link=savingsLink();assert.equal(link.props.title,'Alkansya');assert.equal(link.props.value,'0% full');link.props.onPress();assert.equal(pushes.pop(),'/savings');
 savings.error='Read failed';assert.equal(savingsLink().props.value,'Could not load. Try again');{let read=0;savings.reload=async()=>{read++;};savingsLink().props.onPress();assert.deepEqual([read,pushes.length],[1,0],'A tap reads savings again');}

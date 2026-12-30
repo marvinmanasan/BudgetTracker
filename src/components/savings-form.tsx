@@ -37,8 +37,10 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
   // The form as it opened. Leaving with anything typed asks "Discard changes?" first.
   const [baseline] = useState(() => ({ title, amount, date, note, deadline }));
   const { busy, error, run, clearError } = useSaveAction();
-  // The ipon always makes the same amount, and a broken alkansya keeps the target it reached.
-  const fixedTarget = contribution || !original ? '' : original.kind === 'ipon' ? 'The 52 weeks always make this amount.' : original.brokenOn ? 'Open this alkansya again on Savings to change its target.' : '';
+  // The ipon's amount is set when it starts, one without a target shows none, and a broken alkansya keeps the target it reached.
+  const fixedTarget = contribution || !original ? '' : original.plan === 'any' ? 'none' : original.kind === 'ipon' ? 'The 52 weeks always make this amount.' : original.brokenOn ? 'Open this alkansya again on Savings to change its target.' : '';
+  // A save for an ipon counts on the day it is made.
+  const todayOnly = contribution && original?.plan === 'any';
   const blocked = busy || loading || !!readError;
   const dirty = title !== baseline.title || amount !== baseline.amount || date !== baseline.date || note !== baseline.note || deadline !== baseline.deadline;
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
@@ -57,7 +59,7 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     catch (cause) { setValidation((cause as Error).message); return; }
     setValidation('');
     const saved = await run(async () => showSaved(savingsResource, await (contribution
-      ? recordSavingsContributionWithState({ id, goalId: original!.id, amountCentavos: cents, date: iso, note })
+      ? recordSavingsContributionWithState({ id, goalId: original!.id, amountCentavos: cents, date: todayOnly ? localDate() : iso, note })
       : saveSavingsGoalWithState({ id: original?.id ?? newGoalId, title: title.trim(), targetCentavos: cents, ...((deadlineDate !== null || original?.deadline) ? { deadline: deadlineDate } : {}) }))));
     if (!saved) return;
     allowLeave();
@@ -78,13 +80,13 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     {(loading || !!readError) && <ReadState loading={loading} error={readError} retry={retry} />}
     {missingGoal ? <Text style={ui.body}>Set a savings goal first.</Text> : <>
       {!contribution && <Field label="Goal name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!blocked} />}
-      {fixedTarget ? <View style={ui.card}>
+      {fixedTarget === 'none' ? null : fixedTarget ? <View style={ui.card}>
         <Text style={ui.caption}>Target amount</Text>
         <Text style={ui.amountSmall}>{shortPesos(original!.targetCentavos)}</Text>
         <Text style={ui.caption}>{fixedTarget}</Text>
       </View> : <AmountCard label={contribution ? 'Amount saved' : 'Target amount'} value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!blocked} />}
       {contribution ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
-        <DateChip label="Date" value={date} disabled={blocked} onChange={value => { setDate(value); clearMessages(); }} />
+        {!todayOnly && <DateChip label="Date" value={date} disabled={blocked} onChange={value => { setDate(value); clearMessages(); }} />}
         {!showNote && <Chip kind="add" label="Add note" disabled={blocked} onPress={() => setShowNote(true)} />}
       </View> : original?.kind === 'ipon' ? null : showDeadline ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
         <DateChip label="Target date" prefix="Target" value={deadline} disabled={blocked} onChange={value => { setDeadline(value); clearMessages(); }} />
@@ -92,6 +94,7 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
       </View> : <View style={{ alignItems: 'flex-start' }}>
         <Chip kind="add" label="Target date (optional)" disabled={blocked} onPress={() => { setDeadline(displayDate(localDate())); setShowDeadline(true); }} />
       </View>}
+      {todayOnly && <Text style={ui.caption}>Counts for today. You cannot save for another day.</Text>}
       {contribution && showNote && <Field label="Note" value={note} onChangeText={setNote} multiline editable={!blocked} autoFocus />}
       {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}{!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </>}

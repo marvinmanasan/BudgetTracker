@@ -16,11 +16,11 @@ export default function RecordSavingsScreen() {
   if (!state.data) return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} /></BulsaScreen>;
   const goal = goalId ? state.data.goals.find(row => row.id === goalId) : firstGoal(state.data.goals, state.data.contributions) ?? undefined;
   if (goalId && !goal) return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading} error={state.error || 'This goal is no longer available.'} retry={() => void state.reload()} /></BulsaScreen>;
-  if (goal && (goal.brokenOn || goal.kind === 'ipon')) return <Closed goal={goal} />;
+  if (goal && (goal.brokenOn || (goal.kind === 'ipon' && goal.plan !== 'any'))) return <Closed goal={goal} />;
   return <SavingsForm key={goal?.id ?? 'new'} contribution initial={goal} loading={state.loading} readError={state.error} retry={() => void state.reload()} />;
 }
 
-/** A goal that takes no typed amount: a broken alkansya until it is opened again, or the ipon, which is paid week by week. */
+/** A goal that takes no typed amount: a broken alkansya until it is opened again, or an ipon with a set amount, which is paid week by week. */
 function Closed({ goal }: { goal: SavingsGoal }) {
   const ui = useUI();
   const router = useSafeRouter();

@@ -174,7 +174,7 @@ Merging two record sets can double-count money. Restore replaces all financial r
 
 Wrong entries are the main risk in a manual tracker. Money changes show their effect on balances first. Edits, deletes, adjustments and resets are refused if records changed since the review. *(early design)*
 
-Three changes save without a review since 3.0.0: a quick add, an alkansya coin and an ipon week. Each is a fixed amount the user set up before, saves in one tap, and has Undo for 5 seconds. With a review they would lose their point. The full forms still have one. *(December 24, 2026)*
+Three changes save without a review since 3.0.0: a quick add, an alkansya coin and an ipon week. Each is a fixed amount shown on its button, saves in one tap, and has Undo for 5 seconds. With a review they would lose their point. The full forms still have one. *(December 24, 2026)*
 
 ## Two themes, approved as drawings
 

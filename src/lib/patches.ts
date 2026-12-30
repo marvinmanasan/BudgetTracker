@@ -76,7 +76,8 @@ export function patchFacts({ ledger, thread, savings, rules, monthlyLimits, toda
     saved.set(goalId, (saved.get(goalId) ?? 0) + amountCentavos);
   }
   let goal: PatchFacts['goal'] = null;
-  for (const { id, title, targetCentavos } of savings.goals) {
+  for (const { id, title, targetCentavos, plan } of savings.goals) {
+    if (plan === 'any') continue; // It has no target to fill.
     const amount = saved.get(id) ?? 0;
     if (!goal || amount / targetCentavos > goal.savedCentavos / goal.targetCentavos) goal = { title, savedCentavos: amount, targetCentavos };
   }

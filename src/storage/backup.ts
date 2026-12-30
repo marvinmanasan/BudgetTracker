@@ -15,7 +15,7 @@ async function readBackup(db: SQLiteDatabase): Promise<FinancialBackup> {
         (SELECT *,rowid AS place,status='skipped' OR EXISTS(SELECT 1 FROM transactions t WHERE t.id=m.transactionId AND t.type='expense') AS keeps FROM bill_months m) WHERE keeps OR movedTo IS NOT NULL ORDER BY place`)
       : await db.getAllAsync(`SELECT ${backupColumns[table].join(',')} FROM ${table} ORDER BY rowid`);
   }
-  return validateBackup({ format: 'bulsa-financial-backup', version: 10, createdAt: new Date().toISOString(), tables });
+  return validateBackup({ format: 'bulsa-financial-backup', version: 11, createdAt: new Date().toISOString(), tables });
 }
 
 export function createFinancialBackup(name = 'bulsa.db') {

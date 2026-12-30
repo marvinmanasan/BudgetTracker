@@ -68,7 +68,7 @@ export default function SavingsScreen() {
     goal = firstGoal(data.goals, data.contributions) ?? undefined;
     if (goal) setFirstId(goal.id);
   }
-  const lists = useMemo(() => data && attempt(() => savingsLists(data.goals, data.contributions)), [data]);
+  const lists = useMemo(() => data && attempt(() => savingsLists(data.goals, data.contributions, today)), [data, today]);
   const shown = useMemo(() => {
     if (!data || !goal) return null;
     return attempt(() => {
@@ -82,7 +82,7 @@ export default function SavingsScreen() {
   const canManage = !!goal && !!summary && ready;
   const { ipon = null, card = null, finished = [], saved } = lists?.value ?? {};
   const tiles = data && lists?.value ? data.goals.filter(row => lists.value!.open.includes(row) || row.id === brokenHere && row.kind !== 'ipon') : [];
-  const isIpon = goal?.kind === 'ipon', broken = !!goal?.brokenOn;
+  const isIpon = goal?.kind === 'ipon', noTarget = goal?.plan === 'any', broken = !!goal?.brokenOn;
   // One goal needs no choice, unless a finished goal or the ipon is on screen instead of it.
   const showTiles = tiles.length > 1 || (tiles.length === 1 && !tiles.some(row => row.id === goal?.id));
   const errorFor = (id?: string) => taps.error && taps.error.goalId === id ? taps.error.text : '';
@@ -130,9 +130,10 @@ export default function SavingsScreen() {
 
   // While the ipon is chosen, its card takes the place of the alkansya.
   const iponCard = () => <View style={{ gap: 16, marginTop: 8 }}>
-    <IponCard card={card} title={ipon?.title ?? '52-week ipon'} width={contentWidth} error={errorFor(ipon?.id ?? 'ipon')} onStart={() => void startIponCard()}
-      onPunch={(week, amount) => { if (ipon) void punchWeek(ipon.id, week, amount); }} onBreak={() => { if (ipon) breakGoal(ipon.id); }} intro={!goal} />
-    {!!card && !!goal && <Text style={ui.caption}>Each week adds ₱50 more. All 52 make ₱68,900.</Text>}
+    <IponCard card={card} title={ipon?.title ?? '52-week ipon'} width={contentWidth} error={errorFor(ipon?.id ?? 'ipon')} targetCentavos={ipon?.targetCentavos}
+      onStart={(plan, step) => void startIponCard(plan, step).then(done => { if (done && !goal) setTopAsks(count => count + 1); })} onPunch={(week, amount) => { if (ipon) void punchWeek(ipon.id, week, amount); }}
+      onSave={amount => { if (ipon) void dropCoin(ipon, amount); }} onOther={() => { if (ipon) router.push({ pathname: '/record-savings', params: { goalId: ipon.id } }); }}
+      onBreak={() => { if (ipon) breakGoal(ipon.id); }} />
   </View>;
 
   return <BulsaScreen scrollRef={scroll} header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -169,6 +170,8 @@ export default function SavingsScreen() {
       </View>}
 
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
+      {/* A running ipon is used every week, so it comes before the invitation to start a goal. */}
+      {!goal && !!ipon && !calculationError && iponCard()}
       {!goal && !calculationError && <View style={{ flexDirection: 'row', gap: 24 }}>
         <Alkansya level={0} dark={dark} scale={scale} accessibilityLabel="An empty bamboo coin bank" />
         <View style={[beside, { paddingTop: 12, paddingBottom: 16 }]}>
@@ -188,15 +191,15 @@ export default function SavingsScreen() {
         {isIpon && !broken ? iponCard() : <>
           <View style={{ flexDirection: 'row', gap: 24 }}>
             <Alkansya level={summary.level} broken={broken} playBreak={brokenHere === goal.id} drops={drops} dark={dark} scale={scale}
-              accessibilityLabel={`${goal.title}, bamboo coin bank${broken ? ', broken open' : ''}`} valueText={`${shortPesos(summary.savedCentavos)} saved of ${shortPesos(goal.targetCentavos)}`} />
+              accessibilityLabel={`${goal.title}, bamboo coin bank${broken ? ', broken open' : ''}`} valueText={`${shortPesos(summary.savedCentavos)} saved${noTarget ? '' : ` of ${shortPesos(goal.targetCentavos)}`}`} />
             <View style={[beside, { paddingTop: 8, paddingBottom: fontScale > 1.3 ? 8 : foot * scale }]}>
               <View>
                 <AlkansyaAmount goalId={goal.id} savedCentavos={summary.savedCentavos} drops={drops} width={side} />
-                <Text style={[ui.body, { color: C.muted }]}>saved of {shortPesos(goal.targetCentavos)}</Text>
+                <Text style={[ui.body, { color: C.muted }]}>{noTarget ? 'saved in 52 weeks' : `saved of ${shortPesos(goal.targetCentavos)}`}</Text>
                 <Text accessibilityLiveRegion="polite" style={[ui.body, { marginTop: 16, fontWeight: '600' }]}>
                   {broken && brokenHere === goal.id ? showTiles ? 'It is in Finished now.' : 'You did it. Record where it goes.' : summary.state === 'ready' ? 'Goal reached' : summary.nextMarkText}
                 </Text>
-                {summary.remainingCentavos === 0 && summary.savedCentavos > goal.targetCentavos && <Text style={ui.caption}>{shortPesos(summary.savedCentavos - goal.targetCentavos)} above target</Text>}
+                {!noTarget && summary.savedCentavos > goal.targetCentavos && <Text style={ui.caption}>{shortPesos(summary.savedCentavos - goal.targetCentavos)} above target</Text>}
                 {!broken && summary.state !== 'ready' && <SavingsDeadline deadline={goal.deadline} remaining={summary.remainingCentavos} />}
               </View>
               {broken ? !isIpon && <BulsaButton title="Start a New One" onPress={newGoal} />
@@ -217,7 +220,7 @@ export default function SavingsScreen() {
         </>}
       </>}
 
-      {!calculationError && !(isIpon && !broken) && iponCard()}
+      {!calculationError && !(isIpon && !broken) && (!!goal || !ipon) && iponCard()}
       {finished.length > 0 && <View style={{ gap: 16, marginTop: 8 }}>
         <Text accessibilityRole="header" style={ui.heading}>Finished</Text>
         <View style={[cardLook, { borderRadius: 20, paddingHorizontal: 16 }]}>
@@ -237,7 +240,7 @@ export default function SavingsScreen() {
           })}
         </View>
       </View>}
-      {!!goal && !!summary && <SavingsHistory key={goal.id} title={showTiles || ipon || finished.length ? goal.title : ''} records={summary.history} today={today} disabled={busy || taps.busy}
+      {!!goal && !!summary && <SavingsHistory key={goal.id} title={showTiles || ipon || finished.length ? goal.title : ''} records={summary.history} startedOn={goal.startedOn} today={today} disabled={busy || taps.busy}
           onEdit={broken ? undefined : record => setCorrection({ record, mode: 'edit' })} onDelete={broken ? undefined : record => setCorrection({ record, mode: 'delete' })} />}
       {!!goal && broken && <View style={{ gap: 12 }}>
         <Text style={ui.caption}>Open it again to change its records.</Text>
@@ -250,6 +253,6 @@ export default function SavingsScreen() {
       message={`This permanently deletes ${approved.goal.title}${attached}. Your wallet balances, income, expenses and Total Budget stay the same.`}
       confirmLabel={busy ? 'Deleting…' : 'Delete Goal'} keepLabel="Keep Goal" busy={busy} error={deleteError}
       onConfirm={() => void deleteGoal()} onKeep={() => setApproved(null)} />}
-    {!!correction && <SavingsCorrectionPopup record={correction.record} mode={correction.mode} onClose={() => setCorrection(null)} onSaved={() => setCorrection(null)} />}
+    {!!correction && <SavingsCorrectionPopup record={correction.record} mode={correction.mode} dateLocked={!!goal?.startedOn} onClose={() => setCorrection(null)} onSaved={() => setCorrection(null)} />}
   </BulsaScreen>;
 }

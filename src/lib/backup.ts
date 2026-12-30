@@ -7,7 +7,7 @@ import { legacyActivityOrder } from './activity';
 import type { Ledger } from '../types/wallet';
 import { isCategoryIcon } from './category-icons';
 import { choiceKey, isPreviousNames } from './choices';
-import { IPON_TARGET_CENTAVOS, IPON_WEEKS, MAX_QUICK_ADD_NAME, MAX_QUICK_ADDS, STARTER_QUICK_ADDS } from './daily-records';
+import { IPON_TARGET_CENTAVOS, IPON_WEEKS, isIponPlan, MAX_QUICK_ADD_NAME, MAX_QUICK_ADDS, STARTER_QUICK_ADDS } from './daily-records';
 import { BILL_NAME_MAX_LENGTH } from './bills';
 import { PATCH_IDS, PAYDAY_CADENCES } from '../types/daily';
 
@@ -24,7 +24,7 @@ export const backupColumns = {
   removed_monthly_limits: ['month'],
   category_allocations: ['month', 'category', 'limitCentavos'],
   budget_periods: ['id', 'title', 'startDate', 'endDate', 'limitCentavos'],
-  savings_goals: ['id', 'title', 'targetCentavos', 'deadline', 'kind', 'brokenOn'],
+  savings_goals: ['id', 'title', 'targetCentavos', 'deadline', 'kind', 'brokenOn', 'plan', 'startedOn'],
   savings_contributions: ['id', 'goalId', 'amountCentavos', 'date', 'note', 'week'],
   quick_adds: ['id', 'name', 'nameKey', 'category', 'amountCentavos', 'position', 'confirmed'],
   no_spend_days: ['date', 'createdAt'],
@@ -38,7 +38,7 @@ export const backupColumns = {
 export type BackupTable = keyof typeof backupColumns;
 export type BackupRow = Record<string, string | number | null>;
 export type BackupTables = Record<BackupTable, BackupRow[]>;
-export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 10; createdAt: string; tables: BackupTables };
+export type FinancialBackup = { format: 'bulsa-financial-backup'; version: 11; createdAt: string; tables: BackupTables };
 
 function fail(): never { throw new Error('This file is not a valid supported Bulsa financial backup.'); }
 function object(value: unknown): Record<string, unknown> {
@@ -81,7 +81,7 @@ function isIsoUtc(stamp: string) {
 export function validateBackup(value: unknown): FinancialBackup {
   const root = object(value);
   keys(root, ['format', 'version', 'createdAt', 'tables']);
-  if (root.format !== 'bulsa-financial-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(root.version as number)) fail();
+  if (root.format !== 'bulsa-financial-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(root.version as number)) fail();
   text(root.createdAt);
   if (!isIsoUtc(root.createdAt)) fail();
   const version = root.version as number;
@@ -156,6 +156,14 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (Object.hasOwn(source, 'day_amounts')) fail();
     source.day_amounts = [];
   }
+  if (version < 11) {
+    // Version 11 added the ways to save the 52-week ipon. Before it, every ipon grew by ₱50.
+    source.savings_goals = withNewColumns(source.savings_goals, { plan: null, startedOn: null }).map((goal: Record<string, unknown>) => {
+      if (goal.kind !== 'ipon') return goal;
+      if (goal.targetCentavos !== IPON_TARGET_CENTAVOS) fail();
+      return { ...goal, plan: 'grows' };
+    });
+  }
   keys(source, Object.keys(backupColumns));
   const tables = {} as BackupTables;
   let count = 0;
@@ -170,7 +178,7 @@ export function validateBackup(value: unknown): FinancialBackup {
       for (const column of backupColumns[table]) {
         const value = raw[column];
         if ((column === 'deadline' || table === 'spending_limits' && column === 'endDate') && value === null) { /* no deadline */ }
-        else if ((column === 'brokenOn' || column === 'sewnOn' || column === 'week') && value === null) { /* not broken, not sewn, no ipon week */ }
+        else if ((column === 'brokenOn' || column === 'sewnOn' || column === 'week' || column === 'plan' || column === 'startedOn') && value === null) { /* not broken, not sewn, no ipon week or plan */ }
         else if ((column === 'endedOn' || column === 'movedTo' || column === 'status' || column === 'transactionId') && value === null) { /* a bill still in use, or a month not moved or not done */ }
         else if (column === 'week' || column === 'dueDay') money(value, 1);
         else if (column === 'position') money(value, 0);
@@ -187,7 +195,7 @@ export function validateBackup(value: unknown): FinancialBackup {
         row[column] = value as string | number | null;
       }
       if ('date' in row) validateDate(row.date as string);
-      for (const column of ['deadline', 'brokenOn', 'earnedOn', 'sewnOn', 'anchorDate', 'createdOn', 'endedOn', 'movedTo']) if (row[column] != null) validateDate(row[column] as string);
+      for (const column of ['deadline', 'brokenOn', 'earnedOn', 'sewnOn', 'anchorDate', 'createdOn', 'endedOn', 'movedTo', 'startedOn']) if (row[column] != null) validateDate(row[column] as string);
       if ('startMonth' in row) validateDate(`${row.startMonth}-01`);
       if ('month' in row && (typeof row.month !== 'string' || !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(row.month))) fail();
       for (const column of ['createdAt', 'updatedAt']) {
@@ -286,7 +294,8 @@ export function validateBackup(value: unknown): FinancialBackup {
   let runningIpons = 0;
   for (const row of tables.savings_goals) {
     if (row.kind !== 'goal' && row.kind !== 'ipon') fail();
-    if (row.kind === 'ipon' && (row.targetCentavos !== IPON_TARGET_CENTAVOS || (row.brokenOn === null && ++runningIpons > 1))) fail();
+    if (row.kind === 'goal' ? row.plan !== null || row.startedOn !== null
+      : !isIponPlan(row as Parameters<typeof isIponPlan>[0]) || (row.brokenOn === null && ++runningIpons > 1)) fail();
   }
   const paidWeeks = new Set<string>();
   for (const row of tables.savings_contributions) {
@@ -294,7 +303,7 @@ export function validateBackup(value: unknown): FinancialBackup {
     if (!goal) fail();
     if (row.week === null) continue;
     const key = JSON.stringify([row.goalId, row.week]);
-    if (goal.kind !== 'ipon' || (row.week as number) > IPON_WEEKS || paidWeeks.has(key)) fail();
+    if (goal.kind !== 'ipon' || goal.plan === 'any' || (row.week as number) > IPON_WEEKS || paidWeeks.has(key)) fail();
     paidWeeks.add(key);
   }
   total(tables.savings_contributions.map(row => row.amountCentavos as number));
@@ -326,7 +335,7 @@ export function validateBackup(value: unknown): FinancialBackup {
   deriveBalances(ledger);
   monthlyTotalsByMonth(ledger);
   for (const period of periods) periodSpending(ledger, period);
-  return { format: 'bulsa-financial-backup', version: 10, createdAt: root.createdAt, tables };
+  return { format: 'bulsa-financial-backup', version: 11, createdAt: root.createdAt, tables };
 }
 
 // Read older backups that still contain unassigned transactions into the new

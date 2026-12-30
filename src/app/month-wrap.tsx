@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BackButton, ReadState, useUI } from '@/components/bulsa-form';
-import { BulsaScreen } from '@/components/bulsa-screen';
+import { BulsaScreen, UNDER_BACK } from '@/components/bulsa-screen';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { SharePictureButton } from '@/components/share-picture-button';
 import { EmptyWrapPocket, WrapPocket } from '@/components/wrap-pocket';
@@ -131,8 +131,8 @@ function Wrap({ wrap, withYear, earlier, later, onMonth }: { wrap: MonthWrap; wi
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, marginTop: -12 },
-  content: { paddingTop: 12, paddingBottom: 32, gap: 16 },
+  scroll: { flex: 1, marginTop: -UNDER_BACK },
+  content: { paddingTop: UNDER_BACK, paddingBottom: 32, gap: 16 },
   footer: { paddingTop: 8, marginBottom: -8, gap: 12 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   title: { flexShrink: 1 },

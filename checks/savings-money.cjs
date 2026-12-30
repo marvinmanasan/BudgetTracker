@@ -45,15 +45,21 @@ const goal = id => data.goals.find(row => row.id === id), later = work => { cloc
   data = await storage.deleteSavingsContributionWithState(data.contributions.find(row => row.amountCentavos === 5000)); assert.equal(saved('trip'), 95000);
   assert.equal(alkansya(trip, 95000).state, 'filling', 'Deleting a record lowers a full alkansya');
   // The ipon: started once, punched in order, undone, finished at ₱68,900.
-  await later(() => Promise.all([taps.startIponCard(), taps.startIponCard()])); const ipons = data.goals.filter(row => row.kind === 'ipon'); assert.equal(ipons.length, 1); const id = ipons[0].id;
-  assert.equal(await later(() => taps.startIponCard()), false, 'One runs at a time');
+  await later(() => Promise.all([taps.startIponCard('grows', 5000), taps.startIponCard('grows', 5000)])); const ipons = data.goals.filter(row => row.kind === 'ipon'); assert.equal(ipons.length, 1); const id = ipons[0].id;
+  assert.equal(await later(() => taps.punchWeek(id, 2, 10000)), false); db.prepare("UPDATE savings_goals SET startedOn='2020-01-06' WHERE id=?").run(id); // Long enough ago for every week to be open.
+  assert.equal(await later(() => taps.startIponCard('grows', 5000)), false, 'One runs at a time');
   await later(() => taps.punchWeek(id, 1, 5000)); await later(() => taps.punchWeek(id, 2, 10000)); assert.equal(saved(id), 15000);
-  await taps.undoSavings(); assert.equal(saved(id), 5000); assert.equal(iponCard(goal(id), data.contributions).nextWeek, 2);
+  await taps.undoSavings(); assert.equal(saved(id), 5000); assert.equal(iponCard(goal(id), data.contributions, '2026-12-15').nextWeek, 2);
   assert.equal(await later(() => taps.punchWeek(id, 5, 25000)), false, 'Weeks are paid in order'); assert.equal(saved(id), 5000);
   for (let week = 2; week <= 52; week++) await later(() => taps.punchWeek(id, week, week * 5000));
-  assert.equal(saved(id), 6890000); assert.equal(iponCard(goal(id), data.contributions).state, 'finished');
-  await later(() => taps.breakOpen(id)); assert(goal(id).brokenOn); assert.equal(await later(() => taps.startIponCard()), true, 'A broken ipon makes room for the next');
+  assert.equal(saved(id), 6890000); assert.equal(iponCard(goal(id), data.contributions, '2026-12-15').state, 'finished');
+  await later(() => taps.breakOpen(id)); assert(goal(id).brokenOn); assert.equal(await later(() => taps.startIponCard('grows', 5000)), true, 'A broken ipon makes room for the next');
   assert.equal(await later(() => taps.openAgain(id)), false, 'It stays closed while the new one runs');
+  // Any amount: coins go to the card, the first one keeps the week, and Undo opens it again.
+  const next = data.goals.find(row => row.kind === 'ipon' && !row.brokenOn); data = await storage.deleteSavingsGoalWithState(next, []);
+  await later(() => taps.startIponCard('any', 0)); const free = data.goals.find(row => row.plan === 'any'), today = free.startedOn, weekly = () => iponCard(free, data.contributions, today).weekly;
+  await later(() => taps.dropCoin(free, 500)); await later(() => taps.dropCoin(free, 2000)); assert.deepEqual([weekly().weekCentavos, weekly().streak], [2500, 1]);
+  await taps.undoSavings(); assert.deepEqual([weekly().weekCentavos, weekly().streak], [500, 1]);
   assert.equal(saved('trip'), 95000); assert.equal(wallets(), before, 'No tap on the savings screens moves wallet money');
   console.log('Savings money passed: coins, double taps, Undo, interrupted writes, breaking, opening again, 52 weeks; wallets unchanged.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

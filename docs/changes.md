@@ -4,6 +4,27 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — Three ways to save the 52-week ipon (3.1.0)
+
+- **Why.** ₱50 more each week ends at ₱2,600 a week, which is out of reach for students and people with a low income.
+- **Now** the card asks once, before it starts. **Any amount** is picked already: one save of any size keeps the week, and a missed week restarts only the streak. **Same each week** and **Grows each week** take an amount and show the last week and the total first.
+- An ipon that was already started keeps growing by ₱50. The drawing of coin stacks on the start card is gone, because the choices stand there.
+- Weeks run Monday to Sunday. For Any amount they come from the date of each record. It ends after 52 calendar weeks. It has no target, so it does not count for the full alkansya patch.
+- **No cheating.** `src/storage/savings.ts` refuses an old or later date, a week that has not opened, a new date for a saved record, less than a paid week's amount, and a save while the phone's date is before the ipon's newest save or the newest expense or income. What it cannot tell: whether the money was really put aside, a changed phone date when no newer record exists, and an edited backup file.
+- An ipon from before this version has no start day, so its weeks stay open as they were.
+- The Alkansya tile opens Savings also before the first goal. It used to skip to the goal form, which hid the ipon. Without open goals, a running ipon stands first.
+- Database 19 adds `plan` and `startedOn` to `savings_goals`, and backups are now version 11.
+- **How it was checked.** All 109 checks. Then in Expo Go on Bulsa_API_36 with fictional records: an ipon from database 18, starting all three ways and with an own amount, coins, a double tap, Undo, another amount, a missed week, the end of the 52 weeks, and saving with the phone's date set back. The card was looked at in Leather and Denim, light and dark, and at 1.3× and 2× text.
+- Still open: an installed APK, and a real phone.
+
+---
+
+## 2026-12-31 — Less room above the titles (3.1.0)
+
+- The gap between Back and a title, above the titles of the tabs, and between "bulsa" and the greeting was larger than any other gap on the page. `PAGE_TOP` and `UNDER_BACK` in `bulsa-screen.tsx` set it for every screen, and popups with a Back row follow. Buttons keep their 48 dp.
+
+---
+
 ## 2026-12-30 — Simpler Overview, and features that show themselves (3.1.0)
 
 - **Why.** Overview held nine sections, while Alkansya, category limits, bills and patches sat at the end of a list or did not show until they were set up.

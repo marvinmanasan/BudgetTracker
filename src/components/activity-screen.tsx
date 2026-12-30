@@ -8,7 +8,7 @@ import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router
 import { useSafeRouter } from '@/hooks/use-safe-router';
 import { createContext, memo, useCallback, useContext, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, SectionList, Text, TextInput, View, type SectionListRenderItemInfo } from 'react-native';
-import { BulsaScreen } from '@/components/bulsa-screen';
+import { BulsaScreen, PAGE_TOP, UNDER_BACK } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { Chip, IconTile, Icons, SegmentedControl, walletIcon, type Segment, type SymbolName } from '@/components/bulsa-ui';
@@ -298,7 +298,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
   const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 32;
   // The list reaches the edges of the screen, like every other page: records run on under the tab bar's line and cards keep their edges.
-  const listTop = selecting || staleError ? 16 : standalone ? 12 : 24;
+  const listTop = selecting || staleError ? 16 : standalone ? UNDER_BACK : PAGE_TOP;
   return <BulsaScreen scrollable={false} header={standalone ? <BackButton disabled={blocked} /> : undefined} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
     <RefreshError error={staleError} retry={() => void reload()} />

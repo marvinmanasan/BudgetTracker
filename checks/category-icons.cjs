@@ -63,7 +63,7 @@ assert.equal(backup.validateBackup(v6).tables.custom_choices[0].icon, 'sports');
 const v5 = JSON.parse(JSON.stringify({ ...base, version: 5 }));
 v5.tables.custom_choices = [{ id: 'c1', kind: 'expense', name: 'Badminton', nameKey: 'badminton' }];
 const upgraded = backup.validateBackup(v5);
-assert.equal(upgraded.version, 10);
+assert.equal(upgraded.version, 11);
 assert.equal(upgraded.tables.custom_choices[0].icon, null, 'Older backups restore with the tag icon');
 const withEmoji = JSON.parse(JSON.stringify(v6)); withEmoji.tables.custom_choices[0].icon = '👩🏽‍💻';
 assert.equal(backup.validateBackup(JSON.parse(JSON.stringify(withEmoji))).tables.custom_choices[0].icon, '👩🏽‍💻', 'An emoji survives a backup file');

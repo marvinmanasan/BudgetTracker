@@ -71,6 +71,6 @@ export const Greeting = memo(function Greeting({ name }: { name: string }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', marginRight: 48 },
   label: { fontSize: 16, lineHeight: 24 },
-  greeting: { marginTop: -16 },
+  greeting: { marginTop: -22 },
   motto: { fontSize: 14, lineHeight: 20 },
 });

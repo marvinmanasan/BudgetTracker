@@ -14,10 +14,13 @@ import { SoftButton } from './monthly-limit-notice';
 const FIRST = 5;
 
 /** The records of one goal, the newest first. Without onEdit and onDelete they can only be read. */
-export const SavingsHistory = memo(function SavingsHistory({ title = '', records, today, disabled = false, onEdit, onDelete }: {
+export const SavingsHistory = memo(function SavingsHistory({ title = '', records, startedOn, today, disabled = false, onEdit, onDelete }: {
   /** Names the goal where the screen shows more than one. */
   title?: string;
-  records: SavingsContribution[]; today: string; disabled?: boolean;
+  records: SavingsContribution[]; today: string;
+  /** Set for an ipon without a weekly amount: its weeks come from the dates. */
+  startedOn?: string | null;
+  disabled?: boolean;
   onEdit?: (record: SavingsContribution) => void; onDelete?: (record: SavingsContribution) => void;
 }) {
   const ui = useUI();
@@ -38,7 +41,7 @@ export const SavingsHistory = memo(function SavingsHistory({ title = '', records
     </View>
     {!records.length ? <Text style={ui.caption}>No savings recorded yet.</Text> : <View style={[ui.card, { gap: 0, paddingVertical: 0, paddingRight: 6 }]}>
       {shown.map((record, at) => {
-        const day = shortDate(record.date, today), amount = formatCentavos(record.amountCentavos), { week, note } = recordText(record);
+        const day = shortDate(record.date, today), amount = formatCentavos(record.amountCentavos), { week, note } = recordText(record, startedOn);
         const name = week ? `${week}, ${day}` : day;
         return <View key={record.id} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingVertical: 4, borderTopWidth: at ? 1 : 0, borderColor: C.track }}>
           <View style={{ flex: 1, minWidth: 0 }}>

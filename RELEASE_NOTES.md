@@ -2,7 +2,7 @@
 
 ## 3.1.0 — Android Build 26 (not published)
 
-Save a backup before updating. This version upgrades the database to version 18. Earlier apps cannot open the upgraded database or restore a version 10 backup.
+Save a backup before updating. This version upgrades the database to version 19. Earlier apps cannot open the upgraded database or restore a version 11 backup.
 
 - Plan monthly bills in Budgets. Record a payment or link an existing expense to avoid counting it twice.
 - Choose early warnings at 80% and 90% of a limit and a low amount for each wallet. Warnings appear inside Bulsa.
@@ -12,6 +12,7 @@ Save a backup before updating. This version upgrades the database to version 18.
 - Budgets shows Bills, Alkansya, Until sahod and Category limits as tiles, and Patches and fabrics before your first patch too. Settings also opens pocket fabrics.
 - Tapping the pocket hides Total Budget and wallet balances only. Other amounts stay visible.
 - Earn the new “7 days within budget” patch. One missed day in seven no longer breaks a streak.
+- Start a 52-week ipon your way: any amount with a weekly streak, the same amount each week, or an amount that grows. An ipon you already started stays as it is.
 - Finished days keep their star when you change a bill or limit later.
 - The pocket note has more room for large text. Loading uses the saved appearance.
 

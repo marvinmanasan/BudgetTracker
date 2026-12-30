@@ -19,8 +19,8 @@ const mocks = {
   '../hooks/use-savings': { savingsResource: 'savings', useSavings: () => ({ ...state, reload() {} }) },
   '../hooks/daily-store': { showSaved: (...args) => shown.push(args) }, '../hooks/use-responsive': { useResponsive: () => ({ contentWidth: 342, fontScale: 1 }) },
   '../hooks/savings-undo': {
-    useSavingsTaps: () => ({ busy: false, error: tapError }), clearSavingsError() { tapError = null; }, startIponCard: async () => taps.push(['start']),
-    dropCoin: async (goal, amount, accepted) => { accepted(); taps.push(['coin', goal.id, amount]); }, punchWeek: async (...args) => taps.push(['punch', ...args]),
+    useSavingsTaps: () => ({ busy: false, error: tapError }), clearSavingsError() { tapError = null; }, startIponCard: async (...args) => taps.push(['start', ...args]),
+    dropCoin: async (goal, amount, accepted) => { accepted?.(); taps.push(['coin', goal.id, amount]); }, punchWeek: async (...args) => taps.push(['punch', ...args]),
     breakOpen: async id => { taps.push(['break', id]); return true; }, openAgain: async id => taps.push(['open', id]),
   },
   '../hooks/use-ledger': { useSaveAction: () => ({ busy: false, error: saveError, clearError: () => { saveError = ''; }, run: async work => { try { await work(); return true; } catch (cause) { saveError = cause.message; return false; } } }) },
@@ -139,6 +139,12 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
 
   // Nothing open: a first alkansya and the ipon can start.
   show([done], [record('done', 100, '2026-11-01')]); assert(says('Start an alkansya')); button('Set Savings Goal').props.onPress(); assert.equal(routes.pop(), '/savings-goal');
-  assert.equal(of('Ipon').props.card, null); assert.equal(of('Ipon').props.intro, true, 'Without goals the card says what the ipon is'); of('Ipon').props.onStart(); assert.deepEqual(taps.pop(), ['start']);
+  assert.equal(of('Ipon').props.card, null); of('Ipon').props.onStart('same', 2000); assert.deepEqual(taps.pop(), ['start', 'same', 2000]);
+
+  // An ipon without an amount: coins or a typed amount, and no target anywhere.
+  const free = { id: 'free', title: '52-week ipon', targetCentavos: 1, kind: 'ipon', plan: 'any', startedOn: '2026-12-09' };
+  show([free], [record('free', 5000, '2026-12-09')], { goalId: 'free' }); assert.equal(of('Ipon').props.card.weekly.streak, 1); assert.equal(of('History').props.startedOn, '2026-12-09');
+  of('Ipon').props.onSave(2000); assert.deepEqual(taps.pop(), ['coin', 'free', 2000]); of('Ipon').props.onOther(); assert.deepEqual(routes.pop(), { pathname: '/record-savings', params: { goalId: 'free' } });
+  show([{ ...free, brokenOn: '2026-12-10' }], [record('free', 5000, '2026-12-09')], { goalId: 'free' }); assert.equal(of('Alkansya').props.valueText, '₱50 saved'); assert(says('saved in 52 weeks') && !says('₱0.01') && !says('above target'));
   console.log('Savings goal actions passed: shared trash button, Delete Goal / Keep Goal popup, snapshot delete, failure message, card Edit route and unavailable-state guards.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
