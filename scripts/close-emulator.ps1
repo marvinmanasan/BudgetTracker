@@ -1,9 +1,10 @@
 # Safely closes the Bulsa Android emulator opened by `npm run emulator`.
 # Run from VS Code's terminal:  npm run emulator:close
-# It asks what to close:
+# What to close (default a):
 #   a = emulator and Expo (nothing left running)
 #   b = emulator only (Expo keeps running, so the next `npm run emulator` reconnects faster)
-# Skip the question with:  npm run emulator:close -- -Choice a   (or b)
+# Choose with:  npm run emulator:close -- -Choice b
+# To be asked instead, run this script directly with -Choice ''.
 #
 # Safe close: the emulator saves a quick-boot snapshot, the same as clicking its X button.
 # App data is kept and the next start is fast. This script never wipes data and never
@@ -12,7 +13,7 @@
 
 param(
   [ValidateSet('', 'a', 'b')]
-  [string]$Choice = '',
+  [string]$Choice = 'a',
   [string]$Avd = 'Bulsa_API_36',
   [int]$Port = 8082
 )

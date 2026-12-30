@@ -52,6 +52,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "emulator": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/open-emulator.ps1",
+    "emulator:cpu": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/emulator-cpu.ps1",
     "emulator:close": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/close-emulator.ps1",
     "ios": "expo start --ios",
     "web": "expo start --web",

@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — Emulator commands cap the CPU (3.1.0)
+
+- `npm run emulator` limits the emulator to 12% of the PC's CPU, to test Bulsa under CPU pressure. `npm run emulator:cpu` changes the cap while the emulator runs.
+- The emulator now holds its own limit. Before this fix, stopping the launcher and starting it again added a second limit on top of the first, so 12% became about 1.5% and could not be removed.
+- The launcher runs Expo offline with production JavaScript and refuses to start beside a different emulator. `npm run emulator:close` closes the emulator and Expo without asking.
+- Checked with a busy test process in place of the emulator: 12% at launch, 12% after the launcher stopped, 12% after a second launch, and no limit after `0`.
+- Starting again while the emulator window is minimized used to shrink it to 216 × 239 and lose the space for its toolbar. The launcher now restores the window before it measures it.
+- Also checked on Bulsa_API_36 (Android 11, 720 × 1600, 2 GB of RAM) with the Android CPU busy: 12.2% at launch, 34.4% after `0`, 11.0% after restoring the cap, and 12.7% after a second launch. Bulsa opened both times. Starting again from a minimized window gave the same size and position as the first launch. The close command stopped the emulator and Expo.
+
+---
+
 ## 2026-12-30 — 3.1.0 documents match the published 3.0.0 (3.1.0)
 
 - Why: 3.1.0 still said that 3.0.0 has no public APK, and three documents conflicted with `main`. `main` is now joined into `release/3.1.0`. It brought documents only, so merging 3.1.0 later has no conflicts.

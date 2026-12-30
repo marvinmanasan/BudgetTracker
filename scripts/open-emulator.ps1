@@ -1,12 +1,13 @@
 # Opens Bulsa in Expo Go on the Android emulator, using the local code in this folder.
 # Run from VS Code's terminal:  npm run emulator
-# Steps: start the emulator if needed, wait for it to boot, start Expo (port 8082),
+# Steps: start the emulator if needed, wait for it to boot, cap its CPU, start Expo (port 8082),
 # then open Bulsa in Expo Go. Expo keeps running in this terminal; press Ctrl+C to stop it.
 # Expo Go preview only: this does not build or install an APK.
 
 param(
   [string]$Avd = 'Bulsa_API_36',
-  [int]$Port = 8082
+  [int]$Port = 8082,
+  [ValidateRange(0,100)][int]$CpuPercent = 12
 )
 
 # 'Continue', not 'Stop': Windows PowerShell 5.1 turns adb's normal stderr messages
@@ -23,7 +24,12 @@ foreach ($tool in @($emulator, $adb)) {
 }
 
 function Test-EmulatorRunning {
-  (& $adb devices) -match '^emulator-\d+\s+device'
+  $devices = @((& $adb devices) -match '^emulator-\d+\s+')
+  if (!$devices.Count) { return $false }
+  if ($devices.Count -ne 1 -or (& $adb -e emu avd name | Select-Object -First 1) -ne $Avd) {
+    throw "Open only $Avd for this test."
+  }
+  return $true
 }
 
 # Window helpers. DPI-aware, so sizes are real screen pixels on scaled (e.g. 200%) displays.
@@ -54,20 +60,23 @@ public class BulsaEmuWin {
 # Shrinks the emulator to fit the screen height (keeping its shape), puts it at the right
 # edge with room for its side toolbar, centers it vertically and keeps it on top.
 function Set-EmulatorPosition([int]$Margin = 16) {
-  $main = $null; $tool = $null
+  $main = $null
   $deadline = (Get-Date).AddSeconds(60)
   while (-not $main -and (Get-Date) -lt $deadline) {
     $proc = Get-Process qemu-system-x86_64 -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($proc) {
       $wins = [BulsaEmuWin]::Windows([uint32]$proc.Id)
       $main = ($wins | Where-Object { $_.Value -like 'Android Emulator*' } | Select-Object -First 1).Key
-      $tool = ($wins | Where-Object { $_.Value -eq 'Emulator' } | Select-Object -First 1).Key
     }
     if (-not $main) { Start-Sleep -Milliseconds 500 }
   }
   if (-not $main) { Write-Warning 'Emulator window not found, so it was not moved.'; return }
 
   $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  # Restore before measuring: a minimized window reports 160x28 and hides its toolbar.
+  [void][BulsaEmuWin]::ShowWindow($main, 9)
+  Start-Sleep -Milliseconds 500
+  $tool = ([BulsaEmuWin]::Windows([uint32]$proc.Id) | Where-Object { $_.Value -eq 'Emulator' } | Select-Object -First 1).Key
   $r = New-Object BulsaEmuWin+R; [void][BulsaEmuWin]::GetWindowRect($main, [ref]$r)
   $w = $r.Rt - $r.L; $h = $r.B - $r.T
   $toolW = 0
@@ -78,7 +87,6 @@ function Set-EmulatorPosition([int]$Margin = 16) {
   $x = [Math]::Max($work.Left, $work.Right - $toolW - $w - $Margin)
   $y = $work.Top + [Math]::Floor(($work.Height - $h) / 2)
 
-  [void][BulsaEmuWin]::ShowWindow($main, 9)   # restore if minimized
   # HWND_TOPMOST (-1), SWP_SHOWWINDOW (0x40): move, resize and keep on top.
   [void][BulsaEmuWin]::SetWindowPos($main, [IntPtr](-1), $x, $y, $w, $h, 0x0040)
   if ($tool) { Start-Sleep -Milliseconds 300; [void][BulsaEmuWin]::SetWindowPos($tool, [IntPtr](-1), 0, 0, 0, 0, 0x0043) }
@@ -101,19 +109,22 @@ Write-Host '[2/4] Waiting for Android to boot...' -ForegroundColor Cyan
 $deadline = (Get-Date).AddMinutes(4)
 do {
   Start-Sleep -Seconds 3
-  $booted = (& $adb shell getprop sys.boot_completed 2>$null) -match '1'
+  $booted = (& $adb -e shell getprop sys.boot_completed 2>$null) -match '1'
 } until ($booted -or (Get-Date) -gt $deadline)
 if (-not $booted) { throw 'The emulator did not finish booting in 4 minutes.' }
 Write-Host '      Booted.' -ForegroundColor Green
 
 # Keep the whole emulator window on screen.
 Set-EmulatorPosition
+& "$PSScriptRoot\emulator-cpu.ps1" -Percent $CpuPercent -Avd $Avd
+if (!$?) { throw 'Could not configure the emulator CPU limit.' }
 
 # Lets the emulator reach Expo on this PC, then opens Bulsa in Expo Go.
 $openApp = {
   param($adb, $Port)
-  & $adb reverse "tcp:$Port" "tcp:$Port" | Out-Null
-  & $adb shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:$Port" host.exp.exponent | Out-Null
+  & $adb -e reverse "tcp:$Port" "tcp:$Port" | Out-Null
+  # A restored Expo Go error activity can swallow the intent. Restart without clearing data.
+  & $adb -e shell am start -S -a android.intent.action.VIEW -d "exp://127.0.0.1:$Port" host.exp.exponent | Out-Null
 }
 
 $expoRunning = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
@@ -141,4 +152,5 @@ Start-Job -ArgumentList $adb, $Port, $openApp.ToString() -ScriptBlock {
 # 3. Start Expo here, in the foreground, so its logs and keys (r = reload) stay in this terminal.
 Write-Host "[3/4] Starting Expo on port $Port (Expo Go)..." -ForegroundColor Cyan
 Write-Host '[4/4] Bulsa opens in Expo Go once Expo is ready. The first load takes about a minute.' -ForegroundColor Cyan
-npx expo start --go --port $Port
+$env:EXPO_OFFLINE = '1'
+npx.cmd expo start --go --localhost --no-dev --port $Port
