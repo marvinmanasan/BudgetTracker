@@ -3,6 +3,7 @@ import { validateTransaction } from "../lib/validation";
 import { balanceEffectsSignature, deletionPreview, editPreview } from '../lib/editing';
 import { withDatabase } from "./database";
 import { markBillPaid } from './bills';
+import { keepPaidDays } from './day-amounts';
 import type { BillKey } from '../types/bill';
 import type { Ledger } from '../types/wallet';
 import { addActivityRow, checkLedger, ensureIncomeWalletConfigured, readLedger, requireWalletInLedger } from "./wallets";
@@ -65,9 +66,9 @@ export async function updateTransaction(record: Transaction, databaseName = "bul
         if (BigInt(record.amountCentavos) > available) throw new Error('Not enough money in this wallet. Choose another wallet or lower the expense.');
       }
     }
-    await db.runAsync("UPDATE transactions SET type=?,amountCentavos=?,category=?,date=?,paymentMethod=?,note=?,walletId=? WHERE id=?",
+    await keepPaidDays(db, [record.id], () => db.runAsync("UPDATE transactions SET type=?,amountCentavos=?,category=?,date=?,paymentMethod=?,note=?,walletId=? WHERE id=?",
       record.type, record.amountCentavos, record.category, record.date,
-      record.paymentMethod, record.note ?? null, record.walletId ?? null, record.id);
+      record.paymentMethod, record.note ?? null, record.walletId ?? null, record.id));
     // Recalculate rather than replaying or rewriting transfers/corrections.
     const saved = withTransaction(data, { ...record, createdAt: old.createdAt });
     checkLedger(saved);
@@ -88,7 +89,7 @@ export function deleteTransactionWithLedger(id: string, databaseName = "bulsa.db
     if (!old) throw new Error("Transaction not found.");
     if (expected && (['id', 'type', 'amountCentavos', 'category', 'date', 'paymentMethod', 'note', 'walletId'] as const).some(key => (old[key] ?? null) !== (expected![key] ?? null))) throw new Error("This record changed. Reopen it before deleting.");
     if (expectedPreviewSignature !== undefined && balanceEffectsSignature(deletionPreview(data, id)) !== expectedPreviewSignature) throw new Error('Your balances changed. Refresh and review this deletion again.');
-    const result = await db.runAsync("DELETE FROM transactions WHERE id=?", id);
+    const result = await keepPaidDays(db, [id], () => db.runAsync("DELETE FROM transactions WHERE id=?", id));
     if (!result.changes) throw new Error("Transaction not found.");
     const ledger: Ledger = {
       ...data, transactions: data.transactions.filter(item => item.id !== id),
@@ -115,7 +116,7 @@ export async function restoreTransaction(record: Transaction, databaseName = 'bu
       requireWalletInLedger(data, record.walletId, true);
     }
     validateTransaction(record);
-    await db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null);
+    await keepPaidDays(db, [record.id], () => db.runAsync('INSERT INTO transactions(id,type,amountCentavos,category,date,paymentMethod,note,walletId,createdAt) VALUES(?,?,?,?,?,?,?,?,?)', record.id, record.type, record.amountCentavos, record.category, record.date, record.paymentMethod, record.note ?? null, record.walletId ?? null, record.createdAt ?? null));
     const saved = await addActivityRow(db, withTransaction(data, record), 'transaction', record.id);
     checkLedger(saved);
     return saved;

@@ -61,3 +61,12 @@ export async function keepFinishedDays<T>(db: SQLiteDatabase, change: () => Prom
   }
   return result;
 }
+
+/** The same for a change of saved expenses. One that paid a bill moves the amount of every day in its period; any other costs one small read. */
+export async function keepPaidDays<T>(db: SQLiteDatabase, ids: readonly string[], change: () => Promise<T>): Promise<T> {
+  for (let offset = 0; offset < ids.length; offset += 400) {
+    const batch = ids.slice(offset, offset + 400);
+    if (await db.getFirstAsync(`SELECT billId FROM bill_months WHERE transactionId IN (${batch.map(() => '?').join(',')}) LIMIT 1`, ...batch)) return keepFinishedDays(db, change);
+  }
+  return change();
+}

@@ -3,6 +3,7 @@ import { previewReset, resetsEverything, type ResetDaily, type ResetSelection } 
 import { firstMonth } from '../lib/bills';
 import { localDate } from '../lib/validation';
 import { withDatabase } from './database';
+import { keepPaidDays } from './day-amounts';
 import { readNoSpendDays } from './no-spend';
 import { readEarnedPatches } from './patches';
 import { readLedger } from './wallets';
@@ -37,13 +38,15 @@ export function applyReset(selection: ResetSelection, expectedSignature: string,
       ['transfers', preview.selectedIds.transfers],
       ['balance_changes', preview.selectedIds.changes],
     ] as const;
-    for (const [table, ids] of groups) {
-      // Bound parameter batches stay below SQLite's variable limit on mobile.
-      for (let offset = 0; offset < ids.length; offset += 200) {
-        const batch = ids.slice(offset, offset + 200);
-        await db.runAsync(`DELETE FROM ${table} WHERE id IN (${batch.map(() => '?').join(',')})`, ...batch);
+    await keepPaidDays(db, preview.selectedIds.transactions, async () => {
+      for (const [table, ids] of groups) {
+        // Bound parameter batches stay below SQLite's variable limit on mobile.
+        for (let offset = 0; offset < ids.length; offset += 200) {
+          const batch = ids.slice(offset, offset + 200);
+          await db.runAsync(`DELETE FROM ${table} WHERE id IN (${batch.map(() => '?').join(',')})`, ...batch);
+        }
       }
-    }
+    });
     if (resetsEverything(selection)) {
       await db.runAsync('DELETE FROM no_spend_days');
       await db.runAsync('DELETE FROM earned_patches');

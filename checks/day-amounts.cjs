@@ -15,8 +15,9 @@ const load = createLoader({ 'expo-sqlite': { openDatabaseAsync: async name => {
   };
 } } });
 const bills = load('src/storage/bills.ts'), budgets = load('src/storage/budgets.ts'), limits = load('src/storage/spending-limits.ts'), plans = load('src/storage/budget-periods.ts');
-const { saveTransaction } = load('src/storage/transactions.ts'), { setOpening, getLedger } = load('src/storage/wallets.ts'), { getDayAmounts } = load('src/storage/day-amounts.ts');
+const { deleteTransaction, restoreTransaction, saveTransaction, updateTransaction } = load('src/storage/transactions.ts'), { setOpening, getLedger } = load('src/storage/wallets.ts'), { getDayAmounts } = load('src/storage/day-amounts.ts');
 const { createFinancialBackup, financialSignature, restoreFinancialBackup } = load('src/storage/backup.ts'), { applyReset, getResetPreview } = load('src/storage/selective-reset.ts');
+const { deleteSelectedTransactions } = load('src/storage/selected-deletion.ts'), { previewSelectedDeletion } = load('src/lib/selected-deletion.ts');
 const { threadIndex, dayState } = load('src/lib/thread.ts');
 
 const net = { id: 'net', name: 'Internet', amountCentavos: 150055, category: 'Bills', walletId: null, dueDay: 28, remind: true }, key = { billId: 'net', month: '2026-12' };
@@ -34,6 +35,10 @@ async function fresh(limit = 310000) {
     rules: await limits.getSpendingLimits(db), periods: await plans.getBudgetPeriods(db), monthlyLimits: await budgets.getMonthlyLimits(db), bills: await bills.getBills(db), keptAmounts: await getDayAmounts(db) });
   const see = async (day, now = today) => { const thread = await index(); return [dayState(thread, `2026-12-${day}`, now), thread.leftOn(`2026-12-${day}`)]; };
   return { db, see };
+}
+async function atNoon(date, work) {
+  const real = Date; global.Date = class extends real { constructor(...args) { super(...(args.length ? args : [`${date}T04:00:00Z`])); } static now() { return real.parse(`${date}T04:00:00Z`); } };
+  try { return await work(); } finally { global.Date = real; }
 }
 const STAR = ['star', 2659], OVER = ['sewn', -841];
 
@@ -56,13 +61,31 @@ const STAR = ['star', 2659], OVER = ['sewn', -841];
     ['a payment of another amount', db => saveTransaction(spend('pay', '27', 250000), db, key), 1935],
   ]) {
     const { db, see } = await fresh();
-    if (name.startsWith('a payment')) { const real = Date; global.Date = class extends real { constructor(...args) { super(...(args.length ? args : ['2026-12-27T04:00:00Z'])); } static now() { return real.parse('2026-12-27T04:00:00Z'); } }; try { await change(db); } finally { global.Date = real; } }
-    else await change(db);
+    await atNoon(today, () => change(db));
     assert.deepEqual(await see('26'), STAR, `${name}: a finished day keeps its star`);
     assert.deepEqual(await see('25'), OVER, `${name}: a day over its budget gets no star`);
     assert.equal((await see('27'))[1], todayLeft, `${name}: counts from today`);
     assert((await getDayAmounts(db)).every(row => row.date < today && row.date >= '2026-12-20'), `${name}: only finished days since the first record`);
   }
+
+  // An expense that paid a bill moves the amount of the whole month, so changing it later also leaves finished days alone.
+  for (const [name, change, left] of [
+    ['a dearer payment', db => updateTransaction(spend('pay', '20', 300055), db), 320],
+    ['a payment of another month', db => updateTransaction(spend('pay', '20', 100055, { date: '2026-11-30' }), db), 10000],
+    ['a deleted payment', db => deleteTransaction('pay', db), 5159],
+    ['a deleted and restored payment', async db => restoreTransaction(await deleteTransaction('pay', db), db), 6772],
+    ['a payment deleted in Select', async db => deleteSelectedTransactions(['pay'], previewSelectedDeletion(await getLedger(db), ['pay']).signature, db), 5159],
+  ]) {
+    const { db, see } = await fresh();
+    // Paid at ₱1,000.55 while the 20th was today, so the days after it had ₱67.72.
+    await atNoon('2026-12-20', () => saveTransaction(spend('pay', '20', 100055), db, key));
+    const before = [await see('26'), await see('20')]; assert.deepEqual(before[0], ['star', 4272]);
+    await atNoon(today, () => change(db));
+    assert.deepEqual([await see('26'), await see('20')], before, `${name}: finished days stay as they were`);
+    assert.equal((await see('27'))[1], left, `${name}: counts from today`);
+  }
+  // An ordinary expense saves no amounts.
+  { const { db } = await fresh(); await updateTransaction(spend('b', '25', 7000), db); await deleteTransaction('b', db); assert.deepEqual(await getDayAmounts(db), []); }
 
   // Own records still count, also on days without one.
   { const { db, see } = await fresh();

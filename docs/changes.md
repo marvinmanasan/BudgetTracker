@@ -6,10 +6,10 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ## 2026-12-30 — Finished days keep their star (3.1.0)
 
-- Changing a bill or a limit used to recalculate every past day it covers, so stars that were already earned could disappear. The change now counts from that day on. Finished days keep the daily amount they had. This covers editing, skipping, moving, linking and paying a bill, and changing, replacing or deleting any spending limit.
+- Changing a bill or a limit used to recalculate every past day it covers, so stars that were already earned could disappear. The change now counts from that day on. Finished days keep the daily amount they had. This covers editing, skipping, moving, linking and paying a bill, and changing, replacing or deleting any spending limit. Changing or deleting the expense that paid a bill is covered too.
 - A day's own records still count. An expense added late, changed or deleted can take or give a star. A first limit still counts for the days before it.
 - Database 18 adds `day_amounts`, and backups are now version 10. Older databases and backups open with the table empty. Stars changed by edits made before this update are not restored, because the old amounts were never saved.
-- Added `checks/day-amounts.cjs`: 12 kinds of change, late expenses, repeated changes, a failed write, backup, full reset, and 10 years of records. All 109 checks, lint and type checking passed. Changing a limit over 3,652 finished days with 10,000 records took 27 ms in Node. No APK was built.
+- Added `checks/day-amounts.cjs`: 12 kinds of change, payments changed later, late expenses, repeated changes, a failed write, backup, full reset, and 10 years of records. All 109 checks, lint and type checking passed. Changing a limit over 3,652 finished days with 10,000 records took 27 ms in Node. No APK was built.
 
 ---
 
