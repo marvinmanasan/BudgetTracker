@@ -15,6 +15,7 @@ import { SavedToastHost } from '@/components/saved-toast';
 import { SavingsUndoHost } from '@/components/savings-undo';
 import { releaseNavigationLock } from '@/hooks/use-safe-router';
 import { preloadFeedback, setFeedbackSettings } from '@/services/feedback';
+import { darkenPhoneButtons } from '@/services/app-lock';
 import { installAppShortcuts } from '@/services/app-shortcuts';
 import { clearSharedPictures } from '@/services/share-picture';
 
@@ -85,7 +86,11 @@ function Navigation() {
 
 // Outside the lock: a locked start draws no Navigation, and its clock and battery icons must still
 // be readable when Bulsa and the phone use different appearances.
-function ThemedStatusBar() { return <StatusBar style={useBulsaLook().dark ? 'light' : 'dark'} />; }
+function ThemedStatusBar() {
+  const { dark } = useBulsaLook();
+  useEffect(() => { void darkenPhoneButtons(!dark); }, [dark]);
+  return <StatusBar style={dark ? 'light' : 'dark'} />;
+}
 
 export default function RootLayout() { return <BulsaThemeProvider><ThemedStatusBar /><AppLock><Navigation /></AppLock></BulsaThemeProvider>; }
 

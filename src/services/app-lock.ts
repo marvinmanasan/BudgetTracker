@@ -27,7 +27,7 @@ export async function unlock(promptMessage = 'Unlock Bulsa'): Promise<boolean> {
 
 // Expo Go cannot load local native modules, so there the preview stays visible.
 const privacy = Platform.OS === 'android'
-  ? requireOptionalNativeModule<{ setHidden(value: boolean): Promise<void> }>('BulsaPrivacy')
+  ? requireOptionalNativeModule<{ setHidden(value: boolean): Promise<void>; setDarkButtons(value: boolean): Promise<void> }>('BulsaPrivacy')
   : null;
 
 // Android draws a popup as its own window, so one that opens while the lock is up would sit on
@@ -44,6 +44,11 @@ export function setRecordsCovered(value: boolean) {
 /** Resolves when App Lock is not covering the records. */
 export function whenRecordsShown(): Promise<void> {
   return covered ? new Promise(resolve => { waiting.push(resolve); }) : Promise.resolve();
+}
+
+/** Colors Android's Back, Home and Recents buttons for the look on screen. */
+export async function darkenPhoneButtons(dark: boolean): Promise<void> {
+  try { await privacy?.setDarkButtons(dark); } catch { /* The buttons still work. */ }
 }
 
 /** Blanks the recent-apps preview. Android's flag for this also blocks screenshots. */

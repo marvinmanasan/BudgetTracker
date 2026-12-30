@@ -18,7 +18,7 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 | `src/services/` | Phone features: backup files, restore safety copies, App Lock, sounds and vibration. |
 | `src/constants/` | Colors, motion timings, sound settings, the privacy policy text and the licence list. |
 | `src/types/` | Shared TypeScript types for wallets and records. |
-| `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on. Not in Expo Go. |
+| `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on, and colors Android's Back, Home and Recents buttons for the look. Not in Expo Go. |
 | `modules/bulsa-backup/` | Small Kotlin Expo module that opens Android's "create file" picker for saving backups. |
 | `modules/bulsa-sound/` | Small Kotlin Expo module that reads the ringer mode, so sounds stay quiet in Vibrate and Silent. |
 | `modules/bulsa-shortcuts/` | Small Kotlin Expo module for the two shortcuts on the app icon. Not in Expo Go. |

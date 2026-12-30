@@ -4,6 +4,23 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-31 — 3.1.0 tested again as an installed app (3.1.0)
+
+- **Phone buttons.** Android's Back, Home and Recents buttons were white on the light look, so they hardly showed. 3.0.0 has this too. React Native sets their color once at startup and Android then resets it. `bulsa-privacy` now colors them for the look on screen. Expo Go does not load that module and never showed the fault.
+- **Ipon message.** When a record was saved with a phone date that was ahead, the message now names its date and says that it can be deleted.
+- `semver` inside the lint tools was updated for a security warning. The 4 that remain come from `react-native-svg`, as before.
+- **How it was checked.** All 109 checks. An x86_64 release build with a test key, on Bulsa_API_36 with fictional records:
+  - The update from 3.0.0 with 2,000 records kept every record. In Node, databases and backups made by the code of 3.0.0 and of the earlier 3.1.0 gave the same records too, and the old code refused the new files without changing them.
+  - Backup, a cut-off file, restore, reset, App Lock, icon shortcuts, 33 screens without internet, and every form in the tabs.
+  - The ipon with the day changing from Sunday to Monday, the year changing, and the phone's date set back and forward. In Node, 25,073 random tries to cheat were refused.
+  - Bulsa was closed 8 times during an expense and 4 times during an ipon save. Nothing was lost or half saved.
+  - Both looks in light and dark, and 1.3× and 2× text.
+- **Speed, 3.0.0 and 3.1.0 with the same 2,000 records:** cold start 2.12 and 2.14 s, work per frame in Activity 6.9 and 4.6 ms, memory 210 and 231 MB. The APK for one processor type is 44.0 MB.
+- **Known.** In 7,500 random taps, Android once reported Bulsa as not responding while it waited for the emulator's graphics. The same taps ran twice more without it. The last round had the same.
+- Still open: a real phone, and sounds in Silent mode.
+
+---
+
 ## 2026-12-30 — Three ways to save the 52-week ipon (3.1.0)
 
 - **Why.** ₱50 more each week ends at ₱2,600 a week, which is out of reach for students and people with a low income.
@@ -15,7 +32,7 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - The Alkansya tile opens Savings also before the first goal. It used to skip to the goal form, which hid the ipon. Without open goals, a running ipon stands first.
 - Database 19 adds `plan` and `startedOn` to `savings_goals`, and backups are now version 11.
 - **How it was checked.** All 109 checks. Then in Expo Go on Bulsa_API_36 with fictional records: an ipon from database 18, starting all three ways and with an own amount, coins, a double tap, Undo, another amount, a missed week, the end of the 52 weeks, and saving with the phone's date set back. The card was looked at in Leather and Denim, light and dark, and at 1.3× and 2× text.
-- Still open: an installed APK, and a real phone.
+- The installed APK was tested later, see the entry above.
 
 ---
 
@@ -36,7 +53,7 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - Records, storage, backups and the database did not change.
 - **How it was checked.** All 109 checks. Then in Expo Go on Bulsa_API_36 with fictional records: the bill reminder for none, one and two bills, paying from it, every Budgets tile, an app with nothing set up, a category opened from a month and from a week, an earlier month, Compare months, one wallet's activity, both Overview switches, the hide switch and 2,000 records. Overview, Budgets and Summary were looked at in Leather light and dark, Denim light, and at 1.3× and 2× text.
 - Found while testing: at 1.3× text "Expenses" broke in two on its card. The two totals now stack before that.
-- Still open: an installed APK of this layout, and a real phone.
+- The installed APK was tested later, see the entry above.
 
 ---
 

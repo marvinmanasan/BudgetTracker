@@ -13,6 +13,7 @@ Save a backup before updating. This version upgrades the database to version 19.
 - Tapping the pocket hides Total Budget and wallet balances only. Other amounts stay visible.
 - Earn the new “7 days within budget” patch. One missed day in seven no longer breaks a streak.
 - Start a 52-week ipon your way: any amount with a weekly streak, the same amount each week, or an amount that grows. An ipon you already started stays as it is.
+- The phone's Back, Home and Recents buttons stay visible on the light look.
 - Finished days keep their star when you change a bill or limit later.
 - The pocket note has more room for large text. Loading uses the saved appearance.
 
