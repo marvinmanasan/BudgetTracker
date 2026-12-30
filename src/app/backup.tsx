@@ -99,7 +99,7 @@ export default function BackupScreen() {
     <Text style={[ui.body, { color: C.muted }]}>Save a financial backup before changing phones or clearing app data.</Text>
     <View style={[ui.card, { gap: 12 }]}>
       {cardHeader(BackupIcons.shield, 'Financial Records Only')}
-      <Text style={ui.body}>Includes all wallets, income, expenses, starting balances, adjustments, transfers, monthly limits, custom spending plans, category allocations, savings goals and deadlines, savings records, custom expense categories and income source lists. Also your quick add buttons, no-spend days, patches and payday schedule.</Text>
+      <Text style={ui.body}>Includes all wallets, income, expenses, starting balances, adjustments, transfers, monthly limits, custom spending plans, category allocations, savings goals and deadlines, savings records, custom expense categories and income source lists. Also your bills, low wallet amounts, quick add buttons, no-spend days, patches and payday schedule.</Text>
       {divider}
       {note(Icons.hide, 'Display name, appearance and introduction status are not included. Your display settings stay as they are.')}
       {note(BackupIcons.lock, 'The JSON file is readable and unencrypted. Save it somewhere private. Bulsa does not upload it; the destination you choose may use cloud storage. Keep a copy outside Bulsa.')}

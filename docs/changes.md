@@ -4,14 +4,30 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — 3.1.0 tested as an installed app (3.1.0)
+
+- **Packages.** Seven Expo packages moved to their newest patch versions, and `minimatch` to 11.0.25. `npm audit` went from 10 warnings to 4. The rest come from the CSS reader inside `react-native-svg`. Bulsa does not use it, and no safe fix exists yet.
+- **Backup screen.** Its list of contents now names bills and low wallet amounts. Backups already held them.
+- **`privacy.cjs`** no longer depends on the line endings of `PRIVACY.md`, so all 109 checks pass on Windows too.
+- **How it was checked.** An x86_64 release build, made on the PC with a test key, on Bulsa_API_36 with fictional records:
+  - The update from 3.0.0 with 2,000 records kept every record and the total.
+  - Backup and restore gave the same records back. A cut-off file was refused and changed nothing.
+  - Full reset, App Lock with a PIN, the blank recent-apps preview, both icon shortcuts, and a day change at midnight on December 31.
+  - Bulsa was closed 8 times during a save. No record was lost or half saved.
+  - 32 screens and links opened, each control with a label. Text at 2× stayed readable on the 6 screens looked at.
+- **Speed, 3.0.0 and 3.1.0 with the same 2,000 records:** cold start 2.19 and 2.28 s, memory 214 and 219 MB, dropped frames in Activity 0.6% for both, work per frame there 7.1 and 5.2 ms. The APK for one processor type grew from 43.8 to 43.9 MB.
+- **Known.** Under random taps with forced screen rotation, Android sometimes reported Bulsa as not responding. 3.0.0 does the same. Bulsa was waiting for the emulator's graphics each time that could be read, so the cause is probably the emulator, but this is not proven.
+- Still open: a real phone, and sounds in Silent mode.
+
+---
+
 ## 2026-12-30 — Full test of 3.1.0, Activity search and list (3.1.0)
 
 - **Search.** Results used to start below the spending, thread and month wrap cards, so typing seemed to do nothing. Those cards now step aside while Search has text.
 - **Long lists.** Record rows in Activity no longer draw the thin edge on their icon tile. With 3,000 records, Bulsa's own work per frame fell from about 7.4 to 4.9 ms while scrolling. Dropped frames under the 12% CPU cap stayed within the normal spread between runs.
 - **Emulator commands.** Expo Go kept its first `--no-dev` bundle, so later code changes never showed. The launcher now removes that cached file. `-CpuPercent 0` on a fresh emulator no longer stops with an error.
 - Checked in Expo Go with fictional records: setup, expenses, income, quick add and Undo, bills, a limit with the 90% warning, transfer, Activity, Duplicate, alkansya, thread, month wrap, both themes, dark and 1.3× text.
-- `privacy.cjs` fails on the Windows PC only because of its line endings. It passes on a copy with the original ones.
-- Still open: an installed APK on a phone, and backup, restore and reset by hand.
+- Still open then: an installed APK, and backup, restore and reset by hand. See the entry above.
 
 ---
 

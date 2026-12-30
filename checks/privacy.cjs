@@ -1,7 +1,8 @@
 // The policy in the app and the one linked from Google Play must say the same thing.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const policy = require('./load-typescript.cjs').createLoader()('src/constants/privacy.ts');
-const page = fs.readFileSync('PRIVACY.md', 'utf8');
+// Git on Windows may write the file with other line endings. Only the words count.
+const page = fs.readFileSync('PRIVACY.md', 'utf8').replace(/\r\n/g, '\n');
 assert(page.startsWith('# Bulsa Privacy Policy'));
 assert(page.includes(`Effective ${policy.PRIVACY_DATE}`), 'Same date');
 assert(page.includes(policy.PRIVACY_CONTACT), 'Same contact');

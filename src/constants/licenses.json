@@ -65,7 +65,7 @@
   },
   {
    "name": "@expo/cli",
-   "version": "58.1.26",
+   "version": "58.1.27",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -98,7 +98,7 @@
   },
   {
    "name": "@expo/ui",
-   "version": "58.2.0",
+   "version": "58.2.1",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -209,7 +209,7 @@
   },
   {
    "name": "expo",
-   "version": "58.1.4",
+   "version": "58.1.5",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -297,7 +297,7 @@
   },
   {
    "name": "expo-linking",
-   "version": "58.0.17",
+   "version": "58.0.18",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -319,7 +319,7 @@
   },
   {
    "name": "expo-modules-core",
-   "version": "58.2.3",
+   "version": "58.2.4",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -330,7 +330,7 @@
   },
   {
    "name": "expo-router",
-   "version": "58.1.1",
+   "version": "58.1.2",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -341,7 +341,7 @@
   },
   {
    "name": "expo-sharing",
-   "version": "58.0.24",
+   "version": "58.0.25",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -352,7 +352,7 @@
   },
   {
    "name": "expo-splash-screen",
-   "version": "58.0.15",
+   "version": "58.0.16",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -363,7 +363,7 @@
   },
   {
    "name": "expo-sqlite",
-   "version": "58.0.19",
+   "version": "58.0.20",
    "license": "MIT",
    "ids": [
     "MIT"
@@ -607,7 +607,7 @@
   },
   {
    "name": "semver",
-   "version": "7.8.5",
+   "version": "7.8.6",
    "license": "ISC",
    "ids": [
     "ISC"
