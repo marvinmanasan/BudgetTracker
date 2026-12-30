@@ -84,15 +84,13 @@ assert.deepEqual(passed([kape, spent('b', 9000, '2026-12-30', 'Bills')], { month
 assert.deepEqual(limitsPassed(data(kape), kape, { ...none, monthlyLimitCentavos: 10000, monthlyAllocations: [{ category: 'Meals', limitCentavos: 4000 }], renames: new Map([['Food', 'Meals']]) }), [{ name: 'Meals', overCentavos: 500 }]);
 assert.deepEqual(passed([kape], { rules: [rule('Daily', 4000, { allocations: 'broken' })] }), [{ name: 'your daily limit', overCentavos: 500 }], 'A broken category list never loses the message');
 
-// The message names the wallet. Hidden money shows no digit at all.
-const message = more => quickAddMessage({ record: kape, name: 'Kape', walletName: 'Cash', hidden: false, passed: [], ...more });
+// The message names the wallet.
+const message = more => quickAddMessage({ record: kape, name: 'Kape', walletName: 'Cash', passed: [], ...more });
 assert.equal(message(), 'Kape ₱45 saved to Cash.');
 assert.equal(message({ record: spent('k', 123456, '2026-12-31') }), 'Kape ₱1,234.56 saved to Cash.');
 const over = [{ name: 'your weekly limit', overCentavos: 12000 }, { name: 'Food', overCentavos: 2050 }];
 assert.equal(message({ passed: over.slice(0, 1) }), 'Kape ₱45 saved to Cash. ₱120 over your weekly limit.');
 assert.equal(message({ passed: over }), 'Kape ₱45 saved to Cash. ₱120 over your weekly limit and ₱20.50 over Food.');
-assert.equal(message({ passed: over, hidden: true }), 'Kape saved to Cash. Over your weekly limit and Food.');
-assert.doesNotMatch(message({ passed: over, hidden: true }), /[\d₱]/);
 
 // Undo stays 5 seconds, or longer when the phone asks. A shorter or odd answer changes nothing.
 assert.equal(undoDuration(), 5000); assert.equal(undoDuration(30000), 30000);

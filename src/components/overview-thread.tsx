@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useMoneyHidden } from '../hooks/money-privacy';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -27,11 +26,11 @@ export const OverviewThread = memo(function OverviewThread() {
 
 function ThreadCard({ index }: { index: ThreadIndex }) {
   const router = useSafeRouter(), today = useCurrentDate(), look = usePocketLook(), ui = useUI();
-  const { colors: C } = useBulsaLook(), hidden = useMoneyHidden();
+  const { colors: C } = useBulsaLook();
   const { contentWidth: width } = useResponsive();
   const [height, setHeight] = useState(ROW_HEIGHT);
   const [error, setError] = useState('');
-  const week = weekThread(index, today, hidden), marked = week.noSpend === 'unmark';
+  const week = weekThread(index, today), marked = week.noSpend === 'unmark';
   const open = withInteractionSound(() => router.push('/thread' as Parameters<typeof router.push>[0]), 'open');
   async function markToday() {
     setError('');

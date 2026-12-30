@@ -21,22 +21,23 @@ const NEW_IN_3_1: News[] = [
   { icon: ManageIcons.bills, hue: 'gold', title: 'Bills', text: 'List your monthly bills and see what is still to pay before sahod. Money moves only when you record the payment.', route: '/bills' },
   { icon: ManageIcons.warnings, hue: 'red', title: 'Early warnings', text: 'Hear from Bulsa at 80% and 90% of a limit. Turn it on in Budgets.', route: '/limit-warnings' },
   { icon: Icons.low, hue: 'orange', title: 'Low wallet amount', text: 'Set a low amount in a wallet, and Bulsa tells you when it drops below it.', route: '/wallets' },
-  { icon: Icons.calendar, hue: 'blue', title: 'Calendar and Compare', text: 'See each day of a month, or this month beside an earlier one, in Activity.', route: '/activity' },
+  { icon: Icons.calendar, hue: 'blue', title: 'Summary and Calendar', text: 'In Activity, see your totals and categories by day, week, month or year, or each day of a month.', route: '/activity' },
+  { icon: Icons.transfer, hue: 'blue', title: 'Compare months', text: 'See this month beside an earlier one. It is also in Activity, Summary.', route: '/compare-months' },
   { icon: Icons.copy, hue: 'teal', title: 'Duplicate', text: 'Open a record and copy it. The copy is dated today, and you review it first.' },
   { icon: DailyIcons.thread, hue: 'plum', title: 'Stars in your thread', text: 'A day within budget gets a star. One missed day in seven no longer breaks your streak.', route: '/thread' },
-  { icon: Icons.filter, hue: 'green', title: 'Cleaner Overview', text: 'Until sahod, Bills and Alkansya are now in Budgets. Hide bills or your thread in Settings.', route: '/settings' },
+  { icon: Icons.filter, hue: 'green', title: 'Simpler Overview', text: 'Bills, Alkansya, Until sahod and category limits are tiles in Budgets. Totals and month wrap are in Activity, Summary.', route: '/budgets' },
   { icon: DailyIcons.tap, hue: 'slate', title: 'Shortcuts on the app icon', text: 'Hold the Bulsa icon to add an expense or income right away.' },
 ];
 const NEW_IN_3_0: News[] = [
   { icon: DailyIcons.look, hue: 'plum', title: 'Two looks', text: 'Stitched leather or Denim pocket, each in light and dark. Choose in Settings.', route: '/settings' },
-  { icon: Icons.hide, hue: 'slate', title: 'Hide your money', text: 'Tap the pocket to hide the amounts on Overview and Wallets. Tap again to show them.' },
+  { icon: Icons.hide, hue: 'slate', title: 'Hide your money', text: 'Tap the pocket to hide Total Budget and your wallet balances. Tap again to show them.' },
   { icon: DailyIcons.tap, hue: 'blue', title: 'Quick add', text: 'One tap saves an everyday expense, such as a jeep ride. Undo stays for 5 seconds.', route: '/quick-adds' },
   { icon: DailyIcons.note, hue: 'gold', title: 'Notes in the pocket', text: 'After a quick add, a small paper can tell you how often you did it this week.' },
   { icon: DailyIcons.thread, hue: 'red', title: 'Your thread', text: 'Every day with a record gets a stitch. On a day without spending, tap Spent nothing today.', route: '/thread' },
   { icon: DailyIcons.payday, hue: 'orange', title: 'Until sahod', text: 'See how much you can spend each day until your next payday.', route: '/payday' },
   { icon: DailyIcons.alkansya, hue: 'green', title: 'Alkansya and 52-week ipon', text: 'Drop coins into your savings goals, or save a little more every week.', route: '/savings' },
   { icon: DailyIcons.wrap, hue: 'gold', title: 'Month wrap', text: 'A receipt of your month, ready on the first day of the next one. You can share it as a picture.', route: '/month-wrap' },
-  { icon: DailyIcons.patches, hue: 'plum', title: 'Patches and pocket fabrics', text: 'Earn patches as you record and save, and change the fabric of your pocket.', route: '/patches' },
+  { icon: DailyIcons.patches, hue: 'plum', title: 'Patches and pocket fabrics', text: 'Earn patches as you record and save, and change the fabric of your pocket. Find them in Budgets.', route: '/patches' },
 ];
 
 /** Everything that is new in this version, in plain words. */

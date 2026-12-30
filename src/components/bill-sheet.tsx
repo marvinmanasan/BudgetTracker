@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useMoneyHidden } from '../hooks/money-privacy';
 import { keepBills, useBills } from '../hooks/use-bills';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -44,9 +43,9 @@ function Option({ icon, title, text, first = false, disabled, onPress }: { icon:
 }
 
 /** What can be done with one bill of one month. Only Record Payment moves money, on the expense form. */
-export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Shows the amounts although Overview hides money. */ real?: boolean; onClose: () => void }) {
+export function BillSheet({ row, onClose }: { row: DueBill; onClose: () => void }) {
   const ui = useUI(), router = useSafeRouter(), { colors: C } = useBulsaLook(), font = useAmountFont(), { symbolFor } = useCategoryIcons();
-  const { width } = useWindowDimensions(), switched = useMoneyHidden(), hidden = switched && !real;
+  const { width } = useWindowDimensions();
   const { today, saved, transactions, plan, wallets } = useBills();
   const [step, setStep] = useState<'menu' | 'link' | 'date'>('menu'), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { bill, month, payment } = row, key = { billId: bill.id, month }, name = bill.name, done = row.state !== 'due';
@@ -73,7 +72,7 @@ export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Sh
     <Text style={ui.caption}>{choices.length ? 'Your balance does not change again.' : 'No expense fits yet. Use Record Payment to add it.'}</Text>
     {!!choices.length && <View>{choices.map((record, at) => {
       const wallet = wallets.find(item => item.id === record.walletId)?.name, text = [monthDay(record.date, true), wallet, record.note].filter(Boolean).join(' · ');
-      return <Pressable key={record.id} accessibilityRole="button" accessibilityLabel={`${record.category}. ${text}. ${hidden ? 'Amount hidden' : formatCentavos(record.amountCentavos)}`} disabled={busy}
+      return <Pressable key={record.id} accessibilityRole="button" accessibilityLabel={`${record.category}. ${text}. ${formatCentavos(record.amountCentavos)}`} disabled={busy}
         onPress={withInteractionSound(() => void change(() => linkBill(key, record.id), `${name} is marked paid.`), 'selection')} style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
         {at > 0 && <RowLine />}
         <HueTile icon={symbolFor(record.category)} hue={categoryHue(record.category)} />
@@ -81,7 +80,7 @@ export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Sh
           <Text style={[styles.title, { color: C.text }]}>{record.category}</Text>
           <Text numberOfLines={2} style={[styles.sub, { color: C.muted }]}>{text}</Text>
         </View>
-        <MoneyText centavos={record.amountCentavos} hidden={hidden} font={font} color={C.text} shift={C.font === 'FamiljenGrotesk' ? -1 : 0} />
+        <MoneyText centavos={record.amountCentavos} font={font} color={C.text} shift={C.font === 'FamiljenGrotesk' ? -1 : 0} />
       </Pressable>;
     })}</View>}
     {problem}
@@ -106,7 +105,7 @@ export function BillSheet({ row, real = false, onClose }: { row: DueBill; /** Sh
       </View>
       <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={`Edit ${name}`} disabled={busy} onPress={() => go({ pathname: '/bill', params: { id: bill.id } })} />
     </View>
-    <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} hidden={hidden} font={font} color={C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42} />
+    <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} font={font} color={C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42} />
     {!done && <BulsaButton title="Record Payment" disabled={busy} onPress={() => go({ pathname: '/entry', params: { type: 'expense', bill: bill.id, month } })} />}
     <View style={styles.options}>
       {!done ? <>

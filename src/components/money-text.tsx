@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp,
 import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Motion } from '../constants/motion';
-import { HIDDEN_AMOUNT, HIDDEN_LABEL, useMoneyHidden } from '../hooks/money-privacy';
+import { HIDDEN_AMOUNT, HIDDEN_LABEL } from '../hooks/money-privacy';
 import type { MovedMoney } from '../hooks/money-moved';
 import type { ThemeStyle } from '../lib/preferences';
 import { formatCentavos } from '../lib/money';
@@ -148,7 +148,7 @@ export type MoneyTextProps = {
   shift?: number;
   /** From useMoneyMoved: counts to the new value after a saved record. */
   moved?: MovedMoney;
-  /** Leave out to follow the hide switch. */
+  /** The hide switch covers balances only, so just the pocket and the wallet rows pass this. */
   hidden?: boolean;
   /** Said before the amount by the screen reader. */
   label?: string;
@@ -157,9 +157,7 @@ export type MoneyTextProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export const MoneyText = memo(function MoneyText({ centavos, font, color, size = 16, lineHeight = 24, centsSize, centsOpacity = 1, sign, maxWidth, shift = 0, moved, hidden: own, label, trim = false, style }: MoneyTextProps) {
-  const switchedOff = useMoneyHidden();
-  const hidden = own ?? switchedOff;
+export const MoneyText = memo(function MoneyText({ centavos, font, color, size = 16, lineHeight = 24, centsSize, centsOpacity = 1, sign, maxWidth, shift = 0, moved, hidden = false, label, trim = false, style }: MoneyTextProps) {
   const phoneScale = useWindowDimensions().fontScale || 1;
   const { run, shown } = useCount(typeof centavos === 'bigint' ? 0 : centavos, moved, hidden || typeof centavos === 'bigint');
   // The count ends on the new amount, and the old one stays while the news of a save still waits.

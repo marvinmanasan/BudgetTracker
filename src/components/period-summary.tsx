@@ -1,5 +1,5 @@
 import { withInteractionSound } from '../services/feedback';
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useResponsive } from '../hooks/use-responsive';
 import { columnWidth, estimateTextWidth, shouldStack } from '../lib/responsive';
@@ -12,6 +12,7 @@ import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, SegmentedControl, type SymbolName } from './bulsa-ui';
 import { MoneyText } from './money-text';
+import { ActivityCategoryBreakdown } from './activity-category-breakdown';
 import { cardLook, HueTile, useAmountFont, useCounted } from './overview-parts';
 
 const PERIODS: { value: SpendingPeriod; label: string }[] = [
@@ -35,21 +36,30 @@ function TotalCard({ label, centavos, width, scope }: { label: 'Income' | 'Expen
   </View>;
 }
 
-export const PeriodSummary = memo(function PeriodSummary({ data }: { data: Ledger }) {
+/** The time that is looked at. chosen: any day of it, or null to follow today across midnight. */
+export type SummaryPeriod = { period: SpendingPeriod; chosen: string | null };
+
+/** Income, spending and categories of a day, week, month or year. One choice of dates changes them all. */
+export const PeriodSummary = memo(function PeriodSummary({ data, value: { period, chosen }, onChange, onCategory }: {
+  data: Ledger; value: SummaryPeriod; onChange: (value: SummaryPeriod) => void;
+  /** A tapped category, with the first and last day it was counted for. */ onCategory: (category: string, start: string, end: string) => void;
+}) {
   const today = useCurrentDate(), ui = useUI();
   const { colors } = useBulsaLook();
   const { fontScale, contentWidth } = useResponsive();
   // Income/Expenses cards stack when two typical amounts cannot sit side by side. Amounts may shrink to 75%
   // to stay on one line, so the fit uses 75% of the amount width plus card padding.
   const amountWidth = estimateTextWidth('-₱1,000.00', 20, fontScale, true);
-  const stackCards = shouldStack({ available: contentWidth, gap: 12, itemWidths: [amountWidth * 0.75 + 32, amountWidth * 0.75 + 32] });
+  // The tile and the longer label must share a line too, so "Expenses" never breaks.
+  const labelWidth = Math.ceil(32 * Math.min(1.5, fontScale)) + 12 + estimateTextWidth('Expenses', 14, fontScale);
+  const cardNeeds = Math.max(amountWidth * 0.75, labelWidth) + 32;
+  const stackCards = shouldStack({ available: contentWidth, gap: 12, itemWidths: [cardNeeds, cardNeeds] });
   const cardWidth = stackCards ? contentWidth : columnWidth(contentWidth, 12, 2);
-  const [period, setPeriod] = useState<SpendingPeriod>('month');
-  // null follows today across midnight/resume; historical navigation stays anchored.
-  const [chosen, setChosen] = useState<string | null>(null);
+  const setChosen = (next: string | null) => onChange({ period, chosen: next });
   const anchor = chosen ?? today;
   const result = useMemo(() => {
-    try { return { value: spendingStatistics(data, anchor, period), error: '' }; }
+    const name = { day: 'on this day', week: 'in this week', month: 'in this month', year: 'in this year' }[period];
+    try { return { value: { ...spendingStatistics(data, anchor, period), name }, error: '' }; }
     catch (cause) { return { value: null, error: cause instanceof Error ? cause.message : 'Could not calculate spending.' }; }
   }, [data, anchor, period]);
   const range = spendingRange(anchor, period), current = spendingRange(today, period);
@@ -68,21 +78,24 @@ export const PeriodSummary = memo(function PeriodSummary({ data }: { data: Ledge
       <Text accessibilityRole="header" style={ui.heading}>{heading}</Text>
       {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={withInteractionSound(() => setChosen(null), 'selection')} style={ui.back}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
     </View>
-    <SegmentedControl label="Period" options={PERIODS} value={period} onChange={value => { setPeriod(value); setChosen(null); }} />
+    <SegmentedControl label="Period" options={PERIODS} value={period} onChange={next => onChange({ period: next, chosen: null })} />
     <View style={styles.date}>
       {arrow('Previous', previous)}
       <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.text }}>{dateLabel}</Text>
       {arrow('Next', next)}
     </View>
-    {result.value ? <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>
-      <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} scope={range.start + range.end} />
-      <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} scope={range.start + range.end} />
-    </View> : <Text style={ui.error}>{result.error}</Text>}
+    {result.value ? <>
+      <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 12 }}>
+        <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} scope={range.start + range.end} />
+        <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} scope={range.start + range.end} />
+      </View>
+      <ActivityCategoryBreakdown key={range.start + range.end} data={data} period={result.value} onSelect={category => { if (category) onCategory(category, range.start, range.end); }} />
+    </> : <Text style={ui.error}>{result.error}</Text>}
   </View>;
 });
 
 const styles = StyleSheet.create({
-  section: { gap: 16, marginTop: 8 },
+  section: { gap: 16 },
   date: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, marginVertical: -10 },
   card: { padding: 16, gap: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

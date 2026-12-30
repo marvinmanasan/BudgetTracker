@@ -10,7 +10,6 @@ import { ThreadMonth } from '../components/thread-month';
 import { pocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
 import { displayText } from '../constants/type';
-import { useMoneyHidden } from '../hooks/money-privacy';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -28,7 +27,7 @@ export default function Thread() {
   const router = useSafeRouter(), ui = useUI(), today = useCurrentDate(), focused = useIsFocused();
   const { colors: C, dark, preferences } = useBulsaTheme();
   const { contentWidth, fontScale } = useResponsive();
-  const { index: newest, error: readError, staleError, reload } = useThread(), hidden = useMoneyHidden();
+  const { index: newest, error: readError, staleError, reload } = useThread();
 
   // A day saved on another screen gets its stitch here after coming back, not behind that screen.
   const [seen, setSeen] = useState({ index: newest, focused, wait: 0 }), index = seen.index;
@@ -53,7 +52,7 @@ export default function Thread() {
   if (missed && missed !== offered) setOffered(missed);
   const filled = !missed && offered?.startsWith(month) && index.sewnDays.has(offered) ? offered : null;
   const near = (date: string) => date > shiftLimitDate(today, -7) ? weekdayName(date) : monthDay(date);
-  const star = starText(index, today, hidden);
+  const star = starText(index, today);
   const forToday = month === current ? noSpendAction(index, today, today) : null;
 
   const turn = (by: number) => { const next = shiftMonth(month, by); close(); setChosen(next === current ? null : next); setOffered(null); };

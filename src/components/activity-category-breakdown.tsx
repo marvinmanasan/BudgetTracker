@@ -21,23 +21,26 @@ const TOP = 5;
 
 // Collapsible "Spending · {Month}" card: expenses only, per category, with a bar sized against the largest
 // and its share of the month. Tapping a category lists its records; tapping it again shows all.
-export function ActivityCategoryBreakdown({ data, month, walletId, selected, onSelect }: {
-  data: Ledger; month: string; walletId?: string; selected?: string; onSelect?: (category: string | undefined, month: string) => void;
+// period: totals that were worked out already (Activity's Summary), under a plain heading and always open.
+export function ActivityCategoryBreakdown({ data, month = '', walletId, selected, onSelect, period }: {
+  period?: { totalCentavos: number; categories: { category: string; amountCentavos: number }[]; name: string };
+  data: Ledger; month?: string; walletId?: string; selected?: string; onSelect?: (category: string | undefined, month: string) => void;
 }) {
   const ui = useUI();
   const { colors: C, dark } = useBulsaLook();
   const { symbolFor } = useCategoryIcons();
   const today = useCurrentDate();
-  const [open, setOpen] = useState(true);
+  const [opened, setOpen] = useState(true), open = opened || !!period;
   const [all, setAll] = useState(false);
   const selectedMonth = month || today.slice(0, 7);
   const result = useMemo(() => {
+    if (period) return { value: period, error: '' };
     try {
       return { value: spendingStatistics(data, `${selectedMonth}-01`, 'month', walletId), error: '' };
     } catch (cause) {
       return { value: null, error: cause instanceof Error ? cause.message : 'Could not calculate category spending.' };
     }
-  }, [data, selectedMonth, walletId]);
+  }, [data, selectedMonth, walletId, period]);
   let label = selectedMonth;
   try { label = monthName(selectedMonth); } catch { /* Keep a safe fallback in the heading. */ }
   // Same year as today: the month name is enough ("December"); other years keep the year.
@@ -49,11 +52,12 @@ export function ActivityCategoryBreakdown({ data, month, walletId, selected, onS
   const rows = all || categories.length <= TOP + 1 ? categories : categories.filter((row, index) => index < TOP || row.category === selected);
 
   return <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, paddingTop: 4, paddingBottom: open ? 8 : 4, gap: 0 }]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(() => setOpen(value => !value), 'toggle')}
+    {period ? <View style={{ minHeight: 48, justifyContent: 'center' }}><Text accessibilityRole="header" style={ui.heading}>Spending by category</Text></View>
+      : <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(() => setOpen(value => !value), 'toggle')}
       style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, opacity: pressed ? 0.75 : 1 })}>
       <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{`Spending · ${short}`}</Text>
       <BulsaSymbol name={open ? collapseIcon : expandIcon} size={20} tintColor={C.accent} accessible={false} />
-    </Pressable>
+    </Pressable>}
     {open && (result.value ? <>
       {categories.length ? <View>
         {rows.map(row => {
@@ -81,7 +85,7 @@ export function ActivityCategoryBreakdown({ data, month, walletId, selected, onS
           style={({ pressed }) => ({ minHeight: 48, alignSelf: 'flex-start', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
           <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.accent }}>{all ? 'Show less' : `Show all ${categories.length} categories`}</Text>
         </Pressable>}
-      </View> : <Text style={ui.caption}>No expenses in {label}.</Text>}
+      </View> : <Text style={ui.caption}>{period ? `No expenses ${period.name}.` : `No expenses in ${label}.`}</Text>}
     </> : <Text accessibilityLiveRegion="polite" style={ui.error}>{result.error}</Text>)}
   </View>;
 }

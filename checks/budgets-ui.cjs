@@ -7,19 +7,19 @@ const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:
 const jsx={jsx:element,jsxs:element};
 const mocks={react:{useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]},'@/components/budget-patches':{BudgetPatches:'BudgetPatches'},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View'},'expo-router':{router:{push(){}}},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},'@/components/bulsa-form':{Field:'Field',ReadState:'ReadState',useUI:()=>({})},
- '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/budget-rows':{AlkansyaManageRow:'Savings',BillsManageRow:'Bills',SahodCard:'Sahod'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
- '@/components/manage-row':{ManageSection:'ManageSection'},
+ '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/budget-rows':{AlkansyaTile:'Savings',BillsTile:'Bills',SahodTile:'Sahod',WarningsManageRow:'Warnings'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
+ '@/components/manage-row':{LimitsSection:'LimitsSection',TileGrid:'TileGrid'},
  '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>today},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
 };
 mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
 mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
 const result={exports:{}};const code=ts.transpileModule(fs.readFileSync('src/app/(tabs)/budgets.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??require(name),result,result.exports);
-// Budgets passes cards through slot props (monthly, picker, rows, categories(title)), so walk those too.
-const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.picker),...nodes(t.props?.rows),...nodes(t.props?.lead),...nodes(t.props?.sahod),...nodes(t.props?.footer),...nodes(typeof t.props?.categories==='function'?t.props.categories('Category limits'):t.props?.categories)]:[];
+// Budgets passes cards through slot props (monthly, picker, rows, tiles, categories(tile)), so walk those too.
+const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.monthly),...nodes(t.props?.picker),...nodes(t.props?.rows),...nodes(t.props?.tiles),...nodes(t.props?.above),...nodes(t.props?.monthCategories),...nodes(t.props?.footer),...nodes(typeof t.props?.categories==='function'?t.props.categories(true):t.props?.categories)]:[];
 const render=()=>nodes(result.exports.default());
 assert(render().some(n=>n.type==='CategoryPanel'));
-assert.equal(render().find(n=>n.type==='CategoryPanel').props.title,'Category limits','The month row gets its title from the plan');
+assert.equal(render().find(n=>n.type==='CategoryPanel').props.tile,true,'Category limits are a tile unless an active limit takes it');
 assert(render().some(n=>n.type==='Sahod')&&render().some(n=>n.type==='Bills'),'Until sahod and Bills are in Budgets');
 assert(render().some(n=>n.type==='Limit'&&n.props.picker?.type==='MonthPicker'),'The month line holds the month picker');
 const shownMonth=()=>render().find(n=>n.type==='Limit').props.month;assert.equal(shownMonth(),'2026-11');
@@ -116,7 +116,7 @@ componentMocks['expo-router'].useFocusEffect=()=>{};
 let historyState={data:[],loaded:true,loading:false,error:'',reload:async()=>{}};
 componentMocks['../hooks/shared-data']={useSharedResource:()=>historyState};
 componentMocks['../hooks/use-monthly-limit']={...componentMocks['../hooks/use-monthly-limit'],monthlyLimitsResource:{}};
-componentMocks['./manage-row']={ManageRow:'ManageRow',ManageIcons:{},ManageCard:'ManageCard',ManageSection:'ManageSection',DoorRow:'DoorRow'};
+componentMocks['./manage-row']={ManageRow:'ManageRow',ManageIcons:{},ManageCard:'ManageCard',LimitsSection:'LimitsSection',TileGrid:'TileGrid',FeatureTile:'FeatureTile',DoorRow:'DoorRow'};
 const history=()=>{historyCursor=0;return component('src/components/monthly-limit-history.tsx','MonthlyLimitHistory',{});};
 historySlots=[false];historyState={...historyState,data:[]};
 assert.equal(history(),null,'Empty history has no competing action');
@@ -144,22 +144,24 @@ componentMocks['../hooks/use-savings']={useSavings:()=>savings};
 componentMocks['../lib/savings-summary']=load('src/lib/savings-summary.ts');
 componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
 {let hidden=false;componentMocks['react-native']={...componentMocks['react-native'],StyleSheet:{create:styles=>styles}};Object.assign(componentMocks,{'../constants/type':load('src/constants/type.ts'),'../hooks/money-privacy':{HIDDEN_AMOUNT:'₱••••',HIDDEN_LABEL:'Amounts hidden',useMoneyHidden:()=>hidden},'../hooks/use-bills':{useBills:()=>({view:billsNow})},'../hooks/use-payday':{perDayPesos:centavos=>'₱'+centavos/100,usePayday:()=>sahod},'../lib/alkansya':load('src/lib/alkansya.ts'),'../lib/limit-warnings':load('src/lib/limit-warnings.ts'),'../lib/day-names':load('src/lib/day-names.ts'),'../lib/overview':load('src/lib/overview.ts'),'./overview-parts':{DailyIcons:{}}});
- let billsNow=null,sahod={plan:null,loaded:true,view:null};const row=()=>component('src/components/budget-rows.tsx','BillsManageRow',{}).props,due=[{}];
- assert.equal(row().value,'');billsNow={count:0};assert.equal(row().value,'Add one');billsNow={count:2,overdue:[],before:due,beforeCentavos:158000,done:[]};assert.deepEqual([row().value,row().warning],['₱1,580 due',false]);
- hidden=true;assert.equal(row().value,'₱•••• due','Hidden money hides the bills here too');hidden=false;assert.deepEqual([{...billsNow,overdue:due}].map(view=>(billsNow=view,[row().value,row().warning])),[['1 overdue',true]]);
+ let billsNow=null,sahod={plan:null,loaded:true,view:null};const row=()=>component('src/components/budget-rows.tsx','BillsTile',{}).props,due=[{}];
+ assert.equal(row().value,'');billsNow={count:0};assert.equal(row().value,'Add your first');billsNow={count:2,overdue:[],before:due,beforeCentavos:158000,done:[]};assert.deepEqual([row().value,row().warning],['₱1,580 due',false]);
+ hidden=true;assert.equal(row().value,'₱1,580 due','The hide switch leaves bills alone');hidden=false;assert.deepEqual([{...billsNow,overdue:due}].map(view=>(billsNow=view,[row().value,row().warning])),[['1 overdue',true]]);
  billsNow={count:2,overdue:[],before:[],done:due};assert.equal(row().value,'All paid');billsNow={...billsNow,done:[]};assert.equal(row().value,'None due');row().onPress();assert.equal(pushes.pop(),'/bills');
- const card=()=>component('src/components/budget-rows.tsx','SahodCard',{}).props.children.props,until={state:'counting',days:9,payday:'2026-12-31',countText:'9 days until sahod',showFirst:false,perDayCentavos:13600};
- assert.deepEqual([card().title,card().text],['Until sahod','Set your payday']);card().onPress();assert.equal(pushes.pop(),'/payday-setup');
- sahod={plan:{},loaded:true,view:{waiting:false,until}};assert.equal(card().spoken,'Until sahod, 9 days · Dec 31, ₱136 a day');card().onPress();assert.equal(pushes.pop(),'/payday');
- sahod.view.until={...until,showFirst:true,perDayCentavos:3800};assert.deepEqual([card().title,card().text,card().warning],['9 days until sahod','Petsa de peligro',true]);hidden=true;assert.equal(card().spoken,'9 days until sahod, Petsa de peligro, Amounts hidden a day');
- sahod.view={waiting:true,until:{...until,state:'today'}};assert.equal(card().title,'Sahod today');assert(!JSON.stringify(card()).includes('a day'));}
+ const card=()=>component('src/components/budget-rows.tsx','SahodTile',{}).props,until={state:'counting',days:9,payday:'2026-12-31',countText:'9 days until sahod',showFirst:false,perDayCentavos:13600};
+ assert.deepEqual([card().title,card().value],['Until sahod','Set your payday']);card().onPress();assert.equal(pushes.pop(),'/payday-setup');
+ sahod={plan:{},loaded:true,view:{waiting:false,until}};assert.equal(card().value,'9 days, ₱136 a day');card().onPress();assert.equal(pushes.pop(),'/payday');
+ sahod.view.until={...until,showFirst:true,perDayCentavos:3800};assert.deepEqual([card().value,card().warning],['Petsa de peligro, ₱38 a day',true]);
+ sahod.view={waiting:true,until:{...until,state:'today'}};assert.equal(card().value,'Sahod today. Add it');
+ sahod.view={waiting:false,until:{...until,state:'past',countText:'Payday has passed'}};assert.equal(card().value,'Payday has passed');card().onPress();assert.equal(pushes.pop(),'/payday-setup');
+ sahod={plan:null,loaded:false,view:null};assert.equal(card().value,'','Nothing is claimed before the payday is read');}
 componentMocks['./monthly-limit-notice']={TextLink:'TextLink'};
-// Budgets shows Savings as one Manage row that opens setup or the Savings screen.
-const savingsLink=()=>component('src/components/budget-rows.tsx','AlkansyaManageRow',{});
-let link=savingsLink();assert.equal(link.type,'ManageRow');assert.equal(link.props.value,'Start an alkansya');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
+// Budgets shows Savings as one tile that opens setup or the Savings screen.
+const savingsLink=()=>component('src/components/budget-rows.tsx','AlkansyaTile',{});
+let link=savingsLink();assert.equal(link.type,'FeatureTile');assert.equal(link.props.value,'Start saving');link.props.onPress();assert.equal(pushes.pop(),'/savings-goal');
 savings.data.goals=[{id:'main',title:'Trip',targetCentavos:10000,createdAt:'2026-11-01'}];
 link=savingsLink();assert.equal(link.props.title,'Alkansya');assert.equal(link.props.value,'0% full');link.props.onPress();assert.equal(pushes.pop(),'/savings');
-savings.error='Read failed';assert.equal(savingsLink().type,'ReadState');
+savings.error='Read failed';assert.equal(savingsLink().props.value,'Could not load. Try again');{let read=0;savings.reload=async()=>{read++;};savingsLink().props.onPress();assert.deepEqual([read,pushes.length],[1,0],'A tap reads savings again');}
 componentMocks.react.useMemo=fn=>fn();
 let categoryState={plan:{limitCentavos:10000,allocations:[]},loading:false,error:'',reload:async()=>{},resolved:'2026-12'};
 componentMocks['../hooks/use-category-plan']={useCategoryPlan:()=>categoryState};
@@ -167,10 +169,11 @@ componentMocks['../lib/category-budgets']=load('src/lib/category-budgets.ts');
 let categoryData={transactions:[],wallets:[],changes:[],transfers:[]};
 const categoryRow=props=>nodes(component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:categoryData,month:'2026-12',...props})).find(n=>n.type==='ManageRow');
 let row=categoryRow();
-assert.equal(row.props.title,'Category limits');assert.equal(row.props.value,'Not set');
+assert.equal(row.props.title,'Monthly category limits');assert.equal(row.props.value,'Not set');
 row.props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/category-limits',params:{month:'2026-12'}});
-assert.equal(categoryRow({title:'Monthly category limits'}).props.title,'Monthly category limits');
+const categoryTile=()=>component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:categoryData,month:'2026-12',tile:true});
+assert.deepEqual([categoryTile().type,categoryTile().props.title,categoryTile().props.value],['FeatureTile','Category limits','Not set']);
 categoryState.plan.allocations=[{category:'Food',limitCentavos:6000}];
 assert.equal(categoryRow().props.value,'1 set');
 categoryData={...categoryData,transactions:[{id:'e',type:'expense',category:'Food',amountCentavos:6001,date:'2026-12-03'}]};
@@ -180,6 +183,7 @@ categoryData={...categoryData,transactions:[]};
 categoryState.error='Read failed';assert.equal(categoryRow().props.value,'Could not load');
 categoryState.error='';categoryState.plan={...categoryState.plan,limitCentavos:null};
 assert.equal(component('src/components/category-budget-panel.tsx','CategoryBudgetPanel',{data:categoryData,month:'2026-12'}),null,'No monthly limit: no category row');
+assert.equal(categoryTile().props.value,'Set a limit first','The tile stays, and says what to do');categoryTile().props.onPress();assert.deepEqual(pushes.pop(),{pathname:'/category-limits',params:{month:'2026-12'}});
 categoryState.plan={...categoryState.plan,limitCentavos:10000};
 console.log('Batch 2 passed: history popup/error, category row destinations and summaries, Savings destinations.');
 
@@ -193,7 +197,7 @@ categoryState.loading=false;categoryState.resolved='2026-12';categoryRow();asser
 componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}}),useBulsaLook:()=>({colors:{accent:'#8A533A'}})};
 console.log('Budgets redesign rows passed: savings and category summaries, summaries stay current.');
 
-// Spending limits: one Manage row (list in a popup), New limit / Custom dates always below.
+// Spending limits: one row (list in a popup), New limit / Custom dates always below.
 let ruleState={rules:[],loaded:true,loading:false,error:'',reload(){}};
 historySlots=[];componentMocks.react={...slotReact};
 componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState};
@@ -207,8 +211,8 @@ componentMocks['./budget-period-card']=module('src/components/budget-period-card
 const panelModule=module('src/components/spending-limits-panel.tsx');
 const ledgerData={transactions:[],wallets:[],changes:[],transfers:[]};
 let manageCalls=[];
-const panel=(periods=[],data=ledgerData)=>{historyCursor=0;return nodes(panelModule.SpendingLimitsPanel({data,periods,status:'status',manage:active=>{manageCalls.push(active);return 'manage';},rows:'rows'}));};
-const limitsRow=periods=>panel(periods).find(n=>n.type==='ManageRow'&&n.props.title==='Spending limits');
+const panel=(periods=[],data=ledgerData)=>{historyCursor=0;return nodes(panelModule.SpendingLimitsPanel({data,periods,status:'status',tiles:'tiles',monthCategories:'month categories',manage:active=>{manageCalls.push(active);return 'manage';},rows:'rows'}));};
+const limitsRow=periods=>panel(periods).find(n=>n.type==='ManageRow'&&n.props.title==='Saved limits');
 const soft=(tree,label)=>tree.find(n=>n.type==='SoftButton'&&n.props.accessibilityLabel===label);
 assert.equal(limitsRow().props.value,'None yet');
 limitsRow().props.onPress();assert.equal(pushes.pop(),'/spending-limit','No saved limits: the row starts a new one');
@@ -229,22 +233,22 @@ assert(saved,'Saved limits are listed in the popup');
 saved.props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'old'}});
 assert(!panel().some(n=>n.type==='Popup'),'Opening a limit closes the popup first');
-assert(!panel().some(n=>n.type==='ManageRow'&&n.props.title==='Category limits'),'No active limit: its category row is hidden');
+assert(!panel().some(n=>n.type==='FeatureTile'),'No active limit: the month keeps the Category limits tile');
 assert.equal(manageCalls.at(-1),false,'Without an active limit the month row keeps the plain title');
 // An active limit takes the status card and its own Category limits row.
 ruleState={...ruleState,rules:[{id:'week',cadence:'Weekly',limitCentavos:50000,startDate:'2026-12-01',endDate:null,allocations:'[]'}]};
 let tree=panel();
-assert.equal(tree.find(n=>n.type==='ManageRow'&&n.props.title==='Spending limits').props.value,'Weekly active');
+assert.equal(tree.find(n=>n.type==='ManageRow'&&n.props.title==='Saved limits').props.value,'Weekly active');
 assert(tree.some(n=>n.type===panelModule.SpendingLimitCard),'The active limit is the status card');
 assert.equal(manageCalls.at(-1),true,'With an active limit the month row is renamed');
-const ruleCategories=tree.find(n=>n.type==='ManageRow'&&n.props.title==='Category limits');
+const ruleCategories=tree.find(n=>n.type==='FeatureTile'&&n.props.title==='Category limits');
 assert.equal(ruleCategories.props.value,'Not set');
 ruleCategories.props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'week',edit:'categories'}},'No caps yet: open the limit on its categories');
 ruleState={...ruleState,rules:[{...ruleState.rules[0],allocations:'[{"category":"Food","limitCentavos":20000}]'}]};
 const spentData={...ledgerData,transactions:[{id:'f',type:'expense',category:'Food',amountCentavos:12000,date:'2026-12-08'},{id:'g',type:'expense',category:'Food',amountCentavos:500,date:'2026-11-30'}]};
 tree=panel([],spentData);
-tree.find(n=>n.type==='ManageRow'&&n.props.title==='Category limits').props.onPress();
+tree.find(n=>n.type==='FeatureTile'&&n.props.title==='Category limits').props.onPress();
 tree=panel([],spentData);
 const foodBar=tree.find(n=>n.type==='Popup');assert(foodBar,'Caps open in a popup with their bars');
 const rule=nodes(foodBar.props.children).find(n=>n.props?.allocations);
@@ -266,7 +270,7 @@ card().find(n=>n.type==='Chip').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'week'}});
 ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
 ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');
-{historyCursor=0;const raw=panelModule.SpendingLimitsPanel({data:ledgerData,periods:[],status:'status',manage:()=>'manage',rows:'rows'});assert(JSON.stringify(raw).includes('"rows"'),'A limits read never hides Savings goals and History');}
+{historyCursor=0;const raw=panelModule.SpendingLimitsPanel({data:ledgerData,periods:[],status:'status',tiles:'tiles',manage:()=>'manage',rows:'rows'});assert(JSON.stringify(raw).includes('"rows"')&&JSON.stringify(raw).includes('"tiles"'),'A limits read never hides the tiles and History');}
 ruleState={...ruleState,loaded:true,loading:false};
 // Same-month refresh keeps the monthly figures; a new month shows Reading.
 componentMocks.react={useState:initial=>[typeof initial==='function'?initial():initial,()=>{}]};

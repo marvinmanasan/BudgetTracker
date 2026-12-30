@@ -5,10 +5,11 @@ import { useCurrentDate } from '../hooks/use-current-date';
 import { useEarnedPatches } from '../hooks/use-patches';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import { nextSeasons, PATCHES, seasonText } from '../lib/patches';
+import { nextSeasons, PATCHES, seasonText, shownPatches } from '../lib/patches';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { useUI } from './bulsa-form';
-import { EndLink, SectionTop } from './overview-parts';
+import { DoorRow, ManageCard } from './manage-row';
+import { DailyIcons, EndLink, SectionTop } from './overview-parts';
 import { PatchCell } from './patch-cell';
 import { patchState, sewnText, useMovingPatches } from './patch-collection';
 import { PatchPanel, usePanelLook } from './patch-panel';
@@ -24,14 +25,23 @@ export function budgetPatches(earned: readonly EarnedPatch[], keep: readonly Pat
   return [...PATCHES.filter(patch => chosen.has(patch.id)).map(patch => patch.id), ...next];
 }
 
-/** The patches on the Budgets tab, where a new one lies loose until it is sewn. Nothing before the first patch. */
+/** The patches on the Budgets tab, where a new one lies loose until it is sewn. Before the first one, how to earn it. Pocket fabrics open from here too. */
 export function BudgetPatches() {
   const { earned, sew, sewing, sewError } = useEarnedPatches();
   // Each visit starts again, so a patch sewn on an earlier one gives its place to a loose one.
   const [visit, setVisit] = useState(0);
   useFocusEffect(useCallback(() => () => setVisit(now => now + 1), []));
-  if (!earned?.length) return null;
+  if (!earned) return null;
+  if (!earned.length) return <FirstPatchDoor />;
   return <Patches key={visit} earned={earned} sewing={sewing} error={sewError} onSew={sew} />;
+}
+
+function FirstPatchDoor() {
+  const router = useSafeRouter(), rule = shownPatches([])[0].rule.replace(/\.$/, ''), open = () => router.push('/patches');
+  return <View style={styles.part}>
+    <SectionTop title="Patches and fabrics"><EndLink title="See all" accessibilityLabel="See all patches and fabrics" onPress={open} /></SectionTop>
+    <ManageCard><DoorRow icon={{ ...DailyIcons.patches, hue: 'plum' }} title="Earn your first patch" text={rule} spoken={`Earn your first patch. ${rule}`} onPress={open} /></ManageCard>
+  </View>;
 }
 
 function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewing: PatchId | null; error: string; onSew: (id: PatchId) => void }) {
@@ -42,7 +52,7 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
   const openAll = useCallback(() => router.push('/patches'), [router]);
   const size = Math.min(88, Math.floor((contentWidth - 48) / 3));
   return <View style={styles.part}>
-    <SectionTop title="Patches"><EndLink title="All patches" onPress={openAll} /></SectionTop>
+    <SectionTop title="Patches and fabrics"><EndLink title="See all" accessibilityLabel="See all patches and fabrics" onPress={openAll} /></SectionTop>
     <PatchPanel style={[styles.row, fontScale > 1.3 && styles.stacked]}>
       {shown.map(id => {
         const patch = PATCHES.find(item => item.id === id)!, state = patchState(id, earned, sewing);

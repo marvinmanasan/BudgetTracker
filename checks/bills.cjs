@@ -27,6 +27,19 @@ const month = (billId, more) => ({ billId, month: '2026-12', movedTo: null, stat
 const paid = month('gym', { status: 'paid', transactionId: 'g' }), records = [spent('g', '2026-12-10', 800)];
 const names = rows => rows.map(row => row.bill.name);
 
+// Overview's one line: only what is late or close, and a bill without a reminder only when it is late.
+const remind = (list, day, more = {}) => lib.billReminder(lib.billsView({ bills: list, months: [], ...more }, [], plan, day), day);
+assert.equal(remind([bill('rent', 'Rent', 5000, 31)], today), null, 'Nine days away: nothing');
+assert.deepEqual([remind([bills[0]], today).title, remind([bills[0]], today).late], ['Internet is due tomorrow', false]);
+assert.equal(remind([bills[0]], '2026-12-23').title, 'Internet is due today');
+assert.equal(remind([bills[0]], '2026-12-20').title, 'Internet is due Wed, Dec 23', 'Three days before'); assert.equal(remind([bills[0]], '2026-12-19'), null, 'Four days before');
+assert.deepEqual([remind([bills[0]], '2026-12-26').title, remind([bills[0]], '2026-12-26').late], ['Internet was due Wed, Dec 23', true]);
+const quiet = { ...bills[0], remind: false }; assert.equal(remind([quiet], today), null); assert.equal(remind([quiet], '2026-12-24').title, 'Internet was due Wed, Dec 23');
+const close = [bills[0], bill('tv', 'TV', 300, 24)];
+assert.deepEqual([remind(close, today).title, remind(close, today).centavos], ['2 bills due soon', 155000]);
+assert.equal(remind(close, '2026-12-24').title, '2 bills to pay, 1 overdue'); assert.equal(remind(close, '2026-12-25').title, '2 bills are overdue');
+assert.equal(remind([bills[0]], today, { months: [month('net', { status: 'skipped' })] }), null, 'A skipped bill needs nothing');
+
 const boundary = { bills: [bill('max', 'Max', 0, 31, { amountCentavos: Number.MAX_SAFE_INTEGER }), bill('extra', 'Extra', 0, 27, { amountCentavos: 150056 })], months: [] };
 const combined = lib.billsView(boundary, [], null, today).beforeCentavos;
 assert.equal(combined, 9007199254891047n, 'An odd total above the safe range keeps the final centavo');

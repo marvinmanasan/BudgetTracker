@@ -41,7 +41,7 @@ const chip = name => quickAddsResource.get().data.find(item => item.name === nam
 const count = () => db.prepare('SELECT COUNT(*) n FROM transactions').get().n;
 const total = () => sharedBalances(ledgerResource.get().data).totalCentavos;
 const news = () => quick.useQuickAddNews();
-const say = hidden => { const { saved } = news(); return quickAddMessage({ record: saved.record, name: saved.record.note, walletName: saved.walletName, hidden, passed: saved.passed }); };
+const say = () => { const { saved } = news(); return quickAddMessage({ record: saved.record, name: saved.record.note, walletName: saved.walletName, passed: saved.passed }); };
 const refresh = () => Promise.all([ledgerResource, quickAddsResource, choicesResource('expense'), spendingLimitsResource].map(resource => resource.refresh()));
 
 (async () => {
@@ -55,7 +55,7 @@ const refresh = () => Promise.all([ledgerResource, quickAddsResource, choicesRes
   assert.deepEqual([hook().question.kind, hook().question.walletName], ['price', 'Cash']);
   await hook().setPrice(chip('Jeep'), 1500); await settle();
   assert.equal(hook().question, null); assert.equal(chip('Jeep').confirmed, true);
-  assert.deepEqual([count(), total(), say(false)], [1, 98500, 'Jeep ₱15 saved to Cash.']);
+  assert.deepEqual([count(), total(), say()], [1, 98500, 'Jeep ₱15 saved to Cash.']);
 
   // Undo within the time: the record is gone and the total is back. A second Undo does nothing.
   pass(4999); assert(quick.quickAddUndoWaiting(), 'Undo is there until the fifth second ends');
@@ -78,10 +78,10 @@ const refresh = () => Promise.all([ledgerResource, quickAddsResource, choicesRes
   failOn = /INSERT INTO transactions/i; hook().tap(chip('Jeep')); await settle(); failOn = null;
   assert.deepEqual([count(), news().saved, sounds.at(-1)], [2, null, 'error']); assert.match(news().error, /Jeep was not saved/);
 
-  // A limit: the message says that it is passed, and hidden money shows no digit.
+  // A limit: the message says that it is passed.
   db.prepare("INSERT INTO spending_limits(id,cadence,startDate,endDate,limitCentavos,allocations) VALUES('d','Daily','2020-01-01',NULL,4000,'[]')").run(); await refresh();
   hook().tap(chip('Jeep')); await settle();
-  assert.match(say(false), /₱15 saved to Cash\. ₱5 over your daily limit\./); assert.doesNotMatch(say(true), /\d/);
+  assert.match(say(), /₱15 saved to Cash\. ₱5 over your daily limit\./);
   await quick.undoQuickAdd(); await settle();
 
   // A deleted category asks for a new one; the answer is kept and used.

@@ -88,7 +88,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  segmented(tree).props.onChange('dark');tree=render();assert.equal(guard.dirty,false,'Choosing the saved appearance again is not a change');
  // Sound and vibration: on by default, a change is a draft until Save, and both are saved.
  const switches=t=>nodes(t).filter(n=>n.type==='Switch');
- assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Upcoming bills',true],['Your thread',true],['Sounds',true],['Vibration',true],['App Lock',false]]);
+ assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Bill reminder',true],['Your thread',true],['Sounds',true],['Vibration',true],['App Lock',false]]);
  switches(tree)[2].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
  button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true},'Sound choice is saved with the form');
  theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
@@ -100,7 +100,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  theme.preferences={...theme.preferences,soundStyle:'classic'};tree=render();assert.equal(guard.dirty,false);
  // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
  row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
- for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['Pocket fabric and patches','/patches'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  // Shortcuts say what is set. Nothing is claimed before the records are read.
  assert(texts(tree).includes('Shortcuts'));const said=()=>{tree=render();return ['Quick add','Payday'].map(title=>row(tree,title).props.subtitle);};
@@ -132,7 +132,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,9);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,10);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
  assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;

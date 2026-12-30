@@ -33,7 +33,7 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   const nameBasis = indent + 4 + Math.max(...name.split(/\s+/).map(word => estimateTextWidth(word, 16, fontScale, true)));
   // The amount goes under the name when large text leaves no room for both.
   const under = configured && nameBasis + amountEm(secret ? HIDDEN_AMOUNT : formatCentavos(balanceCentavos), font) * 16 * fontScale + 24 + 20 * Math.max(1, fontScale) > contentWidth - 32;
-  const amount = configured && <MoneyText centavos={balanceCentavos} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;
+  const amount = configured && <MoneyText centavos={balanceCentavos} hidden={secret} font={font} color={balanceCentavos < 0 && !secret ? C.warning : C.text} maxWidth={under ? contentWidth - 32 - indent - 8 - 20 * Math.max(1, fontScale) : contentWidth / 2} shift={preferences.themeStyle === 'denim' ? 0 : -1} />;
   const balance = configured ? `${secret ? HIDDEN_LABEL : amountText(balanceCentavos, false)} recorded balance` : 'Starting balance not set';
   const low = lowCentavos === null ? '' : secret ? 'Low' : `Below ${shortPesos(lowCentavos)}`;
   return <>

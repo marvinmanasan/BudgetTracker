@@ -14,7 +14,7 @@ import { CenteredPopup } from './centered-popup';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from './bulsa-ui';
-import { ManageIcons, ManageRow, ManageSection } from './manage-row';
+import { LimitsSection, ManageIcons, ManageRow, TileGrid } from './manage-row';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 /**
@@ -34,10 +34,9 @@ function PlanChoice({ icon, title, subtitle, selected, onPress, last = false }: 
   </Pressable>;
 }
 
-// `monthly` is the month line; `categories(title)` is its Category limits row; `lead` and `rows` are the first
-// and last Manage rows of every state (Bills; Alkansya, History), `sahod` the card under the limits. A chosen older spending plan replaces the month line
-// and its categories row, as before.
-export function BudgetPlans({ data, monthly, sahod, categories, lead, rows }: { data: Ledger; monthly: ReactNode; sahod?: ReactNode; lead?: ReactNode; categories?: (title: string) => ReactNode; rows?: ReactNode }) {
+// `monthly` is the month line; `categories(tile)` its Category limits, as a tile or as a row; `tiles` and `rows` show in every state.
+// A chosen older spending plan replaces the month line.
+export function BudgetPlans({ data, monthly, tiles, categories, rows }: { data: Ledger; monthly: ReactNode; tiles?: ReactNode; categories?: (tile: boolean) => ReactNode; rows?: ReactNode }) {
   const { periods, loaded, loading, error, reload } = useBudgetPeriods();
   const { period } = useLocalSearchParams<{ period?: string }>();
   // A plan that no longer exists (for example, just deleted) shows the plan for today instead.
@@ -49,13 +48,14 @@ export function BudgetPlans({ data, monthly, sahod, categories, lead, rows }: { 
   const selected = selection === 'auto' ? activeBudgetPeriod(periods, today) : periods.find(row => row.id === selection);
   if (error || !loaded) return <View style={{ gap: 16 }}>
     <ReadState loading={loading} error={error} retry={() => void reload()} />
-    <ManageSection>{lead}{categories?.('Category limits')}{rows}</ManageSection>
+    <TileGrid>{tiles}{categories?.(true)}</TileGrid>
+    <LimitsSection>{rows}</LimitsSection>
   </View>;
   const choose = (value: string) => { router.setParams({ period: value }); setHistory(false); };
   const status = selected ? <BudgetPeriodCard period={selected} data={data} /> : monthly;
-  // With an active limit its own caps take the "Category limits" row, so the month's row says so.
+  // An active limit's own caps take the Category limits tile, so the month's get a row.
   const manage = (ruleActive: boolean) => <>
-    {!selected && categories?.(ruleActive ? 'Monthly category limits' : 'Category limits')}
+    {ruleActive && !selected && categories?.(false)}
     {!!periods.length && <ManageRow icon={ManageIcons.plans} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
     {history && <CenteredPopup plain onClose={() => setHistory(false)}
       footer={<BulsaButton secondary title="Close" onPress={() => setHistory(false)} />}>
@@ -69,5 +69,5 @@ export function BudgetPlans({ data, monthly, sahod, categories, lead, rows }: { 
       </View>
     </CenteredPopup>}
   </>;
-  return <SpendingLimitsPanel data={data} periods={periods} status={status} sahod={sahod} manage={manage} lead={lead} rows={rows} />;
+  return <SpendingLimitsPanel data={data} periods={periods} status={status} tiles={tiles} monthCategories={categories?.(true)} manage={manage} rows={rows} />;
 }

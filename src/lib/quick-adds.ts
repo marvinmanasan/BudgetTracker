@@ -118,13 +118,13 @@ export function limitsPassed(data: Ledger, record: Transaction, limits: Limits):
   return limitUses(data, record, limits).filter(use => use.spentCentavos > use.limitCentavos).map(use => ({ name: use.name, overCentavos: use.spentCentavos - use.limitCentavos }));
 }
 
-/** What the message with Undo says after a quick add. With money hidden it holds no amount. */
-export function quickAddMessage({ record, name, walletName, hidden, passed }: {
-  record: Pick<Transaction, 'amountCentavos'>; name: string; walletName: string; hidden: boolean; passed: readonly PassedLimit[];
+/** What the message with Undo says after a quick add. */
+export function quickAddMessage({ record, name, walletName, passed }: {
+  record: Pick<Transaction, 'amountCentavos'>; name: string; walletName: string; passed: readonly PassedLimit[];
 }): string {
-  const saved = `${name}${hidden ? '' : ' ' + shortPesos(record.amountCentavos)} saved to ${walletName}.`;
+  const saved = `${name} ${shortPesos(record.amountCentavos)} saved to ${walletName}.`;
   if (!passed.length) return saved;
-  return `${saved} ${hidden ? `Over ${passed.map(limit => limit.name).join(' and ')}` : passed.map(limit => `${shortPesos(limit.overCentavos)} over ${limit.name}`).join(' and ')}.`;
+  return `${saved} ${passed.map(limit => `${shortPesos(limit.overCentavos)} over ${limit.name}`).join(' and ')}.`;
 }
 
 export const UNDO_MS = 5000;

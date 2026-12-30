@@ -58,7 +58,7 @@ export function spendingSummary(data: Ledger, month: string) {
   return { expenseCentavos, count };
 }
 
-export type ActivityFilters = { wallet?: string; query?: string; month?: string; type?: ActivityRow['type']; category?: string; payment?: string };
+export type ActivityFilters = { wallet?: string; query?: string; month?: string; /** Days, both ends counted. */ from?: string; to?: string; type?: ActivityRow['type']; category?: string; payment?: string };
 export function parseActivityMonth(input: string): string | undefined {
   if (!input.trim()) return undefined;
   if (!/^(0[1-9]|1[0-2])-\d{4}$/.test(input) || input.endsWith('-0000')) throw new Error('Use a valid month in MM-YYYY format.');
@@ -89,11 +89,12 @@ const lastSearch = new WeakMap<ActivitySection[], { query: string; matches: Acti
 export function filterActivityList(sections: ActivitySection[], filters: Omit<ActivityFilters, 'wallet'>): ActivitySection[] {
   const query = filters.query?.trim().toLocaleLowerCase() ?? '';
   // Nothing to filter by: keep the same list, so the screen has nothing to redraw.
-  if (!query && !filters.month && !filters.type && !filters.category && !filters.payment) return sections;
-  // Every row in a section shares its date. Skip entire days outside the chosen month.
-  const days = filters.month ? sections.filter(section => section.date.slice(0, 7) === filters.month) : sections;
+  const dated = !!(filters.month || filters.from || filters.to);
+  if (!query && !dated && !filters.type && !filters.category && !filters.payment) return sections;
+  // Every row in a section shares its date. Skip entire days outside the chosen dates.
+  const days = dated ? sections.filter(({ date }) => (!filters.month || date.slice(0, 7) === filters.month) && (!filters.from || date >= filters.from) && (!filters.to || date <= filters.to)) : sections;
   if (!query && !filters.type && !filters.category && !filters.payment) return days;
-  const plain = query && !filters.month && !filters.type && !filters.category && !filters.payment;
+  const plain = query && !dated && !filters.type && !filters.category && !filters.payment;
   const previous = plain ? lastSearch.get(sections) : undefined;
   const candidates = previous && query.includes(previous.query) ? previous.matches : days;
   const matches: ActivitySection[] = [];

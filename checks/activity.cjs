@@ -84,6 +84,11 @@ assert.deepEqual(inMonth, typedList.filter(day => day.date.startsWith(month)));
 assert.equal(inMonth[0], typedList[0], 'Month-only filters reuse the original day and rows');
 assert.deepEqual(filterActivityList(typedList, { month, type: 'expense' }).flatMap(day => day.data),
   typedList.flatMap(day => day.data).filter(row => row.date.startsWith(month) && row.type === 'expense'));
+// Days from Summary: both ends count, together with the other filters.
+const [day] = typedList.map(section => section.date).sort();
+assert.deepEqual(filterActivityList(typedList, { from: day, to: day }), typedList.filter(section => section.date === day));
+assert.equal(filterActivityList(typedList, { from: '0001-01-01', to: '9999-12-31' }).length, typedList.length);
+assert.deepEqual(filterActivityList(typedList, { from: day, to: day, type: 'expense' }).flatMap(section => section.data), typedList.filter(section => section.date === day).flatMap(section => section.data).filter(row => row.type === 'expense'));
 // Narrow, broaden and replace the query on the same list. Compare with a fresh search each time.
 for (const query of ['s', 'sa', 'SAL', 'salary', 'salary z', 'salary zz', 'sal', 'cash', 'cash saved', ' ', 'food']) {
   for (const extra of [{}, { type: 'expense' }, { month: '2026-12' }, { payment: 'Cash' }]) {

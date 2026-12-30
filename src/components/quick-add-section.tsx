@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { quickAddsResource } from '../hooks/daily-store';
-import { HIDDEN_AMOUNT, useMoneyHidden } from '../hooks/money-privacy';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -50,15 +49,14 @@ export const QuickAddSection = memo(function QuickAddSection() {
 
 const QuickChip = memo(function QuickChip({ chip, width, icon, hue, onTap }: { chip: QuickAddChip; width: number; icon: SymbolName; hue: TileHue; onTap: (chip: QuickAddChip) => void }) {
   const { colors: C } = useBulsaLook();
-  const hidden = useMoneyHidden();
   const price = shortPesos(chip.amountCentavos);
-  const label = chip.needsCategory ? `Choose a category for ${chip.name}` : !chip.confirmed ? `Set the price of ${chip.name}` : hidden ? `Save ${chip.name}` : `Save ${chip.name}, ${price}`;
+  const label = chip.needsCategory ? `Choose a category for ${chip.name}` : !chip.confirmed ? `Set the price of ${chip.name}` : `Save ${chip.name}, ${price}`;
   return <Press accessibilityRole="button" accessibilityLabel={label} onPress={() => { onTap(chip); interactionSound('tap'); }}
     style={[cardLook(C), styles.chip, { width }]}>
     <HueTile icon={icon} hue={hue} size={32} />
     <View style={styles.words}>
       <Text numberOfLines={2} style={[styles.name, { color: C.text }]}>{chip.name}</Text>
-      <Text style={[styles.price, { color: C.muted }]}>{hidden ? HIDDEN_AMOUNT : price}</Text>
+      <Text style={[styles.price, { color: C.muted }]}>{price}</Text>
     </View>
   </Press>;
 });

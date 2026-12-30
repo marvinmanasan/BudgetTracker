@@ -48,4 +48,9 @@ const shownRows=t=>nodes(t).filter(n=>n.type==='Pressable'&&/^C\d,/.test(n.props
 assert.equal(shownRows(choose({data:many})),5,'Long months start with the five largest');
 assert(row(choose({data:many,selected:'C7'}),'C7'),'A chosen small category stays visible');
 nodes(choose({data:many})).filter(n=>n.type==='Pressable').at(-1).props.onPress();assert.equal(shownRows(choose({data:many})),8,'Show all lists the rest');
+// Activity's Summary hands over its own totals: a plain heading, always open.
+slots=[];pick.length=0;const summary={totalCentavos:1000,categories:[{category:'Food',amountCentavos:1000}],name:'in this week'};
+tree=render({data,period:summary,onSelect:(...args)=>pick.push(args)});assert(text(tree).includes('Spending by category')&&!toggle(tree)&&!text(tree).includes('Transport'));
+row(tree,'Food').props.onPress();assert.equal(pick.pop()[0],'Food');
+assert(text(render({data,period:{totalCentavos:0,categories:[],name:'in this week'}})).includes('No expenses in this week.'));
 console.log('Activity category breakdown UI passed: default expanded, collapse toggle, month and wallet scope, expense-only totals, icons, proportional bars and empty state.');

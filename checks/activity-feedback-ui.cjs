@@ -23,7 +23,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,interac
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/responsive':load('src/lib/responsive.ts'),'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
-mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};mocks['@/components/activity-calendar']={ActivityCalendar:'Calendar'};mocks['@/components/activity-compare']={ActivityCompare:'Compare'};
+mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};mocks['@/components/activity-calendar']={ActivityCalendar:'Calendar'};mocks['@/components/budget-period-card']={briefRange:(from,to)=>`${from} to ${to}`};
 // The row asks for its neighbors by their short path; the mocks have one name for each.
 const rowModule={exports:{}};
 vm.runInThisContext('(function(require,module,exports){'+ts.transpileModule(fs.readFileSync('src/components/activity-row.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText+'})')(n=>mocks[n]??mocks[n.replace(/^\.\.\//,'@/').replace(/^\.\//,'@/components/')]??require(n),rowModule,rowModule.exports);
@@ -42,7 +42,7 @@ const find=(t,type)=>nodes(t).find(n=>n.type===type);
 // Buttons are BulsaButton mocks or the screen's own ActionButton (icon/badge buttons).
 const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title));
 const header=t=>find(t,'List').props.ListHeaderComponent;
-let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");assert(find(header(tree),'CategoryBreakdown'),'Category breakdown is visible by default in Activity');assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash','The breakdown follows the selected wallet');assert.equal(find(header(tree),'CategoryBreakdown').props.month,'','The breakdown follows the applied Activity month');assert(!find(header(tree),'SpendingSummary'),'Home period controls are not duplicated in Activity');assert(fs.readFileSync('src/app/(tabs)/index.tsx','utf8').includes('PeriodSummary'),'Date and income/expense summary remain on Home');button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
+let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");assert(!find(header(tree),'CategoryBreakdown')&&!find(header(tree),'SpendingSummary')&&!find(header(tree),'ActivityDoors'),'The records come right under the search box; the totals have their own view');button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
 assert.deepEqual(find(tree,'Filters').props.expenseCategories,['Food']);
 assert.deepEqual(find(tree,'Filters').props.incomeSources,['Salary']);
 assert.deepEqual(find(tree,'Filters').props.payments,['Not specified']);
@@ -132,18 +132,30 @@ assert.equal(find(tree,'Screen').props.header,undefined,'The Activity tab has no
 standalone=true;params.wallet='cash';tree=render();
 assert.equal(find(tree,'Screen').props.header?.type,'Back','Wallet Activity shows a Back button');
 assert.deepEqual(chips(tree).map(c=>c.props.label),['Cash'],'Wallet Activity preselects the wallet filter from the wallet param');
-assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash');
+assert.equal(find(header(tree),'CategoryBreakdown').props.walletId,'cash','One wallet has no Summary, so its spending stays above its list');assert.equal(find(header(tree),'CategoryBreakdown').props.month,'','The breakdown follows the applied Activity month');
 standalone=false;
-// List, Calendar and Compare: a tab choice, and the list comes back as it was.
+// List, Summary and Calendar: a tab choice, and the list comes back as it was.
 standalone=false;slots=[];params={};pending=null;tree=render();
 const views=()=>find(header(tree),'Segments');
-assert.deepEqual(views().props.options.map(option=>option.label),['List','Calendar','Compare']);
+assert.deepEqual(views().props.options.map(option=>option.label),['List','Summary','Calendar']);
 const listed=find(tree,'List').props.sections.length;
 views().props.onChange('calendar');tree=render();
 assert(find(header(tree),'Calendar')&&!find(header(tree),'CategoryBreakdown')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'The calendar stands alone');
 assert.equal(find(tree,'List').props.sections.length,0);assert.equal(find(tree,'List').props.ListEmptyComponent,undefined);
 find(header(tree),'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
-views().props.onChange('compare');tree=render();assert.equal(find(header(tree),'Compare').props.data,data);
+views().props.onChange('summary');tree=render();
+const totals=()=>find(header(render()),'SpendingSummary').props;
+assert(find(header(tree),'ActivityDoors')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'));assert.deepEqual(totals().value,{period:'month',chosen:null});
+// A category of a whole month uses the month filter; other dates get their own chip. Going back keeps the dates.
+totals().onCategory('Food','2026-11-01','2026-11-30');tree=render();
+assert(nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'A tapped category opens the list');
+assert.deepEqual(chips(tree).map(c=>c.props.label),['November 2026','Expense','Food']);
+views().props.onChange('summary');totals().onChange({period:'week',chosen:'2026-11-10'});totals().onCategory('Food','2026-11-09','2026-11-15');tree=render();
+assert.deepEqual(chips(tree).map(c=>c.props.label),['2026-11-09 to 2026-11-15','Expense','Food'],'The month of the last tap is gone');
+assert(find(tree,'List').props.sections.every(section=>section.date>='2026-11-09'&&section.date<='2026-11-15'));
+button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onMonth('2026-10');tree=render();
+assert.deepEqual([find(tree,'Filters').props.month,find(tree,'Filters').props.filters.from],['2026-10',undefined],'A month replaces the days');
+views().props.onChange('summary');assert.equal(totals().value.period,'week');slots=[];tree=render();
 views().props.onChange('list');tree=render();assert.equal(find(tree,'List').props.sections.length,listed);
 standalone=true;slots=[];tree=render();assert(!views(),'The activity of one wallet is only a list');standalone=false;
 console.log('Activity feedback UI passed: staged filters, Cancel/Apply/Clear, wallet scope and guarded delete review. Native layout not covered.');

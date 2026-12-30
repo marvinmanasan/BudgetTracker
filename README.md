@@ -10,7 +10,7 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Your own categories and income sources, each with an emoji from your keyboard.
-- Activity with List, Calendar and Compare views, search, filters and spending by category.
+- Activity with List, Summary and Calendar views, search, filters and spending by category.
 - Monthly bills with in-app reminders, optional limit warnings and low wallet amounts.
 - Duplicate an expense or income for review, or start one from the Android app icon.
 - Daily, weekly, monthly and custom-date spending limits with optional category limits.
@@ -27,7 +27,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 Latest release: **Bulsa 3.0.0** (Android build 25): two themes, quick add, your thread, Until sahod, an alkansya for each savings goal, the month wrap and patches.
 
-**3.1.0 (Android build 26) is not published yet.** The list above describes its source code. Not in the download: monthly bills, early limit warnings and low wallet amounts, the Calendar and Compare views, Duplicate, and starting an entry from the app icon.
+**3.1.0 (Android build 26) is not published yet.** The list above describes its source code. Not in the download: monthly bills, early limit warnings and low wallet amounts, the Summary and Calendar views, Compare months, Duplicate, and starting an entry from the app icon.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

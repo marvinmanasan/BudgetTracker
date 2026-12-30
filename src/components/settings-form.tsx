@@ -48,6 +48,7 @@ const icons = {
   thread: { ...sym('scribble', 'gesture'), hue: 'red' } as SymbolName,
   quickAdd: { ...sym('bolt', 'bolt'), hue: 'gold' } as SymbolName,
   payday: { ...sym('calendar', 'event'), hue: 'orange' } as SymbolName,
+  fabric: { ...sym('paintpalette', 'palette'), hue: 'teal' } as SymbolName,
   whatsNew: { ...sym('sparkles', 'celebration'), hue: 'plum' } as SymbolName,
 };
 
@@ -145,15 +146,18 @@ export function SettingsForm() {
       <ThemePicker value={themeStyle} dark={appearance === 'system' ? dark : appearance === 'dark'} disabled={saving} onChange={look => { setThemeStyle(look); setMessage(''); }} />
       <SegmentedControl small label="Appearance" options={APPEARANCE} value={appearance} disabled={saving} onChange={choice => { setAppearance(choice); setMessage(''); }} />
       <Text style={ui.caption}>Text size follows your phone. Your choice applies when you save.</Text>
+      <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
+        <ListRow icon={icons.fabric} title="Pocket fabric and patches" subtitle="Change how your pocket looks" disabled={saving} onPress={() => router.push('/patches')} last />
+      </View>
     </View>
 
     <View style={section}>
       <Text accessibilityRole="header" style={heading}>Show on Overview</Text>
       <View style={[card, { paddingHorizontal: 16, paddingVertical: 4 }]}>
-        <SwitchRow icon={icons.bills} title="Upcoming bills" text="What is due before sahod" value={bills} disabled={saving} onChange={value => { setBills(value); setMessage(''); }} />
+        <SwitchRow icon={icons.bills} title="Bill reminder" text="When a bill is late or due in 3 days" value={bills} disabled={saving} onChange={value => { setBills(value); setMessage(''); }} />
         <SwitchRow icon={icons.thread} title="Your thread" text="Your last 7 days" value={thread} disabled={saving} onChange={value => { setThread(value); setMessage(''); }} last />
       </View>
-      <Text style={ui.caption}>Turned off, bills stay in Budgets and your thread stays in Activity.</Text>
+      <Text style={ui.caption}>Turned off, bills stay in Budgets and your thread stays in Activity, Summary.</Text>
     </View>
 
     <View style={section}>

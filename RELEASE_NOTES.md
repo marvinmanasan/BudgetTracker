@@ -6,9 +6,11 @@ Save a backup before updating. This version upgrades the database to version 18.
 
 - Plan monthly bills in Budgets. Record a payment or link an existing expense to avoid counting it twice.
 - Choose early warnings at 80% and 90% of a limit and a low amount for each wallet. Warnings appear inside Bulsa.
-- Switch Activity between List, Calendar and Compare. Duplicate an expense or income and review it before saving.
+- Switch Activity between List, Summary and Calendar. Summary shows income, spending and categories by day, week, month or year, and opens Compare months, your thread and month wrap. Duplicate an expense or income and review it before saving.
 - Hold the Android app icon after the first launch to start an expense or income.
-- Choose whether Overview shows upcoming bills and your thread. Find Until sahod and Alkansya in Budgets, and your thread and month wrap in Activity.
+- Overview is shorter: Total Budget, Add Expense and Add Income, Quick add, your limit and your thread. A bill shows there only when it is late or due within 3 days. You can turn off the bill reminder and the thread in Settings.
+- Budgets shows Bills, Alkansya, Until sahod and Category limits as tiles, and Patches and fabrics before your first patch too. Settings also opens pocket fabrics.
+- Tapping the pocket hides Total Budget and wallet balances only. Other amounts stay visible.
 - Earn the new “7 days within budget” patch. One missed day in seven no longer breaks a streak.
 - Finished days keep their star when you change a bill or limit later.
 - The pocket note has more room for large text. Loading uses the saved appearance.

@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HIDDEN_LABEL, useMoneyHidden } from '../hooks/money-privacy';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useResponsive } from '../hooks/use-responsive';
@@ -30,14 +29,14 @@ export function billLine(row: DueBill, wallets: readonly Pick<Wallet, 'id' | 'na
   return [row.payment ? `Paid ${monthDay(row.payment.date, true)}` : dueText(row.dueDate, today), wallet].filter(Boolean).join(' · ');
 }
 
-/** One bill of a month. real: the amount shows even while Overview hides money, as everywhere in Budgets. */
-export function BillRow({ row, wallets, today, first = false, line = 'text', real = false, onPress }: {
-  row: DueBill; wallets: readonly Pick<Wallet, 'id' | 'name'>[]; today: string; first?: boolean; /** full: the line over the row goes from side to side. */ line?: 'text' | 'full'; real?: boolean; onPress: (row: DueBill) => void;
+/** One bill of a month. */
+export function BillRow({ row, wallets, today, first = false, line = 'text', onPress }: {
+  row: DueBill; wallets: readonly Pick<Wallet, 'id' | 'name'>[]; today: string; first?: boolean; /** full: the line over the row goes from side to side. */ line?: 'text' | 'full'; onPress: (row: DueBill) => void;
 }) {
-  const { colors: C } = useBulsaLook(), font = useAmountFont(), { fontScale } = useResponsive(), switched = useMoneyHidden();
+  const { colors: C } = useBulsaLook(), font = useAmountFont(), { fontScale } = useResponsive();
   const done = row.state !== 'due', centavos = row.state === 'skipped' ? 0 : row.payment?.amountCentavos ?? row.bill.amountCentavos;
-  const hidden = switched && !real, text = billLine(row, wallets, today), late = !done && billStandsOut(row, today);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${row.bill.name}. ${text}. ${hidden ? HIDDEN_LABEL : formatCentavos(centavos)}`} onPress={withInteractionSound(() => onPress(row), 'open')}
+  const text = billLine(row, wallets, today), late = !done && billStandsOut(row, today);
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${row.bill.name}. ${text}. ${formatCentavos(centavos)}`} onPress={withInteractionSound(() => onPress(row), 'open')}
     style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <BillTile bill={row.bill} />
     {!first && (line === 'full' ? <View style={[styles.line, { backgroundColor: C.track }]} /> : <RowLine />)}
@@ -47,7 +46,7 @@ export function BillRow({ row, wallets, today, first = false, line = 'text', rea
         <Text style={[styles.sub, { color: late ? C.warning : C.muted }]}>{text}</Text>
       </View>
       <View style={styles.amount}>
-        <MoneyText centavos={centavos} hidden={hidden} font={font} color={C.text} shift={C.font === 'FamiljenGrotesk' ? -1 : 0} />
+        <MoneyText centavos={centavos} font={font} color={C.text} shift={C.font === 'FamiljenGrotesk' ? -1 : 0} />
         {done && <BulsaSymbol filled name={Icons.select} size={20} tintColor={C.income} accessible={false} />}
       </View>
     </View>

@@ -107,12 +107,3 @@ export function SectionTop({ title, children }: { title: string; children?: Reac
     {children}
   </View>;
 }
-
-/** One quiet line of help with its small sign. */
-export function InfoLine({ text }: { text: string }) {
-  const { colors: C } = useBulsaLook();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-    <BulsaSymbol name={Icons.info} size={20} tintColor={C.muted} accessible={false} />
-    <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: C.muted }}>{text}</Text>
-  </View>;
-}

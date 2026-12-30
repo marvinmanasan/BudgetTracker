@@ -56,18 +56,15 @@ Example: Cash 500 and GCash 1,000, both included, make Total Budget 1,500. Spend
 From top to bottom, Overview shows:
 
 1. **Settings icon button** at the top right. It opens Settings.
-2. **Total Budget** pocket: the total across your included wallets. Tap it to hide every amount on Overview and Wallets. Tap it again to show them.
+2. **Total Budget** pocket: the total across your included wallets. Tap it to hide Total Budget and your wallet balances. Other amounts stay visible. Tap it again to show them.
 3. **Add Expense** and **Add Income**, each with its own icon.
 4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Tap **Edit** to add, change, order or remove chips. You can have 6.
-5. **Upcoming bills.** After you add a bill, see up to three upcoming items. Tap **All bills** for the rest.
+5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
 6. **Your thread.** Each day with a record gets a stitch. Tap **Spent nothing today** if you did not spend. **Undo** takes it back. Tap the month to see the whole month, and tap a loose day to add what you missed.
-7. **Income and expense summary.** It opens on This Month. Use the **Day**, **Week**, **Month** or **Year** switch. Below it, a compact date line, such as **Dec 11, 2026**, sits between two arrows. Tap an arrow to move to the previous or next period. **Back to Today** returns to the current period. Weeks run Monday to Sunday. The **Income** and **Expenses** cards show the totals for those dates.
-8. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
-9. **Savings card.** Shows your goal, what you saved of the target, the percent, and a bar. Tap **Start** to create your first goal or **Savings** to open your goals.
+
+While a bill is late or due within 3 days, one line about it shows under Add Expense and Add Income. Tap it to record the payment, move it or skip it. With more than one, it opens **Bills**. A bill with **Remind me** off shows only when it is late.
 
 When a backup is due, **Back Up Your Records** appears before Quick add. After an update you may also see a version card below Add Expense and Add Income. See [Backup and restore](#backup-and-restore).
-
-The summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
 
 ## Wallets
 
@@ -228,11 +225,14 @@ In Activity, each adjusted wallet has its own entry with the **Adjustment Amount
 
 ## Activity
 
-- **List** shows the records and filters described below. Open **Your thread** or the month wrap from this view.
+- **List** shows the records and filters described below.
+- **Summary** shows your **Income** and **Expenses** and your spending by category. It opens on This Month. Use the **Day**, **Week**, **Month** or **Year** switch, and the arrows to move to an earlier or later one. **Back to Today** returns to the current one. Weeks run Monday to Sunday. Tap a category to open List with its records of those dates. Below are **Compare months**, **Your thread** and the month wrap.
 - **Calendar** shows income and spending by date. Tap a day with records to see its entries below the calendar. Use the arrows to change months.
-- **Compare** shows this month alongside an earlier month. Pick a month to compare income, spending and categories. On the 15th, for example, both totals cover days 1–15. A shorter month ends at its last day.
+- **Compare months**, in Summary, shows this month alongside an earlier month. Pick a month to compare income, spending and categories. On the 15th, for example, both totals cover days 1–15. A shorter month ends at its last day.
 
-Activity for one wallet uses List only. Return to the main Activity tab for Calendar and Compare.
+Summary counts every expense and income in the dates shown, from all wallets, including excluded ones. Transfers, adjustments and savings are not counted.
+
+Activity for one wallet uses List only. Return to the main Activity tab for Summary and Calendar.
 
 Activity lists every record, newest date first, grouped by day, such as **Today · Dec 10**. Days in another year show the year. Within a day, the most recently saved record is first. The day's heading also shows what was spent among the listed records. Expenses and income show their wallet and the time they were saved. Older records show **Time not saved**.
 
@@ -249,11 +249,11 @@ Type in the **Search** box to find records by their details. Tap the **×** to c
 5. Under **Payment method**, pick one. This shows only when older records have a payment method.
 6. Tap **Show N results**. The button counts the matching records as you choose. **Clear all** resets the choices.
 
-Each filter in use shows as a chip above the list, below the **Spending** card. Tap a chip's **×** to remove just that filter. **View Wallet Activity** on a wallet adds a wallet chip the same way. If nothing matches, tap **Clear Filters**.
+Each filter in use shows as a chip above the list. Dates that came from Summary are a chip too. Tap a chip's **×** to remove just that filter. **View Wallet Activity** on a wallet adds a wallet chip the same way. If nothing matches, tap **Clear Filters**.
 
 **Spending by category**
 
-The **Spending** card shows expenses split by category, for the month in Filters, or this month when no month is chosen. Each category shows its amount and its share of the month. Tap a category to list only its records. Tap it again to show all records. With more than six categories, the card shows the five largest first. Tap **Show all** to see the rest. Tap the card's heading to close or open it. Transfers and adjustments are not counted.
+In the activity of one wallet, the **Spending** card shows expenses split by category, for the month in Filters, or this month when no month is chosen. Each category shows its amount and its share of the month. Tap a category to list only its records. Tap it again to show all records. With more than six categories, the card shows the five largest first. Tap **Show all** to see the rest. Tap the card's heading to close or open it. Transfers and adjustments are not counted.
 
 **Record details**
 
@@ -280,35 +280,39 @@ After you delete an expense or income from its details, a bar at the bottom show
 Budgets answers one question: how much can you still spend? From top to bottom it shows:
 
 1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. **Edit** opens the limit.
-2. **Month line.** Use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it.
-3. **Until sahod.** Set your payday or check how much you can spend per day.
-4. **Manage.** One card of rows. Tap a row to open it.
-5. **New limit** and **Custom dates.** Both start a new spending limit. **Custom dates** starts it with **Custom** picked.
-6. **Patches.** Check your progress and sew on earned patches.
+2. **Four tiles**, each with its newest status. Tap one to open it.
+3. **Spending limits.** The month line, **New limit** and **Custom dates**, and a card of rows. **Custom dates** starts a new limit with **Custom** picked.
+4. **Patches and fabrics.** How to earn your first patch, then your newest patches. A new one waits here until you sew it on. **See all** opens every patch and the fabrics of your pocket.
+
+On the **month line**, use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it. When no spending limit applies today, the month line takes the place of the status card.
+
+| Tile | What it holds |
+|---|---|
+| **Bills** | Add monthly bills and check which payments are still due. |
+| **Alkansya** | Your savings goals and the 52-week ipon, or **New goal** if you have none. |
+| **Until sahod** | Set your payday or check how much you can spend per day. |
+| **Category limits** | The category limits of the spending limit in use, each with a spending bar, or those of the chosen month. With no limit yet, it asks for one first. |
 
 | Row | What it holds |
 |---|---|
-| **Bills** | Add monthly bills and check which payments are still due. |
-| **Spending limits** | Your saved limits. The active one is marked **active**. Tap a limit to open its review. Shows **None yet** until you save one; then it opens **New limit**. |
-| **Category limits** | Shown when a spending limit is active. Its category limits, each with a spending bar, and **Edit Category Limits**. With none set, it opens the limit's categories. |
-| **Category limits** (for the month) | Shown once the chosen month has a monthly limit. Opens that month's Category limits screen. When a spending limit is also active, this row is called **Monthly category limits**. |
+| **Saved limits** | Your saved limits. The active one is marked **active**. Tap a limit to open its review. Shows **None yet** until you save one; then it opens **New limit**. |
+| **Monthly category limits** | The chosen month's category limits. Shown when a spending limit is active and that month has a monthly limit. |
 | **Spending plans** | Shown when you have named spending plans. Pick **Monthly plan** or a named plan to show it in place of the month line. |
 | **Early warnings** | Choose 80%, 90% or both. Turn on **Category limits** to include them. Warnings start off and appear once per threshold per period after an expense. |
-| **Alkansya** | Open savings goals, or **New goal** if you have none. |
 | **History** | Earlier months with a monthly limit. Tap a month to edit its limit. |
 
 ### Plan monthly bills
 
 1. In **Budgets**, open **Bills**. Tap **Add a Bill** the first time or **Add bill** later.
 2. Enter a name and amount. Choose the monthly due day, category and optional wallet. A bill due on the 31st uses February’s last day, then March 31.
-3. Turn on **Remind me** to highlight it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money or send a phone notification.
+3. Turn on **Remind me** to show it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money or send a phone notification.
 4. Tap the bill when it is due. Choose **Record Payment** to open a filled-in expense. It keeps the bill’s category even if you removed it from your choices. Review and confirm it. If the expense is already in Activity, choose **I already recorded it** and pick that expense instead.
 
 If the first due date is next month, the bill still appears under **Upcoming**. Outside the current payment window, tap it to edit or delete it. It does not increase the amount due in this window.
 
 **Move this date** changes one occurrence. **Skip this month** leaves your money alone. **Bring it back** reverses a skip. If you linked the wrong payment, **It was not this expense** makes the bill due again and keeps the expense. Deleting a bill leaves past expenses in Activity.
 
-Overview totals bills due before the next payday. A bill due on payday itself belongs to that payday. Without a payday, the total runs through the end of this month.
+The **Bills** tile totals bills due before the next payday. A bill due on payday itself belongs to that payday. Without a payday, the total runs through the end of this month.
 
 ### Set a spending limit
 
@@ -326,11 +330,11 @@ Recurring limits restart at the next day, Monday, or first of the month. A newly
 
 ### Manage spending and category limits
 
-- **Change a limit:** tap **Edit** on the status card, or pick the limit in the **Spending limits** row. **Review limit** opens. Tap **Edit** beside the part to change, then **Review** and **Save Limit**.
+- **Change a limit:** tap **Edit** on the status card, or pick the limit in the **Saved limits** row. **Review limit** opens. Tap **Edit** beside the part to change, then **Review** and **Save Limit**.
 - **Replace a limit:** a new recurring limit that starts the same day as your current one replaces it. Bulsa asks first. Tap **Replace Limit**, or **Keep Current Limit** to go back.
 - **Delete a limit:** on **Review limit**, tap the trash icon at the top. Read **Delete spending limit?**, then tap **Delete Limit**, or **Keep Limit** to cancel. This also removes the limit's category limits. Your expenses stay. Deleting an active recurring limit stops it from today and keeps earlier dates when applicable.
 - **Monthly limit:** it carries into the next months until you change or delete it. To change it, pick the month on the month line and tap **Edit**. On **Monthly limit**, change the **Limit** and tap **Save Limit**. **Use a Different Timeline** starts a new limit with the same amount. To delete, tap the trash icon, then **Delete Limit** (or **Keep Limit**). This also removes that month's category limits.
-- **Category limits for a month:** open the month's **Category limits** row in Manage. The screen shows how much of the monthly limit the categories use, then each category limit with a spending bar.
+- **Category limits for a month:** open the **Category limits** tile, or the **Monthly category limits** row when a spending limit is active. The screen shows how much of the monthly limit the categories use, then each category limit with a spending bar.
   - Tap **Add Category Limit**, pick a category, enter the **Limit**, and tap **Save**.
   - Tap **Edit** or **Remove** on a category to change or remove it. **Remove** acts at once. Tap **Undo** at the bottom to put the limit back. Undo goes away when you leave the screen.
   - A category you spent on without a limit shows **Add limit**.
@@ -372,7 +376,7 @@ Savings never move wallet money.
 
 ### Set or edit a savings goal
 
-1. In **Budgets**, open the **Alkansya** row. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Alkansya**. On Overview, **Savings ›** on the savings card opens the same screens.
+1. In **Budgets**, open the **Alkansya** tile. With no goal yet, **New goal** opens. To add another goal later, tap the **New goal** chip on **Alkansya**.
 2. Enter the **Goal name** and **Target amount**. For a deadline, tap **Target date (optional)** and set the date. **No target date** removes it.
 3. Tap **Save**.
 4. To switch goals, tap a goal chip at the top of **Alkansya**.
@@ -416,7 +420,7 @@ Open Settings with the settings icon button at the top right of Overview.
 
 - **Display Name (Optional):** shown in the greeting.
 - **Theme:** pick **Stitched leather** or **Denim pocket**, then **Light**, **Dark** or **System**. **System** follows your phone. Your choice applies when you tap **Save Settings**.
-- **Show on Overview** lets you hide **Upcoming bills** and **Your thread** independently. Both are on initially. Tap **Save Settings**. Bills stay in Budgets and Your thread stays in Activity.
+- **Show on Overview** lets you hide the **Bill reminder** and **Your thread** independently. Both are on initially. Tap **Save Settings**. Bills stay in Budgets and Your thread stays in Activity, Summary.
 - **Android shortcuts.** After opening Bulsa once, touch and hold the app icon. Choose **Add Expense** or **Add Income**. Unlock Bulsa if prompted. Review and confirm as usual.
 - **Shortcuts:** **Quick add** opens the chip editor and **Payday** opens your payday schedule.
 - Text size follows your phone's setting.

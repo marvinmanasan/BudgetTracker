@@ -11,7 +11,7 @@ import { limitUses, type LimitUse, type Limits } from './quick-adds';
 export const NO_WARNINGS: LimitWarnings = { at80: false, at90: false, categories: false };
 export const warningsOn = ({ at80, at90 }: LimitWarnings) => at80 || at90;
 
-/** say() holds no amount while money is hidden. keys are what was reached, so it is not said again. */
+/** say() leaves out a wallet's low amount while balances are hidden. keys are what was reached, so it is not said again. */
 export type Warning = { say: (hidden: boolean) => string; keys: string[] };
 
 // Whole numbers, so a mark is never missed or early by a centavo.
@@ -27,10 +27,10 @@ function markOf(use: LimitUse, added: number, settings: LimitWarnings, shown: Re
   if (!fresh.length) return null;
   const name = use.category ? `${use.category} limit` : 'limit', left = limit - spent;
   // All that was passed counts as said, so a later expense never brings a lower mark.
-  return { keys: marks.map(mark => `${use.key}/${mark}`), say: (hidden: boolean) => left < 0
-    ? hidden ? `Over your ${name}.` : `${shortPesos(-left)} over your ${name}.`
+  return { keys: marks.map(mark => `${use.key}/${mark}`), say: () => left < 0
+    ? `${shortPesos(-left)} over your ${name}.`
     : left === 0 ? `All of your ${name} is used.`
-    : `${Math.max(...fresh)}% of ${name} used.${hidden ? '' : ` ${formatCentavos(left)} left.`}` };
+    : `${Math.max(...fresh)}% of ${name} used. ${formatCentavos(left)} left.` };
 }
 
 /** What to say after an expense, or null. `data` holds the expense already. */

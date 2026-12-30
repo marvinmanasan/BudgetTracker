@@ -13,11 +13,11 @@ const say = (rows, more, hidden = false) => ask(rows, more)?.say(hidden) ?? null
 assert.equal(say([spent('a', 7000), spent('b', 999)]), null, 'Just under 80%');
 assert.equal(say([spent('a', 7000), spent('b', 1000)]), '80% of limit used. ₱2,000.00 left.', 'Exactly 80%');
 assert.equal(say([spent('a', 8894.5), spent('b', 120)]), '90% of limit used. ₱985.50 left.', 'As drawn');
-assert.equal(say([spent('a', 8894.5), spent('b', 120)], {}, true), '90% of limit used.', 'Hidden money names no amount');
+assert.equal(say([spent('a', 8894.5), spent('b', 120)], {}, true), '90% of limit used. ₱985.50 left.', 'Hidden balances leave limits alone');
 assert.equal(say([spent('a', 100), spent('b', 9000)]), '90% of limit used. ₱900.00 left.', 'Both marks at once: only the higher one is said');
 assert.deepEqual(ask([spent('a', 100), spent('b', 9000)]).keys, ['month/2026-12-01/1000000//80', 'month/2026-12-01/1000000//90'], 'and both count as said');
 assert.equal(say([spent('a', 9100), spent('b', 100)]), null, 'Already past the mark');
-assert.equal(say([spent('a', 5000), spent('b', 6000)]), '₱1,000 over your limit.'); assert.equal(say([spent('a', 5000), spent('b', 6000)], {}, true), 'Over your limit.');
+assert.equal(say([spent('a', 5000), spent('b', 6000)]), '₱1,000 over your limit.'); assert.equal(say([spent('a', 5000), spent('b', 6000)], {}, true), '₱1,000 over your limit.');
 assert.equal(say([spent('a', 5000), spent('b', 5000)]), 'All of your limit is used.');
 assert.equal(say([spent('a', 5000), spent('b', 4500)], { settings: NO_WARNINGS }), null, 'Off');
 assert.equal(say([spent('a', 5000), spent('b', 3200)], { settings: { ...both, at80: false } }), null); assert.equal(say([spent('a', 5000), spent('b', 4500)], { settings: { ...both, at90: false } }), '80% of limit used. ₱500.00 left.');

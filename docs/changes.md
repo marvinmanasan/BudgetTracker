@@ -4,6 +4,30 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-30 — Simpler Overview, and features that show themselves (3.1.0)
+
+- **Why.** Overview held nine sections, while Alkansya, category limits, bills and patches sat at the end of a list or did not show until they were set up.
+- **Overview** keeps Total Budget, Add Expense and Add Income, Quick add, the limit card and Your thread. The list of upcoming bills became one line that shows only while a bill is late or due within 3 days.
+- **Budgets** has a tile each for Bills, Alkansya, Until sahod and Category limits, also before they are set up. Everything about limits stands under **Spending limits**. "Manage" is gone, and "Spending limits" in its list is now **Saved limits**. **Patches and fabrics** shows before the first patch too; until now nothing opened the fabrics before it.
+- **Activity** has List, **Summary** and Calendar. Summary took over the Day, Week, Month and Year totals from Overview, and one choice of dates now changes the totals and the categories. A tapped category opens List with that category and those dates. Compare became **Compare months**, a screen opened from Summary, because four views do not fit one row on a 360 dp phone.
+- The activity of one wallet keeps its spending card, because it has no Summary.
+- **Settings** opens pocket fabrics and patches from Theme.
+- Records, storage, backups and the database did not change.
+- **How it was checked.** All 109 checks. Then in Expo Go on Bulsa_API_36 with fictional records: the bill reminder for none, one and two bills, paying from it, every Budgets tile, an app with nothing set up, a category opened from a month and from a week, an earlier month, Compare months, one wallet's activity, both Overview switches, the hide switch and 2,000 records. Overview, Budgets and Summary were looked at in Leather light and dark, Denim light, and at 1.3× and 2× text.
+- Found while testing: at 1.3× text "Expenses" broke in two on its card. The two totals now stack before that.
+- Still open: an installed APK of this layout, and a real phone.
+
+---
+
+## 2026-12-30 — The hide switch covers balances only
+
+- **Why.** Tapping the Total Budget pocket also hid quick add prices, income, expenses, limits, bills and savings, which made Overview hard to use.
+- **Now** it hides Total Budget, the wallet balances in Wallets, and the amount in a low wallet message. The total on the small paper in the pocket also stays hidden. Every other amount shows.
+- `MoneyText` no longer follows the switch by itself. Only the pocket and the wallet rows pass `hidden`.
+- The month wrap keeps its own Show Amounts button.
+
+---
+
 ## 2026-12-30 — 3.1.0 tested as an installed app (3.1.0)
 
 - **Packages.** Seven Expo packages moved to their newest patch versions, and `minimatch` to 11.0.25. `npm audit` went from 10 warnings to 4. The rest come from the CSS reader inside `react-native-svg`. Bulsa does not use it, and no safe fix exists yet.

@@ -21,8 +21,9 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { activitySections, filterActivityList, type ActivityFilters, type ActivityRow, type ActivitySection } from '@/lib/activity';
 import { ActivityFilterPanel, RECORD_TYPES } from '@/components/activity-filters';
 import { ActivityCalendar } from '@/components/activity-calendar';
-import { ActivityCompare } from '@/components/activity-compare';
 import { ActivityDoors } from '@/components/activity-doors';
+import { PeriodSummary, type SummaryPeriod } from '@/components/period-summary';
+import { briefRange } from '@/components/budget-period-card';
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
@@ -43,8 +44,8 @@ function daySpent(rows: ActivityRow[]) {
   return rows.reduce((sum, row) => row.type === 'expense' ? sum + Math.abs(row.amount) : sum, 0);
 }
 
-type ActivityView = 'list' | 'calendar' | 'compare';
-const VIEWS: Segment<ActivityView>[] = [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }, { value: 'compare', label: 'Compare' }];
+type ActivityView = 'list' | 'summary' | 'calendar';
+const VIEWS: Segment<ActivityView>[] = [{ value: 'list', label: 'List' }, { value: 'summary', label: 'Summary' }, { value: 'calendar', label: 'Calendar' }];
 const selectable = (item: ActivityRow) => item.type === 'expense' || item.type === 'income';
 const NO_SECTIONS: ActivitySection[] = [];
 
@@ -122,6 +123,8 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const monthKey = month || undefined;
   const undo = useTransactionUndo();
   const [view, setView] = useState<ActivityView>('list');
+  // Kept here, so Summary still shows the same dates after a look at the list.
+  const [summary, setSummary] = useState<SummaryPeriod>({ period: 'month', chosen: null });
   // The tapped choice slides at once; the page under it follows when it is ready.
   const shown = useDeferredValue(view);
   const list = useRef<SectionList<ActivityRow, ActivitySection>>(null);
@@ -136,6 +139,18 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     setNotice(undo.record || undo.error ? '' : message);
     navigation.setParams({ message: undefined });
   }, [message, navigation, undo.record, undo.error]));
+  // Each view starts at its top, not where the one before it was left.
+  const show = useCallback((next: ActivityView) => {
+    setNotice(''); setView(next);
+    list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  }, []);
+  // A category in Summary lists its records of the same days. A whole month uses the month filter, which has its own arrows.
+  const listCategory = useCallback((category: string, from: string, to: string) => {
+    const whole = summary.period === 'month';
+    setQuery(''); setCardMonth(''); setMonth(whole ? from.slice(0, 7) : '');
+    setFilters({ type: 'expense', category, ...(!whole && { from, to }) });
+    show('list');
+  }, [summary.period, setQuery, show]);
   const saveAction = useSaveAction();
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -234,7 +249,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     return { expenseCategories: [...expenses].sort(), incomeSources: [...incomes].sort(), payments: [...methods].sort() };
   }, [expanded, data]);
   const searching = !!listQuery.trim();
-  const filtering = !!(wallet || searching || month || filters.type || filters.category || filters.payment);
+  const filtering = !!(wallet || searching || month || filters.from || filters.type || filters.category || filters.payment);
   function clear() { setNotice(''); setFilters({}); setQuery(''); setMonth(''); navigation.setParams({ wallet: undefined }); }
   const walletName = data?.wallets.find(w => w.id === wallet)?.name ?? 'Unknown Wallet';
   const typeOption = RECORD_TYPES.find(option => option.value === filters.type);
@@ -242,22 +257,24 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const activeFilters: { key: string; label: string; icon: SymbolName; remove: () => void }[] = [];
   if (wallet) activeFilters.push({ key: 'wallet', label: walletName, icon: walletIcon(walletName), remove: () => navigation.setParams({ wallet: undefined }) });
   if (month) activeFilters.push({ key: 'month', label: monthName(month), icon: Icons.calendar, remove: () => setMonth('') });
+  const { from, to } = filters;
+  if (from && to) activeFilters.push({ key: 'dates', label: briefRange(from, to, today), icon: Icons.calendar, remove: () => setFilters(previous => ({ ...previous, from: undefined, to: undefined })) });
   if (typeOption) activeFilters.push({ key: 'type', label: typeOption.label, icon: typeOption.icon, remove: () => setFilters(previous => ({ ...previous, type: undefined })) });
   if (filters.category) activeFilters.push({ key: 'category', label: filters.category, icon: symbolFor(filters.category), remove: () => setFilters(previous => ({ ...previous, category: undefined })) });
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
   const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
     <Text accessibilityRole="header" style={ui.title}>Activity</Text>
-    {!standalone && <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={next => { setNotice(''); setView(next); }} />}
+    {!standalone && <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={show} />}
     {data && shown === 'calendar' && <ActivityCalendar sections={records} onOpen={openRecord} />}
-    {data && shown === 'compare' && <ActivityCompare data={data} />}
+    {data && shown === 'summary' && <><PeriodSummary data={data} value={summary} onChange={setSummary} onCategory={listCategory} /><ActivityDoors data={data} /></>}
     {shown === 'list' && <><SearchField onEdit={clearNotice} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
     {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
-    {/* While searching, the results come right under the search box instead of below these cards. */}
-    {data && !searching && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}
+    {/* One wallet has no Summary, so its spending stays here. While searching, the results come right under the search box. */}
+    {data && standalone && !searching && <ActivityCategoryBreakdown data={data} month={month} walletId={wallet} selected={filters.type === 'income' ? undefined : filters.category}
       onSelect={(category, shownMonth) => {
         setNotice('');
         // The same filters as the Filters popup, so the chips above the card show and undo them.
@@ -272,7 +289,6 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
           setCardMonth('');
         }
       }} />}
-    {data && !standalone && !searching && <ActivityDoors data={data} />}
     {/* Below the cards, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
@@ -316,7 +332,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     />}
     {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}
       footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); setCardMonth(''); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
-        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={setDraftMonth} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
+        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={next => { setDraftMonth(next); setDraftFilters(previous => ({ ...previous, from: undefined, to: undefined })); }} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
         {wallet && !clearWallet && <View style={{ flexDirection: 'row' }}><Chip kind="value" icon={walletIcon(walletName)} label={walletName} trailingClose accessibilityLabel={`Remove filter ${walletName}`} onPress={() => setClearWallet(true)} /></View>}
     </CenteredPopup>}
     {deleteReview && <CenteredPopup plain onClose={keepRecords} busy={blocked} footer={<>

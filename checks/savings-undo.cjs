@@ -34,7 +34,7 @@ const taps = load('src/hooks/savings-undo.ts'), undo = () => taps.getSavingsTaps
   assert.equal(undo(), null, 'No Undo before the save'); gate = null; open(); assert.equal(await first, true);
   assert.deepEqual([accepted, calls.length, shown, data.contributions.length], [1, 1, 1, 1]);
   assert.deepEqual([data.contributions[0].amountCentavos, data.contributions[0].goalId, data.contributions[0].note], [5000, 'g', '']);
-  assert.equal(undo().message, '₱50 saved to Trip.'); assert(!undo().quietMessage.includes('₱'), 'The quiet message has no amount');
+  assert.equal(undo().message, '₱50 saved to Trip.');
   clock += 1000; const again = taps.dropCoin(goal, 5000); clock += 100; assert.equal(await taps.dropCoin(goal, 5000), false, 'The second half of a double tap is ignored'); assert.equal(await again, true);
   assert.equal(data.contributions.length, 2);
   // Five seconds, or longer when the phone asks for it.

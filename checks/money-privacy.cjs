@@ -78,11 +78,11 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(flat(view), '₱53,971.00'); assert.equal(view.props.accessibilityLabel, '₱53,971.00');
   assert.equal(draw({ sign: '−', label: 'Expenses' }).props.accessibilityLabel, 'Expenses, -₱53,971.00');
 
-  hidden = true; view = draw({ label: 'Total Budget' });
+  hidden = true; assert.equal(flat(draw({})), '₱53,971.00', 'The switch alone hides nothing: only balances pass hidden');
+  view = draw({ hidden, label: 'Total Budget' });
   assert.equal(flat(view), '₱••••'); assert.equal(view.props.accessibilityLabel, 'Total Budget, Amounts hidden');
   assert(!JSON.stringify(view).includes('53'), 'No part of a hidden amount is anywhere in the drawing');
-  assert(!JSON.stringify(draw({ sign: '+' })).includes('+'), 'A hidden amount has no sign');
-  assert.equal(flat(draw({ hidden: false })), '₱53,971.00', 'A screen may show real amounts while the switch is on');
+  assert(!JSON.stringify(draw({ hidden, sign: '+' })).includes('+'), 'A hidden amount has no sign');
   hidden = false; assert.equal(flat(draw({ hidden: true })), '₱••••');
 
   // While the news of a save waits, the old total stays, on screen and for the screen reader.

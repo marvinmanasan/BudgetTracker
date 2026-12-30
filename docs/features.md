@@ -4,14 +4,13 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 
 ## Overview
 
-- Total Budget pocket across included wallets. A tap on it hides or shows every amount on Overview and Wallets, also after a restart.
+- Total Budget pocket across included wallets. A tap on it hides or shows the total and the wallet balances, also after a restart.
 - After a saved expense or income, its bill moves out of or into the pocket and the total counts to its new value. Bulsa stays on the screen the entry was started from.
 - Add Expense and Add Income buttons.
 - **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week.
-- **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**.
-- Upcoming bills appear after Quick add when bills exist. Settings can hide them and Your thread independently.
-- Income and expense summary by Day, Week, Month or Year, starting with This Month. Date arrows and written date ranges.
-- Cards for the active spending limit and the first savings goal, with a bar and the share used or saved.
+- Bill reminder: one line, only while a bill is late or due within 3 days. Settings can hide it.
+- A card for the active spending limit, with a bar and the share used.
+- **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**. Settings can hide it.
 - Backup reminder when a backup is due.
 - A card about the new version, once after an update. **What's New** in Settings opens the list again.
 - Settings icon button at the top right.
@@ -27,7 +26,7 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 - Weekly, every two weeks, 15th and end of the month, monthly, or one date.
 - The amount per day is the smaller of two shares: what is left of the spending limit in use over the days it still covers, and Total Budget over the days until payday.
 - What-if amounts for today. On payday, **Sahod today** offers Add Income.
-- **Petsa de peligro:** below the chosen amount per day, the Until sahod card in Budgets turns red when warnings are on.
+- **Petsa de peligro:** below the chosen amount per day, the Until sahod tile in Budgets turns red when warnings are on.
 
 ## Month wrap
 
@@ -37,6 +36,7 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 ## Patches and fabrics
 
 - 8 patches: 7 days within budget, 7-day streak, ₱10,000 saved, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan. The earlier patch 3 days at ₱0 stays for people who earned it.
+- **Patches and fabrics** in Budgets says how to earn the first patch, and opens the fabrics from the start.
 - A new patch waits until it is tapped to be sewn on. A sewn patch stays, even if a record is removed later.
 - Pocket fabrics: the theme's own leather or blue denim, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
 
@@ -82,21 +82,24 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 
 ## Activity
 
-- List includes Your thread and Month wrap. Calendar groups records by day. Compare shows income, spending and category changes over matching days of two months. Individual wallet activity stays in List.
+- **List** shows every record. **Calendar** groups them by day. Individual wallet activity stays in List.
+- **Summary** shows income, expenses and spending by category for one Day, Week, Month or Year, starting with This Month. Tapping a category lists its records of those dates.
+- Summary also opens Compare months, Your thread and Month wrap. **Compare months** shows income, spending and category changes over matching days of two months.
 - Duplicate an expense or income to open an editable copy dated today. Review and confirm to save it.
 
 - All records, newest date first. Within a day, newest saved first. Edits and Undo keep the order.
 - Saved time on each record. Older records show **Time not saved**.
 - Search.
 - Filters: month, record type, category or source, and past payment method when useful.
-- Spending by Category for the chosen month (expenses only), with each category's share. Tap a category to list only its records; tap it again to undo.
+- In the activity of one wallet: Spending by Category for the chosen month (expenses only), with each category's share. Tap a category to list only its records; tap it again to undo.
 - Each day shows how much was spent among the listed records.
 - Select mode deletes one or more expenses or income, with a review. No Undo.
 
 ## Budgets
 
-- With an active spending limit, Budgets opens on its status card: what is left to spend, a bar and the share used. The month line below it shows the chosen month's limit.
-- Budgets includes Until sahod. **Manage** includes Bills, spending limits, category limits, Early warnings, Alkansya and monthly history when available. **Spending plans** shows there only when named plans from earlier versions exist.
+- With an active spending limit, Budgets opens on its status card: what is left to spend, a bar and the share used. Without one, the month line comes first.
+- Tiles for Bills, Alkansya, Until sahod and Category limits, also before they are set up.
+- **Spending limits** holds the month line, New limit, Custom dates, Saved limits, Early warnings and monthly history when available. **Spending plans** shows there only when named plans from earlier versions exist.
 - Returning to Budgets refreshes quietly. If a refresh fails, the figures stay and an error line offers **Try Again**.
 - **New limit** is one form: amount, Daily, Weekly, Monthly or Custom, and optional category limits. Review comes before saving. **Custom dates** opens the same form with Custom picked. Editing a saved limit opens on Review.
 - Daily, weekly and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
@@ -121,12 +124,12 @@ What Bulsa 3.1.0 does, and its limits. This version is not published yet, so thi
 
 ## Settings
 
-- **Show on Overview** controls Upcoming bills and Your thread. Both start on.
+- **Show on Overview** controls the bill reminder and Your thread. Both start on.
 - After first launch, hold the Android app icon for Add Expense and Add Income. The shortcuts show no amounts and respect App Lock.
 
 - Optional display name for the greeting.
 - Theme: Stitched leather or Denim pocket, each in Light, Dark or System.
-- Shortcuts to the quick add editor and the payday setup.
+- Shortcuts to pocket fabrics and patches, the quick add editor and the payday setup.
 - Text size follows the phone.
 - Links to Manage Wallets, Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.

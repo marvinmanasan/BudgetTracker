@@ -15,15 +15,15 @@ import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { Chip, IconTile, Icons, ListRow } from './bulsa-ui';
-import { ManageIcons, ManageRow, ManageSection } from './manage-row';
+import { FeatureTile, LimitsSection, ManageIcons, ManageRow, TileGrid } from './manage-row';
 import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
 import { SoftButton, SpendingProgress, SpentLine } from './monthly-limit-notice';
 
-// Budgets layout (2026-12 redesign): the active limit's status card, the month line (`status`),
-// then one Manage card of rows, then New limit / Custom dates.
-// `status` is the month line or a chosen older plan; `manage(ruleActive)` draws the rows that belong to it;
-// `sahod` stands under the limits; `lead` and `rows` are the first and last rows of every state (Bills; Alkansya, History).
-export function SpendingLimitsPanel({ data, periods, status, sahod, manage, lead, rows }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; sahod?: ReactNode; manage?: (ruleActive: boolean) => ReactNode; lead?: ReactNode; rows?: ReactNode }) {
+// Budgets layout: the active limit's status card (or `status` without one), one tile for each feature, then
+// everything about spending limits: `status`, New limit / Custom dates, and one card of rows.
+// `status` is the month line or a chosen older plan; `manage(ruleActive)` draws the rows that belong to it.
+// `tiles` and `rows` show in every state. `monthCategories` is the fourth tile until a limit brings its own caps.
+export function SpendingLimitsPanel({ data, periods, status, tiles, monthCategories, manage, rows }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; tiles?: ReactNode; monthCategories?: ReactNode; manage?: (ruleActive: boolean) => ReactNode; rows?: ReactNode }) {
   const { rules, loaded, loading, error, reload } = useSpendingLimits();
   const [list, setList] = useState(false);
   const [categories, setCategories] = useState(false);
@@ -33,10 +33,11 @@ export function SpendingLimitsPanel({ data, periods, status, sahod, manage, lead
   const { fontScale } = useResponsive();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
-  // Spending limits never hide the rest of Manage: a failed read keeps Bills, Alkansya and History reachable.
+  // A failed read never hides the rest: Bills, Alkansya and History stay reachable.
   if (error || !loaded) return <View style={{ gap: 16 }}>
     <ReadState loading={loading} error={error} retry={reload} />
-    <ManageSection>{lead}{manage?.(false)}{rows}</ManageSection>
+    <TileGrid>{tiles}{monthCategories}</TileGrid>
+    <LimitsSection>{manage?.(false)}{rows}</LimitsSection>
   </View>;
   let allocations: ReturnType<typeof limitAllocations> = [];
   let allocationError = '';
@@ -49,30 +50,32 @@ export function SpendingLimitsPanel({ data, periods, status, sahod, manage, lead
   const editRule = (item: SpendingLimit, section?: 'categories') => open({ pathname: '/spending-limit', params: section ? { id: item.id, edit: section } : { id: item.id } });
 
   return <View style={{ gap: 16 }}>
-    {active && rule && <SpendingLimitCard data={data} period={active} rule={rule} />}
-    {status}
-    {sahod}
-    <ManageSection>
-      {lead}
-      <ManageRow icon={ManageIcons.limits} title="Spending limits" value={summary}
-        onPress={() => rules.length ? setList(true) : router.push('/spending-limit')} />
+    {active && rule ? <SpendingLimitCard data={data} period={active} rule={rule} /> : status}
+    <TileGrid>
+      {tiles}
       {/* Category limits that apply today: the active limit's own caps. The monthly plan's row comes in `manage`. */}
-      {active && rule && <ManageRow icon={ManageIcons.categories} title="Category limits"
+      {active && rule ? <FeatureTile icon={ManageIcons.categories} title="Category limits"
         value={allocationError ? 'Check limits' : allocations.length ? `${allocations.length} set` : 'Not set'}
-        onPress={() => allocations.length ? setCategories(true) : editRule(rule, 'categories')} />}
-      {manage?.(!!(active && rule))}
-      {rows}
-    </ManageSection>
+        onPress={() => allocations.length ? setCategories(true) : editRule(rule, 'categories')} /> : monthCategories}
+    </TileGrid>
+    <LimitsSection above={<>
+    {active && rule && status}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <SoftButton style={{ flexGrow: 1, flexBasis: 140 * fontScale }} icon={Icons.plus} title="New limit" accessibilityLabel="New Spending Limit" onPress={() => router.push('/spending-limit')} />
       {/* A plan is a limit for dates you choose, so this starts the limit form with Custom picked. */}
       <SoftButton style={{ flexGrow: 1, flexBasis: 140 * fontScale }} icon={Icons.calendar} title="Custom dates" accessibilityLabel="New Plan for Custom Dates"
         onPress={() => router.push({ pathname: '/spending-limit', params: { cadence: 'Custom' } })} />
     </View>
+    </>}>
+      <ManageRow icon={ManageIcons.limits} title="Saved limits" text="See or edit" value={summary}
+        onPress={() => rules.length ? setList(true) : router.push('/spending-limit')} />
+      {manage?.(!!(active && rule))}
+      {rows}
+    </LimitsSection>
     {/* List popups (2026-12 redesign): white, rows flush with the popup, Close in the footer. */}
     {list && <CenteredPopup plain onClose={() => setList(false)}
       footer={<BulsaButton secondary title="Close" onPress={() => setList(false)} />}>
-      <Text accessibilityRole="header" style={ui.heading}>Spending limits</Text>
+      <Text accessibilityRole="header" style={ui.heading}>Saved limits</Text>
       <View>
         {rules.map((item, index) => <ListRow key={item.id} icon={item.cadence === 'Custom' ? Icons.calendar : Icons.repeat}
           title={item.cadence + (item.id === rule?.id ? ' · active' : '')}

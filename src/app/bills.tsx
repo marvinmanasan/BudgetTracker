@@ -55,17 +55,17 @@ export default function BillsScreen() {
         <View style={styles.section}>
           <Text accessibilityRole="header" style={ui.heading}>Upcoming</Text>
           <View style={[ui.card, styles.list]}>
-            {view.upcoming.length ? view.upcoming.map((row, at) => <BillRow key={row.key} real first={!at} row={row} wallets={wallets} today={today} onPress={openBill} />)
+            {view.upcoming.length ? view.upcoming.map((row, at) => <BillRow key={row.key} first={!at} row={row} wallets={wallets} today={today} onPress={openBill} />)
               : <Text style={[ui.body, styles.none]}>No bills left this month.</Text>}
           </View>
         </View>
       </>}
       {!!view.done.length && <View style={styles.section}>
         <Text accessibilityRole="header" style={ui.heading}>Done in {month}</Text>
-        <View style={[ui.card, styles.list]}>{view.done.map((row, at) => <BillRow key={row.key} real first={!at} row={row} wallets={wallets} today={today} onPress={() => setOpen(row.key)} />)}</View>
+        <View style={[ui.card, styles.list]}>{view.done.map((row, at) => <BillRow key={row.key} first={!at} row={row} wallets={wallets} today={today} onPress={() => setOpen(row.key)} />)}</View>
       </View>}
     </>}
-    {picked && <BillSheet key={picked.key} real row={picked} onClose={() => setOpen(null)} />}
+    {picked && <BillSheet key={picked.key} row={picked} onClose={() => setOpen(null)} />}
   </BulsaScreen>;
 }
 

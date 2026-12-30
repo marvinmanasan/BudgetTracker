@@ -1,6 +1,5 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { HIDDEN_AMOUNT, HIDDEN_LABEL, amountText, useMoneyHidden } from '../hooks/money-privacy';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -11,7 +10,7 @@ import { useSpendingLimits } from '../hooks/use-spending-limits';
 import { periodSpending } from '../lib/budget-periods';
 import { monthName } from '../lib/display-date';
 import { monthlyTotals } from '../lib/ledger';
-import { percentLabel } from '../lib/money';
+import { formatCentavos, percentLabel } from '../lib/money';
 import { limitWindow, resolveSpendingLimit } from '../lib/spending-limits';
 import type { Ledger } from '../types/wallet';
 import { briefRange } from './budget-period-card';
@@ -60,11 +59,11 @@ export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: {
 function LimitError() { return <Text style={useUI().error}>Could not calculate spending.</Text>; }
 
 function NoLimit({ spent, onSet }: { spent: number; onSet: () => void }) {
-  const ui = useUI(), hidden = useMoneyHidden();
+  const ui = useUI();
   return <View style={styles.none}>
     <View style={styles.shrink}>
       <Text style={ui.heading}>No monthly limit</Text>
-      <Text accessibilityLabel={hidden ? HIDDEN_LABEL : undefined} style={ui.caption}>{amountText(spent, hidden)} spent</Text>
+      <Text style={ui.caption}>{formatCentavos(spent)} spent</Text>
     </View>
     <Chip kind="add" label="Set a limit" onPress={onSet} />
   </View>;
@@ -72,7 +71,7 @@ function NoLimit({ spent, onSet }: { spent: number; onSet: () => void }) {
 
 function LimitUse({ spent, limit, scope }: { spent: number; limit: number; scope: string }) {
   const { colors: C, preferences } = useBulsaTheme(), line = AMOUNT_LINE[preferences.themeStyle];
-  const font = useAmountFont(), hidden = useMoneyHidden();
+  const font = useAmountFont();
   const { contentWidth } = useResponsive();
   const left = limit - spent, over = left < 0, percent = percentLabel(spent, limit);
   const moved = useCounted(Math.abs(left), scope + limit + over);
@@ -85,7 +84,7 @@ function LimitUse({ spent, limit, scope }: { spent: number; limit: number; scope
     <View style={styles.use}>
       <SewnBar value={spent} whole={limit} color={C.progress} trackColor={C.track} overColor={C.warning} label="Spending limit used" valueText={over ? `${percent}, over your limit` : percent} />
       <View style={styles.line}>
-        <Text accessibilityLabel={hidden ? HIDDEN_LABEL : undefined} style={[quiet, styles.shrink]}>{hidden ? `${HIDDEN_AMOUNT} spent of ${HIDDEN_AMOUNT}` : `${amountText(spent, false)} spent of ${amountText(limit, false)}`}</Text>
+        <Text style={[quiet, styles.shrink]}>{`${formatCentavos(spent)} spent of ${formatCentavos(limit)}`}</Text>
         <Text style={[styles.small, styles.percent, { color: over ? C.warning : C.text }]}>{percent}</Text>
       </View>
     </View>

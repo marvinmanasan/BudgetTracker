@@ -1,53 +1,47 @@
-import { memo, useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useMoneyHidden } from '../hooks/money-privacy';
+import { memo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useBills } from '../hooks/use-bills';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useSafeRouter } from '../hooks/use-safe-router';
-import type { DueBill } from '../lib/bills';
-import { monthDay } from '../lib/day-names';
-import { withInteractionSound } from '../services/feedback';
-import { BillRow } from './bill-row';
+import { billReminder } from '../lib/bills';
+import { formatCentavos } from '../lib/money';
+import { interactionSound } from '../services/feedback';
+import { BillTile } from './bill-row';
 import { BillSheet } from './bill-sheet';
-import { MoneyText } from './money-text';
-import { cardLook, EndLink, SectionTop, useAmountFont } from './overview-parts';
+import { BulsaSymbol } from './bulsa-symbol';
+import { Icons } from './bulsa-ui';
+import { ManageIcons } from './manage-row';
+import { cardLook, HueTile, Press } from './overview-parts';
 
-// More would push the records down. "All bills" has the rest.
-const SHOWN = 3;
-
-/** What is still due before sahod. Nothing until the first bill is added. */
-export const OverviewBills = memo(function OverviewBills() {
-  const router = useSafeRouter(), { colors: C } = useBulsaLook(), font = useAmountFont(), hidden = useMoneyHidden();
-  const { view, today, wallets } = useBills();
+/** One line, only while a bill is late or close. Budgets has them all. */
+export const BillReminder = memo(function BillReminder() {
+  const router = useSafeRouter(), { colors: C } = useBulsaLook(), { view, today } = useBills();
   // By its key, so the sheet always shows the bill's newest state.
   const [open, setOpen] = useState<string | null>(null);
-  const pick = useCallback((row: DueBill) => setOpen(row.key), []);
-  if (!view?.count) return null;
-  const { overview, before, sahod, until } = view, rows = overview.slice(0, SHOWN), more = overview.length - rows.length;
-  const picked = open ? [...view.upcoming, ...view.done, ...overview].find(row => row.key === open) : undefined;
-  const when = `${sahod ? 'before sahod' : 'by'}${sahod ? ',' : ''} ${monthDay(until, true)}`, openAll = () => router.push('/bills');
-  return <View style={styles.section}>
-    <SectionTop title="Upcoming bills"><EndLink title="All bills" onPress={openAll} /></SectionTop>
-    <View style={[cardLook(C), styles.card]}>
-      <View accessible style={styles.total}>
-        <Text style={[styles.when, { color: C.muted }]}>{before.length ? when[0].toUpperCase() + when.slice(1) : `Nothing due ${when}`}</Text>
-        {!!before.length && <MoneyText centavos={view.beforeCentavos} hidden={hidden} font={font} color={C.text} shift={C.font === 'FamiljenGrotesk' ? -1 : 0} />}
+  if (!view) return null;
+  const found = billReminder(view, today), one = found?.rows.length === 1 ? found.rows[0] : null;
+  // A bill that was just paid leaves the reminder, but its open sheet stays.
+  const picked = open ? [...view.upcoming, ...view.done, ...view.overview].find(row => row.key === open) : undefined;
+  if (!found && !picked) return null;
+  const amount = found && formatCentavos(found.centavos);
+  return <View>
+    {found && <Press accessibilityRole="button" accessibilityLabel={`${found.title}, ${amount}`} accessibilityHint={one ? undefined : 'Opens Bills'}
+      onPress={() => { interactionSound('open'); if (one) setOpen(one.key); else router.push('/bills'); }} style={[cardLook(C), styles.card]}>
+      {one ? <BillTile bill={one.bill} /> : <HueTile icon={ManageIcons.bills} hue="gold" />}
+      <View style={styles.words}>
+        <Text style={[styles.title, { color: found.late ? C.warning : C.text }]}>{found.title}</Text>
+        <Text style={[styles.amount, { color: C.muted }]}>{amount}</Text>
       </View>
-      {rows.map((row, at) => <BillRow key={row.key} first={false} line={at ? 'text' : 'full'} row={row} wallets={wallets} today={today} onPress={pick} />)}
-      {more > 0 && <Pressable accessibilityRole="button" onPress={withInteractionSound(openAll, 'open')} style={({ pressed }) => [styles.more, { borderColor: C.track }, pressed && styles.pressed]}>
-        <Text style={[styles.moreText, { color: C.accent }]}>{more} more {more === 1 ? 'bill' : 'bills'}</Text>
-      </Pressable>}
-    </View>
+      <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />
+    </Press>}
     {picked && <BillSheet key={picked.key} row={picked} onClose={() => setOpen(null)} />}
   </View>;
 });
 
 const styles = StyleSheet.create({
-  section: { gap: 16, marginTop: 8 },
-  card: { paddingHorizontal: 16 },
-  total: { minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: 12 },
-  when: { fontSize: 14, lineHeight: 20 },
-  more: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1 },
-  moreText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  pressed: { opacity: 0.7 },
+  card: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  words: { flex: 1, minWidth: 0 },
+  title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  amount: { fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums', 'lining-nums'] },
+  chevron: { marginRight: -7 },
 });

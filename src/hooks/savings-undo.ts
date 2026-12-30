@@ -17,7 +17,7 @@ const UNDO_MS = 5000;
 /** The second tap of a double tap comes after the save is done, so it is told apart by time. */
 const DOUBLE_TAP_MS = 400;
 
-type SavedTap = { record: SavingsContribution; message: string; /** The same without the amount, for screens that hide money. */ quietMessage: string };
+type SavedTap = { record: SavingsContribution; message: string };
 type State = {
   /** The record that Undo removes. */
   undo: SavedTap | null; undoing: boolean; undoError: string;
@@ -60,7 +60,7 @@ savingsResource.subscribe(() => {
 });
 
 /** Runs one tap. False when it was ignored (still saving, or the second half of a double tap) or failed. */
-async function tap(goalId: string, work: () => Promise<Savings>, accepted?: () => void, saved?: { id: string; message: string; quietMessage: string }): Promise<boolean> {
+async function tap(goalId: string, work: () => Promise<Savings>, accepted?: () => void, saved?: { id: string; message: string }): Promise<boolean> {
   const now = performance.now();
   if (state.busy || now - lastTap < DOUBLE_TAP_MS) return false;
   lastTap = now;
@@ -70,7 +70,7 @@ async function tap(goalId: string, work: () => Promise<Savings>, accepted?: () =
     const savings = await work();
     showSaved(savingsResource, savings);
     const record = saved && savings.contributions.find(row => row.id === saved.id);
-    change({ busy: false, ...(record && { ...none, undo: { record, message: saved.message, quietMessage: saved.quietMessage } }) });
+    change({ busy: false, ...(record && { ...none, undo: { record, message: saved.message } }) });
     if (record) startTimer();
     feedback('success');
     return true;
@@ -85,12 +85,12 @@ async function tap(goalId: string, work: () => Promise<Savings>, accepted?: () =
 export function dropCoin(goal: SavingsGoal, amountCentavos: number, accepted?: () => void) {
   const id = newRecordId('savings');
   return tap(goal.id, () => recordSavingsContributionWithState({ id, goalId: goal.id, amountCentavos, date: localDate(), note: '' }), accepted,
-    { id, message: `${shortPesos(amountCentavos)} saved to ${goal.title}.`, quietMessage: `Saved to ${goal.title}.` });
+    { id, message: `${shortPesos(amountCentavos)} saved to ${goal.title}.` });
 }
 export function punchWeek(goalId: string, week: number, amountCentavos: number) {
   const id = newRecordId('savings');
   return tap(goalId, () => punchIponWeek({ id, goalId, week }), undefined,
-    { id, message: `Week ${week} punched, ${shortPesos(amountCentavos)} saved.`, quietMessage: `Week ${week} punched.` });
+    { id, message: `Week ${week} punched, ${shortPesos(amountCentavos)} saved.` });
 }
 export function startIponCard() { return tap('ipon', () => startIpon(newRecordId('goal'))); }
 export function breakOpen(goalId: string) { return tap(goalId, () => breakOpenGoal(goalId)); }

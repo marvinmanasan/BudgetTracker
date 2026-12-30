@@ -16,6 +16,6 @@ export function QuickAddMessage() {
   const oneRow = (width - insets.left - insets.right - 16) / 4 >= Math.max(48, 58 * fontScale + 12);
   const bar = insets.bottom + (oneRow ? 52 + 16 * fontScale : 12 + 2 * Math.max(52, 28 + 16 * fontScale));
   const saved = news?.saved;
-  const message = saved ? quickAddMessage({ record: saved.record, name: saved.record.note ?? saved.record.category, walletName: saved.walletName, hidden, passed: saved.passed }) : news?.error ?? '';
+  const message = saved ? quickAddMessage({ record: saved.record, name: saved.record.note ?? saved.record.category, walletName: saved.walletName, passed: saved.passed }) : news?.error ?? '';
   return <UndoMessage message={message} strong={saved?.warning?.say(hidden)} onDismiss={saved?.warning ? dismissQuickAddNews : undefined} bottom={bar + 12} onUndo={saved ? undo : undefined} />;
 }

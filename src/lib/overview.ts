@@ -32,7 +32,7 @@ export function wrapLine(months: string[], today: string, lastWrapOpened: string
 
 export function alkansyaLine({ goals, contributions }: Savings): string {
   const goal = overviewGoal(goals, contributions);
-  if (!goal) return goals.length ? 'Start a new one' : 'Start an alkansya';
+  if (!goal) return goals.length ? 'Start a new one' : 'Start saving';
   const saved = savedByGoal(contributions).get(goal.id) ?? 0;
   if (alkansya(goal, saved).state === 'ready') return 'Ready to break open';
   return `${percentLabel(saved, goal.targetCentavos)} full`;
@@ -41,21 +41,21 @@ export function alkansyaLine({ goals, contributions }: Savings): string {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekday = (date: string) => WEEKDAYS[new Date(date + 'T00:00:00Z').getUTCDay()];
 
-/** What today may still cost for a star, or nothing without a limit, once it is passed or while amounts are hidden. */
-export function starText(index: ThreadIndex, today: string, hidden: boolean): string {
+/** What today may still cost for a star, or nothing without a limit or once it is passed. */
+export function starText(index: ThreadIndex, today: string): string {
   const left = index.leftOn(today);
-  return hidden || left === null || left <= 0 || index.noSpendDays.has(today) ? '' : `${shortPesos(left)} left for a star`;
+  return left === null || left <= 0 || index.noSpendDays.has(today) ? '' : `${shortPesos(left)} left for a star`;
 }
 
 /** Everything the thread card says. */
-export function weekThread(index: ThreadIndex, today: string, hidden = false) {
+export function weekThread(index: ThreadIndex, today: string) {
   const week = lastSevenDays(index, today), now = dayState(index, today, today);
   const sewn = week.filter(day => day.state === 'sewn' || day.state === 'star').length;
   const loose = week.filter(day => day.state === 'loose').map(day => weekday(day.date));
   return {
     days: week.map(({ date, state }) => ({ label: date === today ? 'Today' : weekday(date).slice(0, 3), mark: state })),
     countText: recordedText(index, today),
-    todayText: now === 'star' ? 'Nothing spent today' : starText(index, today, hidden) || (now === 'sewn' ? 'Today is recorded' : 'Today is still open'),
+    todayText: now === 'star' ? 'Nothing spent today' : starText(index, today) || (now === 'sewn' ? 'Today is recorded' : 'Today is still open'),
     spoken: [`Last 7 days: ${sewn} recorded`, ...(loose.length ? [`${loose.join(' and ')} missed`] : []), now === 'star' ? 'nothing spent today' : now === 'sewn' ? 'today recorded' : 'today open'].join(', '),
     /** null once today has an expense. */
     noSpend: noSpendAction(index, today, today),

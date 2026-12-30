@@ -66,7 +66,7 @@ assert.equal(pill(overview()),'Payday · Nov 16–30');
 assert(text(overview()).includes('₱2,150.00left to spend')&&text(overview()).includes('₱850.00 spent of ₱3,000.00'),'Overview and Budgets show the same range total');
 nodes(overview()).find(n=>n.type==='EndLink'&&n.props.title==='Budgets').props.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/budgets',params:{period:'auto'}},'The Overview link asks for the plan of the day');
-moneyHidden=true;assert(text(overview()).includes('₱•••• spent of ₱••••')&&!text(overview()).includes('₱850.00'),'Hidden money hides the amounts in the line too');moneyHidden=false;
+moneyHidden=true;assert(text(overview()).includes('₱850.00 spent of ₱3,000.00'),'The hide switch leaves limits alone');moneyHidden=false;
 const movedExpense={...ledger,transactions:[{...ledger.transactions[0],date:'2026-12-01'}]};
 assert(text(card({period,data:movedExpense})).includes('₱3,000.00'),'Moving an expense outside the range updates remaining money');
 assert(text(card({period,data:ledger})).includes('₱2,150.00left in this plan'));

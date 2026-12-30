@@ -7,12 +7,10 @@ import { BulsaScreen } from '@/components/bulsa-screen';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { FirstUse } from '@/components/first-use';
 import { OverviewActions } from '@/components/overview-actions';
-import { OverviewBills } from '@/components/overview-bills';
+import { BillReminder } from '@/components/overview-bills';
 import { cardLook } from '@/components/overview-parts';
 import { Greeting, OverviewPocket } from '@/components/overview-pocket';
-import { OverviewSavings } from '@/components/overview-savings';
 import { OverviewThread } from '@/components/overview-thread';
-import { PeriodSummary } from '@/components/period-summary';
 import { QuickAddSection } from '@/components/quick-add-section';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { UpdateCard } from '@/components/update-card';
@@ -50,16 +48,14 @@ export default function Index() {
     </View>
     {!read ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <OverviewActions />
+      {/* This and Your thread can be turned off in Settings. */}
+      {preferences.overviewBills !== false && <BillReminder />}
       <UpdateCard />
       {!balances.wallets.some(wallet => wallet.configured) && <SetUpWallets />}
       <BackupReminder records={records.transactions.length + records.transfers.length} today={today} />
       <QuickAddSection />
-      {/* Each can be turned off in Settings. */}
-      {preferences.overviewBills !== false && <OverviewBills />}
-      {preferences.overviewThread !== false && <OverviewThread />}
-      <PeriodSummary data={records} />
       <SpendingPlanPreview data={records} />
-      <OverviewSavings />
+      {preferences.overviewThread !== false && <OverviewThread />}
     </>}
   </BulsaScreen>;
 }

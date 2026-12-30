@@ -93,7 +93,7 @@ function counter({ still = false } = {}) {
   const module_ = { exports: {} };
   vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.readFileSync('src/components/money-text.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText}})`)(name => mocks[name] ? { __esModule: true, ...mocks[name] } : require(name), module_, module_.exports);
   const { MoneyText, amountFont } = module_.exports, base = { font: amountFont('stitched'), color: '#000000', size: 42, centsSize: 28 };
-  const screen = mount(props => MoneyText({ ...base, ...props }));
+  const screen = mount(props => MoneyText({ ...base, hidden, ...props }));
   const said = () => screen.result.props.accessibilityLabel, counting = () => !!screen.result.props.children[1];
   return { screen, motion, said, counting, hide: value => { hidden = value; } };
 }
