@@ -25,9 +25,7 @@ See [features](docs/features.md) for the full list and limits, and the [user gui
 
 ## Download
 
-Latest release: **Bulsa 3.0.0** (Android build 25): two themes, quick add, your thread, Until sahod, an alkansya for each savings goal, the month wrap and patches.
-
-**3.1.0 (Android build 26) is not published yet.** The list above describes its source code. Not in the download: monthly bills, early limit warnings and low wallet amounts, the Summary and Calendar views, Compare months, Duplicate, and starting an entry from the app icon.
+Latest release: **Bulsa 3.1.0** (Android build 26): monthly bills, early limit warnings and low wallet amounts, your own way to save the 52-week ipon, a shorter Overview, Summary and Calendar in Activity, Compare months, Duplicate, and starting an entry from the app icon.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 

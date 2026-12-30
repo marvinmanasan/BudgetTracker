@@ -1,6 +1,18 @@
 # Bulsa Release Notes
 
-## 3.1.0 — Android Build 26 (not published)
+## 3.1.0 — Android Build 26
+
+Released December 31, 2026.
+
+### Android Release
+
+- APK: `Bulsa-3.1.0.apk`, package `com.marvinmanasan.bulsa`, version 3.1.0, Android build 26; 60,959,283 bytes.
+- SHA-256: `298F79ECADC0795427679AA947AF27AACDBB9F00AEAE2DBF12E6F0970BBBD19E`.
+- Built on GitHub from source commit `423bfb6e5ae69836c7713778fa7b9d3f3e467195`, [run 52812792003](https://github.com/marvinmanasan/BudgetTracker/actions/runs/52812792003).
+- Signed with the same key as the earlier published APKs.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.1.0). The tag `v3.1.0` is on the build commit.
+
+### What Is New
 
 Save a backup before updating. This version upgrades the database to version 19. Earlier apps cannot open the upgraded database or restore a version 11 backup.
 

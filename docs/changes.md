@@ -4,6 +4,14 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-31 — 3.1.0 published
+
+- The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.1.0) has the APK and its notes. The README, features page and release notes link to it.
+- Built and signed on GitHub from `423bfb6`, which is also the tag. The download matches the file that was checked: 3.1.0, build 26, Bulsa's own key.
+- Still open: a real phone, and sounds in Silent mode. Next change: say in the patch text what counts as a record.
+
+---
+
 ## 2026-12-31 — 3.1.0 tested again as an installed app (3.1.0)
 
 - **Phone buttons.** Android's Back, Home and Recents buttons were white on the light look, so they hardly showed. 3.0.0 has this too. React Native sets their color once at startup and Android then resets it. `bulsa-privacy` now colors them for the look on screen. Expo Go does not load that module and never showed the fault.
