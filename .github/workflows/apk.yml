@@ -11,9 +11,9 @@ permissions:
   contents: read
 
 env:
-  SOURCE: 423bfb6e5ae69836c7713778fa7b9d3f3e467195 # release/3.1.0
-  VERSION: 3.1.0
-  BUILD: 26
+  SOURCE: a44c8d65f860d32c5d0530b0493082b39aeb8768 # fix-large-text
+  VERSION: 3.1.1
+  BUILD: 27
   # The certificate of every published Bulsa APK. An APK with another one cannot update the app.
   CERTIFICATE: c903267de361c343f3a859898a6fa1ac4d61487b10c5fa1e7415ce42ece77920
 
