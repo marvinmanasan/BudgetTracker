@@ -15,7 +15,7 @@ import { DailyIcons, HueTile, Press, quickAddTile } from './overview-parts';
 
 const MOVE = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) };
 // The paper a held row lies on.
-const LIFTED = { stitched: { light: '#F9DDB4', dark: '#54392B' }, denim: { light: '#D3E2F6', dark: '#364868' } };
+const LIFTED = { stitched: { light: '#F9DDB4', dark: '#54392B' }, denim: { light: '#D3E2F6', dark: '#364868' }, capiz: { light: '#DCEBE7', dark: '#1E2C2A' } };
 
 /** How tall each row is. The rows are placed by hand, so that one can be dragged over the others. */
 export function useRowHeights() {

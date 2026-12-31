@@ -69,6 +69,7 @@ function Rivet({ x, look, metal }: { x: number; look: PocketLook; metal: string 
 const idOf = (look: PocketLook) => `${look.fabric}-${look.style}-${look.dark ? 'dark' : 'light'}`;
 
 function Cloth({ id, look }: { id: string; look: PocketLook }) {
+  if (!look.image) return null;
   return <Pattern id={id} width={look.imageSize} height={look.imageSize} patternUnits="userSpaceOnUse">
     <Image href={look.image} width={look.imageSize} height={look.imageSize} preserveAspectRatio="none" />
   </Pattern>;
@@ -91,7 +92,7 @@ export const PocketFace = memo(function PocketFace({ width, height, look }: { wi
       <Path d={pocketShape(width, height, -1)} fill="none" stroke="#000000" strokeOpacity={0.1} strokeWidth={3} />
       <Path d={pocketShape(width, height, -1)} fill="none" stroke="#000000" strokeOpacity={0.12} strokeWidth={1} />
       <Path d={shape} fill={look.face} />
-      <Path d={shape} fill={`url(#${cloth})`} fillOpacity={look.imageOpacity} />
+      {look.image && <Path d={shape} fill={`url(#${cloth})`} fillOpacity={look.imageOpacity} />}
       <G clipPath={`url(#${cut})`}>
         <Path d={shape} fill="none" stroke="#000000" strokeOpacity={0.3} strokeWidth={5} />
         <Path d={shape} transform="translate(0 1.5)" fill="none" stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={1.5} />
@@ -118,7 +119,7 @@ export const FabricPanel = memo(function FabricPanel({ width, height, radius = 0
     <Svg width={width} height={height}>
       <Defs><Cloth id={cloth} look={look} /><ClipPath id={cut}><Path d={shape} /></ClipPath></Defs>
       <Path d={shape} fill={look.face} />
-      <Path d={shape} fill={`url(#${cloth})`} fillOpacity={look.imageOpacity} />
+      {look.image && <Path d={shape} fill={`url(#${cloth})`} fillOpacity={look.imageOpacity} />}
       <G clipPath={`url(#${cut})`}>
         <Path d={`${shape} ${roundedRect(width, height, radius, 1)}`} fillRule="evenodd" fill="#FFFFFF" fillOpacity={0.16} />
         <Path d={`${shape} ${roundedRect(width, height, radius, -2)}`} fillRule="evenodd" fill="#000000" fillOpacity={0.25} />

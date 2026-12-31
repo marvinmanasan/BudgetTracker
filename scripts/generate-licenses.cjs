@@ -28,6 +28,9 @@ for (const source of sources) {
   if (fs.existsSync(path.join(folder, 'package.json'))) folders.add(folder);
 }
 
+// Ships as assets/fonts/figtree-peso-600.ttf (see generate-peso-font.cjs), so the bundle does not name its package.
+folders.add(path.join(root, 'node_modules/@expo-google-fonts/figtree'));
+
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 const COPYRIGHT = /^\s*(copyright\b|\(c\)|©)/i;
 // Copyright holders for packages that ship without their own license file. Checked by hand:
@@ -42,6 +45,7 @@ const EXTRA_NOTICES = {
   '@expo-google-fonts/material-symbols': ['Material Symbols font: Copyright Google LLC (Apache-2.0)'],
   '@expo-google-fonts/bitter': ['Bitter font: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro) with Reserved Font Name "Bitter Pro" (OFL-1.1)'],
   '@expo-google-fonts/familjen-grotesk': ['Familjen Grotesk font: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk) (OFL-1.1)'],
+  '@expo-google-fonts/figtree': ['Figtree font: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree) (OFL-1.1). Bulsa added a peso sign to it.'],
   '@expo-google-fonts/noto-emoji': ['Noto Emoji font: Copyright 2013 Google LLC (OFL-1.1)'],
 };
 const texts = {};

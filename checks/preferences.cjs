@@ -59,7 +59,10 @@ async function main() {
     assert.equal(muted.themeStyle, 'stitched', 'Settings saved before the looks start on Stitched leather');
     await prefs.updatePreferences({ themeStyle: 'denim' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).themeStyle, 'denim', 'Denim persists after restart');
-    await assert.rejects(prefs.updatePreferences({ themeStyle: 'silk' }, name), { message: 'Choose Stitched leather or Denim pocket.' });
+    await prefs.updatePreferences({ themeStyle: 'capiz', pocketFabrics: { capiz: 'banig' } }, name);
+    assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).themeStyle, 'capiz', 'Capiz persists after restart');
+    await prefs.updatePreferences({ themeStyle: 'denim', pocketFabrics: {} }, name);
+    await assert.rejects(prefs.updatePreferences({ themeStyle: 'silk' }, name), { message: 'Choose Leather, Denim or Capiz.' });
     await prefs.updatePreferences({ soundProfile: 'minimal' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).soundProfile, 'minimal');
     await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);

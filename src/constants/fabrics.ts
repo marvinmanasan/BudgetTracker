@@ -10,7 +10,8 @@ export type PocketLook = {
   style: ThemeStyle; dark: boolean; fabric: PocketFabric; name: string;
   /** One flat color under the picture, so the light stays even and the pocket shows before the picture loads. */
   face: string;
-  image: ImageSourcePropType; imageSize: number; imageOpacity: number;
+  /** null: the look draws its own face, without a repeating picture (Capiz). */
+  image: ImageSourcePropType | null; imageSize: number; imageOpacity: number;
   /** Amounts, the smaller cents (the same color, see-through), and labels. */
   text: string; centsOpacity: number; muted: string;
   /** Small drawings on the face, such as the eye. */
@@ -37,6 +38,7 @@ function themeCloth(style: ThemeStyle, dark: boolean): Cloth {
   const colors = THEME_COLORS[style][dark ? 'dark' : 'light'];
   const ink = { face: colors.summary, text: colors.onSummary, muted: colors.summaryMuted, icon: colors.thread, imageSize: 100 };
   // The cents are a little stronger in dark mode, where the faces are lighter: 0.8 is below 4.5 to 1 there.
+  if (style === 'capiz') return { name: 'Capiz', ...ink, image: null, imageOpacity: 0, centsOpacity: 0.9 };
   return style === 'denim'
     ? { name: 'Blue denim', image: denim, imageOpacity: 0.8, centsOpacity: dark ? 0.9 : 0.8, ...ink }
     : { name: 'Leather', image: leather, imageOpacity: dark ? 0.85 : 1, centsOpacity: dark ? 0.85 : 0.8, ...ink };
@@ -56,10 +58,11 @@ function buildLook(fabric: PocketFabric, style: ThemeStyle, dark: boolean): Pock
   return {
     style, dark, fabric,
     ...(fabric === 'theme' ? themeCloth(style, dark) : CLOTHS[fabric]),
-    thread: THEME_COLORS[style][dark ? 'dark' : 'light'].thread,
+    // Capiz has no stitches of its own, so another fabric is sewn as on Leather.
+    thread: THEME_COLORS[style === 'capiz' && fabric !== 'theme' ? 'stitched' : style][dark ? 'dark' : 'light'].thread,
     threadLight: isDenim ? (dark ? '#FFE0B8' : '#FFD6A3') : dark ? '#FFE9C4' : '#FFE0AE',
     star: '#BDDFA3',
-    shadow: dark ? 'rgba(0,0,0,0.5)' : isDenim ? 'rgba(24,48,88,0.16)' : 'rgba(84,46,22,0.16)',
+    shadow: dark ? 'rgba(0,0,0,0.5)' : isDenim ? 'rgba(24,48,88,0.16)' : style === 'capiz' ? 'rgba(13,40,37,0.16)' : 'rgba(84,46,22,0.16)',
     metal: isDenim ? COPPER : BRASS,
   };
 }
@@ -77,4 +80,5 @@ export function pocketLook(fabric: PocketFabric, style: ThemeStyle, dark: boolea
 export const STITCH_FILL: Record<ThemeStyle, { light: string; dark: string }> = {
   stitched: { light: '#A34C26', dark: '#F2AE7C' },
   denim: { light: '#2F5B9C', dark: '#8DB4EE' },
+  capiz: { light: '#0A5F57', dark: '#94E0D0' },
 };

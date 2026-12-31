@@ -25,6 +25,7 @@ const WEAVE = 'M0 3H12M0 6H12M0 9H12M12 15H24M12 18H24M12 21H24M15 0V12M18 0V12M
 function SampleCloth({ id, look }: { id: string; look: PocketLook }) {
   if (look.fabric === 'canvas') return <Pattern id={id} width={4} height={4} patternUnits="userSpaceOnUse"><Rect width={4} height={4} fill="#B9A57F" /><Rect width={2} height={2} fill="#C9B793" /><Rect x={2} y={2} width={2} height={2} fill="#A8946D" /></Pattern>;
   if (look.fabric === 'banig') return <Pattern id={id} width={24} height={24} patternUnits="userSpaceOnUse"><Rect width={24} height={24} fill="#D9B469" /><Rect width={12} height={12} fill="#A33B2B" /><Rect x={12} y={12} width={12} height={12} fill="#2F6B57" /><Path d={WEAVE} fill="none" stroke="#000000" strokeOpacity={0.16} strokeWidth={1} /></Pattern>;
+  if (!look.image) return <Pattern id={id} width={36} height={36} patternUnits="userSpaceOnUse">{['#F8DCCF', '#D6EFE4', '#CCE2F1', '#F4EACB'].map((color, at) => <Rect key={color} x={at % 2 * 18} y={at > 1 ? 18 : 0} width={17} height={17} fill={color} />)}</Pattern>;
   return <Pattern id={id} width={look.imageSize} height={look.imageSize} patternUnits="userSpaceOnUse"><Image href={look.image} width={look.imageSize} height={look.imageSize} preserveAspectRatio="none" /></Pattern>;
 }
 

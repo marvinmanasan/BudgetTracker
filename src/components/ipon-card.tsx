@@ -14,8 +14,8 @@ import { AlkansyaCoins, coinLabel } from './alkansya-coins';
 
 // The 52-week ipon on a paper card. The paper is the same in light and dark, so are its colors.
 const PAPER = '#F5EBD6', INK = '#33241A', FAINT = '#5E4A3B', RING = '#B39A75', EDGE = '#8C6E59', DAY = '#E8D8B8';
-const STAMP = { stitched: '#7A3818', denim: '#22467E' } as const;
-const NEXT = { stitched: '#A34C26', denim: '#22467E' } as const;
+const STAMP = { stitched: '#7A3818', denim: '#22467E', capiz: '#0A5F57' } as const;
+const NEXT = { stitched: '#A34C26', denim: '#22467E', capiz: '#0A5F57' } as const;
 const WIDTH = 310, HEIGHT = 108;
 const PUNCH = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) }, SHOW = { duration: 80 }, SWAP = { duration: 200 };
 const place = (week: number) => ({ x: 11 + 24 * ((week - 1) % 13), y: 12 + 28 * Math.floor((week - 1) / 13) });

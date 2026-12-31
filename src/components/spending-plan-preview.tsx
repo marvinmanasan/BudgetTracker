@@ -22,7 +22,7 @@ import { cardLook, EndLink, useAmountFont, useCounted } from './overview-parts';
 import { SewnBar } from './stitches';
 
 // The two fonts sit differently in their line.
-const AMOUNT_LINE = { stitched: { lineHeight: 40, shift: 0 }, denim: { lineHeight: 42, shift: 3 } };
+const AMOUNT_LINE = { stitched: { lineHeight: 40, shift: 0 }, denim: { lineHeight: 42, shift: 3 }, capiz: { lineHeight: 40, shift: 0 } };
 const wholeMonth = (start: string, end: string) => { const month = limitWindow('Monthly', start); return month.startDate === start && month.endDate === end; };
 
 /** Overview's card for the spending limit in use today: a repeating limit, dates of your own, or the month. */

@@ -2,8 +2,8 @@ import type { ThemeStyle } from '../lib/preferences';
 
 // Each look's own font, for screen titles, section headings and money of 20 px or more. All other
 // text stays the phone's font. The font files are in fonts.ts.
-export type DisplayFont = 'FamiljenGrotesk' | 'Bitter';
-export const LOOK_FONTS: Record<ThemeStyle, DisplayFont> = { stitched: 'FamiljenGrotesk', denim: 'Bitter' };
+export type DisplayFont = 'FamiljenGrotesk' | 'Bitter' | 'FigtreePeso';
+export const LOOK_FONTS: Record<ThemeStyle, DisplayFont> = { stitched: 'FamiljenGrotesk', denim: 'Bitter', capiz: 'FigtreePeso' };
 
 /**
  * A title or amount in the look's font. The font file is already bold: a weight beside it makes

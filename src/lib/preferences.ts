@@ -8,8 +8,8 @@ export type SoundProfile = typeof SOUND_PROFILES[number];
 export const SOUND_STYLES = ['refined', 'classic'] as const;
 export type SoundStyle = typeof SOUND_STYLES[number];
 
-// The two looks: Stitched leather (default) and Denim pocket.
-export const THEME_STYLES = ['stitched', 'denim'] as const;
+// The three looks: Leather (default), Denim and Capiz. The first two keep the names they were saved with.
+export const THEME_STYLES = ['stitched', 'denim', 'capiz'] as const;
 export type ThemeStyle = typeof THEME_STYLES[number];
 
 export type LimitWarnings = { at80: boolean; at90: boolean; categories: boolean };
@@ -87,7 +87,7 @@ export function validatePreferences(value: Preferences): void {
     || Object.entries(value.pocketFabrics).some(([style, fabric]) => !(THEME_STYLES as readonly string[]).includes(style) || !(POCKET_FABRICS as readonly unknown[]).includes(fabric)))) throw new Error('Invalid pocket fabric.');
   if (typeof value.appLock !== 'boolean') throw new Error('Invalid app lock setting.');
   if (typeof value.displayName !== 'string' || value.displayName.length > 60) throw new Error('Use a display name of 60 characters or fewer.');
-  if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Stitched leather or Denim pocket.');
+  if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Leather, Denim or Capiz.');
   if (!['light', 'dark', 'system'].includes(value.appearance)) throw new Error('Choose Light, Dark, or System.');
   if (typeof value.onboardingComplete !== 'boolean') throw new Error('Invalid introduction setting.');
   if (typeof value.showMonthlyLimitOnExpense !== 'boolean') throw new Error('Invalid monthly limit display setting.');

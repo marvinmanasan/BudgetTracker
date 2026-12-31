@@ -35,21 +35,21 @@ const texts=t=>nodes(t).filter(n=>n.type==='Text').map(n=>[n.props.children].fla
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
- // The picker itself: two radio cards in one group, one tap each, named and checked.
+ // The picker itself: three radio cards in one group, one tap each, named and checked.
  {
   const heard=[],picks=[];let width=363,fontScale=1;
-  Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
+  Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}},capiz:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
    'react-native-svg':{default:'Svg',Circle:'Circle',ClipPath:'ClipPath',Defs:'Defs',G:'G',Image:'SvgImage',Path:'Path',Rect:'Rect'},'./motion-views':{SelectionFade:'Fade'},'../../assets/images/grain-leather.png':1,'../../assets/images/grain-denim.png':2});
-  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};
+  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};mocks['./overview-parts']={Press:'Pressable'};
   const {ThemePicker}=read('src/components/theme-picker.tsx');mocks['../services/feedback']=kept;
   const draw=(value,disabled=false)=>ThemePicker({value,dark:false,disabled,onChange:pick=>picks.push(pick)});
   const cards=t=>nodes(t).filter(n=>n.type==='Pressable');
   let group=draw('stitched');assert.equal(group.props.accessibilityRole,'radiogroup');assert.equal(group.props.accessibilityLabel,'Theme');
-  assert.deepEqual(cards(group).map(n=>[n.props.accessibilityRole,n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['radio','Stitched leather',true],['radio','Denim pocket',false]]);
-  cards(group)[0].props.onPress();cards(group)[1].props.onPress();assert.deepEqual(picks,['stitched','denim']);assert.deepEqual(heard,['selection'],'Only a new choice gives feedback');
+  assert.deepEqual(cards(group).map(n=>[n.props.accessibilityRole,n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['radio','Leather',true],['radio','Denim',false],['radio','Capiz',false]]);
+  cards(group)[0].props.onPress();cards(group)[2].props.onPress();assert.deepEqual(picks,['stitched','capiz']);assert.deepEqual(heard,['selection'],'Only a new choice gives feedback');
   assert.equal(cards(draw('denim',true)).every(n=>n.props.disabled&&n.props.accessibilityState.disabled),true);
-  assert.equal(group.props.style.flexDirection,'row');fontScale=1.3;assert.equal(draw('denim').props.style.flexDirection,'column','Large text stacks the cards');
-  fontScale=1;width=328;assert.equal(draw('denim').props.style.flexDirection,'row','360 dp keeps two cards');width=288;assert.equal(draw('denim').props.style.flexDirection,'column');
+  assert.equal(group.props.style.flexDirection,'row');fontScale=2;assert.equal(draw('denim').props.style.flexDirection,'column','Large text stacks the cards');
+  fontScale=1;width=328;assert.equal(draw('denim').props.style.flexDirection,'row','360 dp keeps three cards');width=288;assert.equal(draw('denim').props.style.flexDirection,'row');fontScale=1.6;assert.equal(draw('denim').props.style.flexDirection,'column');
  }
  let tree=render();
  assert.equal(guard.dirty,false,'Unchanged settings leave without asking');assert.equal(guard.options.busy,false);assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));

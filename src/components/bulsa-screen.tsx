@@ -7,8 +7,10 @@ import { useResponsive } from '@/hooks/use-responsive';
 
 // One piece of paper grain, 600 x 400 dp, made of the pocket's grain. One piece is enough across a phone.
 const GRAIN = {
-  stitched: { image: require('../../assets/images/page-leather.png'), light: 0.1, dark: 0.22 },
+  stitched: { image: require('../../assets/images/page-leather.png'), light: 0.1, dark: 0.42 },
   denim: { image: require('../../assets/images/page-denim.png'), light: 0.14, dark: 0.22 },
+  // Shell is smooth.
+  capiz: null,
 } as const;
 /** Room above a page: at the top of a tab, and under the row with Back. A title brings 4 dp of its own. */
 export const PAGE_TOP = 12, UNDER_BACK = 2;
@@ -23,6 +25,7 @@ export const PageGrain = memo(function PageGrain() {
   const { width, height } = useWindowDimensions();
   const { dark, preferences } = useBulsaTheme();
   const grain = GRAIN[preferences.themeStyle];
+  if (!grain) return null;
   const across = Math.max(1, Math.ceil(width / GRAIN_WIDTH)), down = Math.max(1, Math.ceil(height / GRAIN_HEIGHT));
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
     {Array.from({ length: across * down }, (_, at) => <Image key={at} source={grain.image} fadeDuration={0} accessible={false}
