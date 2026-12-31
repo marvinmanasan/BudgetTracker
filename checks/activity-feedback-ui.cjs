@@ -10,8 +10,8 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={'../services/feedback':{withInteractionSound:action=>action,interactionSound() {},typingSound() {}},
  '@/components/centered-popup':{CenteredPopup:'Popup'},
  '@/components/money-review':{MoneyReview:'MoneyReview'},'@/lib/selected-deletion':load('src/lib/selected-deletion.ts'),'@/storage/selected-deletion':{deleteSelectedTransactions:async()=>{}},
- react:{createContext:value=>{const context={value};context.Provider=props=>{context.value=props.value;return props.children;};return context;},useContext:context=>context.value,useRef:()=>({current:null}),memo:component=>component,useDeferredValue:value=>value,useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
- 'expo-image':{Image:'Image'},'@/components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',Modal:'Modal'},
+ react:{createContext:value=>{const context={value};context.Provider=props=>{context.value=props.value;return props.children;};return context;},useContext:context=>context.value,useRef:()=>({current:null}),memo:component=>component,useDeferredValue:value=>value,useEffect(){},useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
+ 'expo-image':{Image:'Image'},'@/components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',ScrollView:'Scroll',StyleSheet:{create:styles=>styles,absoluteFill:{}},Modal:'Modal'},
  'expo-router':{useFocusEffect(fn){focusEffects.push(fn);},useLocalSearchParams:()=>params,useNavigation:()=>({setParams:p=>Object.assign(params,p)})},
  '@/hooks/use-safe-router':{useSafeRouter:()=>({push:r=>routes.push(r),back:()=>routes.push('back')})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})},'@/hooks/use-ledger':{useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}}),useLedger:()=>({data,loading:false,error:'',reload(){}})},
@@ -140,15 +140,19 @@ const views=()=>find(header(tree),'Segments');
 assert.deepEqual(views().props.options.map(option=>option.label),['List','Summary','Calendar']);
 const listed=find(tree,'List').props.sections.length;
 views().props.onChange('calendar');tree=render();
-assert(find(header(tree),'Calendar')&&!find(header(tree),'CategoryBreakdown')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'The calendar stands alone');
-assert.equal(find(tree,'List').props.sections.length,0);assert.equal(find(tree,'List').props.ListEmptyComponent,undefined);
-find(header(tree),'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
+// Every view stays built, so a switch only changes which one is seen, touched and read out.
+const page=type=>nodes(tree).find(n=>n.type?.name==='ViewPage'&&find(n,type)).props,box=nodes(tree).find(n=>n.type?.name==='ViewBox').type,listSeen=()=>nodes(tree).find(n=>n.type===box&&find(n,'List')).props.visible;
+// A hidden view lets every touch through to the one that shows, and the screen reader skips it.
+for(const visible of[true,false]){const {style,pointerEvents,importantForAccessibility}=box({visible,children:null}).props;assert.deepEqual([pointerEvents,importantForAccessibility,style.flat().some(s=>s&&s.opacity===0)],visible?['box-none','auto',false]:['none','no-hide-descendants',true]);}
+assert.deepEqual([listSeen(),page('SpendingSummary').visible,page('Calendar').visible],[false,false,true],'The calendar stands alone');
+assert.equal(find(tree,'List').props.sections.length,listed,'The rows are kept for the way back');
+find(tree,'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
 views().props.onChange('summary');tree=render();
-const totals=()=>find(header(render()),'SpendingSummary').props;
-assert(find(header(tree),'ActivityDoors')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'));assert.deepEqual(totals().value,{period:'month',chosen:null});
+const totals=()=>find(render(),'SpendingSummary').props;
+assert(find(tree,'ActivityDoors'));assert.deepEqual([listSeen(),page('SpendingSummary').visible,page('Calendar').visible],[false,true,false]);assert.deepEqual(totals().value,{period:'month',chosen:null});
 // A category of a whole month uses the month filter; other dates get their own chip. Going back keeps the dates.
 totals().onCategory('Food','2026-11-01','2026-11-30');tree=render();
-assert(nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'A tapped category opens the list');
+assert(listSeen(),'A tapped category opens the list');
 assert.deepEqual(chips(tree).map(c=>c.props.label),['November 2026','Expense','Food']);
 views().props.onChange('summary');totals().onChange({period:'week',chosen:'2026-11-10'});totals().onCategory('Food','2026-11-09','2026-11-15');tree=render();
 assert.deepEqual(chips(tree).map(c=>c.props.label),['2026-11-09 to 2026-11-15','Expense','Food'],'The month of the last tap is gone');
@@ -157,5 +161,5 @@ button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters'
 assert.deepEqual([find(tree,'Filters').props.month,find(tree,'Filters').props.filters.from],['2026-10',undefined],'A month replaces the days');
 views().props.onChange('summary');assert.equal(totals().value.period,'week');slots=[];tree=render();
 views().props.onChange('list');tree=render();assert.equal(find(tree,'List').props.sections.length,listed);
-standalone=true;slots=[];tree=render();assert(!views(),'The activity of one wallet is only a list');standalone=false;
+standalone=true;slots=[];tree=render();assert(!views()&&!nodes(tree).some(n=>n.type?.name==='ViewPage'),'The activity of one wallet is only a list');standalone=false;
 console.log('Activity feedback UI passed: staged filters, Cancel/Apply/Clear, wallet scope and guarded delete review. Native layout not covered.');

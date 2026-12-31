@@ -6,8 +6,8 @@ import { CenteredPopup } from '@/components/centered-popup';
 import { useBulsaLook } from '@/hooks/use-bulsa-theme';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeRouter } from '@/hooks/use-safe-router';
-import { createContext, memo, useCallback, useContext, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, SectionList, Text, TextInput, View, type SectionListRenderItemInfo } from 'react-native';
+import { createContext, memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { BackHandler, Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View, type SectionListRenderItemInfo, type ViewStyle } from 'react-native';
 import { BulsaScreen, PAGE_TOP, UNDER_BACK } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
@@ -47,7 +47,31 @@ function daySpent(rows: ActivityRow[]) {
 type ActivityView = 'list' | 'summary' | 'calendar';
 const VIEWS: Segment<ActivityView>[] = [{ value: 'list', label: 'List' }, { value: 'summary', label: 'Summary' }, { value: 'calendar', label: 'Calendar' }];
 const selectable = (item: ActivityRow) => item.type === 'expense' || item.type === 'income';
-const NO_SECTIONS: ActivitySection[] = [];
+
+// Summary and Calendar stay built beside the list, out of sight. Building a view again at each switch
+// dropped frames; now a switch only changes which one shows. Transparent and not `display: none`,
+// because the list would measure itself as empty and build its rows again.
+// The box around it lets touches through while it is hidden: a scroll view itself still takes them.
+function ViewBox({ visible, children }: { visible: boolean; children: ReactNode }) {
+  return <View pointerEvents={visible ? 'box-none' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+    style={[StyleSheet.absoluteFill, !visible && styles.unseen]}>{children}</View>;
+}
+/** What a hidden view holds waits with its changes until it is shown. */
+const Held = memo(function Held({ children }: { visible: boolean; children: ReactNode }) { return children; }, (before, after) => !before.visible && !after.visible);
+/** Summary or Calendar. It is built in a quiet moment after Activity opens, or at once when it is chosen. */
+function ViewPage({ visible, wait, top, content, children, ref }: { visible: boolean; wait: number; top: ReactNode; content: ViewStyle; children: ReactNode; ref: Ref<ComponentRef<typeof ScrollView>> }) {
+  const [built, setBuilt] = useState(false);
+  useEffect(() => {
+    let idle: number | undefined;
+    const timer = setTimeout(() => { idle = requestIdleCallback(() => setBuilt(true)); }, wait);
+    return () => { clearTimeout(timer); if (idle !== undefined) cancelIdleCallback(idle); };
+  }, [wait]);
+  if (!visible && !built) return null;
+  return <ViewBox visible={visible}><ScrollView ref={ref} style={styles.page} contentContainerStyle={content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    {top}
+    <Held visible={visible}>{children}</Held>
+  </ScrollView></ViewBox>;
+}
 
 const RowGap = () => <View style={{ height: 8 }} />;
 
@@ -128,6 +152,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   // The tapped choice slides at once; the page under it follows when it is ready.
   const shown = useDeferredValue(view);
   const list = useRef<SectionList<ActivityRow, ActivitySection>>(null);
+  const summaryPage = useRef<ComponentRef<typeof ScrollView>>(null), calendarPage = useRef<ComponentRef<typeof ScrollView>>(null);
   const [notice, setNotice] = useState('');
   const clearNotice = useCallback(() => setNotice(''), []);
   const [undoHeight, setUndoHeight] = useState<number | null>(null);
@@ -142,7 +167,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   // Each view starts at its top, not where the one before it was left.
   const show = useCallback((next: ActivityView) => {
     setNotice(''); setView(next);
-    list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+    for (const page of [list.current?.getScrollResponder(), summaryPage.current, calendarPage.current]) page?.scrollTo({ y: 0, animated: false });
   }, []);
   // A category in Summary lists its records of the same days. A whole month uses the month filter, which has its own arrows.
   const listCategory = useCallback((category: string, from: string, to: string) => {
@@ -262,12 +287,13 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   if (typeOption) activeFilters.push({ key: 'type', label: typeOption.label, icon: typeOption.icon, remove: () => setFilters(previous => ({ ...previous, type: undefined })) });
   if (filters.category) activeFilters.push({ key: 'category', label: filters.category, icon: symbolFor(filters.category), remove: () => setFilters(previous => ({ ...previous, category: undefined })) });
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
-  const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
+  const top = <>
     <Text accessibilityRole="header" style={ui.title}>Activity</Text>
     {!standalone && <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={show} />}
-    {data && shown === 'calendar' && <ActivityCalendar sections={records} onOpen={openRecord} />}
-    {data && shown === 'summary' && <><PeriodSummary data={data} value={summary} onChange={setSummary} onCategory={listCategory} /><ActivityDoors data={data} /></>}
-    {shown === 'list' && <><SearchField onEdit={clearNotice} />
+  </>;
+  const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
+    {top}
+    <SearchField onEdit={clearNotice} />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
@@ -292,22 +318,24 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     {/* Below the cards, next to the list they filter: tapping a category never moves the card under the finger. */}
     {activeFilters.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {activeFilters.map(chip => <Chip key={chip.key} kind="value" icon={chip.icon} label={chip.label} trailingClose accessibilityLabel={`Remove filter ${chip.label}`} onPress={() => { setNotice(''); chip.remove(); }} />)}
-    </View>}</>}
+    </View>}
   </View>;
   const showUndo = !!(undo.record || undo.error);
   // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
   const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 32;
   // The list reaches the edges of the screen, like every other page: records run on under the tab bar's line and cards keep their edges.
   const listTop = selecting || staleError ? 16 : standalone ? UNDER_BACK : PAGE_TOP;
+  const pageContent: ViewStyle = { paddingHorizontal: screenPadding, paddingTop: listTop, paddingBottom: listBottom, gap: 16 };
   return <BulsaScreen scrollable={false} header={standalone ? <BackButton disabled={blocked} /> : undefined} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
     <RefreshError error={staleError} retry={() => void reload()} />
-    {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <SectionList
-      style={{ flex: 1, marginHorizontal: -screenPadding, marginTop: -listTop, marginBottom: -32 }}
+    {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <View style={{ flex: 1, marginHorizontal: -screenPadding, marginTop: -listTop, marginBottom: -32 }}>
+    <ViewBox visible={shown === 'list'}><SectionList
+      style={styles.page}
       ref={list}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
-      sections={shown === 'list' ? sections : NO_SECTIONS}
+      sections={sections}
       extraData={renderRow}
       // Five screens of rows are kept ready each way. The usual ten made the first look at a long history slow.
       windowSize={11}
@@ -323,13 +351,22 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
           {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
         </View>;
       }}
-      ListEmptyComponent={shown !== 'list' ? undefined : <View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
+      ListEmptyComponent={<View style={[ui.card, { marginTop: 16, gap: 16, alignItems: 'center' }]}>
         <IconTile icon={filtering ? Icons.search : Icons.history} />
         <Text style={[ui.heading, { textAlign: 'center' }]}>{filtering ? 'No matching records' : 'No records yet'}</Text>
         <View style={{ alignSelf: 'stretch' }}><BulsaButton title={filtering ? 'Clear Filters' : 'Add Expense'} onPress={filtering ? clear : () => router.push('/entry')} /></View>
       </View>}
       renderItem={renderRow}
-    />}
+    /></ViewBox>
+    {data && !standalone && !selecting && <>
+      <ViewPage ref={summaryPage} visible={shown === 'summary'} wait={600} top={top} content={pageContent}>
+        <PeriodSummary data={data} value={summary} onChange={setSummary} onCategory={listCategory} /><ActivityDoors data={data} />
+      </ViewPage>
+      <ViewPage ref={calendarPage} visible={shown === 'calendar'} wait={1000} top={top} content={pageContent}>
+        <ActivityCalendar sections={records} onOpen={openRecord} />
+      </ViewPage>
+    </>}
+    </View>}
     {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}
       footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); setCardMonth(''); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
         <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={next => { setDraftMonth(next); setDraftFilters(previous => ({ ...previous, from: undefined, to: undefined })); }} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
@@ -365,3 +402,5 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
     </View>
   </BulsaScreen>;
 });
+
+const styles = StyleSheet.create({ page: { flex: 1 }, unseen: { opacity: 0 } });
