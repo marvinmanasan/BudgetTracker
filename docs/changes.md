@@ -17,7 +17,9 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - **Found while testing and fixed:** Android could cut off the last word of a button ("Add" for "Add category"), so button labels now have a little room (`LABEL_ROOM`). The fade over the tab bar darkened the Undo message.
 - **How it was checked.** All 116 checks, five of them new, lint and types. In Expo Go on Bulsa_API_36 with fictional records: expense, income, transfer, delete and Undo, quick add and Undo, hiding amounts, filters and select; about 35 screens; the three looks, light and dark; 320, 360 and 411 dp; 2× text.
 - **Speed** of 18 switches of the Activity views with 1,000 records, two rounds: late frames 21% and 18%. 3.1.1 had 18% and 14%.
-- Still open: the installed app, a real phone, and first use with an empty app.
+- **As an installed app** (an x86_64 release build with a test key, on Bulsa_API_36, fictional records). The update from 3.1.0 with 1,022 records left all 21 tables and every setting the same. First use with an empty app, backup, restore, and App Lock with a wrong and a right PIN work. Fixed there: text slid under the small line of a long sheet, a green check stood beside "None saved yet", and the note's edge covered the sign on the front bill.
+- **Speed of the installed app, 3.1.0 and 3.2.0, same records:** late frames in 18 switches of the Activity views 26% and 27%, now 17% and 15%; in 18 tab switches 35% and 31%, now 37% and 29%. Best cold start 1.30 s and 1.24 s, memory 264 and 244 MB.
+- Still open: a real phone.
 
 ---
 

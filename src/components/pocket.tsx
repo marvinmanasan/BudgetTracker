@@ -218,8 +218,8 @@ const FindPaper = memo(function FindPaper({ find, width, room }: { find?: Pocket
     top.set(withDelay(wait, withTiming(y, Motion.paper)));
     room.set(withDelay(wait, withTiming(down, Motion.paper)));
   }, [down, find?.open, room, top, y]);
-  // Closed it is only a small tab in the middle, so the bills stay in sight. The paper has no text then.
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: top.get() }, { scaleX: interpolate(top.get(), [-36, -8], [1, 0.3], Extrapolation.CLAMP) }] }));
+  // Closed it is only a small tab at the left, so the sign on the front bill stays in sight. The paper has no text then.
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: top.get() }, { scaleX: interpolate(top.get(), [-36, -8], [1, 0.22], Extrapolation.CLAMP) }], transformOrigin: 'left' }));
   if (find === undefined) return null;
   return <Animated.View pointerEvents={find ? 'auto' : 'none'} accessibilityElementsHidden={!find} importantForAccessibility={find ? 'auto' : 'no-hide-descendants'}
     style={[styles.paper, { width: width - 48, height: textHeight + 44 }, slide]}>

@@ -85,7 +85,7 @@ export default function BackupScreen() {
   return <BulsaScreen scrollRef={scroll} header={<ScreenTop title="Backup and Restore" disabled={busy} />}>
     <Text style={ui.caption}>Save a financial backup before changing phones or clearing app data.</Text>
     <View style={[ui.card, { gap: 14 }]}>
-      {cardHeader({ ...Icons.select, hue: 'green' }, 'Last backup', <Text style={ui.caption}>{lastBackupDate ? friendlyDate(displayDate(lastBackupDate)) : 'None saved yet'}</Text>)}
+      {cardHeader(lastBackupDate ? { ...Icons.select, hue: 'green' } : { ...Icons.low, hue: 'orange' }, 'Last backup', <Text style={ui.caption}>{lastBackupDate ? friendlyDate(displayDate(lastBackupDate)) : 'None saved yet'}</Text>)}
       <View style={{ gap: 10 }}>
         {Platform.OS === 'android' && <BulsaButton title="Save Backup to Device" icon={BackupIcons.download} disabled={busy} onPress={() => void run(async () => {
           if (await saveFinancialBackup(await createFinancialBackup())) {
