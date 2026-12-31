@@ -38,6 +38,19 @@
    ]
   },
   {
+   "name": "@expo-google-fonts/figtree",
+   "version": "0.4.1",
+   "license": "MIT AND OFL-1.1",
+   "ids": [
+    "MIT",
+    "OFL-1.1"
+   ],
+   "copyright": [
+    "Copyright (c) 2020 Expo",
+    "Figtree font: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree) (OFL-1.1). Bulsa added a peso sign to it."
+   ]
+  },
+  {
    "name": "@expo-google-fonts/material-symbols",
    "version": "0.4.53",
    "license": "MIT AND Apache-2.0",

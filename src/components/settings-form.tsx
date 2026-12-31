@@ -127,7 +127,7 @@ export function SettingsForm() {
     <View style={[ui.card, { paddingVertical: 12, gap: 2 }]}>
       <Text style={ui.caption}>{NAME_LABEL}</Text>
       {/* It reaches 8 past its line on both sides, so it is easy to touch. */}
-      <TextInput accessibilityLabel={NAME_LABEL} value={name} onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
+      <TextInput accessibilityLabel={NAME_LABEL} value={name} placeholder="Add your name" onChangeText={value => { typingSound(name, value); setName(value); setMessage(''); }} maxLength={60} editable={!saving} autoCapitalize="words"
         placeholderTextColor={C.muted} style={{ minWidth: 0, minHeight: 48, marginVertical: -8, paddingVertical: 0, paddingHorizontal: 0, color: C.text, fontSize: 18, fontWeight: '600' }} />
     </View>
 

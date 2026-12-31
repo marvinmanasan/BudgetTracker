@@ -19,7 +19,7 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 - App Lock with your phone's fingerprint, face or PIN.
 - Quick add with Undo, a daily thread with stars for days within budget, and a countdown to payday.
 - An alkansya for each savings goal, a 52-week ipon, a shareable month wrap, and patches to earn.
-- Two themes, Stitched leather and Denim pocket, in light and dark, with optional sounds and vibration.
+- Three themes, Leather, Denim and Capiz, in light and dark, with optional sounds and vibration.
 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 

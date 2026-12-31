@@ -171,7 +171,11 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/constants/bulsa.ts` | `THEME_COLORS`: the light and dark colors of each look. Never write a color in a screen; `accent` is for marks and links, `primary` and `onPrimary` for main buttons |
 | `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. `headingText` is a section heading, with a taller line for large text. Never add `fontWeight` to either, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
 | `src/hooks/use-bulsa-theme.tsx` | Gives screens the colors and font of the saved look (`themeStyle`) and Light/Dark choice in one object, so a new look needs one redraw |
-| `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
+| `src/components/theme-picker.tsx` | `ThemePicker`: the three look cards in Settings and in the card for people who update |
+| `src/constants/shape.ts`, `raised.ts` | Corners and shadows, the same in every look: one soft black shadow on light looks, an edge on dark ones |
+| `src/components/screen-top.tsx`, `src/hooks/use-tab-bar-space.ts` | The header of inner screens; the room every tab keeps for the floating bar |
+| `src/components/total-card.tsx`, `wallet-bar.tsx`, `src/lib/wallet-shares.ts` | Total Budget on a card, with the share of each wallet |
+| `src/components/bills.tsx`, `capiz-art.tsx` | The bills of the pocket, and the shell of Capiz |
 | `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |
 | `src/components/stitches.tsx` | Stitches, stars and `SewnBar` |
 | `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday, patches, bills, low amounts and kept daily amounts, read behind the splash screen |

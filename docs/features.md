@@ -38,7 +38,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - 8 patches: 7 days within budget, 7-day streak, ₱10,000 saved, Alkansya full, Month under the limit, and three for the season: Parol, Saranggola and Tag-ulan. The earlier patch 3 days at ₱0 stays for people who earned it.
 - **Patches and fabrics** in Budgets says how to earn the first patch, and opens the fabrics from the start.
 - A new patch waits until it is tapped to be sewn on. A sewn patch stays, even if a record is removed later.
-- Pocket fabrics: the theme's own leather or blue denim, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
+- Pocket fabrics: the theme's own leather, blue denim or shell, Canvas, Black denim, and Banig after 5 sewn patches. Each theme keeps its own choice.
 
 ## Bills and warnings
 
@@ -99,9 +99,9 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 
 - With an active spending limit, Budgets opens on its status card: what is left to spend, a bar and the share used. Without one, the month line comes first.
 - Tiles for Bills, Alkansya, Until sahod and Category limits, also before they are set up.
-- **Spending limits** holds the month line, New limit, Custom dates, Saved limits, Early warnings and monthly history when available. **Spending plans** shows there only when named plans from earlier versions exist.
+- **Spending limits** holds the month line, New limit, Saved limits, Early warnings and monthly history when available. **Spending plans** shows there only when named plans from earlier versions exist.
 - Returning to Budgets refreshes quietly. If a refresh fails, the figures stay and an error line offers **Try Again**.
-- **New limit** is one form: amount, Daily, Weekly, Monthly or Custom, and optional category limits. Review comes before saving. **Custom dates** opens the same form with Custom picked. Editing a saved limit opens on Review.
+- **New limit** is one form: amount, Daily, Weekly, Monthly or Custom, and optional category limits. Review comes before saving. Editing a saved limit opens on Review.
 - Daily, weekly and monthly limits repeat on calendar boundaries. Weeks run Monday through Sunday.
 - Custom date ranges include both dates. Only one custom limit can apply to a date. A recurring limit resumes when the custom range ends.
 - A new recurring limit that starts the same day as the current one replaces it. Bulsa asks first.
@@ -131,10 +131,10 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - After first launch, hold the Android app icon for Add Expense and Add Income. The shortcuts show no amounts and respect App Lock.
 
 - Optional display name for the greeting.
-- Theme: Stitched leather or Denim pocket, each in Light, Dark or System.
+- Theme: Leather, Denim or Capiz, each in Light, Dark or System. Total Budget sits in a pocket or on a card with a bar of the wallets.
 - Shortcuts to pocket fabrics and patches, the quick add editor and the payday setup.
 - Text size follows the phone.
-- Links to Manage Wallets, Reset Selected Data, and Backup and Restore.
+- Links to Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
 - App Lock: the phone's fingerprint, face or PIN at start and after 30 seconds away. Off by default. Not in backups. While on, the recent-apps preview is blank and screenshots are blocked.
 - Send Feedback: opens a new public GitHub issue in the browser with the app version filled in.

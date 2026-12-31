@@ -180,6 +180,10 @@ Wrong entries are the main risk in a manual tracker. Money changes show their ef
 
 Three changes save without a review since 3.0.0: a quick add, an alkansya coin and an ipon week. Each is a fixed amount shown on its button, saves in one tap, and has Undo for 5 seconds. With a review they would lose their point. The full forms still have one. *(December 24, 2026)*
 
+## One layout for three themes (2026-12-31)
+
+The owner approved 90 drawings with Capiz as a third theme and wants the same sizes, gaps and positions in all three. A theme changes only color, material and title font, so a screen never checks which one is on. The shadow follows a video the owner liked, a single black layer at 8%, but falls straight down like the light on the stitches. Live blur was left out because it can be slow on Android. The bills carry a peso sign and no number or face, so they are not a copy of real money.
+
 ## Two themes, approved as drawings
 
 The owner approved every 3.0.0 screen as a drawing and wants the app to match it 1 to 1. Stitched leather is the default and Denim pocket the second theme. A flat third theme was dropped. Gold on the Banig fabric is a little darker than drawn, because white text on the drawn gold was not readable (2.3:1). *(December 25, 2026)*

@@ -289,7 +289,7 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
         /* The row stands 40 high, and the field reaches 4 past it on both sides, so it is easy to touch. */
-        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, size), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, paddingVertical: 0, textAlignVertical: 'center' }} />
+        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, size), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, padding: 0, textAlignVertical: 'center' }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
     {footer}

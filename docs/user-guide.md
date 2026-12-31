@@ -281,7 +281,7 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 
 1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. **Edit** opens the limit.
 2. **Four tiles**, each with its newest status. Tap one to open it.
-3. **Spending limits.** The month line, **New limit** and **Custom dates**, and a card of rows. **Custom dates** starts a new limit with **Custom** picked.
+3. **Spending limits.** The month line, **New limit**, and a card of rows. For **Custom** picked, choose **New limit**, then **Custom**.
 4. **Patches and fabrics.** How to earn your first patch, then your newest patches. A new one waits here until you sew it on. **See all** opens every patch and the fabrics of your pocket.
 
 On the **month line**, use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it. When no spending limit applies today, the month line takes the place of the status card.
@@ -425,13 +425,13 @@ Progress updates from the corrected history. The savings goal, other contributio
 Open Settings with the settings icon button at the top right of Overview.
 
 - **Display Name (Optional):** shown in the greeting.
-- **Theme:** pick **Stitched leather** or **Denim pocket**, then **Light**, **Dark** or **System**. **System** follows your phone. Your choice applies when you tap **Save Settings**.
+- **Theme:** pick **Leather**, **Denim** or **Capiz**, then **Light**, **Dark** or **System**. **System** follows your phone. **Total Budget sits in** chooses a **Pocket** or a **Card** that shows how much each wallet holds. Your choice applies when you tap **Save Settings**.
 - **Show on Overview** lets you hide the **Bill reminder** and **Your thread** independently. Both are on initially. Tap **Save Settings**. Bills stay in Budgets and Your thread stays in Activity, Summary.
 - **Android shortcuts.** After opening Bulsa once, touch and hold the app icon. Choose **Add Expense** or **Add Income**. Unlock Bulsa if prompted. Review and confirm as usual.
 - **Shortcuts:** **Quick add** opens the chip editor and **Payday** opens your payday schedule.
 - Text size follows your phone's setting.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
-- **Your Records:** a list with **Manage Wallets**, **Reset Selected Data** and **Backup and Restore**. Tap a row to open it.
+- **Your Records:** a list with **Backup and Restore**, **App Lock** and **Reset Selected Data**. Tap a row to open it.
 - **App Lock:** asks for your fingerprint, face or phone PIN when Bulsa opens, and again after 30 seconds away. Set a screen lock on your phone first. Turning it on or off needs the same check. If you remove the phone's screen lock, Bulsa opens without asking, and you can still turn App Lock off. While App Lock is on, the recent-apps preview is blank and Android blocks screenshots of Bulsa.
 - **Send Feedback:** opens a public GitHub page in your browser. You need a GitHub account to post. Leave out balances and other private details.
 - **What's New:** everything new in this version. Tap a feature with an arrow to open it.

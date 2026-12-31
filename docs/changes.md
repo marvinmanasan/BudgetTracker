@@ -4,6 +4,23 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-31 — Capiz, a third theme, and one calmer layout for all themes (not published)
+
+- **Why.** The owner asked for a premium look with the feel of an iPhone app, first drawn and approved on 90 pictures. It uses only our own drawings and free, credited fonts.
+- **Capiz** is pale shell and deep sea green, light and dark. Its pocket is glass: a still drawing and a ready-made picture (`scripts/generate-capiz.cjs`), without live blur. Titles and money use Figtree. Figtree has no ₱, so `scripts/generate-peso-font.cjs` adds one made of its own P; its license allows that.
+- **One layout for Leather, Denim and Capiz** (`src/constants/shape.ts`, `raised.ts`): rounder cards, round icons, a floating tab bar, one header for inner screens (`screen-top.tsx`), and pop-ups that come up from below. Every card has the same soft black shadow, straight down; dark looks have a thin edge. Dark Leather is lighter, so its grain can be seen.
+- **Total Budget** sits in a pocket or on a card (Settings). The bills are bigger, with a peso sign and no number, so they do not look like copies of real money. The card shows how much each wallet holds (`wallet-shares.ts`), but nothing about shares while amounts are hidden.
+- **The limit card** has its link or Edit on the money's line, with small even gaps, on Overview and Budgets.
+- **Gone, because each has another way:** "Custom dates" (New limit, then Custom), "Cancel" in New quick add (the X), "Manage Wallets" in Settings (the Wallets tab), and the pencil in the Quick add list (tap the row).
+- **Moved or new:** App Lock is under Your Records. Backup shows the date of the last one, and Save is no longer fixed at the bottom. The month wrap and its shared picture name the month. Setting a starting balance has the Include switch, which saves at once.
+- Nobody's theme changes by itself, and new installs start with Leather. Two optional settings are new: `totalStyle` and `newLookSeen`. Records, backups and the database are untouched.
+- **Found while testing and fixed:** Android could cut off the last word of a button ("Add" for "Add category"), so button labels now have a little room (`LABEL_ROOM`). The fade over the tab bar darkened the Undo message.
+- **How it was checked.** All 116 checks, five of them new, lint and types. In Expo Go on Bulsa_API_36 with fictional records: expense, income, transfer, delete and Undo, quick add and Undo, hiding amounts, filters and select; about 35 screens; the three looks, light and dark; 320, 360 and 411 dp; 2× text.
+- **Speed** of 18 switches of the Activity views with 1,000 records, two rounds: late frames 21% and 18%. 3.1.1 had 18% and 14%.
+- Still open: the installed app, a real phone, and first use with an empty app.
+
+---
+
 ## 2026-12-31 — Large text, smoother Activity, and new categories in Quick add (3.1.1, build 27, not published)
 
 - **Whole amounts before you confirm.** With large text a review popup could end in "…" instead of the cents. The popup's margin grew from 16 to 24 in 3.0.0, but the amount still counted on 16. Both now take their room from `popupContentWidth` in `src/lib/responsive.ts`: new and changed expenses and income, transfers, balance adjustments, Total Budget changes and the bill sheet. The saved amounts were always right.
