@@ -97,7 +97,7 @@ Every screen adapts to the phone width and the phone font setting (`fontScale`).
 
 | Piece | Role |
 |---|---|
-| `src/lib/responsive.ts` | Pure functions, tested in `checks/responsive.cjs`: `screenPadding`, `contentWidth`, `estimateTextWidth`, `longestWord`, `fitColumns`, `columnWidth`, `chipColumns`, `chipIconSize` and `shouldStack`. |
+| `src/lib/responsive.ts` | Pure functions, tested in `checks/responsive.cjs`: `screenPadding`, `contentWidth`, `estimateTextWidth`, `longestWord`, `fitColumns`, `columnWidth`, `chipColumns`, `chipIconSize`, `shouldStack` and `popupContentWidth`, the room inside `CenteredPopup`. |
 | `src/hooks/use-responsive.ts` | `useResponsive()` returns `width`, `fontScale`, `compact` (below 380 dp), `screenPadding` and `contentWidth`. |
 | `src/components/bulsa-symbol.tsx` | `BulsaSymbol`, an icon whose frame grows with the font setting on Android so it is never clipped. |
 
@@ -135,7 +135,7 @@ Rules for new UI:
 
 ## Daily features
 
-The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections. Activity keeps saved ordering separate for transactions, transfers and balance changes so IDs can repeat across record types. Opening Filters collects the choices from the full ledger in one pass.
+The Activity tab switches between the list, `period-summary.tsx` and `activity-calendar.tsx`. All three stay built and `ViewBox` shows one of them, so a switch builds nothing. Compare months is its own screen. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections. Activity keeps saved ordering separate for transactions, transfers and balance changes so IDs can repeat across record types. Opening Filters collects the choices from the full ledger in one pass.
 
 Plain search retains one nonempty result for each immutable list. A longer normalized query can search those matches when it contains the earlier query. A broader or unrelated search starts with the original list. Filters always use the requested scope. A new ledger or wallet list gets its own search results. The weak reference lets the results go when the list is no longer in use.
 
@@ -169,7 +169,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
 | `src/lib/category-icons.ts` | Preset icons, the 20 earlier ready-made icons (kept for saved categories), emoji rules (`isEmoji`, `pickEmoji`), `categorySymbol` (own-key lookup) |
 | `src/constants/bulsa.ts` | `THEME_COLORS`: the light and dark colors of each look. Never write a color in a screen; `accent` is for marks and links, `primary` and `onPrimary` for main buttons |
-| `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. Never add `fontWeight` to it, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
+| `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. `headingText` is a section heading, with a taller line for large text. Never add `fontWeight` to either, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
 | `src/hooks/use-bulsa-theme.tsx` | Gives screens the colors and font of the saved look (`themeStyle`) and Light/Dark choice in one object, so a new look needs one redraw |
 | `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
 | `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |

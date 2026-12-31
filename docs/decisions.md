@@ -2,6 +2,10 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## Activity keeps its three views built (3.1.1)
+
+List, Summary and Calendar stay on the screen together, and only one is seen, touched and read out. Building a view at each switch dropped frames on the owner's phone. The price is some memory while Activity is open. Hidden views are transparent and not `display: none`, because the list would then build its rows again.
+
 ## Finished days keep their star (3.1.0)
 
 A star compares a day's spending with the amount that day had. Recalculating the past after a bill or limit edit took away stars that were already earned. The owner chose that a change counts from that day on. Bulsa saves the old amount only for days that a change would have moved, and not a verdict, so an expense added late still counts. *(December 30, 2026)*

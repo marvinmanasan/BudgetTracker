@@ -1,5 +1,16 @@
 # Bulsa Release Notes
 
+## 3.1.1 — Android Build 27
+
+Not published yet.
+
+- With large text, a review always shows the full amount with its cents.
+- Switching between List, Summary and Calendar in Activity is smoother.
+- Make a new category while you add or change a quick add.
+- Large text: headings are no longer cut off at the bottom, and Calendar shows − and + under a day in place of tiny figures.
+- Calendar also says the income of the chosen day.
+- The Budgets tiles have a lighter shadow on the light looks.
+
 ## 3.1.0 — Android Build 26
 
 Released December 31, 2026.

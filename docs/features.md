@@ -7,7 +7,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - Total Budget pocket across included wallets. A tap on it hides or shows the total and the wallet balances, also after a restart.
 - After a saved expense or income, its bill moves out of or into the pocket and the total counts to its new value. Bulsa stays on the screen the entry was started from.
 - Add Expense and Add Income buttons.
-- **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week.
+- **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week. A new category can be made in the quick add's own form.
 - Bill reminder: one line, only while a bill is late or due within 3 days. Settings can hide it.
 - A card for the active spending limit, with a bar and the share used.
 - **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**. Settings can hide it.

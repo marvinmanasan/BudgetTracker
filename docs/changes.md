@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-31 — Large text, smoother Activity, and new categories in Quick add (3.1.1, build 27, not published)
+
+- **Whole amounts before you confirm.** With large text a review popup could end in "…" instead of the cents. The popup's margin grew from 16 to 24 in 3.0.0, but the amount still counted on 16. Both now take their room from `popupContentWidth` in `src/lib/responsive.ts`: new and changed expenses and income, transfers, balance adjustments, Total Budget changes and the bill sheet. The saved amounts were always right.
+- **Whole headings.** From Android 14, large text grows the line less than the letters, which cut off the bottoms of g, p and y. Over 1.3× a heading has a taller line (`headingText`). Room below the text was tried first and did not help. Usual text sizes look the same.
+- **Calendar with large text** shows − and + under a day in place of figures that had to shrink. The line under the month now says the income of the chosen day too, at every size.
+- **Activity rows** put an amount from ₱100,000.00 above the words a little earlier, because it squeezed them into four lines at 1.3×.
+- **Wallets.** The "i" beside Total Budget no longer touches the words with large text.
+- **Switching List, Summary and Calendar dropped frames** on the owner's phone in 3.1.0. Each switch built the next view again. The three views now stay built, and a switch changes which one shows. Summary and Calendar are built shortly after Activity opens, and wait with their changes while hidden.
+- **Quick add** has **New** under its categories, with the same name and emoji window as Add Expense (`choice-editor.tsx`, taken out of `category-picker.tsx`).
+- **Budgets tiles** have a lighter shadow on the light looks. Dark looks, the pocket, main buttons and other cards are as before.
+- **Speed of 18 switches with 1,000 records**, Expo Go on Bulsa_API_36, before and after: late frames 31% and 18% in the first round, 25% and 14% in the second. Frames over 100 ms in the first round 8 and 3, the longest 350 and 200 ms. The first look at each view still has a short stop.
+- **How it was checked.** All 111 checks, two of them new, lint and types. In Expo Go with fictional records: reviews from ₱999 to ₱1,000,000 at 2×, at 360, 384 and 411 dp; headings and tiles in both looks, light and dark; a new category from Quick add, then seen in Add Expense; and touches, search, filters and select in every view of Activity. That last test found that a hidden Calendar took the touches meant for Summary, which is fixed.
+- Still open: this version as an installed app, and the switching on a real phone.
+
+---
+
 ## 2026-12-31 — 3.1.0 published
 
 - The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.1.0) has the APK and its notes. The README, features page and release notes link to it.
