@@ -84,8 +84,8 @@ export const ActivityCompare = memo(function ActivityCompare({ data }: { data: L
       <Text accessibilityLiveRegion="polite" style={ui.caption}>{theirs ? days : `Nothing was recorded on these days of ${then}, so there is nothing to compare with.`}</Text>
     </View>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      <TotalCard title="Income" centavos={mine.incomeCentavos} note={note(earned)} better={theirs && earned ? earned > 0 : undefined} />
       <TotalCard title="Expenses" centavos={mine.spentCentavos} note={note(spent)} better={theirs && spent ? spent < 0 : undefined} />
+      <TotalCard title="Income" centavos={mine.incomeCentavos} note={note(earned)} better={theirs && earned ? earned > 0 : undefined} />
     </View>
     <View style={{ gap: 10 }}>
       <View style={[pair, { alignItems: 'center', rowGap: 4 }]}>

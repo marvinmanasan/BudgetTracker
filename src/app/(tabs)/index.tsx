@@ -12,6 +12,7 @@ import { cardLook } from '@/components/overview-parts';
 import { Greeting } from '@/components/overview-greeting';
 import { OverviewPocket } from '@/components/overview-pocket';
 import { OverviewThread } from '@/components/overview-thread';
+import { OverviewTotals } from '@/components/overview-totals';
 import { PocketPicture } from '@/components/pocket-picture';
 import { QuickAddSection } from '@/components/quick-add-section';
 import { QuickSuggestionCard } from '@/components/quick-suggestion-card';
@@ -58,6 +59,7 @@ export default function Index() {
       <QuickAddSection />
       <QuickSuggestionCard transactions={records.transactions} />
       <SpendingPlanPreview data={records} />
+      <OverviewTotals data={records} />
       {preferences.overviewThread !== false && <OverviewThread />}
     </>}
   </BulsaScreen>;

@@ -65,13 +65,14 @@ mocks['../hooks/use-ledger'].useSaveAction=()=>({busy:false,error:'',clearError(
  const pick=value=>nodes(render()).find(n=>n.type==='SegmentedControl').props.onChange(value);
  assert(text(render()).includes('This Month'),'The month is the default period, as drawn');
  const totals=nodes(render()).filter(n=>n.props?.label==='Income'||n.props?.label==='Expenses');
- assert.deepEqual(totals.map(n=>[n.props.label,n.props.centavos]),[['Income',50],['Expenses',300]],'One income/expense pair replaces the monthly summary');
+ assert.deepEqual(totals.map(n=>[n.props.label,n.props.centavos]),[['Expenses',300],['Income',50]],'Expenses on the left, income on the right');
+ assert(!nodes(stats({data:summaryData,value:shownPeriod,onChange(){}})).some(n=>n.type==='CategoryBreakdown'),'On Overview only the totals, without the categories');
  assert(!button(render(),'View All Statistics'));{const card=nodes(render()).find(n=>n.type==='CategoryBreakdown');assert.deepEqual([card.props.period.totalCentavos,card.props.period.categories.length],[300,2],'The categories are of the same dates as the totals');card.props.onSelect('Food');assert.deepEqual(listed.pop(),['Food','2026-11-01','2026-11-30']);}
  const period=()=>nodes(render()).find(n=>n.type==='SegmentedControl');assert.equal(period().props.label,'Period');assert.deepEqual(period().props.options.map(o=>o.label),['Day','Week','Month','Year']);assert.equal(period().props.value,'month');pick('day');assert(text(render()).includes('Today'));assert(text(render()).includes('Nov 27, 2026'));{const next=button(render(),'Next Day');assert.equal(next.props.disabled,next.props.accessibilityState.disabled,'Next arrow exposes its disabled state');}period().props.onChange('week');assert.equal(period().props.value,'week');assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();assert(text(render()).includes('Nov 16–22, 2026'));assert(text(render()).includes('Weekly Summary'));button(render(),'Back to Today').props.onPress();assert(text(render()).includes('Nov 23–29, 2026'));button(render(),'Previous Week').props.onPress();period().props.onChange('year');assert(text(render()).includes('Jan 1 – Dec 31, 2026'),'Changing the period returns to the current range');
  const home=fs.readFileSync('src/app/(tabs)/index.tsx','utf8'),greeting=fs.readFileSync('src/components/overview-greeting.tsx','utf8');
- const order=['<OverviewPocket','<OverviewActions','<BillReminder','<QuickAddSection','<SpendingPlanPreview','<OverviewThread'].map(part=>home.indexOf(part));
+ const order=['<OverviewPocket','<OverviewActions','<BillReminder','<QuickAddSection','<SpendingPlanPreview','<OverviewTotals','<OverviewThread'].map(part=>home.indexOf(part));
  assert(order.every((at,index)=>at>0&&(index===0||at>order[index-1])),'Overview keeps the order of the plan: daily things first');
- assert(!/<(PeriodSummary|OverviewSavings|OverviewBills)/.test(home),'Totals live in Activity, and savings and the list of bills in Budgets');
+ assert(!/<(PeriodSummary|OverviewSavings|OverviewBills)/.test(home),'Savings and the list of bills live in Budgets');
  assert(!/OverviewShortcuts|PaydayLowCard/.test(home),'Sahod, alkansya, patches and the month wrap live in Budgets and Activity');
  assert(home.includes('overviewBills !== false')&&home.includes('overviewThread !== false'),'The bill reminder and the thread show until they are turned off');
  assert(!home.includes('View Wallets'),'Home does not repeat the View Wallets link');

@@ -4,6 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2027-01-01 — Size keeps the bottom buttons, and expenses and income on Overview (not published)
+
+- **Bug in 3.2.0.** After a change of Size from Auto or Compact to Comfortable, Save Settings and the tab bar ended below the screen until Bulsa was closed and opened again. Records were never affected.
+- **Cause.** `FitView` had a width and height in percent at most scales, but `flex: 1` at scale 1. Yoga keeps the first height it works out for flex (`computedFlexBasis`), so the taller height of the earlier scale stayed: 2740 px on a screen of 2400.
+- **Fix.** `fitBox` in `src/lib/fit.ts` gives every scale a width and a height, so only the values change. The same covers a change of text size or window that crosses scale 1.
+- **Overview** shows expenses and income by day, week, month and year again (`overview-totals.tsx`), between the limit card and Your thread. It uses the `PeriodSummary` of Activity without its categories, and has its own dates.
+- **Expenses left, income right** on Overview, in Activity's Summary and in Compare months. The rest of Summary is as before.
+- **How it was checked.** The bug was first repeated in the installed 3.2.0 at 360 dp. New checks failed before the change and pass now. All 122 checks, lint and types. In Expo Go on Bulsa_API_36 with fictional records: all six changes between the sizes at 360 dp, and three each at 320 and 432 dp, with Save Settings and the four tabs measured on the screen after each; the new section in all six looks, at 320 dp and with 2× text; every period, an earlier month and Back to Today; Activity's Summary and Compare months.
+- Still open: this change as an installed app, and on a real phone.
+
+---
+
 ## 2027-01-01 — Bulsa 3.2.0 (Android build 29) released, with its documents
 
 - **Why.** The user guide, README, architecture, features and data model did not name every new part of 3.2.0.

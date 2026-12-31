@@ -37,15 +37,15 @@ function TotalCard({ label, centavos, width, scope }: { label: 'Income' | 'Expen
 /** The time that is looked at. chosen: any day of it, or null to follow today across midnight. */
 export type SummaryPeriod = { period: SpendingPeriod; chosen: string | null };
 
-/** Income, spending and categories of a day, week, month or year. One choice of dates changes them all. */
+/** Spending, income and categories of a day, week, month or year. One choice of dates changes them all. */
 export const PeriodSummary = memo(function PeriodSummary({ data, value: { period, chosen }, onChange, onCategory }: {
   data: Ledger; value: SummaryPeriod; onChange: (value: SummaryPeriod) => void;
-  /** A tapped category, with the first and last day it was counted for. */ onCategory: (category: string, start: string, end: string) => void;
+  /** A tapped category, with the first and last day it was counted for. Without it only the totals show. */ onCategory?: (category: string, start: string, end: string) => void;
 }) {
   const today = useCurrentDate(), ui = useUI();
   const { colors } = useBulsaLook();
   const { fontScale, contentWidth } = useResponsive();
-  // Income/Expenses cards stack when two typical amounts cannot sit side by side. Amounts may shrink to 75%
+  // Expenses/Income cards stack when two typical amounts cannot sit side by side. Amounts may shrink to 75%
   // to stay on one line, so the fit uses 75% of the amount width plus card padding.
   const amountWidth = estimateTextWidth('₱1,000.00', 18, fontScale, true);
   const cardNeeds = Math.max(amountWidth * 0.75, estimateTextWidth('Expenses', 14, fontScale)) + 2 * CARD_PADDING;
@@ -81,10 +81,10 @@ export const PeriodSummary = memo(function PeriodSummary({ data, value: { period
     {range.start !== current.start && <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={withInteractionSound(() => setChosen(null), 'selection')} style={styles.today}><Text style={ui.backLabel}>Back to Today</Text></Pressable>}
     {result.value ? <>
       <View style={{ flexDirection: stackCards ? 'column' : 'row', gap: 10 }}>
-        <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} scope={range.start + range.end} />
         <TotalCard label="Expenses" centavos={result.value.totalCentavos} width={cardWidth} scope={range.start + range.end} />
+        <TotalCard label="Income" centavos={result.value.incomeCentavos} width={cardWidth} scope={range.start + range.end} />
       </View>
-      <ActivityCategoryBreakdown key={range.start + range.end} data={data} period={result.value} onSelect={category => { if (category) onCategory(category, range.start, range.end); }} />
+      {onCategory && <ActivityCategoryBreakdown key={range.start + range.end} data={data} period={result.value} onSelect={category => { if (category) onCategory(category, range.start, range.end); }} />}
     </> : <Text style={ui.error}>{result.error}</Text>}
   </View>;
 });

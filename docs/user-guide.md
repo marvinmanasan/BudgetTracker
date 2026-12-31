@@ -60,7 +60,8 @@ From top to bottom, Overview shows:
 3. **Add Expense** and **Add Income**, each with its own icon.
 4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Touch and hold a chip to save it once with another price; its usual price stays. Tap **Edit** to add, change, order or remove chips. You can have 6. After the same expense three times in 60 days, a card offers a chip for it: tap **Add** or **Not now**.
 5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, one line shows what you spent this month and **Set a limit**. Tap **Budgets ›** to open Budgets.
-6. **Your thread.** Each day with a record gets a stitch. Tap **Spent nothing today** if you did not spend. **Undo** takes it back. Tap the month to see the whole month, and tap a loose day to add what you missed.
+6. **Expenses and income.** Choose **Day**, **Week**, **Month** or **Year**. The arrows show an earlier or later one, and **Back to Today** returns. Expenses are on the left and income on the right. **Summary** in Activity has the same totals with the categories, and its own dates.
+7. **Your thread.** Each day with a record gets a stitch. Tap **Spent nothing today** if you did not spend. **Undo** takes it back. Tap the month to see the whole month, and tap a loose day to add what you missed.
 
 While a bill is late or due within 3 days, one line about it shows under Add Expense and Add Income. Tap it to record the payment, move it or skip it. With more than one, it opens **Bills**. A bill with **Remind me** off shows only when it is late.
 

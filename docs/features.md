@@ -11,6 +11,7 @@ What Bulsa 3.2.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - **Home screen widget** (Android): the quick adds, saved with one tap without opening Bulsa, with Undo. With App Lock on, a tap opens Bulsa and asks first. No balances.
 - Bill reminder: one line, only while a bill is late or due within 3 days. Settings can hide it.
 - A card for the active spending limit, with a bar and the share used.
+- **Expenses and income** of a day, week, month or year, with arrows to other dates.
 - **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**. Settings can hide it.
 - Backup reminder when a backup is due.
 - A card about the new version, once after an update. **What's New** in Settings opens the list again.
