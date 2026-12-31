@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: c1fdde386551bbc50de8ee2c7a9d557da0da7bed # premium-look
+  SOURCE: 915f6898f23ff8873b7fcdfc17bdb2cd6ea56191 # premium-look
   VERSION: 3.2.0
   BUILD: 28
   # The certificate of every published Bulsa APK. An APK with another one cannot update the app.
