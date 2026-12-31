@@ -4,7 +4,7 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
-## 2026-12-31 — Capiz, a third theme, and one calmer layout for all themes (not published)
+## 2026-12-31 — Capiz, a third theme, and one calmer layout for all themes (3.2.0, build 28, not published)
 
 - **Why.** The owner asked for a premium look with the feel of an iPhone app, first drawn and approved on 90 pictures. It uses only our own drawings and free, credited fonts.
 - **Capiz** is pale shell and deep sea green, light and dark. Its pocket is glass: a still drawing and a ready-made picture (`scripts/generate-capiz.cjs`), without live blur. Titles and money use Figtree. Figtree has no ₱, so `scripts/generate-peso-font.cjs` adds one made of its own P; its license allows that.

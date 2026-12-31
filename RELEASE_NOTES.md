@@ -1,5 +1,16 @@
 # Bulsa Release Notes
 
+## 3.2.0 — Android Build 28
+
+Not published yet.
+
+- **Capiz**, a third theme: pale shell and deep sea green, light and dark. Your theme stays as it is until you choose another.
+- **Pocket or card:** keep Total Budget in a pocket, or on a card that shows how much each wallet holds.
+- A softer layout in every theme: rounder cards, one light shadow, a floating tab bar, and pop-ups that come up from below.
+- Bigger bills in the pocket, with a peso sign.
+- The spending limit card is smaller, with its link beside the amount.
+- Your records are the same as before.
+
 ## 3.1.1 — Android Build 27
 
 Not published yet.
