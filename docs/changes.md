@@ -4,6 +4,19 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2027-01-01 — Every size change tested, and four more size bugs fixed (3.2.1, build 30, not published)
+
+- **Why.** After the bug with Save Settings the owner asked for a check of every situation in which the size can change.
+- **Tiles in Budgets** stayed at half width after a change to Comfortable, and one below another after a change back. Their `flexBasis` followed the width, and Yoga keeps its first value. They use `width` now, and so do the amounts of the payday screen and the dates of the bill sheet.
+- **Last tab on a second row.** After scaling, a page could be a part of a pixel wide, and Android draws whole pixels, so four tabs that fit exactly no longer did. A phone of 720 pixels showed it in Compact, and one of 432 dp in Auto. `wholePixels` picks the nearest scale with a whole page, and `columnWidth` leaves a hair free.
+- **Old window width.** React Native's window size stayed the old one when the window changed while Bulsa was open (foldables, two apps side by side). `useWindow` and `FitRoot` take the measured page from the safe-area library.
+- **Two Settings pages.** What's New opened a second Settings above the first. The first kept its older choices, and saving there would have brought them back. What's New now returns to a page that is already open.
+- **How it was checked,** as an installed app (the x86_64 test build with the new JavaScript, on Bulsa_API_36, fictional records). Each page was photographed after a live change and again after a restart at the same size, and the two pictures compared. All six changes between Auto, Compact and Comfortable, 11 pictures each, on a 720 x 1600 screen: 59 of 66 matched by themselves, and 7 scrolled pages were the same but had stopped a few pixels apart. All 38 screens with the window changed while open, narrower and wider: the only differences were a start picture, repeated and right, and the keyboard focus of New limit. 15 widths from 350 to 468 dp changed while open, eight screen shapes, 1.3× and 2× text, and half the height. Also a name being typed, six quick changes in a row, leaving without saving, theme and size in one save, the review of an expense, the Undo message, dragging quick adds and wallets in each size, and App Lock. The bugs were first seen in pictures or failing checks. All 122 checks, lint and types.
+- Known and unchanged: Android starts Bulsa's page again when the phone's text size or display size changes, so an entry that was not saved is lost.
+- Still open: a real phone, a real foldable, and Android's own split screen.
+
+---
+
 ## 2027-01-01 — Size keeps the bottom buttons, and expenses and income on Overview (not published)
 
 - **Bug in 3.2.0.** After a change of Size from Auto or Compact to Comfortable, Save Settings and the tab bar ended below the screen until Bulsa was closed and opened again. Records were never affected.
