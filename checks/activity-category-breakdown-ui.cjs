@@ -28,8 +28,8 @@ assert(output.includes('Transport')&&output.includes('₱246.00'),'Second catego
 assert(!output.includes('Salary')&&!output.includes('Bills')&&!output.includes('Old'),'Income, other wallets and other months are excluded');
 assert(!output.includes('Expenses only'),'Footer paragraph removed');
 assert(icons.includes('Food')&&icons.includes('Transport'),'Rows use the category icon');
-const bars=nodes(tree).filter(n=>n.type==='View'&&typeof n.props.style?.width==='string').map(n=>n.props.style.width);
-assert.deepEqual(bars,['100%','20%'],'Bars are proportional to the largest category');
+const pieces=t=>nodes(t).filter(n=>n.type==='View'&&n.props.style?.flexBasis===0).map(n=>n.props.style.flexGrow);
+assert.deepEqual(pieces(tree),[124300/148900,24600/148900],'Each piece of the bar is as long as its share');
 toggle(tree).props.onPress();tree=render({data,month:'',walletId:'cash'});output=text(tree);
 assert.equal(toggle(tree).props.accessibilityState.expanded,false);assert(output.includes('Spending · December')&&!output.includes('Food'),'Collapsed card keeps only its heading');
 toggle(tree).props.onPress();tree=render({data,month:'',walletId:'cash'});assert(text(tree).includes('Food'),'Card expands again');
@@ -46,6 +46,7 @@ row(choose({selected:'Food'}),'Food').props.onPress();assert.deepEqual(pick.pop(
 const many={...data,transactions:Array.from({length:8},(_,i)=>({id:'m'+i,type:'expense',amountCentavos:(8-i)*1000,category:'C'+i,walletId:'cash',date:'2026-12-02'}))};
 const shownRows=t=>nodes(t).filter(n=>n.type==='Pressable'&&/^C\d,/.test(n.props.accessibilityLabel??'')).length;
 assert.equal(shownRows(choose({data:many})),5,'Long months start with the five largest');
+assert.equal(pieces(choose({data:many})).length,6,'The other categories are one last piece');assert(Math.abs(pieces(choose({data:many})).reduce((a,b)=>a+b)-1)<1e-9,'The bar is whole');
 assert(row(choose({data:many,selected:'C7'}),'C7'),'A chosen small category stays visible');
 nodes(choose({data:many})).filter(n=>n.type==='Pressable').at(-1).props.onPress();assert.equal(shownRows(choose({data:many})),8,'Show all lists the rest');
 // Activity's Summary hands over its own totals: a plain heading, always open.
@@ -53,4 +54,4 @@ slots=[];pick.length=0;const summary={totalCentavos:1000,categories:[{category:'
 tree=render({data,period:summary,onSelect:(...args)=>pick.push(args)});assert(text(tree).includes('Spending by category')&&!toggle(tree)&&!text(tree).includes('Transport'));
 row(tree,'Food').props.onPress();assert.equal(pick.pop()[0],'Food');
 assert(text(render({data,period:{totalCentavos:0,categories:[],name:'in this week'}})).includes('No expenses in this week.'));
-console.log('Activity category breakdown UI passed: default expanded, collapse toggle, month and wallet scope, expense-only totals, icons, proportional bars and empty state.');
+console.log('Activity category breakdown UI passed: default expanded, collapse toggle, month and wallet scope, expense-only totals, icons, one bar of shares and empty state.');

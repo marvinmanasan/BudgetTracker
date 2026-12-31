@@ -7,6 +7,7 @@ import { FLOAT_SHADOW, messageColors } from '../constants/raised';
 import { dismissSavingsUndo, undoSavings, useSavingsTaps } from '../hooks/savings-undo';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
+import { useMessageBottom } from '../hooks/use-tab-bar-space';
 import { interactionSound } from '../services/feedback';
 
 const RISE = { duration: 240, easing: Easing.bezier(0.16, 1, 0.3, 1) }, SHOW = { duration: 160 };
@@ -16,11 +17,11 @@ const RISE = { duration: 240, easing: Easing.bezier(0.16, 1, 0.3, 1) }, SHOW = {
 export function SavingsUndoHost() {
   const { undo, undoing, undoError } = useSavingsTaps();
   const path = usePathname();
-  const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets(), bottom = useMessageBottom();
   const { screenPadding } = useResponsive();
   if (!undo) return null;
   // Savings has no pinned button. On the other screens the bar stays above the tabs and the pinned buttons.
-  return <View pointerEvents="box-none" style={[styles.place, { left: screenPadding, right: screenPadding, bottom: insets.bottom + (path === '/savings' ? 24 : 96) }]}>
+  return <View pointerEvents="box-none" style={[styles.place, { left: screenPadding, right: screenPadding, bottom: path === '/savings' ? insets.bottom + 24 : bottom }]}>
     <Bar text={undo.message} error={undoError} busy={undoing} />
   </View>;
 }

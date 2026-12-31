@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
 import { SOFT_SHADOW } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import { longDay } from '../lib/day-names';
 import type { DayState, ThreadDay } from '../lib/thread';
 import { interactionSound } from '../services/feedback';
@@ -116,8 +117,8 @@ export const ThreadMonth = memo(function ThreadMonth({ month, days, offset, toda
   const [chosen, setChosen] = useState({ month, at: -1 });
   if (pickedAt >= 0 ? pickedAt !== chosen.at || month !== chosen.month : chosen.at >= 0 && month !== chosen.month) setChosen({ month, at: pickedAt });
   const boxAt = chosen.month === month && chosen.at >= 0 ? layout.place(chosen.at) : null;
-  return <View style={{ width, height: layout.height, borderRadius: 20, boxShadow: SOFT_SHADOW }}>
-    <FabricPanel width={width} height={layout.height} radius={20} look={look} />
+  return <View style={{ width, height: layout.height, borderRadius: SHAPE.card, boxShadow: SOFT_SHADOW }}>
+    <FabricPanel width={width} height={layout.height} radius={SHAPE.card} look={look} />
     {boxAt && <Fade on={pickedAt >= 0} first={false} lands={false} wait={0}>
       <View style={{ position: 'absolute', left: boxAt.x - size.width / 2 - 1.25, top: boxAt.y + 1.75, width: size.width + 2.5, height: size.height + 2.5, borderRadius: 11.25, borderWidth: 2.5, borderColor: look.text, backgroundColor: 'rgba(0,0,0,0.32)' }} />
     </Fade>}

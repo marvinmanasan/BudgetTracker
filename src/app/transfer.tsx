@@ -9,11 +9,13 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { Divider, raised, ReviewAmount } from '../components/flow-parts';
 import { useResponsive } from '../hooks/use-responsive';
 import { BulsaScreen } from '../components/bulsa-screen';
+import { ScreenTop } from '../components/screen-top';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, walletIdIcon, friendlyDate, type SymbolName } from '../components/bulsa-ui';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { showSavedMessage } from '../components/saved-toast';
+import { SHAPE } from '../constants/shape';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -26,6 +28,8 @@ import { recordTransfer } from '../storage/wallets';
 import type { Transfer } from '../types/wallet';
 import type { Transaction } from '../types/transaction';
 
+// "+ Add" as a whole line of the card.
+const addLine = { width: '100%', minHeight: 54, borderWidth: 0, borderRadius: 0, paddingHorizontal: 0, justifyContent: 'flex-start' } as const;
 const arrowSymbol: SymbolName = { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' };
 
 function parseFeeToCentavos(value: string): number | null {
@@ -181,26 +185,27 @@ export default function TransferScreen() {
     const balance = balanceOf(walletId);
     return <Pressable accessibilityRole="button" accessibilityLabel={`${caption}: ${name ?? 'Choose wallet'}`} accessibilityValue={balance === undefined ? undefined : { text: formatCentavos(balance) }}
       accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(() => setPicker(side), 'open')}
-      style={({ pressed }) => [ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 80, padding: 16, opacity: busy ? 0.45 : pressed ? 0.75 : 1 }]}>
+      style={({ pressed }) => [ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 84, opacity: busy ? 0.45 : pressed ? 0.75 : 1 }]}>
       <IconTile icon={name ? walletIdIcon(walletId) : Icons.wallet} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={ui.caption}>{caption}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 }}>
-          <Text style={[ui.body, { fontWeight: '600', flexShrink: 1 }, !name && { color: C.muted }]}>{name ?? 'Choose wallet'}</Text>
-          {balance !== undefined && <Text style={ui.body}>{formatCentavos(balance)}</Text>}
+      {/* The balance goes under the name when both do not fit. */}
+      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
+        <View style={{ flexShrink: 1 }}>
+          <Text style={ui.caption}>{caption}</Text>
+          <Text style={[ui.body, { fontSize: 17, fontWeight: '600' }, !name && { color: C.muted }]}>{name ?? 'Choose wallet'}</Text>
         </View>
+        {balance !== undefined && <Text style={[ui.body, { fontSize: 15, marginLeft: 'auto', color: C.muted }]}>{formatCentavos(balance)}</Text>}
       </View>
       <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />
     </Pressable>;
   }
   function walletRow(wallet: (typeof choices)[number]) {
-    const rowBase = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 64, borderRadius: 16 };
+    const rowBase = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 64, borderRadius: SHAPE.chip };
     if (!wallet.configured) return <Pressable key={wallet.id} accessibilityRole="button" accessibilityLabel={`Set Up ${wallet.name}`} accessibilityState={{ disabled: busy }} disabled={busy}
       onPress={withInteractionSound(() => setUpWallet(wallet.id), 'open')}
       style={({ pressed }) => ({ ...rowBase, paddingVertical: 10, paddingLeft: 12, paddingRight: 14, borderWidth: 1, borderColor: C.track, backgroundColor: C.surface, opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
       <IconTile icon={walletIdIcon(wallet.id)} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>{wallet.name}</Text>
-      <View style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 12, ...raised(C) }}>
+      <View style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: SHAPE.pill, ...raised(C) }}>
         <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.accent }}>Set up</Text>
       </View>
     </Pressable>;
@@ -226,11 +231,10 @@ export default function TransferScreen() {
     </Pressable>;
   }
   const ready = !loading && !readError && !!data && !!balances;
-  return <BulsaScreen key="transfer" header={<BackButton disabled={busy} />} footer={ready ? <>
+  return <BulsaScreen key="transfer" header={<ScreenTop title="Transfer" disabled={busy} />} footer={ready ? <>
     {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
     <BulsaButton title="Review Transfer" disabled={busy} onPress={prepare} />
   </> : undefined}>
-    <Text accessibilityRole="header" style={ui.title}>Transfer</Text>
     {!ready ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
     {review && <CenteredPopup plain onClose={() => setReview(null)} busy={busy} footer={<>
       <BulsaButton title={busy ? 'Saving…' : 'Confirm Transfer'} disabled={busy} onPress={() => void confirm()} />
@@ -267,14 +271,14 @@ export default function TransferScreen() {
       {!!review.record.note && <Text style={[ui.caption, { textAlign: 'center' }]}>Note: {review.record.note}</Text>}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: 10 }}>
         {walletCard('from')}
         {walletCard('to')}
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Swap wallets" accessibilityState={{ disabled: busy }} disabled={busy}
             onPress={withInteractionSound(() => setPair({ from: to, to: from }))} hitSlop={4}
-            style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, ...raised(C), alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : pressed ? 0.75 : 1 })}>
-            <BulsaSymbol name={Icons.swap} size={20} tintColor={C.accent} accessible={false} />
+            style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, backgroundColor: C.primary, /* A ring of the page, so the button cuts into both cards. */ boxShadow: `0px 0px 0px 5px ${C.background}`, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <BulsaSymbol name={Icons.swap} size={24} tintColor={C.onPrimary} accessible={false} />
           </Pressable>
         </View>
       </View>
@@ -286,33 +290,39 @@ export default function TransferScreen() {
         <Text style={[ui.caption, { flexShrink: 1 }]}>{names.get(from) ? `Total from ${names.get(from)}` : 'Total'}</Text>
         <Text style={[ui.caption, { color: C.text, fontWeight: '600' }]}>{formatCentavos(totalPreview)}</Text>
       </View> : undefined} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
-        <DateChip label="Date" value={date} onChange={setDate} disabled={busy} />
-        {!showFee && <Chip kind="add" label="Transfer/Cash-out fee" disabled={busy} onPress={() => setShowFee(true)} style={{ maxWidth: '100%' }} />}
-        {!showNote && <Chip kind="add" label="Add note" disabled={busy} onPress={() => setShowNote(true)} style={{ maxWidth: '100%' }} />}
+      {/* Date, fee and note: one line each. The last two open into a field in their place. */}
+      <View style={[ui.card, { paddingVertical: 2, gap: 0 }]}>
+        <View style={{ minHeight: 54, paddingVertical: 5, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }}>
+          <Text style={[ui.body, { fontWeight: '500' }]}>Date</Text>
+          <DateChip label="Date" value={date} onChange={setDate} disabled={busy} />
+        </View>
+        <Divider />
+        {!showFee && <Chip kind="add" label="Transfer/Cash-out fee" disabled={busy} onPress={() => setShowFee(true)} style={addLine} />}
+        {showFee && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, marginRight: -14 }}>
+          <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>Transfer/Cash-out fee</Text>
+          <Text accessible={false} style={[ui.body, { fontWeight: '600' }]}>₱</Text>
+          <TextInput accessibilityLabel="Transfer/Cash-out fee" value={fee} onChangeText={text => { typingSound(fee, text); setFee(text); }} editable={!busy} autoFocus keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted}
+            style={[{ minWidth: 64, maxWidth: '45%', minHeight: 48, paddingVertical: 0, textAlign: 'right', fontSize: 16, fontWeight: '600', color: C.text }]} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove fee" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(removeFee)}
+            style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <BulsaSymbol name={Icons.close} size={20} tintColor={C.muted} accessible={false} />
+          </Pressable>
+        </View>}
+        <Divider />
+        {!showNote && <Chip kind="add" label="Add note" disabled={busy} onPress={() => setShowNote(true)} style={addLine} />}
+        {showNote && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54 }}>
+          <Text style={ui.caption}>Note</Text>
+          <TextInput accessibilityLabel="Note" value={note} onChangeText={text => { typingSound(note, text); setNote(text); }} editable={!busy} autoFocus multiline placeholderTextColor={C.muted}
+            style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, fontSize: 16, lineHeight: 24, color: C.text }} />
+        </View>}
       </View>
-      {showFee && <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingLeft: 16, paddingRight: 4 }]}>
-        <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>Transfer/Cash-out fee</Text>
-        <Text accessible={false} style={[ui.body, { fontWeight: '600' }]}>₱</Text>
-        <TextInput accessibilityLabel="Transfer/Cash-out fee" value={fee} onChangeText={text => { typingSound(fee, text); setFee(text); }} editable={!busy} autoFocus keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted}
-          style={[{ minWidth: 64, maxWidth: '45%', minHeight: 48, paddingVertical: 0, textAlign: 'right', fontSize: 16, fontWeight: '600', color: C.text }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel="Remove fee" accessibilityState={{ disabled: busy }} disabled={busy} onPress={withInteractionSound(removeFee)}
-          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <BulsaSymbol name={Icons.close} size={20} tintColor={C.muted} accessible={false} />
-        </Pressable>
-      </View>}
-      {showNote && <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4, paddingHorizontal: 16 }]}>
-        <Text style={ui.caption}>Note</Text>
-        <TextInput accessibilityLabel="Note" value={note} onChangeText={text => { typingSound(note, text); setNote(text); }} editable={!busy} autoFocus multiline placeholderTextColor={C.muted}
-          style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, fontSize: 16, lineHeight: 24, color: C.text }} />
-      </View>}
     </>}
     {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={busy} onPress={() => { setReview(null); void reload(); }} /></>}
     {picker && <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.48)' }} />
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 20 + insets.bottom, gap: 12 }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.track }} />
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: SHAPE.sheet, borderTopRightRadius: SHAPE.sheet, paddingTop: 10, paddingHorizontal: 20, paddingBottom: 20 + insets.bottom, gap: 12 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.track }} />
           <Text accessibilityRole="header" style={[ui.heading, { paddingHorizontal: 4 }]}>{picker === 'from' ? 'Transfer from' : 'Transfer to'}</Text>
           {/* Keyed by side so the list remounts (and scrolls to the top) when switching From/To. */}
           <ScrollView key={picker} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>

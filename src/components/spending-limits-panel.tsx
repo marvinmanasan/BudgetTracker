@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useSpendingLimits } from '../hooks/use-spending-limits';
-import { useResponsive } from '../hooks/use-responsive';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
@@ -14,13 +13,15 @@ import type { Ledger } from '../types/wallet';
 import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
-import { Chip, IconTile, Icons, ListRow } from './bulsa-ui';
+import { IconTile, Icons, ListRow } from './bulsa-ui';
 import { FeatureTile, LimitsSection, ManageIcons, ManageRow, TileGrid } from './manage-row';
-import { CadencePill, StatusAmount, briefRange } from './budget-period-card';
-import { SoftButton, SpendingProgress, SpentLine } from './monthly-limit-notice';
+import { briefRange } from './budget-period-card';
+import { LIMIT_CARD, LimitAmount } from './limit-amount';
+import { EndLink } from './overview-parts';
+import { SpendingProgress, SpentLine } from './monthly-limit-notice';
 
 // Budgets layout: the active limit's status card (or `status` without one), one tile for each feature, then
-// everything about spending limits: `status`, New limit / Custom dates, and one card of rows.
+// everything about spending limits: New limit beside the heading, `status`, and one card of rows.
 // `status` is the month line or a chosen older plan; `manage(ruleActive)` draws the rows that belong to it.
 // `tiles` and `rows` show in every state. `monthCategories` is the fourth tile until a limit brings its own caps.
 export function SpendingLimitsPanel({ data, periods, status, tiles, monthCategories, manage, rows }: { data: Ledger; periods: BudgetPeriod[]; status: ReactNode; tiles?: ReactNode; monthCategories?: ReactNode; manage?: (ruleActive: boolean) => ReactNode; rows?: ReactNode }) {
@@ -30,7 +31,6 @@ export function SpendingLimitsPanel({ data, periods, status, tiles, monthCategor
   const today = useCurrentDate();
   const router = useSafeRouter();
   const ui = useUI();
-  const { fontScale } = useResponsive();
   const active = resolveSpendingLimit(rules, periods, today);
   const rule = rules.find(item => item.id === active?.id);
   // A failed read never hides the rest: Bills, Alkansya and History stay reachable.
@@ -45,7 +45,7 @@ export function SpendingLimitsPanel({ data, periods, status, tiles, monthCategor
     try { allocations = limitAllocations(rule); }
     catch (cause) { allocationError = cause instanceof Error ? cause.message : 'Check the category limits.'; }
   }
-  const summary = active && rule ? `${rule.cadence} active` : rules.length ? `${rules.length} saved` : 'None yet';
+  const summary = active && rule ? `${rule.cadence}, active` : rules.length ? `${rules.length} saved` : 'None yet';
   const open = (route: Parameters<typeof router.push>[0]) => { setList(false); setCategories(false); router.push(route); };
   const editRule = (item: SpendingLimit, section?: 'categories') => open({ pathname: '/spending-limit', params: section ? { id: item.id, edit: section } : { id: item.id } });
 
@@ -58,16 +58,10 @@ export function SpendingLimitsPanel({ data, periods, status, tiles, monthCategor
         value={allocationError ? 'Check limits' : allocations.length ? `${allocations.length} set` : 'Not set'}
         onPress={() => allocations.length ? setCategories(true) : editRule(rule, 'categories')} /> : monthCategories}
     </TileGrid>
-    <LimitsSection above={<>
-    {active && rule && status}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      <SoftButton style={{ flexGrow: 1, flexBasis: 140 * fontScale }} icon={Icons.plus} title="New limit" accessibilityLabel="New Spending Limit" onPress={() => router.push('/spending-limit')} />
-      {/* A plan is a limit for dates you choose, so this starts the limit form with Custom picked. */}
-      <SoftButton style={{ flexGrow: 1, flexBasis: 140 * fontScale }} icon={Icons.calendar} title="Custom dates" accessibilityLabel="New Plan for Custom Dates"
-        onPress={() => router.push({ pathname: '/spending-limit', params: { cadence: 'Custom' } })} />
-    </View>
-    </>}>
-      <ManageRow icon={ManageIcons.limits} title="Saved limits" text="See or edit" value={summary}
+    {/* A limit for dates you choose starts here too, with Custom on the form. */}
+    <LimitsSection above={active && rule && status}
+      link={<EndLink chevron={false} title="New limit" accessibilityLabel="New Spending Limit" onPress={() => router.push('/spending-limit')} />}>
+      <ManageRow title="Saved limits" spoken="See or edit" value={summary}
         onPress={() => rules.length ? setList(true) : router.push('/spending-limit')} />
       {manage?.(!!(active && rule))}
       {rows}
@@ -134,15 +128,13 @@ export function SpendingLimitCard({ data, period, rule }: { data: Ledger; period
   try { spent = periodSpending(data, period); }
   catch { return <Text style={ui.error}>Could not calculate spending.</Text>; }
   const remaining = period.limitCentavos - spent;
-  const status = spendingLimitStatus(remaining);
-  return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, { gap: 16, padding: 16 }]}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <CadencePill icon={rule.cadence === 'Custom' ? Icons.calendar : Icons.repeat} label={`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`} />
-      <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel="Edit Limit" onPress={() => router.push({ pathname: '/spending-limit', params: { id: rule.id } })} />
+  return <View accessibilityLabel={`${rule.cadence} limit`} style={[ui.card, LIMIT_CARD.card]}>
+    <View style={LIMIT_CARD.top}>
+      <Text style={ui.caption}>{`${rule.cadence} · ${briefRange(period.startDate, period.endDate, today)}`}</Text>
+      <LimitAmount remaining={remaining} spoken={spendingLimitStatus(remaining)} words={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'}
+        action={{ label: 'Edit', accessibilityLabel: 'Edit Limit', onPress: () => router.push({ pathname: '/spending-limit', params: { id: rule.id } }) }} />
     </View>
-    <StatusAmount remaining={remaining} accessibilityLabel={status}
-      caption={remaining < 0 ? 'over limit' : remaining === 0 ? 'at your limit' : 'left to spend'} />
-    <View style={{ gap: 8 }}>
+    <View style={LIMIT_CARD.use}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
       <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>

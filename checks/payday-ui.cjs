@@ -52,7 +52,7 @@ const native = {
   '../hooks/use-responsive': { useResponsive: () => ({ width: 390, contentWidth: 342, screenPadding: 24, fontScale: 1 }) },
   '../services/feedback': { feedback() {}, interactionSound() {}, typingSound() {}, withInteractionSound: work => work },
   './bulsa-ui': { SegmentedControl: 'Segments', Icons: parts }, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './bulsa-button': { BulsaButton: 'Button' }, './motion-views': { SelectionFade: 'Fade' },
-  '../constants/motion': { Motion: {} }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
+  '../constants/motion': { Motion: {} }, '../constants/type': { displayText: () => ({}), liftHeading: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
 };
 native['../components/bulsa-ui'] = native['./bulsa-ui'];
 native['./days-button'] = native['../components/days-button'] = { DaysButton: 'Button' };

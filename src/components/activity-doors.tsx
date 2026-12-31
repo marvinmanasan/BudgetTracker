@@ -17,7 +17,7 @@ import { DailyIcons } from './overview-parts';
 
 const CompareRow = memo(function CompareRow() {
   const router = useSafeRouter(), text = 'This month beside an earlier one';
-  return <DoorRow icon={{ ...Icons.calendar, hue: 'blue' }} title="Compare months" text={text} spoken={`Compare months. ${text}`} onPress={() => router.push('/compare-months')} />;
+  return <DoorRow icon={{ ...Icons.swap, hue: 'blue' }} title="Compare months" text={text} spoken={`Compare months. ${text}`} onPress={() => router.push('/compare-months')} />;
 });
 
 const ThreadRow = memo(function ThreadRow() {

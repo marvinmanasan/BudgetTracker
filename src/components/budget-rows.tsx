@@ -17,8 +17,8 @@ export function sahodLine({ until, waiting }: PaydayView): { value: string; low:
   const { days, payday, state, countText, showFirst, perDayCentavos } = until;
   if (waiting) return { value: 'Sahod today. Add it', low: false };
   if (state === 'past' || days === null || !payday) return { value: countText, low: false };
-  const count = showFirst ? 'Petsa de peligro' : `${days} ${days === 1 ? 'day' : 'days'}`;
-  return { value: perDayCentavos === null ? count : `${count}, ${perDayPesos(perDayCentavos)} a day`, low: showFirst };
+  const count = showFirst ? 'Petsa de peligro' : `${days} ${days === 1 ? 'day' : 'days'}`, amount = perDayCentavos === null ? '' : `${perDayPesos(perDayCentavos)} a day`;
+  return { value: showFirst && amount ? `${count}, ${amount}` : amount || count, low: showFirst };
 }
 
 /** It turns red on a low day. */
@@ -33,7 +33,7 @@ export function billsValue(view: BillsView): { value: string; warning: boolean }
   const { count, overdue, before, beforeCentavos, done } = view;
   if (!count) return { value: 'Add your first', warning: false };
   if (overdue.length) return { value: `${overdue.length} overdue`, warning: true };
-  if (before.length) return { value: `${shortPesos(beforeCentavos)} due`, warning: false };
+  if (before.length) return { value: `${shortPesos(beforeCentavos)} ${view.sahod ? 'before sahod' : 'due'}`, warning: false };
   return { value: done.length ? 'All paid' : 'None due', warning: false };
 }
 
@@ -52,5 +52,5 @@ export function AlkansyaTile() {
 export function WarningsManageRow() {
   const router = useSafeRouter(), { limitWarnings: on = NO_WARNINGS } = useBulsaTheme().preferences;
   const value = [on.at80 && '80%', on.at90 && '90%'].filter(Boolean).join(' and ');
-  return <ManageRow icon={ManageIcons.warnings} title="Early warnings" text="Before you reach a limit" value={value || 'Off'} onPress={() => router.push('/limit-warnings')} />;
+  return <ManageRow title="Early warnings" spoken="Before you reach a limit" value={value || 'Off'} onPress={() => router.push('/limit-warnings')} />;
 }

@@ -44,15 +44,15 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
   return <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
     onLayout={event => setHeight(Math.ceil(event.nativeEvent.layout.height))}
     style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: SHAPE.sheet, borderTopRightRadius: SHAPE.sheet, backgroundColor: C.surface, boxShadow: floatShadow(C) }, slide]}>
-    <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 24, paddingHorizontal: screenPadding, paddingBottom: 24 + insets.bottom, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+    <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 20, paddingHorizontal: screenPadding, paddingBottom: 28 + insets.bottom, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text accessibilityRole="header" style={ui.heading}>{shown.isToday ? 'Today' : longDay(shown.date)}</Text>
           <Text accessibilityLiveRegion="polite" style={error ? ui.error : ui.caption}>{error || (shown.noSpend === 'unmark' ? 'Nothing was spent on this day.' : LINES[shown.state])}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={withInteractionSound(onClose, 'close')}
-          style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
-          <BulsaSymbol name={Icons.close} size={24} tintColor={C.muted} accessible={false} />
+          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
+          <BulsaSymbol name={Icons.close} size={24} tintColor={C.text} accessible={false} />
         </Pressable>
       </View>
       <DaysButton title="Add Expense" icon={Icons.expense} disabled={busy} onPress={() => onAddExpense(shown.date)} />

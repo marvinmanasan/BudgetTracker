@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
-import { Chip } from '../components/bulsa-ui';
+import { Chip, Icons } from '../components/bulsa-ui';
 import { cardLook } from '../components/overview-parts';
 import { QuickAddRow, useRowHeights } from '../components/quick-add-list';
 import { QuickAddForm } from '../components/quick-add-popups';
+import { ScreenTop } from '../components/screen-top';
 import { UndoMessage } from '../components/undo-message';
 import { quickAddsResource, showSaved } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
@@ -99,11 +100,10 @@ export default function QuickAdds() {
     setForm(null);
   }
   const full = chips.length >= MAX_QUICK_ADDS;
-  return <View style={styles.screen}><BulsaScreen header={<BackButton />}>
-    <View>
-      <Text accessibilityRole="header" style={ui.title}>Quick add</Text>
-      <Text style={[styles.small, { color: C.muted }]}>One tap saves the expense. Drag the dots to reorder.</Text>
-    </View>
+  return <View style={styles.screen}><BulsaScreen header={<ScreenTop title="Quick add">
+    <Chip kind="value" icon={Icons.plus} label="New" accessibilityLabel="New quick add" disabled={!data || full} style={[styles.add, { backgroundColor: C.selected }]} onPress={() => { setProblem(''); setForm({ chip: null }); }} />
+  </ScreenTop>}>
+    <Text style={[styles.small, { color: C.muted }]}>One tap saves the expense. Drag the dots to reorder.{data && <Text> {chips.length} of {MAX_QUICK_ADDS} used.{full ? ' Remove one to add another.' : ''}</Text>}</Text>
     {!data ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       {chips.length > 0 && <View style={[cardLook(C), { height: total }]}>
         {/* Always in the saved order, so that a row is moved and never drawn anew. */}
@@ -112,10 +112,6 @@ export default function QuickAdds() {
           onEdit={item => { setProblem(''); setForm({ chip: item }); }} onRemove={item => void remove(item)} onHold={hold} onDrop={() => { setHeld(null); void saveOrder(ids); }} onStep={step} />)}
       </View>}
       {!!problem && <Text accessibilityLiveRegion="polite" style={ui.error}>{problem}</Text>}
-      <View style={styles.more}>
-        <Chip kind="add" label="New quick add" disabled={full} style={styles.add} onPress={() => { setProblem(''); setForm({ chip: null }); }} />
-        <Text style={[styles.small, { color: C.muted }]}>{chips.length} of {MAX_QUICK_ADDS} used{full ? '. Remove one to add another.' : ''}</Text>
-      </View>
     </>}
     {form && <QuickAddForm key={form.chip?.id ?? 'new'} chip={form.chip} chips={chips} onClose={() => setForm(null)} onSave={save} />}
   </BulsaScreen>
@@ -125,7 +121,6 @@ export default function QuickAdds() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  more: { gap: 8 },
   small: { fontSize: 14, lineHeight: 20 },
-  add: { minHeight: 52 },
+  add: { minHeight: 48, boxShadow: undefined },
 });

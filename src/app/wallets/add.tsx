@@ -3,20 +3,20 @@ import { useBulsaTheme } from '../../hooks/use-bulsa-theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { BackButton, Field, useUI } from '../../components/bulsa-form';
+import { Field, useUI } from '../../components/bulsa-form';
 import { BulsaButton } from '../../components/bulsa-button';
 import { BulsaSwitch } from '../../components/bulsa-switch';
 import { BulsaScreen } from '../../components/bulsa-screen';
+import { ScreenTop } from '../../components/screen-top';
 import { BulsaSymbol } from '../../components/bulsa-symbol';
-import { AmountCard, IconTile, Icons, InfoHint } from '../../components/bulsa-ui';
+import { AmountCard, Icons, InfoHint } from '../../components/bulsa-ui';
 import { showSavedMessage } from '../../components/saved-toast';
 import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useSaveAction } from '../../hooks/use-ledger';
 import { newRecordId, parseBalance } from '../../lib/form-money';
 import { duplicateWalletName, createWallet } from '../../storage/wallets';
 
-// Add Wallet (2026-12 redesign, "Add wallet" draft): icon + title header, name card, big starting
-// balance card, Include switch card, the starting-balance explainer, and Add Wallet pinned at the bottom.
+// Add Wallet: title beside Back, name card, big starting balance card, Include switch card, the starting-balance explainer, and Add Wallet pinned at the bottom.
 export default function AddWallet() {
   const router = useRouter();
   const { setup } = useLocalSearchParams<{ setup?: string }>();
@@ -42,26 +42,20 @@ export default function AddWallet() {
       router.back();
     }
   }
-  return <BulsaScreen header={<BackButton disabled={busy} />} footer={<>
+  return <BulsaScreen header={<ScreenTop title="Add Wallet" disabled={busy} />} footer={<>
     {!!error && error !== duplicateWalletName && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
     <BulsaButton title={busy ? 'Saving…' : 'Add Wallet'} disabled={busy} onPress={() => void save()} />
   </>}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconTile icon={Icons.wallet} size={56} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={ui.title}>Add Wallet</Text>
-        <Text style={ui.caption}>A money source you track yourself.</Text>
-      </View>
-    </View>
+    <Text style={ui.caption}>A money source you track yourself.</Text>
     <Field label="Wallet Name" value={name} onChangeText={value => { setName(value); if (error === duplicateWalletName) clearError(); }} maxLength={60} editable={!busy} placeholder="My Bank"
       issue={error === duplicateWalletName ? error : undefined} />
-    <AmountCard label="Starting Balance (PHP)" emphasis value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
+    <AmountCard label="Starting Balance (PHP)" value={amount} onChangeText={setAmount} editable={!busy} keyboardType="numeric" />
     {setup === 'intro' && <InfoHint text="If you have ₱500 today, enter 500. You can also start at zero." />}
-    <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 4, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-      <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text }}>Include in Total Budget</Text>
+    <View style={[ui.card, { paddingVertical: 8, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <Text style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>Include in Total Budget</Text>
       <BulsaSwitch accessibilityLabel="Include in Total Budget" value={included} onValueChange={withInteractionSound(setIncluded, 'toggle')} disabled={busy} />
     </View>
-    {setup !== 'intro' && <View style={[ui.card, { padding: 16, flexDirection: 'row', gap: 12 }]}>
+    {setup !== 'intro' && <View style={[ui.card, { flexDirection: 'row', gap: 12 }]}>
       <BulsaSymbol name={Icons.info} size={20} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={ui.body}>Enter the balance before the transactions you will record.</Text>

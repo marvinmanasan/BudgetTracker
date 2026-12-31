@@ -1,19 +1,19 @@
-import { feedback, withInteractionSound } from '../services/feedback';
+import { feedback } from '../services/feedback';
 import { CenteredPopup } from './centered-popup';
 import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useCallback, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Keyboard, type ScrollView, Text, type TextInput, View } from 'react-native';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
 import { showSavedMessage } from './saved-toast';
-import { BackButton, Field, ReadState, useUI } from './bulsa-form';
+import { Field, ReadState, useUI } from './bulsa-form';
 import { CategoryPicker } from './category-picker';
 import { BulsaButton } from './bulsa-button';
 import { ExpenseLimitPreview, ExpenseLimitReviewRow } from './expense-limit-preview';
 import { MoneyReview } from './money-review';
-import { BulsaScreen } from './bulsa-screen';
+import { BeforeAfter, SheetAmount, SheetChoice, SheetDateRow, SheetRow, SheetRows, SheetScreen, SheetTop } from './bottom-sheet';
 import { BulsaSymbol } from './bulsa-symbol';
-import { AmountCard, ChangeAmounts, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
+import { IconTile, Icons, InfoHint, SegmentedControl, friendlyDate, walletIdIcon, type Segment } from './bulsa-ui';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { billsResource, dayAmountsResource } from '../hooks/daily-store';
@@ -33,8 +33,10 @@ import type { EntryStart } from '../lib/entry-params';
 import { nextBillDate } from '../lib/bills';
 import { monthDay, shortDay } from '../lib/day-names';
 import { useCurrentDate } from '../hooks/use-current-date';
+import { useResponsive } from '../hooks/use-responsive';
+import { popupContentWidth } from '../lib/responsive';
 import { BillTile } from './bill-row';
-import { Divider, ReviewAmount, StartNote } from './flow-parts';
+import { RealMoney, StartNote } from './flow-parts';
 import { HueTile } from './overview-parts';
 
 const ENTRY_TYPES: Segment<Transaction['type']>[] = [
@@ -52,7 +54,7 @@ export function EntryForm({ original, start }: { original?: Transaction; start?:
 /** start: values another screen filled in. They count as untouched, so leaving them asks nothing. */
 export function EntryFields({ original: incoming, ledger, start }: { original?: Transaction; start?: EntryStart; ledger: ReturnType<typeof useLedger> }) {
   const router = useSafeRouter();
-  const ui = useUI(), today = useCurrentDate();
+  const ui = useUI(), today = useCurrentDate(), { width, fontScale } = useResponsive();
   const [original] = useState(incoming);
   const initial = original ? transactionDraft(original) : start;
   const initialWalletId = original?.walletId ?? null;
@@ -98,7 +100,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   const [baseline] = useState(() => ({ amount, category, date, payment, note, type }));
   const dirty = amount !== baseline.amount || category !== baseline.category || date !== baseline.date ||
     (walletTouched && selectedWalletId !== (initialWalletId ?? defaultWalletId)) || payment !== baseline.payment || note !== baseline.note || type !== baseline.type;
-  // Any way out (‹ Back, Cancel, the phone's Back, a link) asks "Discard changes?" while there are typed changes.
+  // Any way out (Close, Cancel, the phone's Back, a link) asks "Discard changes?" while there are typed changes.
   const { discardPopup, allowLeave } = useDiscardGuard(dirty, { busy });
   const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/'); }, [router]);
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -107,7 +109,7 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   const [issue, setIssue] = useState<{ field: 'amount' | 'date'; message: string } | null>(null);
   function report(field: 'amount' | 'date', message: string) {
     setIssue({ field, message });
-    // The date is a chip that opens the calendar, so only the amount takes keyboard focus.
+    // The date is a row that opens the calendar, so only the amount takes keyboard focus.
     if (field === 'amount') amountRef.current?.focus();
     scroll.current?.scrollTo({ y: Math.max(0, positions.current[field] - 12), animated: false });
     AccessibilityInfo.announceForAccessibility(message);
@@ -213,29 +215,31 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
     void ledgerResource.refreshIfStale(); void dayAmountsResource.refreshIfStale(); void billsResource.refreshIfStale();
   }
 
-  if (picker) return <BulsaScreen header={<BackButton title="‹ Back to Transaction" onPress={() => setPicker(false)} />}>
-    <Text accessibilityRole="header" style={ui.title}>Choose Wallet</Text>
+  const walletPicker = picker && <CenteredPopup plain onClose={() => setPicker(false)}>
+    <SheetTop title="Choose Wallet" onClose={() => setPicker(false)} />
     {loading || readError || !balances ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
-      {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map(w => {
-        const available = expenseAvailable(w, original);
-        const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
-        return <Pressable key={w.id} disabled={insufficient} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }, selectedWalletId === w.id && { backgroundColor: colors.selected }, insufficient && { backgroundColor: colors.excluded }]} accessibilityRole="radio" accessibilityState={{ checked: selectedWalletId === w.id, disabled: insufficient }} onPress={withInteractionSound(() => { setWalletTouched(true); if (!w.configured && type === 'expense') {
-          setSetupWallet({ id: w.id, previous: data });
-          router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
-        } else { setWalletId(w.id); setPicker(false); setIssue(null); } }, 'open')}>
-          <IconTile icon={walletIdIcon(w.id)} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[ui.body, { fontWeight: '600' }]}>{w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}</Text>
-            <Text style={ui.body}>{w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}</Text>
-            <Text style={ui.caption}>{insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? 'Included in Total Budget' : 'Not Included'}</Text>
-          </View>
-          {!insufficient && <BulsaSymbol name={selectedWalletId === w.id ? Icons.check : Icons.chevron} size={20} tintColor={selectedWalletId === w.id ? colors.accent : colors.muted} accessible={false} />}
-        </Pressable>;
-      })}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Wallets">
+        {(type === 'expense' ? expenseWalletChoices(balances.wallets, original) : balances.wallets.filter(w => !w.hidden || w.id === original?.walletId)).map((w, at) => {
+          const available = expenseAvailable(w, original);
+          const insufficient = type === 'expense' && draftAmount !== null && draftAmount > available && !(original?.walletId === w.id && draftAmount <= original.amountCentavos);
+          return <SheetChoice key={w.id} first={at === 0} tile={<IconTile icon={walletIdIcon(w.id)} size={44} />} checked={selectedWalletId === w.id} disabled={insufficient}
+            title={w.configured || type === 'income' ? w.name : `Set Up ${w.name}`}
+            text={w.configured ? formatCentavos(available) : type === 'income' ? 'Income starts at ₱0.00' : 'Starting Balance Not Set'}
+            note={insufficient ? 'Not Enough for This Expense' : !w.configured && type === 'income' ? 'This income sets up the wallet' : w.included ? undefined : 'Not Included'}
+            onPress={() => {
+              setWalletTouched(true);
+              // The sheet would lie over the setup screen.
+              setPicker(false);
+              if (!w.configured && type === 'expense') {
+                setSetupWallet({ id: w.id, previous: data });
+                router.push({ pathname: '/wallets/[id]', params: { id: w.id, setup: 'entry' } });
+              } else { setWalletId(w.id); setIssue(null); }
+            }} />;
+        })}
+      </View>
       {type === 'expense' && <InfoHint text="Only wallets with money are shown." />}
     </>}
-    {discardPopup}
-  </BulsaScreen>;
+  </CenteredPopup>;
 
   const loaded = !loading && !readError && !!balances;
   const showLimit = preferences.showMonthlyLimitOnExpense && type === 'expense' && !!entryDate && !!data;
@@ -258,45 +262,50 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
   const walletBefore = selected?.balanceCentavos ?? 0;
   const totalBefore = balances?.totalCentavos ?? 0;
   const totalAfter = selected?.included ? totalBefore + delta : totalBefore;
-  const changeRow = (label: string, before: string, after: string) => <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
-    <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>{label}</Text>
-    {/* Money never truncates: at large text or narrow widths the amounts wrap under the label, and the new value under the old one. */}
-    <ChangeAmounts before={before} after={after} />
+  const textRow = (label: string, text: string) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, paddingVertical: 8 }}>
+    <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '500', color: colors.text }}>{label}</Text>
+    <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 16, lineHeight: 22, color: colors.text }}>{text}</Text>
   </View>;
-  const textRow = (label: string, text: string) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
-    <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '500', color: colors.text }}>{label}</Text>
-    <Text style={{ flex: 1, minWidth: 120, textAlign: 'right', fontSize: 16, lineHeight: 24, color: colors.text }}>{text}</Text>
+  // The icon beside the amount, or above it when large text needs the whole width.
+  const room = popupContentWidth(width), stacked = fontScale > 1.3;
+  const reviewTop = <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', gap: stacked ? 8 : 14 }}>
+    <IconTile icon={categorySymbol(category, customIcons)} size={56} />
+    <View style={stacked ? null : { flex: 1, minWidth: 0 }}>
+      {draftAmount !== null && <RealMoney centavos={draftAmount} sign={type === 'expense' ? '−' : '+'} size={40} lineHeight={46} centsSize={24} maxWidth={stacked ? room : room - Math.ceil(56 * fontScale) - 14} />}
+      <Text style={ui.caption}>{category} · {walletName} · {friendlyDate(date)}</Text>
+    </View>
   </View>;
   const safe = [walletBefore, walletBefore + delta, totalBefore, totalAfter].every(Number.isSafeInteger);
 
-  return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={blocked} onPress={leave} />} footer={loaded ? <>
+  return <SheetScreen scrollRef={scroll} header={<SheetTop title={original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'} disabled={blocked} onClose={leave} />} footer={loaded ? <>
     {showLimit && <ExpenseLimitPreview date={entryDate!} data={data!} amount={draftAmount} original={original} />}
     <BulsaButton title={busy ? 'Saving…' : original ? 'Review Changes' : type === 'expense' ? 'Review Expense' : 'Review Income'} disabled={blocked} onPress={openReview} />
     {original && <BulsaButton secondary title="Cancel" disabled={blocked} onPress={leave} />}
   </> : undefined}>
-    <Text accessibilityRole="header" style={ui.title}>{original ? (type === 'expense' ? 'Edit Expense' : 'Edit Income') : type === 'expense' ? 'Add Expense' : 'Add Income'}</Text>
     {bill && <StartNote tile={<BillTile bill={bill.bill} />} title={`${bill.bill.name}, due ${shortDay(bill.dueDate, today)}`} text={`Saving this marks ${monthName(bill.month).split(' ')[0]} paid.`} />}
     {copyOf && <StartNote tile={<HueTile icon={Icons.copy} hue="red" />} title={`Copy of ${copyOf.category}, ${monthDay(copyOf.date, true)}`} text="Dated today. The first one stays." />}
     {!original && !bill && !copyOf && <SegmentedControl label="Entry type" options={ENTRY_TYPES} value={type} disabled={blocked}
       onChange={value => { setType(value); setCategory(value === 'expense' ? 'Food' : 'Salary'); setIssue(null); }} />}
     {!loaded ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : <>
       <View onLayout={e => { positions.current.amount = e.nativeEvent.layout.y; }}>
-        <AmountCard label="Amount" inputRef={amountRef} emphasis tone={type === 'income' ? 'income' : undefined} value={amount} editable={!blocked}
+        <SheetAmount inputRef={amountRef} value={amount} editable={!blocked}
           issue={issue?.field === 'amount' ? issue.message : undefined} onChangeText={value => { setAmount(value); if (issue?.field === 'amount') setIssue(null); }} />
       </View>
       <CategoryPicker retainedValue={original?.category ?? (type === start?.type ? start.category : undefined)} key={type} kind={type} value={category} onChange={setCategory} disabled={busy} onBusyChange={setChoicesBusy}
         onChoicesChange={choices => setCustomIcons(new Map(choices.map(choice => [choice.name.trim().toLowerCase(), choice.icon ?? null])))} />
       <View style={{ gap: 6 }} onLayout={e => { positions.current.date = e.nativeEvent.layout.y; }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
-          <Chip kind="value" icon={Icons.wallet} label={selected?.name ?? 'Choose Wallet'} accessibilityLabel={`Wallet: ${selected?.name ?? 'none'}. Change wallet`}
-            disabled={blocked || !selected} onPress={() => setPicker(true)} />
-          <DateChip label="Date" value={date} disabled={blocked} onChange={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} />
-          {!noteOpen && <Chip kind="add" label="Add note" disabled={blocked} onPress={() => setNoteOpen(true)} />}
-        </View>
+        <SheetRows>
+          <SheetRow first icon={Icons.wallet} label="Wallet" value={!selected ? 'Choose Wallet' : selected.configured ? `${selected.name} · ${formatCentavos(selected.balanceCentavos)}` : selected.name}
+            accessibilityLabel={`Wallet: ${selected?.name ?? 'none'}. Change wallet`} accessibilityValue={selected?.configured ? formatCentavos(selected.balanceCentavos) : undefined}
+            disabled={blocked || !selected} onPress={() => { Keyboard.dismiss(); setPicker(true); }} />
+          <SheetDateRow value={date} disabled={blocked} onChange={value => { setDate(value); if (issue?.field === 'date') setIssue(null); }} />
+          {noteOpen ? <View style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.track }}>
+            <Field grouped label="Note" value={note} onChangeText={setNote} editable={!blocked} multiline autoFocus={!initial?.note} />
+          </View> : <SheetRow icon={Icons.edit} label="Note" value="Add note" accessibilityLabel="Add note" disabled={blocked} onPress={() => setNoteOpen(true)} />}
+        </SheetRows>
         {issue?.field === 'date' && <Text accessibilityLiveRegion="polite" style={ui.error}>{issue.message}</Text>}
         {!!walletHint && <InfoHint text={walletHint} />}
       </View>
-      {noteOpen && <Field label="Note" value={note} onChangeText={setNote} editable={!blocked} multiline autoFocus={!initial?.note} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!previewError && <Text style={ui.error}>{previewError}</Text>}
     </>}
@@ -315,37 +324,30 @@ export function EntryFields({ original: incoming, ledger, start }: { original?: 
       <BulsaButton title={busy ? 'Saving…' : type === 'expense' ? 'Confirm Expense' : 'Confirm Income'} disabled={blocked || loading || !!readError || !data} onPress={() => void save()} />
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={categorySymbol(category, customIcons)} size={56} />
-        <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>{type === 'expense' ? 'Review Expense' : 'Review Income'}</Text>
-        <ReviewAmount centavos={draftAmount ?? 0} sign={type === 'expense' ? '−' : '+'} />
-        <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>
-      </View>
-      <Divider />
-      <View style={{ gap: 12 }}>
-        {safe && changeRow(walletName, formatCentavos(walletBefore), formatCentavos(walletBefore + delta))}
-        {safe && changeRow('Total Budget', formatCentavos(totalBefore), formatCentavos(totalAfter))}
-        {showLimit && <ExpenseLimitReviewRow date={entryDate!} data={data!} amount={draftAmount} renderRow={changeRow} />}
+      <SheetTop title={type === 'expense' ? 'Review Expense' : 'Review Income'} disabled={blocked} onClose={() => setReviewing(false)} />
+      {reviewTop}
+      {(safe || !!note.trim() || !!bill) && <BeforeAfter rows={safe ? [
+        { label: walletName, before: formatCentavos(walletBefore), after: formatCentavos(walletBefore + delta) },
+        { label: 'Total Budget', before: formatCentavos(totalBefore), after: formatCentavos(totalAfter) },
+      ] : []}>
         {!!note.trim() && textRow('Note', note.trim())}
         {bill && textRow('Next bill', shortDay(nextBillDate(bill.bill, bill.month), today))}
-      </View>
+      </BeforeAfter>}
+      {showLimit && <ExpenseLimitReviewRow date={entryDate!} data={data!} amount={draftAmount} renderRow={(label, _before, after) => <Text style={ui.caption}>{label}: {after} after this expense.</Text>} />}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       {!!readError && <Text style={ui.error}>{readError}</Text>}
     </CenteredPopup>}
-    {/* Edit-Review draft: same plain summary card as the add review; MoneyReview keeps the old and new wallet rows. */}
+    {/* Edit-Review draft: same summary as the add review; MoneyReview keeps the old and new wallet rows. */}
     {reviewing && original && <CenteredPopup plain onClose={() => setReviewing(false)} busy={blocked} footer={<>
       {!!preview && <BulsaButton title={busy ? 'Saving…' : 'Save Changes'} disabled={blocked} onPress={() => void save()} />}
       <BulsaButton secondary title="Keep Editing" disabled={blocked} onPress={() => setReviewing(false)} />
     </>}>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconTile icon={categorySymbol(category, customIcons)} size={56} />
-        <Text accessibilityRole="header" style={[ui.heading, { textAlign: 'center' }]}>Review Changes</Text>
-        {draftAmount !== null && <ReviewAmount centavos={draftAmount} sign={type === 'expense' ? '−' : '+'} />}
-        <Text style={[ui.caption, { textAlign: 'center' }]}>{category} · {walletName} · {friendlyDate(date)}</Text>
-      </View>
+      <SheetTop title="Review Changes" disabled={blocked} onClose={() => setReviewing(false)} />
+      {reviewTop}
       {!preview ? <Text style={ui.error}>{validation || 'Could not preview changes.'}</Text> : <MoneyReview before={preview.before} after={preview.after} walletIds={[original.walletId, selectedWalletId]} />}
       {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh Balances" disabled={blocked} onPress={() => { setReviewing(false); void reload(); }} /></>}
     </CenteredPopup>}
+    {walletPicker}
     {discardPopup}
-  </BulsaScreen>;
+  </SheetScreen>;
 }

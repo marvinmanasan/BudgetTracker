@@ -5,14 +5,15 @@ import { Alkansya, ALKANSYA, BrokenAlkansya, MiniAlkansya } from '../components/
 import { AlkansyaAmount } from '../components/alkansya-amount';
 import { AlkansyaCoins } from '../components/alkansya-coins';
 import { BulsaButton } from '../components/bulsa-button';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { Icons } from '../components/bulsa-ui';
+import { Chip, Icons } from '../components/bulsa-ui';
 import { ConfirmPopup } from '../components/confirm-popup';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { IponCard } from '../components/ipon-card';
 import { SoftButton } from '../components/monthly-limit-notice';
+import { ScreenTop } from '../components/screen-top';
 import { SelectionFade } from '../components/motion-views';
 import { SavingsCorrectionPopup } from '../components/savings-correction-popup';
 import { SavingsDeadline } from '../components/savings-deadline';
@@ -32,6 +33,7 @@ import { firstGoal, savingsLists, shortDate } from '../lib/savings-screen';
 import { withInteractionSound } from '../services/feedback';
 import { deleteSavingsGoalWithState, type SavingsContribution, type SavingsGoal } from '../storage/savings';
 import { cardShadow } from '../constants/raised';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 
 const attempt = <T,>(work: () => T): { value: T | null; error: string } => {
   try { return { value: work(), error: '' }; }
@@ -114,48 +116,42 @@ export default function SavingsScreen() {
   const deleteCount = approved?.records.length ?? 0;
   const attached = deleteCount === 0 ? '' : deleteCount === 1 ? ' and its 1 savings record' : ` and all ${deleteCount} savings records`;
 
+  // Beside the bamboo, inside the card.
   const small = contentWidth < 310, scale = small ? 0.8 : 1;
-  const side = contentWidth - ALKANSYA.width * scale - 24;
+  const side = contentWidth - 2 * CARD_PADDING - ALKANSYA.width * scale - 16;
   const oneColumn = fontScale > 1.3;
   const cardLook = { backgroundColor: C.surface, boxShadow: cardShadow(C) };
-  // The coins sit a little lower without goals above them, and a button stands where the coins were.
-  const coins = summary?.state === 'filling', foot = showTiles ? coins ? 48 : 84 : coins ? 24 : 48;
+  // A button stands where the coins were.
+  const foot = summary?.state === 'filling' ? 16 : 40;
   const newGoal = () => router.push('/savings-goal');
-  const editButton = !!goal && <Pressable accessibilityRole="button" accessibilityLabel="Edit Savings Goal" accessibilityState={{ disabled: busy }} disabled={busy}
-    onPress={withInteractionSound(() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } }))}
-    style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed || busy ? 0.65 : 1 })}>
-    <BulsaSymbol name={Icons.edit} size={20} tintColor={C.accent} accessible={false} />
-    <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>Edit</Text>
-  </Pressable>;
+  const editButton = !!goal && <BulsaButton secondary icon={Icons.edit} title="Edit" accessibilityLabel="Edit Savings Goal" disabled={busy}
+    onPress={() => router.push({ pathname: '/savings-goal', params: { goalId: goal.id } })} />;
   const beside = { flex: 1, minHeight: ALKANSYA.height * scale, justifyContent: 'space-between', gap: 16 } as const;
 
   // While the ipon is chosen, its card takes the place of the alkansya.
-  const iponCard = () => <View style={{ gap: 16, marginTop: 8 }}>
+  const iponCard = () => <View>
     <IponCard card={card} title={ipon?.title ?? '52-week ipon'} width={contentWidth} error={errorFor(ipon?.id ?? 'ipon')} targetCentavos={ipon?.targetCentavos}
       onStart={(plan, step) => void startIponCard(plan, step).then(done => { if (done && !goal) setTopAsks(count => count + 1); })} onPunch={(week, amount) => { if (ipon) void punchWeek(ipon.id, week, amount); }}
       onSave={amount => { if (ipon) void dropCoin(ipon, amount); }} onOther={() => { if (ipon) router.push({ pathname: '/record-savings', params: { goalId: ipon.id } }); }}
       onBreak={() => { if (ipon) breakGoal(ipon.id); }} />
   </View>;
 
-  return <BulsaScreen scrollRef={scroll} header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-    <BackButton disabled={busy} />
-    {canManage && <HeaderDeleteButton accessibilityLabel="Delete Savings Goal" accessibilityHint="Opens a confirmation" disabled={busy}
-      onPress={() => confirmDelete(goal!, summary!.history)} />}
-  </View>}>
-    <View style={{ flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <Text accessibilityRole="header" style={[ui.title, { flexShrink: 1 }]}>{canManage && !showTiles ? goal!.title : 'Savings goals'}</Text>
-      {canManage && !showTiles && editButton}
-    </View>
+  return <BulsaScreen scrollRef={scroll} header={<ScreenTop title="Alkansya" disabled={busy}>{canManage && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    {/* Beside the title and Delete there is room for the short word only on a small phone. */}
+    {!showTiles && <Chip kind="value" icon={Icons.plus} label={contentWidth < 358 || fontScale > 1 ? 'New' : 'New goal'} accessibilityLabel="Create a goal" onPress={newGoal} />}
+    <HeaderDeleteButton accessibilityLabel="Delete Savings Goal" accessibilityHint="Opens a confirmation" disabled={busy}
+      onPress={() => confirmDelete(goal!, summary!.history)} />
+  </View>}</ScreenTop>}>
     {!!deleteError && !approved && <Text accessibilityLiveRegion="polite" style={ui.error}>{deleteError}</Text>}
     {!ready ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
-      {showTiles && <View accessibilityRole="radiogroup" accessibilityLabel="Savings goals" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      {showTiles && <View accessibilityRole="radiogroup" accessibilityLabel="Savings goals" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {tiles.map(row => {
           const selected = row.id === goal?.id, have = saved?.get(row.id) ?? 0;
           const full = row.brokenOn ? 'Finished' : `${percentLabel(Math.min(have, row.targetCentavos), row.targetCentavos)} full`;
           return <Pressable key={row.id} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${row.title}, ${full}`}
             onPress={withInteractionSound(() => select(row.id))}
-            style={({ pressed }) => [cardLook, { width: oneColumn ? '100%' : (contentWidth - 12) / 2, minHeight: 72, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-            <SelectionFade visible={selected} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, borderWidth: 2, borderColor: C.accent }} />
+            style={({ pressed }) => [cardLook, { width: oneColumn ? '100%' : (contentWidth - 10) / 2, minHeight: 72, borderRadius: SHAPE.tile, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+            <SelectionFade visible={selected} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: SHAPE.tile, borderWidth: 2, borderColor: C.accent }} />
             <MiniAlkansya level={Math.min(1, have / row.targetCentavos)} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={small || fontScale > 1 ? 2 : 1} style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text }}>{row.title}</Text>
@@ -164,7 +160,7 @@ export default function SavingsScreen() {
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create a goal" onPress={withInteractionSound(newGoal)}
-          style={({ pressed }) => ({ width: oneColumn ? '100%' : (contentWidth - 12) / 2, minHeight: 72, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: C.outline, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          style={({ pressed }) => ({ width: oneColumn ? '100%' : (contentWidth - 10) / 2, minHeight: 72, borderRadius: SHAPE.tile, borderWidth: 1, borderStyle: 'dashed', borderColor: C.outline, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
           <BulsaSymbol name={Icons.plus} size={20} tintColor={C.accent} accessible={false} />
           <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>New goal</Text>
         </Pressable>
@@ -173,7 +169,7 @@ export default function SavingsScreen() {
       {!!calculationError && <Text style={ui.error}>{calculationError}</Text>}
       {/* A running ipon is used every week, so it comes before the invitation to start a goal. */}
       {!goal && !!ipon && !calculationError && iponCard()}
-      {!goal && !calculationError && <View style={{ flexDirection: 'row', gap: 24 }}>
+      {!goal && !calculationError && <View style={[ui.card, { flexDirection: 'row' }]}>
         <Alkansya level={0} dark={dark} scale={scale} accessibilityLabel="An empty bamboo coin bank" />
         <View style={[beside, { paddingTop: 12, paddingBottom: 16 }]}>
           <View style={{ gap: 8 }}>
@@ -185,12 +181,10 @@ export default function SavingsScreen() {
       </View>}
 
       {!!goal && !!summary && <>
-        {showTiles && <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: oneColumn ? 'wrap' : 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{goal.title}</Text>
-          {editButton}
-        </View>}
-        {isIpon && !broken ? iponCard() : <>
-          <View style={{ flexDirection: 'row', gap: 24 }}>
+        {isIpon && !broken ? <>{iponCard()}{editButton}</> : <>
+          <View style={ui.card}>
+            <Text accessibilityRole="header" style={ui.heading}>{goal.title}</Text>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
             <Alkansya level={summary.level} broken={broken} playBreak={brokenHere === goal.id} drops={drops} dark={dark} scale={scale}
               accessibilityLabel={`${goal.title}, bamboo coin bank${broken ? ', broken open' : ''}`} valueText={`${shortPesos(summary.savedCentavos)} saved${noTarget ? '' : ` of ${shortPesos(goal.targetCentavos)}`}`} />
             <View style={[beside, { paddingTop: 8, paddingBottom: fontScale > 1.3 ? 8 : foot * scale }]}>
@@ -211,20 +205,21 @@ export default function SavingsScreen() {
                     <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>Tap a coin to drop it in</Text>
                   </View>}
             </View>
+            </View>
           </View>
           {!broken && !!errorFor(goal.id) && <Text accessibilityLiveRegion="polite" style={ui.error}>{errorFor(goal.id)}</Text>}
-          {!broken && <View style={{ flexDirection: oneColumn ? 'column' : 'row', gap: 12 }}>
-              <View style={{ flex: oneColumn ? undefined : 1 }}><BulsaButton secondary title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} /></View>
-              {!showTiles && <View style={{ flex: oneColumn ? undefined : 1 }}><BulsaButton secondary title="New Goal" accessibilityLabel="Create a goal" onPress={newGoal} /></View>}
-          </View>}
+          <View style={{ flexDirection: oneColumn ? 'column' : 'row', gap: 10 }}>
+            <View style={{ flex: oneColumn ? undefined : 1 }}>{editButton}</View>
+            {!broken && <View style={{ flex: oneColumn ? undefined : 1 }}><BulsaButton title="Record Savings" onPress={() => router.push({ pathname: '/record-savings', params: { goalId: goal.id } })} /></View>}
+          </View>
           <Text style={ui.caption}>Savings don’t move wallet money.</Text>
         </>}
       </>}
 
       {!calculationError && !(isIpon && !broken) && (!!goal || !ipon) && iponCard()}
-      {finished.length > 0 && <View style={{ gap: 16, marginTop: 8 }}>
+      {finished.length > 0 && <View style={{ gap: 10 }}>
         <Text accessibilityRole="header" style={ui.heading}>Finished</Text>
-        <View style={[cardLook, { borderRadius: 20, paddingHorizontal: 16 }]}>
+        <View style={[ui.card, { paddingVertical: 3, gap: 0 }]}>
           {finished.map(({ goal: row, savedCentavos }, at) => {
             const text = `${shortPesos(savedCentavos)} saved, opened ${row.brokenOn === today ? 'today' : shortDate(row.brokenOn!, today)}`;
             return <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${row.title}, ${text}`} accessibilityState={{ selected: row.id === goal?.id }}

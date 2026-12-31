@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
-import { buttonShadow } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { isEmoji, pickEmoji, savedIconSymbol } from '../lib/category-icons';
 import type { ChoiceKind, CustomChoice } from '../lib/choices';
@@ -38,13 +38,13 @@ export function ChoiceEditor({ kind, choice, busy, disabled = false, error, onSa
       <Pressable accessibilityRole="button" accessibilityLabel="Choose an emoji" disabled={blocked} onPress={() => emojiInput.current?.focus()} style={styles.preview}>
         <BulsaSymbol name={savedIconSymbol(icon)} size={26} tintColor={C.accent} accessible={false} />
       </Pressable>
-      <View style={styles.nameField}>
+      <View style={[styles.block, styles.nameField]}>
         <Text style={ui.caption}>Name</Text>
         <TextInput accessibilityLabel="Name" value={draft} onChangeText={text => { typingSound(draft, text); setDraft(text); }} maxLength={80} editable={!blocked} autoCapitalize="none" autoCorrect={false}
           placeholderTextColor={C.muted} style={styles.nameInput} />
       </View>
     </View>
-    <View>
+    <View style={styles.block}>
       <Text style={ui.caption}>Emoji</Text>
       <View style={styles.emojiRow}>
         <TextInput ref={emojiInput} accessibilityLabel="Emoji, optional" value={isEmoji(icon) ? icon : ''} onChangeText={typeEmoji} editable={!blocked}
@@ -62,14 +62,16 @@ export function ChoiceEditor({ kind, choice, busy, disabled = false, error, onSa
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  link: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  link: { minHeight: 48, minWidth: 48, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   linkText: { color: C.accent, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   warning: { color: C.warning },
   dim: { opacity: 0.6 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  preview: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.button, boxShadow: buttonShadow(C), alignItems: 'center', justifyContent: 'center' },
-  nameField: { flex: 1, minWidth: 0, gap: 4 },
-  nameInput: { borderBottomWidth: 1, borderBottomColor: C.outline, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 44, paddingVertical: 6, paddingHorizontal: 0 },
+  preview: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  // The soft blocks of the other sheets. The line stays: it shows where to type.
+  block: { backgroundColor: C.soft, borderRadius: SHAPE.card, paddingTop: 12, paddingBottom: 14, paddingHorizontal: 18 },
+  nameField: { flex: 1, minWidth: 0 },
+  nameInput: { borderBottomWidth: 1, borderBottomColor: C.outline, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 48, paddingVertical: 6, paddingHorizontal: 0 },
   emojiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   emojiInput: { flex: 1, minWidth: 0 },
 });

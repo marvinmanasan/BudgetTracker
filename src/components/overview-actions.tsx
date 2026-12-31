@@ -36,7 +36,7 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   column: { flexDirection: 'column' },
   button: {
-    flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderRadius: 26,
+    flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'center', borderRadius: 26,
     backgroundColor: C.primary,
   },
   wide: { flexBasis: 'auto' },

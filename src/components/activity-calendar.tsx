@@ -10,21 +10,11 @@ import { monthName, readableDateRange, shiftMonth } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { calendarWeeks, lastMonth, openingDay, smallAmount, type CalendarDay } from '../lib/month-calendar';
 import { withInteractionSound } from '../services/feedback';
+import { RoundArrow } from './activity-parts';
 import { RecordRow } from './activity-row';
 import { useUI } from './bulsa-form';
-import { BulsaSymbol } from './bulsa-symbol';
 
-const EARLIER = { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' } as const;
-const LATER = { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as const;
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-function MonthArrow({ later = false, disabled, onPress }: { later?: boolean; disabled: boolean; onPress: () => void }) {
-  const { colors: C } = useBulsaLook();
-  return <Pressable accessibilityRole="button" accessibilityLabel={later ? 'Next Month' : 'Previous Month'} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress, 'selection')}
-    style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.65 : 1 })}>
-    <BulsaSymbol name={later ? LATER : EARLIER} size={20} tintColor={C.accent} accessible={false} />
-  </Pressable>;
-}
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // Memoized, so a tap redraws the day that was chosen and the day that is chosen now, not the whole month.
 // signs: large text has no room for the figures, so a day shows only what it has, − or +.
@@ -32,14 +22,15 @@ const Day = memo(function Day({ date, spent, income, empty, today, selected, sig
   date: string; spent: number; income: number; empty: boolean; today: boolean; selected: boolean; signs: boolean; onPick: (date: string) => void;
 }) {
   const { colors: C } = useBulsaLook();
-  const small = { fontSize: 12, lineHeight: 16, fontWeight: '600', fontVariant: ['tabular-nums' as const] } as const;
+  const small = { fontSize: 12, lineHeight: 15, fontVariant: ['tabular-nums' as const] } as const;
+  const ink = selected ? C.onPrimary : C.text, spentInk = selected ? C.onPrimary : C.muted, incomeInk = selected ? C.onPrimary : C.income;
   return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled: empty }} disabled={empty} onPress={withInteractionSound(() => onPick(date), 'selection')}
     accessibilityLabel={`${weekdayName(date)}, ${readableDateRange(date, date)}, spent ${formatCentavos(spent)}${income ? `, income ${formatCentavos(income)}` : ''}`}
-    style={({ pressed }) => ({ flex: 1, minHeight: 60, paddingVertical: 4, borderRadius: 12, alignItems: 'center', backgroundColor: selected ? C.selected : 'transparent', opacity: empty ? 0.45 : pressed ? 0.65 : 1 })}>
-    <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: today || selected ? '700' : '500', color: C.text }}>{Number(date.slice(8, 10))}</Text>
-    {signs ? <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '700' }}>{!!spent && <Text style={{ color: C.warning }}>−</Text>}{!!spent && !!income && ' '}{!!income && <Text style={{ color: C.income }}>+</Text>}</Text> : <>
-      {!!spent && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[small, { color: C.warning }]}>−{smallAmount(spent)}</Text>}
-      {!!income && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[small, { color: C.income }]}>+{smallAmount(income)}</Text>}
+    style={({ pressed }) => ({ flex: 1, minHeight: 50, marginHorizontal: 1, paddingVertical: 3, borderRadius: 14, alignItems: 'center', backgroundColor: selected ? C.primary : 'transparent', opacity: empty ? 0.45 : pressed ? 0.65 : 1 })}>
+    <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: today ? '700' : '600', color: ink }}>{Number(date.slice(8, 10))}</Text>
+    {signs ? <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 20, fontWeight: '700' }}>{!!spent && <Text style={{ color: spentInk }}>−</Text>}{!!spent && !!income && ' '}{!!income && <Text style={{ color: incomeInk }}>+</Text>}</Text> : <>
+      {!!spent && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[small, { color: spentInk }]}>−{smallAmount(spent)}</Text>}
+      {!!income && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[small, { fontWeight: '600', color: incomeInk }]}>+{smallAmount(income)}</Text>}
     </>}
   </Pressable>;
 });
@@ -58,35 +49,35 @@ export const ActivityCalendar = memo(function ActivityCalendar({ sections, onOpe
   const pick = useCallback((date: string) => setChosenDay(date), []);
   const show = (next: string) => { setChosenMonth(next === today.slice(0, 7) ? '' : next); setChosenDay(''); };
   return <View style={{ gap: 16 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[ui.heading, { flexShrink: 1 }]}>{monthName(month)}</Text>
-      <View style={{ flexDirection: 'row', marginTop: -12, marginRight: -14, marginBottom: -12 }}>
-        <MonthArrow disabled={month === '0001-01'} onPress={() => show(shiftMonth(month, -1))} />
-        <MonthArrow later disabled={month >= last} onPress={() => show(shiftMonth(month, 1))} />
+    <View style={[ui.card, { gap: 12 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <RoundArrow label="Previous Month" sound="selection" disabled={month === '0001-01'} onPress={() => show(shiftMonth(month, -1))} />
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', fontSize: 17, lineHeight: 24, fontWeight: '600', color: C.text }}>{monthName(month)}</Text>
+        <RoundArrow later label="Next Month" sound="selection" disabled={month >= last} onPress={() => show(shiftMonth(month, 1))} />
       </View>
-    </View>
-    <View style={[ui.card, { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4, gap: 8 }]}>
-      <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants">
-        {WEEKDAYS.map((name, index) => <Text key={index} style={{ flex: 1, textAlign: 'center', fontSize: 12, lineHeight: 20, fontWeight: '600', color: C.muted }}>{name}</Text>)}
-      </View>
-      <View style={{ gap: 4 }}>
+      {/* The days reach closer to the edge than the arrows, so an amount has room. */}
+      <View style={{ gap: 4, marginHorizontal: -8 }}>
+        <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants">
+          {WEEKDAYS.map(name => <Text key={name} style={{ flex: 1, textAlign: 'center', fontSize: 13, lineHeight: 18, fontWeight: '500', color: C.muted }}>{signs ? name[0] : name}</Text>)}
+        </View>
         {weeks.map((week, row) => <View key={row} style={{ flexDirection: 'row' }}>
           {week.map((cell, column) => cell
             ? <Day key={column} date={cell.date} spent={cell.spentCentavos} income={cell.incomeCentavos} empty={cell.empty} today={cell.date === today} selected={cell.date === day} signs={signs} onPick={pick} />
             : <View key={column} style={{ flex: 1 }} />)}
         </View>)}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 36, borderTopWidth: 1, borderTopColor: C.track }}>
-        <Text style={ui.caption}><Text style={{ color: C.warning, fontWeight: '700' }}>−</Text> Spent</Text>
+      {/* The signs alone need a word. */}
+      {signs && <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
+        <Text style={ui.caption}>− Spent</Text>
         <Text style={ui.caption}><Text style={{ color: C.income, fontWeight: '700' }}>+</Text> Income</Text>
-      </View>
+      </View>}
     </View>
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 }}>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[ui.caption, { fontWeight: '600' }]}>{shortDay(day, today)}</Text>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.text }}>{shortDay(day, today)}</Text>
         <Text style={[ui.caption, { flexShrink: 1 }]}>{totals || 'Nothing spent'}</Text>
       </View>
-      <View style={[ui.card, { paddingVertical: 0, gap: 0 }]}>
+      <View style={[ui.card, { paddingVertical: 5, gap: 0 }]}>
         {records.map((item, index) => <RecordRow key={item.key} bare item={item} first={index === 0} last={index === records.length - 1} selecting={false} selected={false} blocked={false} symbolFor={symbolFor} onOpen={onOpen} />)}
         {!records.length && <Text style={[ui.body, { color: C.muted, paddingVertical: 20 }]}>No records on this day.</Text>}
       </View>

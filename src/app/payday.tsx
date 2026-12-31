@@ -1,13 +1,14 @@
 import { Redirect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
-import { BackButton, ReadState, RefreshError, useUI } from '../components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { Icons } from '../components/bulsa-ui';
 import { DaysButton } from '../components/days-button';
 import { PaydayPicks } from '../components/payday-picks';
 import { PaydayPocket } from '../components/payday-pocket';
 import { PaydayCard, PaydayDivider, PaydayIcons, PaydayRow, PaydaySwitch } from '../components/payday-rows';
+import { ScreenTop } from '../components/screen-top';
 import { Sobres } from '../components/payday-sobres';
 import { CADENCE_NAMES, paydayNote, perDayPesos, pocketWords, savePayday, usePayday, whatIfText, type PaydayView } from '../hooks/use-payday';
 import { useResponsive } from '../hooks/use-responsive';
@@ -29,9 +30,8 @@ export default function Payday() {
   const [hadPlan, setHadPlan] = useState(!!plan);
   if (plan && !hadPlan) setHadPlan(true);
   if (loaded && !plan && !hadPlan) return <Redirect href="/payday-setup" />;
-  return <BulsaScreen header={<BackButton />}>
+  return <BulsaScreen header={<ScreenTop title={plan && view ? view.title : 'Until sahod'} />}>
     {loaded && !plan ? <>
-      <Text accessibilityRole="header" style={ui.title}>Until sahod</Text>
       <Text style={ui.body}>Set your payday to see how much you can spend each day.</Text>
       <DaysButton title="Set Your Payday" onPress={() => router.push('/payday-setup')} />
     </> : !plan || !view ? <ReadState loading={!error} error={error} retry={reload} />
@@ -41,7 +41,7 @@ export default function Payday() {
 
 function PaydayDetails({ plan, view, today, hasWallet, staleError, reload }: { plan: PaydayPlan; view: PaydayView; today: string; hasWallet: boolean; staleError: string; reload: () => void }) {
   const router = useSafeRouter(), ui = useUI(), { contentWidth, fontScale } = useResponsive();
-  const { until, limit, waiting, totalCentavos, title } = view;
+  const { until, limit, waiting, totalCentavos } = view;
   const [picked, setPicked] = useState<number | null>(null);
   const pickAmount = useCallback((at: number) => setPicked(before => before === at ? null : at), []);
   const setup = () => router.push('/payday-setup'), addIncome = () => router.push({ pathname: '/entry', params: { type: 'income' } });
@@ -57,7 +57,6 @@ function PaydayDetails({ plan, view, today, hasWallet, staleError, reload }: { p
   const note = past || waiting ? '' : paydayNote(view);
 
   return <>
-    <Text accessibilityRole="header" style={ui.title}>{title}</Text>
     <RefreshError error={staleError} retry={reload} />
     {past ? <PaydayPocket label={until.state === 'today' ? 'Your payday' : 'Your last payday'} value={until.state === 'today' ? 'Today' : monthDay(plan.anchorDate, true)}
       line={until.state === 'today' ? longDay(today) : 'It does not repeat.'} envelope={waiting} empty spoken={`${until.state === 'today' ? 'Your payday is today' : `Your last payday was ${longDay(plan.anchorDate)}`}`} />
@@ -69,20 +68,20 @@ function PaydayDetails({ plan, view, today, hasWallet, staleError, reload }: { p
     {!past && !waiting && totalCentavos <= 0 && (hasWallet ? <DaysButton title="Add Income" icon={Icons.income} sound="open" onPress={addIncome} />
       : <DaysButton title="Set Up Wallets" onPress={() => router.goToTab('/wallets')} />)}
 
-    {!past && <View style={{ gap: 16, marginTop: 8 }}>
+    {!past && <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>One sobre a day</Text>
       <Sobres from={today} drawn={until.sobres.drawn} filled={filled} today={chosen ? full(chosen.spendCentavos) : 0.8} others={chosen ? full(chosen.perDayCentavos ?? 0) : 0.8} width={contentWidth} fontScale={fontScale}
         label={`${until.sobres.drawn} ${filled ? '' : 'empty '}${many ? 'envelopes' : 'envelope'}, ${monthDay(today)}${many ? ` to ${monthDay(last)}` : ''}${!filled ? '' : chosen ? `, holding ${shortPesos(chosen.spendCentavos)} today${chosen.perDayCentavos === null ? '' : ` and ${perDayPesos(chosen.perDayCentavos)} on the other days`}` : `, holding ${words.amount}${many ? ' each' : ''}`}`} />
       {(until.sobres.more > 0 || waiting) && <Text style={ui.caption}>{[until.sobres.more > 0 ? `And ${until.sobres.more} more ${until.sobres.more === 1 ? 'day' : 'days'}.` : '', waiting ? 'They fill up when you add your sahod.' : ''].filter(Boolean).join(' ')}</Text>}
     </View>}
 
-    {!past && !waiting && <View style={{ gap: 16, marginTop: 8 }}>
+    {!past && !waiting && <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>If you spend today</Text>
       <PaydayPicks label="Spend today" amounts={PICKS} picked={pick} onPick={pickAmount} />
       <Text accessibilityLiveRegion="polite" style={ui.body}>{whatIfText(view, pick)}</Text>
     </View>}
 
-    <View style={{ marginTop: everyday ? 0 : 8 }}><PaydayCard>
+    <PaydayCard>
       {over && limit && <>
         <PaydayRow icon={PaydayIcons.limit} hue="gold" title={limit.name} text={`${formatCentavos(limit.spentCentavos)} spent of ${formatCentavos(limit.limitCentavos)}`} hint="Opens Budgets" onPress={() => router.goToTab('/budgets')} />
         <PaydayDivider />
@@ -91,7 +90,7 @@ function PaydayDetails({ plan, view, today, hasWallet, staleError, reload }: { p
         : <PaydayRow icon={PaydayIcons.date} hue="orange" title="Next sahod" value={shortDay(until.payday!, today)} edge={everyday} hint="Changes your payday" onPress={setup} />}
       <PaydayDivider />
       <PeligroSwitch plan={plan} />
-    </PaydayCard></View>
+    </PaydayCard>
   </>;
 }
 

@@ -15,11 +15,12 @@ const mocks={
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaLook:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
- 'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalPocket:'TotalPocket'},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
+ 'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalHero:'TotalHero',useTotalLook:()=>({icon:'#111111'})},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
+ 'constants/shape':{SHAPE:{}},'constants/raised':{floatShadow:()=>''},'hooks/use-tab-bar-space':{setTabBarTop(){},useKeyboardOpen:()=>false},'components/screen-top':{ScreenTop:({title,onBack,disabled,backLabel,children})=>({type:'View',props:{children:[{type:'Back',props:{title:backLabel,onPress:onBack,disabled}},{type:'Text',props:{accessibilityRole:'header',children:title}},children]}})},
  'hooks/daily-store':{lowAmountsResource:{}},'hooks/shared-data':{useSharedResource:()=>({data:[]})},'lib/limit-warnings':{lowNow:()=>null},
  'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  'hooks/use-ledger':{useLedger:()=>({balances:{wallets:[],totalCentavos:0,generalCentavos:0},loading:false,reload:async()=>{}}),useSaveAction:()=>({busy:false,run:fn=>fn()})},
- 'lib/responsive':{estimateTextWidth:text=>text.length*9},'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
+ 'lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
 };
 function load(p){let m={exports:{}};let c=ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{if(n.endsWith('.png'))return n;const key=n.replace(/^(@\/|(\.\.\/)+|\.\/)/,'');assert(n in mocks||key in mocks,n);return mocks[n]??mocks[key]},m,m.exports);return m.exports;}
 // Renders nested function components (such as each TabButton) so their output can be checked.
@@ -34,7 +35,7 @@ const adaptiveBar = tabs.props.tabBar({
 });
 mocks.react.useEffect = () => {};
 mocks['react-native'].Keyboard = {isVisible:()=>false};
-for (const [width,fontScale,expectedWidth] of [[320,1,'25%'],[320,2,'50%'],[411,1,'25%']]) {
+for (const [width,fontScale,expectedWidth] of [[320,1,68],[320,2,138],[411,1,90.75]]) {
   mocks['react-native'].useWindowDimensions = () => ({width,fontScale});
   cursor=0; slots=[];
   const bar = nodes(render(adaptiveBar.type(adaptiveBar.props)));
@@ -52,7 +53,7 @@ for (const [width,fontScale,expectedWidth] of [[320,1,'25%'],[320,2,'50%'],[411,
 cursor=0; slots=[];
 const file='src/app/(tabs)/wallets.tsx';
 const Wallets=load(file).default;let tree=Wallets();assert.equal(tree.props.header,undefined,'Wallets tab root has no misleading Back button');
-const list=nodes(tree);const transfer=list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Transfer Money Between Wallets');assert(transfer);const total=list.find(n=>n.type==='TotalPocket');assert(total,'The Total Budget pocket');assert(list.indexOf(total)<list.indexOf(transfer),'Balance summary precedes Transfer');assert(list.indexOf(transfer)<list.findIndex(n=>n.type==='Text'&&n.props.children==='Your Wallets'),'Transfer remains reachable before wallet cards');
+const list=nodes(tree);const transfer=list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Transfer Money Between Wallets');assert(transfer);const total=list.find(n=>n.type==='TotalHero');assert(total,'The Total Budget pocket');assert(list.indexOf(total)<list.indexOf(transfer),'Balance summary precedes Transfer');assert(list.indexOf(transfer)<list.findIndex(n=>n.type==='Text'&&n.props.children==='Your Wallets'),'Transfer remains reachable before wallet cards');
 assert.equal(transfer.props.disabled, true, 'A Transfer press must wait until the Wallets navigator has focus');
 assert.equal(transfer.props.accessibilityState.disabled, true);
 transfer.props.onPress();
@@ -73,8 +74,8 @@ transfer.props.onPress();
 assert.deepEqual(nav, ['/transfer', '/transfer'], 'Returning to Wallets enables the next visit');
 assert.equal(list.filter(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Transfer Money Between Wallets').length,1);
 const add=list.find(n=>n.type==='Chip'&&n.props.label==='Add wallet');assert(add&&add.props.kind==='add','Compact Add wallet chip stays named and accessible');add.props.onPress();assert.equal(nav.at(-1),'/wallets/add');assert.equal(list.filter(n=>n.type==='Chip'&&n.props.label==='Add wallet').length,1,'One shared Add action');assert(!list.some(n=>n.type==='Button'&&n.props.title==='Transfer Money Between Wallets'),'Transfer remains a single labeled card');
-assert(nodes(transfer).some(n=>n.type==='Text'&&n.props.children==='From one wallet to another'));
-list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Hidden wallets').props.onPress();cursor=0;tree=Wallets();assert.equal(tree.props.header.type,'Back');tree.props.header.props.onPress();cursor=0;assert.equal(Wallets().props.header,undefined);
+assert(nodes(transfer).some(n=>n.type==='Text'&&n.props.children==='Transfer Money'));
+list.find(n=>n.type==='Pressable'&&n.props.accessibilityLabel==='Hidden wallets').props.onPress();cursor=0;tree=Wallets();{const back=nodes(render(tree.props.header)).find(n=>n.type==='Back');assert(back);back.props.onPress();}cursor=0;assert.equal(Wallets().props.header,undefined);
 assert(fs.existsSync('src/app/wallets/[id].tsx')&&fs.existsSync('src/app/wallets/add.tsx'),'Wallet editors stay in the root stack so entry drafts retain their return path');
 // Wallet details and Add Wallet: guarded pushes, a stacked wallet activity screen, and a saved message after leaving.
 const details=fs.readFileSync('src/app/wallets/[id].tsx','utf8'),addWallet=fs.readFileSync('src/app/wallets/add.tsx','utf8');

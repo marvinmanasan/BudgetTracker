@@ -22,7 +22,8 @@ const receipt = component('src/components/wrap-receipt.tsx', { '../hooks/money-p
 const shown = receipt.receiptText(wrapLines(wrap(), false)), hidden = receipt.receiptText(wrapLines(wrap(), true));
 assert.deepEqual(shown, { kept: { big: '₱3,540' }, rows: [{ id: 'category', label: 'Most went to Bills', amount: '₱21,840' }, { id: 'week', label: 'Cheapest week, Nov 9 to 15', amount: '₱890' }, { id: 'savings', label: 'Put into savings', amount: '₱3,500' }], stats: [{ id: 'sewn', value: '27', label: 'days recorded' }, { id: 'stars', value: '1', label: 'day in budget' }, { id: 'patches', value: '2', label: 'new patches' }] });
 assert.deepEqual(hidden.kept, { big: '12%' });
-const drawn = receipt.WrapReceipt({ lines: wrapLines(wrap(), true), width: 342, style: 'stitched' });
+const drawn = receipt.WrapReceipt({ title: wrap().title, lines: wrapLines(wrap(), true), width: 342, style: 'stitched' });
+assert(words(drawn).includes('November 2026'), 'The paper names its month, also in the shared picture');
 assert(!/₱\d|\d,\d{3}/.test(JSON.stringify(drawn)), 'No amount anywhere in the hidden receipt, its labels or its props');
 assert(/₱21,840/.test(words(receipt.WrapReceipt({ lines: wrapLines(wrap(), false), width: 342, style: 'stitched' }))));
 const over = { ...data, transactions: [...data.transactions, spend('2026-11-06', 5000)] };

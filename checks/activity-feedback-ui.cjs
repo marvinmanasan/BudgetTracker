@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-let focusEffects=[];
+let focusEffects=[],barSpace=0;
 let slots=[],cursor=0,params={wallet:'cash'},routes=[],pending=null;
 const data={wallets:[{id:'cash',name:'Cash',hidden:false,included:true}],changes:[],transfers:[],transactions:[
  {id:'one',type:'expense',amountCentavos:100,category:'Food',walletId:'cash',date:'2026-11-12',paymentMethod:'Not specified'},
@@ -21,6 +21,8 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,interac
  '@/components/activity-filters':{ActivityFilterPanel:'Filters',ADJUSTMENT_ICON:{ios:'plusminus',android:'exposure',web:'exposure'},RECORD_TYPES:[{value:'expense',label:'Expense',icon:{}},{value:'income',label:'Income',icon:{}}]},
  '@/components/bulsa-ui':{SegmentedControl:'Segments',Chip:'Chip',IconTile:'IconTile',walletIcon:name=>({ios:'wallet-'+name,android:'wallet-'+name,web:'wallet-'+name}),Icons:new Proxy({},{get:(_,name)=>({ios:String(name),android:String(name),web:String(name)})})},'@/components/bulsa-symbol':{BulsaSymbol:'Symbol'},
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
+ '@/components/overview-parts':{cardLook:()=>({})},'@/constants/shape':load('src/constants/shape.ts'),'@/constants/type':load('src/constants/type.ts'),'@/hooks/use-tab-bar-space':{TAB_BAR_AIR:16,useTabBarSpace:()=>barSpace},
+ '@/components/bottom-sheet':{SheetTop:'SheetTop'},'@/components/screen-top':{ScreenTop:'Back'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/responsive':load('src/lib/responsive.ts'),'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
 mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};mocks['@/components/activity-calendar']={ActivityCalendar:'Calendar'};mocks['@/components/budget-period-card']={briefRange:(from,to)=>`${from} to ${to}`};
@@ -47,7 +49,7 @@ assert.deepEqual(find(tree,'Filters').props.expenseCategories,['Food']);
 assert.deepEqual(find(tree,'Filters').props.incomeSources,['Salary']);
 assert.deepEqual(find(tree,'Filters').props.payments,['Not specified']);
 find(tree,'Filters').props.onMonth('2026-10');tree=render();assert.equal(find(tree,'List').props.sections.length,2,'Draft month does not alter Activity');
-find(tree,'Popup').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined);
+assert.equal(find(tree,'SheetTop').props.title,'Filters');find(tree,'SheetTop').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined);
 button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Filters').props.month,'','Cancel discards draft month');
 find(tree,'Filters').props.onMonth('2026-10');tree=render();assert(button(tree,'Show 1 result'),'Show button counts the draft results live');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();
 assert.equal(find(tree,'List').props.sections.length,1);assert.equal(find(tree,'List').props.sections[0].date,'2026-10-12');
@@ -56,7 +58,7 @@ assert.deepEqual(chips(tree).map(c=>c.props.label),['Cash','October 2026'],'Appl
 assert.equal(button(header(tree),'Filters').props.badge,2,'Filters badge counts active filters');
 chips(tree)[1].props.onPress();tree=render();assert.equal(find(tree,'List').props.sections.length,2,'Chip × removes only that filter');assert.equal(params.wallet,'cash');
 button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onMonth('2026-10');tree=render();button(tree,/^Show \d+ results?$/).props.onPress();tree=render();
-button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onClear();tree=render();assert.equal(params.wallet,'cash','Clear remains a draft until Apply');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();assert.equal(params.wallet,undefined);
+button(header(tree),'Filters').props.onPress();tree=render();button(tree,'Clear all').props.onPress();tree=render();assert.equal(params.wallet,'cash','Clear remains a draft until Apply');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();assert.equal(params.wallet,undefined);
 const list=find(tree,'List');
 assert(button(header(tree),'Select'),'Visible Select makes the gesture discoverable');
 const rowElement=list.props.renderItem({item:list.props.sections[0].data[0],index:0,section:list.props.sections[0]});
@@ -128,6 +130,12 @@ assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,96,'An 
 undoWrap().props.onLayout({nativeEvent:{layout:{height:140}}});tree=render();
 assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,164,'A tall snackbar (large text) pads the list by its height + 24');
 pending=null;tree=render();assert(!noticeText(tree,'Transfer recorded.'));
+// The floating tab bar covers 108 (124 with its air): the last row of each view, and the undo message, stay above it.
+barSpace=124;
+{const tab=find(tree,'List').props,room=tab.ListFooterComponent().props.style.height;assert.equal(tab.contentContainerStyle.paddingBottom+room,124);
+ const place=nodes(tree).find(n=>n.type?.name==='UndoPlace');assert.equal(place.type(place.props).props.style.bottom,120);assert.equal(place.type({...place.props,aboveButtons:true}).props.style.bottom,12,'The buttons of Select already stand above the bar');
+ const page=nodes(tree).find(n=>n.type?.name==='ViewPage'),scroll=nodes(page.type({...page.props,visible:true})).find(n=>n.type==='Scroll');assert.equal(Object.assign({},...scroll.props.contentContainerStyle).paddingBottom,124);}
+barSpace=0;
 assert.equal(find(tree,'Screen').props.header,undefined,'The Activity tab has no Back header');
 standalone=true;params.wallet='cash';tree=render();
 assert.equal(find(tree,'Screen').props.header?.type,'Back','Wallet Activity shows a Back button');

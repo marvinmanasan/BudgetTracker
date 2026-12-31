@@ -1,14 +1,18 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { BackButton, ReadState, RefreshError, useUI } from '../components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
+import { BulsaSymbol } from '../components/bulsa-symbol';
 import { DaysButton } from '../components/days-button';
+import { ScreenTop } from '../components/screen-top';
 import { DaySymbol } from '../components/stitches';
 import { ThreadDaySheet, type PickedDay } from '../components/thread-day-sheet';
 import { ThreadMonth } from '../components/thread-month';
 import { pocketLook } from '../constants/fabrics';
 import { Motion } from '../constants/motion';
+import { buttonShadow } from '../constants/raised';
+import { CARD_PADDING } from '../constants/shape';
 import { displayText } from '../constants/type';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -22,6 +26,9 @@ import { starText } from '../lib/overview';
 import { shiftLimitDate } from '../lib/spending-limits';
 import { dayState, monthThread, noSpendAction } from '../lib/thread';
 import { feedback, withInteractionSound } from '../services/feedback';
+
+const EARLIER = { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' } as const;
+const LATER = { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as const;
 
 export default function Thread() {
   const router = useSafeRouter(), ui = useUI(), today = useCurrentDate(), focused = useIsFocused();
@@ -43,7 +50,7 @@ export default function Thread() {
   const day = useMemo<PickedDay | null>(() => picked && index ? { date: picked, state: dayState(index, picked, today), isToday: picked === today, noSpend: noSpendAction(index, picked, today) } : null, [index, picked, today]);
 
   if (!index || !thread) {
-    return <BulsaScreen header={<BackButton />}><ReadState loading={!readError} error={readError} retry={reload} /></BulsaScreen>;
+    return <BulsaScreen header={<ScreenTop title="Your thread" />}><ReadState loading={!readError} error={readError} retry={reload} /></BulsaScreen>;
   }
   const first = index.firstDay && index.firstDay.slice(0, 7) < current ? index.firstDay.slice(0, 7) : current;
   const look = pocketLook(preferences.pocketFabrics?.[preferences.themeStyle] ?? 'theme', preferences.themeStyle, dark);
@@ -65,15 +72,15 @@ export default function Thread() {
   }
   const name = month.slice(0, 4) === today.slice(0, 4) ? monthName(month).split(' ')[0] : monthName(month);
   // Very large text stops growing where the name of the month would break in the middle.
-  const largest = Math.max(1, (contentWidth - 84) / (Math.max(...name.split(' ').map(word => word.length)) * 17.5));
-  const arrow = (label: string, sign: string, by: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off}
-    onPress={withInteractionSound(() => turn(by), 'selection')} style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -2, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : pressed ? 0.65 : 1 })}>
-    <Text style={[ui.backLabel, { fontSize: 24 }]}>{sign}</Text>
+  const largest = Math.max(1, (contentWidth - 116) / (Math.max(...name.split(' ').map(word => word.length)) * 12.5));
+  const arrow = (label: string, icon: typeof EARLIER | typeof LATER, by: number, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off}
+    onPress={withInteractionSound(() => turn(by), 'selection')} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, backgroundColor: C.button, boxShadow: buttonShadow(C), alignItems: 'center', justifyContent: 'center', opacity: off ? 0.35 : pressed ? 0.65 : 1 })}>
+    <BulsaSymbol name={icon} size={24} tintColor={C.text} accessible={false} />
   </Pressable>;
   const count = (mark: 'sewn' | 'star' | 'loose', label: string, value: number) => <View>
     {mark !== 'sewn' && <View style={{ height: 1, marginLeft: 44, backgroundColor: C.track }} />}
     <View accessible accessibilityLabel={`${label}, ${value}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: look.face }}><DaySymbol mark={mark} colors={look} /></View>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: look.face }}><DaySymbol mark={mark} colors={look} /></View>
       <Text style={[ui.body, { flex: 1 }]}>{label}</Text>
       <Text style={{ ...displayText(C, 16, 24), color: C.text, fontVariant: ['tabular-nums', 'lining-nums'], top: C.font === 'FamiljenGrotesk' ? -1 : 0 }}>{value}</Text>
     </View>
@@ -82,21 +89,21 @@ export default function Thread() {
   return <View style={{ flex: 1, backgroundColor: C.background }}>
     {/* An open sheet is all there is for a screen reader, as with any other pop-up. */}
     <View style={{ flex: 1 }} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
-      <BulsaScreen header={<BackButton />} footer={(forToday || missed || filled) && <View style={{ gap: 12, paddingBottom: 8 }}>
+      <BulsaScreen header={<ScreenTop title="Your thread" />} footer={(forToday || missed || filled) && <View style={{ gap: 10, paddingBottom: 8 }}>
         {!!error && !day && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
         {forToday && <DaysButton secondary selected={forToday === 'unmark'} sound="selection" title="Spent Nothing Today"
           accessibilityLabel={forToday === 'unmark' ? 'Spent nothing today. Take it back' : undefined} onPress={() => void keep(today, forToday)} />}
         {missed ? <DaysButton secondary sound="open" title={`Add What You Missed on ${near(missed)}`} onPress={() => pick(missed)} />
           : filled && <DaysButton secondary sound="open" title={`${near(filled)} Is Recorded`} onPress={() => pick(filled)} />}
       </View>}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={[ui.title, { flex: 1, minWidth: 0 }]}>{name}</Text>
-          {arrow('Previous Month', '‹', -1, month <= first)}
-          {arrow('Next Month', '›', 1, month >= current)}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={largest} style={[ui.heading, { flex: 1, minWidth: 0 }]}>{name}</Text>
+          {arrow('Previous Month', EARLIER, -1, month <= first)}
+          {arrow('Next Month', LATER, 1, month >= current)}
         </View>
         <RefreshError error={staleError} retry={reload} />
         <ThreadMonth month={month} days={thread.days} offset={thread.offset} today={today} picked={picked} look={look} width={contentWidth} fontScale={fontScale} wait={seen.wait} onPick={pick} />
-        <View style={[ui.card, { paddingVertical: 8, paddingHorizontal: 16, gap: 0 }]}>
+        <View style={[ui.card, { paddingVertical: 6, paddingHorizontal: CARD_PADDING, gap: 0 }]}>
           {count('sewn', 'Days recorded', thread.sewn)}
           {count('star', 'Days within budget', thread.stars)}
           {count('loose', 'Days missed', loose.length)}

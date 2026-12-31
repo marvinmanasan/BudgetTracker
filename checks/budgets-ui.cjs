@@ -9,7 +9,7 @@ const mocks={react:{useState:initial=>[typeof initial==='function'?initial():ini
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},'@/components/bulsa-form':{Field:'Field',ReadState:'ReadState',useUI:()=>({})},
  '@/components/category-budget-panel':{CategoryBudgetPanel:'CategoryPanel'},'@/components/period-summary':{PeriodSummary:'PeriodSummary'},'@/components/budget-rows':{AlkansyaTile:'Savings',BillsTile:'Bills',SahodTile:'Sahod',WarningsManageRow:'Warnings'},'@/components/monthly-limit-history':{MonthlyLimitHistory:'History'},'@/components/monthly-limit-notice':{MonthlyLimitNotice:'Limit'},
  '@/components/manage-row':{LimitsSection:'LimitsSection',TileGrid:'TileGrid'},
- '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>today},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
+ '@/hooks/use-ledger':{useLedger:()=>state},'@/lib/ledger':load('src/lib/ledger.ts'),'@/constants/type':load('src/constants/type.ts'),'@/hooks/use-bulsa-theme':{useBulsaLook:()=>({colors:{}})},'@/hooks/use-current-date':{useCurrentDate:()=>today},'@/lib/display-date':load('src/lib/display-date.ts'),'@/lib/activity':load('src/lib/activity.ts'),
 };
 mocks['@/components/month-picker'] = {MonthPicker:'MonthPicker'};
 mocks['@/components/budget-plans']={BudgetPlans:'BudgetPlans'};
@@ -51,7 +51,7 @@ const componentMocks={'../services/feedback':{withInteractionSound:action=>actio
  '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'./bulsa-ui':{Chip:'Chip',ListRow:'ListRow',IconTile:'IconTile',Icons:{}},
  './flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'./stitches':{SewnBar:'SewnBar'},
  './motion-views':{SegmentHighlight:'SegmentHighlight'},
- './centered-popup':{CenteredPopup:'Popup'},
+ './centered-popup':{CenteredPopup:'Popup'},'./limit-amount':{LimitAmount:'LimitAmount',LIMIT_CARD:{}},'../constants/shape':load('src/constants/shape.ts'),
  '../hooks/use-category-icons':{useCategoryIcons:()=>({})},
 };
 function module(path){
@@ -64,11 +64,13 @@ function component(path,name,props){return module(path)[name](props);}
 function texts(tree){
  if(Array.isArray(tree)) return tree.map(texts).join('');
  if(tree?.type?.name==='SpentLine') return texts(tree.type(tree.props)); // the shared line under a bar
+ if(tree?.type==='LimitAmount') return load('src/lib/money.ts').formatCentavos(Math.abs(tree.props.remaining))+tree.props.words;
  if(tree&&typeof tree==='object') return texts(tree.props?.children);
  return typeof tree==='string'||typeof tree==='number'?String(tree):'';
 }
 const notice=props=>component('src/components/monthly-limit-notice.tsx','MonthlyLimitNotice',{month:'2026-12',spent:180000,...props});
-const chip=(tree,label)=>nodes(tree).find(n=>n.type==='Chip'&&n.props.label===label);
+// Edit stands at the end of the amount's line (see limit-amount-ui).
+const chip=(tree,label)=>{const all=nodes(tree),own=all.find(n=>n.type==='Chip'&&n.props.label===label),action=all.find(n=>n.type==='LimitAmount')?.props.action;return own??(action?.label===label?{props:action}:undefined);};
 assert(texts(notice()).includes('₱1,800.00 spent'));
 assert(texts(notice()).includes('No monthly limit'));
 chip(notice(),'Set').props.onPress();
@@ -145,12 +147,12 @@ componentMocks['../lib/savings-summary']=load('src/lib/savings-summary.ts');
 componentMocks['./savings-progress']={SavingsProgress:'SavingsProgress'};
 {let hidden=false;componentMocks['react-native']={...componentMocks['react-native'],StyleSheet:{create:styles=>styles}};Object.assign(componentMocks,{'../constants/type':load('src/constants/type.ts'),'../hooks/money-privacy':{HIDDEN_AMOUNT:'₱••••',HIDDEN_LABEL:'Amounts hidden',useMoneyHidden:()=>hidden},'../hooks/use-bills':{useBills:()=>({view:billsNow})},'../hooks/use-payday':{perDayPesos:centavos=>'₱'+centavos/100,usePayday:()=>sahod},'../lib/alkansya':load('src/lib/alkansya.ts'),'../lib/limit-warnings':load('src/lib/limit-warnings.ts'),'../lib/day-names':load('src/lib/day-names.ts'),'../lib/overview':load('src/lib/overview.ts'),'./overview-parts':{DailyIcons:{}}});
  let billsNow=null,sahod={plan:null,loaded:true,view:null};const row=()=>component('src/components/budget-rows.tsx','BillsTile',{}).props,due=[{}];
- assert.equal(row().value,'');billsNow={count:0};assert.equal(row().value,'Add your first');billsNow={count:2,overdue:[],before:due,beforeCentavos:158000,done:[]};assert.deepEqual([row().value,row().warning],['₱1,580 due',false]);
+ assert.equal(row().value,'');billsNow={count:0};assert.equal(row().value,'Add your first');billsNow={count:2,overdue:[],before:due,beforeCentavos:158000,done:[]};assert.deepEqual([row().value,row().warning],['₱1,580 due',false]);billsNow={...billsNow,sahod:'2026-12-15'};assert.equal(row().value,'₱1,580 before sahod');billsNow={...billsNow,sahod:null};
  hidden=true;assert.equal(row().value,'₱1,580 due','The hide switch leaves bills alone');hidden=false;assert.deepEqual([{...billsNow,overdue:due}].map(view=>(billsNow=view,[row().value,row().warning])),[['1 overdue',true]]);
  billsNow={count:2,overdue:[],before:[],done:due};assert.equal(row().value,'All paid');billsNow={...billsNow,done:[]};assert.equal(row().value,'None due');row().onPress();assert.equal(pushes.pop(),'/bills');
  const card=()=>component('src/components/budget-rows.tsx','SahodTile',{}).props,until={state:'counting',days:9,payday:'2026-12-31',countText:'9 days until sahod',showFirst:false,perDayCentavos:13600};
  assert.deepEqual([card().title,card().value],['Until sahod','Set your payday']);card().onPress();assert.equal(pushes.pop(),'/payday-setup');
- sahod={plan:{},loaded:true,view:{waiting:false,until}};assert.equal(card().value,'9 days, ₱136 a day');card().onPress();assert.equal(pushes.pop(),'/payday');
+ sahod={plan:{},loaded:true,view:{waiting:false,until}};assert.equal(card().value,'₱136 a day');card().onPress();assert.equal(pushes.pop(),'/payday');
  sahod.view.until={...until,showFirst:true,perDayCentavos:3800};assert.deepEqual([card().value,card().warning],['Petsa de peligro, ₱38 a day',true]);
  sahod.view={waiting:true,until:{...until,state:'today'}};assert.equal(card().value,'Sahod today. Add it');
  sahod.view={waiting:false,until:{...until,state:'past',countText:'Payday has passed'}};assert.equal(card().value,'Payday has passed');card().onPress();assert.equal(pushes.pop(),'/payday-setup');
@@ -197,7 +199,7 @@ categoryState.loading=false;categoryState.resolved='2026-12';categoryRow();asser
 componentMocks['../hooks/use-bulsa-theme']={useBulsaTheme:()=>({colors:{accent:'#8A533A'}}),useBulsaLook:()=>({colors:{accent:'#8A533A'}})};
 console.log('Budgets redesign rows passed: savings and category summaries, summaries stay current.');
 
-// Spending limits: one row (list in a popup), New limit / Custom dates always below.
+// Spending limits: one row (list in a popup), New limit always beside the heading.
 let ruleState={rules:[],loaded:true,loading:false,error:'',reload(){}};
 historySlots=[];componentMocks.react={...slotReact};
 componentMocks['../hooks/use-spending-limits']={useSpendingLimits:()=>ruleState};
@@ -207,21 +209,19 @@ componentMocks['../lib/budget-periods']=load('src/lib/budget-periods.ts');
 componentMocks['../lib/spending-limits']=load('src/lib/spending-limits.ts');
 const {SpentLine}=module('src/components/monthly-limit-notice.tsx');
 componentMocks['./monthly-limit-notice']={SoftButton:'SoftButton',SpendingProgress:'Progress',SpentLine};
+componentMocks['./overview-parts']={EndLink:'EndLink'};
 componentMocks['./budget-period-card']=module('src/components/budget-period-card.tsx');
 const panelModule=module('src/components/spending-limits-panel.tsx');
 const ledgerData={transactions:[],wallets:[],changes:[],transfers:[]};
 let manageCalls=[];
 const panel=(periods=[],data=ledgerData)=>{historyCursor=0;return nodes(panelModule.SpendingLimitsPanel({data,periods,status:'status',tiles:'tiles',monthCategories:'month categories',manage:active=>{manageCalls.push(active);return 'manage';},rows:'rows'}));};
 const limitsRow=periods=>panel(periods).find(n=>n.type==='ManageRow'&&n.props.title==='Saved limits');
-const soft=(tree,label)=>tree.find(n=>n.type==='SoftButton'&&n.props.accessibilityLabel===label);
+const newLimit=tree=>tree.find(n=>n.type==='LimitsSection').props.link;
 assert.equal(limitsRow().props.value,'None yet');
 limitsRow().props.onPress();assert.equal(pushes.pop(),'/spending-limit','No saved limits: the row starts a new one');
-soft(panel(),'New Spending Limit').props.onPress();assert.equal(pushes.pop(),'/spending-limit');
-// QA 1.2.5: the Custom Dates shortcut is always one tap away, with or without older plans.
-for(const periods of [[],[{id:'plan',title:'Trip',startDate:'2026-12-01',endDate:'2026-12-31',limitCentavos:1000}]]){
- soft(panel(periods),'New Plan for Custom Dates').props.onPress();
- assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{cadence:'Custom'}},'Custom dates opens the limit form with Custom picked');
-}
+assert.equal(newLimit(panel()).props.accessibilityLabel,'New Spending Limit');newLimit(panel()).props.onPress();assert.equal(pushes.pop(),'/spending-limit');
+// Custom dates start here too, with or without older plans (the form itself: spending-limit-steps-ui).
+newLimit(panel([{id:'plan',title:'Trip',startDate:'2026-12-01',endDate:'2026-12-31',limitCentavos:1000}])).props.onPress();assert.equal(pushes.pop(),'/spending-limit');
 ruleState={...ruleState,rules:[{id:'old',cadence:'Custom',limitCentavos:1000,startDate:'2026-11-01',endDate:'2026-11-02',allocations:'[]'}]};
 assert.equal(limitsRow().props.value,'1 saved');
 assert(!panel().some(n=>n.type==='Popup'),'Saved limits stay in their popup until asked for');
@@ -238,7 +238,7 @@ assert.equal(manageCalls.at(-1),false,'Without an active limit the month row kee
 // An active limit takes the status card and its own Category limits row.
 ruleState={...ruleState,rules:[{id:'week',cadence:'Weekly',limitCentavos:50000,startDate:'2026-12-01',endDate:null,allocations:'[]'}]};
 let tree=panel();
-assert.equal(tree.find(n=>n.type==='ManageRow'&&n.props.title==='Saved limits').props.value,'Weekly active');
+assert.equal(tree.find(n=>n.type==='ManageRow'&&n.props.title==='Saved limits').props.value,'Weekly, active');
 assert(tree.some(n=>n.type===panelModule.SpendingLimitCard),'The active limit is the status card');
 assert.equal(manageCalls.at(-1),true,'With an active limit the month row is renamed');
 const ruleCategories=tree.find(n=>n.type==='FeatureTile'&&n.props.title==='Category limits');
@@ -261,12 +261,12 @@ assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'week',edit
 historySlots=[];
 // Status card: remaining, warning when over, spent of, and Edit.
 const card=props=>nodes(panelModule.SpendingLimitCard({data:spentData,period:{id:'week',title:'Weekly',startDate:'2026-12-07',endDate:'2026-12-13',limitCentavos:10000},rule:ruleState.rules[0],...props}));
-let amount=card().find(n=>n.type===componentMocks['./budget-period-card'].StatusAmount);
-assert.equal(amount.props.remaining,-2000);assert.equal(amount.props.caption,'over limit');assert.equal(amount.props.accessibilityLabel,'₱20.00 Over Limit');
+let amount=card().find(n=>n.type==='LimitAmount');
+assert.equal(amount.props.remaining,-2000);assert.equal(amount.props.words,'over limit');assert.equal(amount.props.spoken,'₱20.00 Over Limit');
 assert.deepEqual([card().find(n=>n.type==='Progress').props.spent,card().find(n=>n.type==='Progress').props.limit],[12000,10000]);
 assert(texts(card()).includes('₱120.00 spent of ₱100.00'));
-assert.equal(card().find(n=>n.type===componentMocks['./budget-period-card'].CadencePill).props.label,'Weekly · Dec 7–13');
-card().find(n=>n.type==='Chip').props.onPress();
+assert(texts(card()).includes('Weekly · Dec 7–13'));
+assert.equal(amount.props.action.accessibilityLabel,'Edit Limit');amount.props.action.onPress();
 assert.deepEqual(pushes.pop(),{pathname:'/spending-limit',params:{id:'week'}});
 ruleState={...ruleState,loading:true};assert(limitsRow(),'Refreshing limits keeps the row on screen');
 ruleState={...ruleState,loaded:false};assert(!limitsRow(),'Before the first read the panel shows Reading instead');
@@ -279,5 +279,5 @@ limitState={value:500000,loading:true,error:'',reload:async()=>{},resolvedMonth:
 assert(texts(notice({spent:0})).includes('₱5,000.00left to spend'),'Same-month refresh keeps figures');
 limitState={...limitState,resolvedMonth:'2026-11'};
 assert(texts(notice({spent:0})).includes('Reading monthly limit'),'Switching month shows Reading, never the old month');
-console.log('Spending limits row passed: popup list, new and custom shortcuts, active card and its category caps.');
+console.log('Spending limits row passed: popup list, new limit, active card and its category caps.');
 console.log('Refresh behavior passed: content and rows stay during refresh; first read, new month and errors still show Reading or the error.');

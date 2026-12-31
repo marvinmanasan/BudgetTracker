@@ -11,8 +11,9 @@ import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import type { SymbolName } from '../lib/category-icons';
 import type { TileHue } from '../constants/bulsa';
+import { SHAPE } from '../constants/shape';
 import { shortPesos } from '../lib/quick-adds';
-import { columnWidth, estimateTextWidth, fitColumns } from '../lib/responsive';
+import { columnWidth, estimateTextWidth, fitColumns, longestWord } from '../lib/responsive';
 import { interactionSound } from '../services/feedback';
 import type { QuickAddChip } from '../storage/quick-adds';
 import { ReadState } from './bulsa-form';
@@ -20,7 +21,7 @@ import { Chip } from './bulsa-ui';
 import { cardLook, EndLink, HueTile, Press, quickAddTile, SectionTop } from './overview-parts';
 import { QuickAddForm, QuickPricePopup } from './quick-add-popups';
 
-const GAP = 12;
+const GAP = 10;
 
 /** The chips that save an expense in one tap. */
 export const QuickAddSection = memo(function QuickAddSection() {
@@ -32,10 +33,9 @@ export const QuickAddSection = memo(function QuickAddSection() {
   const { symbolFor } = useCategoryIcons();
   const { contentWidth, fontScale } = useResponsive();
   const edit = () => router.push('/quick-adds');
-  // The tile (32, growing to 48), the gap and the padding, beside the longest name or price.
-  const texts = (chips ?? []).flatMap(chip => [chip.name, shortPesos(chip.amountCentavos)]);
-  const longest = Math.max(0, ...texts.map(text => estimateTextWidth(text, 14, fontScale, true)));
-  const columns = fitColumns({ available: contentWidth, gap: GAP, minItemWidth: Math.min(longest, 160 * fontScale) + 32 * Math.min(1.5, fontScale) + 24, max: 3 });
+  // Names wrap between words and prices never do. 12 is the padding.
+  const longest = Math.max(0, ...(chips ?? []).flatMap(chip => [estimateTextWidth(longestWord([chip.name]), 15, fontScale, true), estimateTextWidth(shortPesos(chip.amountCentavos), 14, fontScale)]));
+  const columns = fitColumns({ available: contentWidth, gap: GAP, minItemWidth: longest + 12, max: 3 });
   const width = columnWidth(contentWidth, GAP, columns);
   return <View style={styles.section}>
     <SectionTop title="Quick add"><EndLink title="Edit" accessibilityLabel="Edit quick adds" chevron={false} onPress={edit} /></SectionTop>
@@ -53,20 +53,17 @@ const QuickChip = memo(function QuickChip({ chip, width, icon, hue, onTap }: { c
   const label = chip.needsCategory ? `Choose a category for ${chip.name}` : !chip.confirmed ? `Set the price of ${chip.name}` : `Save ${chip.name}, ${price}`;
   return <Press accessibilityRole="button" accessibilityLabel={label} onPress={() => { onTap(chip); interactionSound('tap'); }}
     style={[cardLook(C), styles.chip, { width }]}>
-    <HueTile icon={icon} hue={hue} size={32} />
-    <View style={styles.words}>
-      <Text numberOfLines={2} style={[styles.name, { color: C.text }]}>{chip.name}</Text>
-      <Text style={[styles.price, { color: C.muted }]}>{price}</Text>
-    </View>
+    <HueTile icon={icon} hue={hue} />
+    <Text style={[styles.name, { color: C.text }]}>{chip.name}</Text>
+    <Text style={[styles.price, { color: C.muted }]}>{price}</Text>
   </Press>;
 });
 
 const styles = StyleSheet.create({
-  section: { gap: 16, marginTop: 8 },
+  section: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  chip: { minHeight: 60, paddingHorizontal: 8, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16 },
-  words: { flex: 1, minWidth: 0 },
-  name: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  price: { fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  chip: { paddingHorizontal: 6, paddingTop: 10, paddingBottom: 12, alignItems: 'center', gap: 6, borderRadius: SHAPE.tile },
+  name: { fontSize: 15, lineHeight: 19, fontWeight: '600', textAlign: 'center' },
+  price: { fontSize: 14, lineHeight: 18, textAlign: 'center', fontVariant: ['tabular-nums'] },
   empty: { minHeight: 52 },
 });

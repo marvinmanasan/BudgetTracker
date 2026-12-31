@@ -31,7 +31,7 @@ const mocks = {
   react: { useState(value) { const at = cursor++; if (!(at in state)) state[at] = value; return [state[at], next => { state[at] = next; }]; }, useEffect: run => effects.push(run) },
   'react/jsx-runtime': { jsx, jsxs: jsx }, 'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View' },
   '../services/feedback': { withInteractionSound: action => action }, '@/components/bulsa-screen': { BulsaScreen: 'Screen' },
-  '@/components/bulsa-form': { BackButton: 'Back', useUI: () => ({}) }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' },
+  '@/components/bulsa-form': { BackButton: 'Back', useUI: () => ({}) }, '@/components/bulsa-symbol': { BulsaSymbol: 'Icon' }, '@/components/screen-top': { ScreenTop: 'ScreenTop' }, '@/constants/shape': { CARD_PADDING: 18 },
   '@/hooks/use-bulsa-theme': { useBulsaTheme: () => ({ colors: {} }) ,useBulsaLook:() => ({ colors: {} }) }, '@/constants/licenses.json': data,
 };
 const mod = { exports: {} };

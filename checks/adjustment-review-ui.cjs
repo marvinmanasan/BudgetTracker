@@ -42,7 +42,7 @@ const mocks={'../constants/raised': require('./load-typescript.cjs').createLoade
   '../hooks/use-discard-guard':{useDiscardGuard:value=>{dirty=value;return{discardPopup:null,allowLeave(){exits.push('allowLeave');}};}},
   '../components/saved-toast':{showSavedMessage(text){exits.push('toast:'+text);}},
   '../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},
-  '../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
+  '../components/screen-top':{ScreenTop:'ScreenTop'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
   '../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':bulsaUI,
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaLook:()=>({colors})},
   '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},
@@ -83,7 +83,7 @@ slots=[];render();
 assert.deepEqual(segments(tree).props.options.map(option=>[option.value,option.label]),[['add','Add'],['subtract','Subtract'],['exact','Set exact']]);
 assert.equal(segments(tree).props.value,'add');
 assert.equal(amountCard(tree).props.label,'Amount to add');
-assert(text(tree).includes('Total Budget')&&text(tree).includes('₱1,500.00'),'The dark hero shows the current Total Budget');
+assert(text(tree).includes('Total Budget')&&text(tree).includes('₱1,500.00'),'The card shows the current Total Budget');
 assert.equal(button(tree,'Recount').props.selected,true,'Recount is the default reason');
 assert(['Forgot to record','Fee or interest','Other'].every(label=>button(tree,label).props.selected===false));
 assert(!field(tree,'Other reason'),'The Other text field is hidden until Other is chosen');

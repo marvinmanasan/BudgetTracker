@@ -46,7 +46,7 @@ let focused = true;
 const native = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: ({ children }) => children }, 'react-native': { Pressable: 'Pressable', Text: 'Text', TextInput: 'TextInput', View: 'View', StyleSheet: { create: s => s, absoluteFill: {} }, Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
   'react-native-reanimated': { default: { View: 'View' }, useSharedValue: value => ({ get: () => value, set() {} }), useAnimatedStyle: f => f(), withTiming: v => v, withDelay: (_, v) => v, Easing: { bezier() {}, out() {} } },
-  'react-native-svg': Object.fromEntries(['default', 'G', 'Path', 'Rect', 'Text'].map(name => [name, `Svg${name}`])), 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
+  'react-native-svg': Object.fromEntries(['default', 'Circle', 'G', 'Path', 'Rect', 'Text'].map(name => [name, `Svg${name}`])), 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useIsFocused: () => focused, useFocusEffect() {}, useCanGoBack: () => true, Redirect: 'Redirect' },
   '../hooks/use-safe-router': { useSafeRouter: () => Object.fromEntries(['push', 'replace', 'back', 'goToTab'].map(name => [name, to => routes.push([name, to])])) },
   '../hooks/use-responsive': { useResponsive: () => ({ width: 390, contentWidth: 342, screenPadding: 24, fontScale: 1 }) },
@@ -56,8 +56,9 @@ const native = {
   '../constants/motion': { Motion: { sewWait: 200 } }, '../constants/type': { displayText: () => ({}) }, './pocket': { FabricPanel: 'Panel', Pocket: 'Pocket' },
 };
 native['../components/bulsa-ui'] = native['./bulsa-ui'];
+const top = { ScreenTop: ({ title, onBack, disabled, children }) => jsx('View', { children: [jsx('Back', { onPress: onBack, disabled }), jsx('Text', { children: title }), children] }) };
 const fields = { BackButton: 'Back', ReadState: 'ReadState', RefreshError: 'RefreshError', useUI: () => new Proxy({}, { get: () => ({}) }) };
-Object.assign(native, { './bulsa-form': fields, '../components/bulsa-form': fields, './bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' } });
+Object.assign(native, { './bulsa-form': fields, '../components/bulsa-form': fields, './bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../components/bulsa-button': { BulsaButton: 'Button' }, './screen-top': top, '../components/screen-top': top, '../components/bulsa-symbol': native['./bulsa-symbol'] });
 
 globalThis.requestIdleCallback = () => {};
 let today = '2026-12-22', marked = [{ date: '2026-12-06', createdAt: 'x' }], hold = null, fail = false, saves = [];
@@ -176,5 +177,17 @@ const moving = () => look().filter(node => node.type === 'DaySymbol' && node.pro
   let reads = 0; const many = Array.from({ length: 10000 }, (_, i) => { const record = expense(new Date(Date.UTC(2024, 0, 1 + i % 1000)).toISOString().slice(0, 10)); return { ...record, get date() { reads++; return record.date; } }; });
   slots = new Map(); ledgerResource.put(ledger(many)); look(); assert(reads >= 10000); reads = 0;
   for (let turn = 0; turn < 12; turn++) { label('Previous Month').props.onPress(); look(); } assert.equal(reads, 0);
+  // Capiz: the same week as pearls. A recorded day is a full pearl, a missed or open one an empty ring.
+  {
+    const { WeekPearls } = loadScreen('src/components/week-pearls.tsx', native, load), marks = ['blank', 'sewn', 'star', 'loose', 'sewn', 'sewn', 'open'];
+    for (const width of [252, 314]) {
+      const week = all(draw({ type: WeekPearls, props: { width, accessibilityLabel: 'Last 7 days', days: marks.map((mark, i) => ({ label: i === 6 ? 'Today' : 'Mon', mark })) } }));
+      const circles = week.filter(node => node.type === 'SvgCircle').map(node => node.props);
+      assert.deepEqual(circles.map(({ fill }) => fill === 'none' ? 'ring' : 'pearl'), ['pearl', 'pearl', 'ring', 'pearl', 'pearl', 'ring']);
+      assert.equal(circles.at(-1).stroke, theme.colors.accent, 'Today stands out'); assert(circles.every(({ r }) => 2 * r < width / 7), 'The pearls never touch');
+      assert.equal(week.filter(node => node.props.fill === theme.colors.tagIcon).length, 1, 'One star'); assert.equal(week[0].props.accessibilityLabel, 'Last 7 days');
+      assert.equal(week.filter(node => node.type === 'Text').length, 7);
+    }
+  }
   console.log('Thread screen checks passed.');
 })().catch(error => { console.error(error); process.exit(1); });

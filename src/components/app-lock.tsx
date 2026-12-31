@@ -4,18 +4,20 @@ import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from
 import { AppState, BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
 import { shouldLock } from '../lib/app-lock';
 import { hideFromRecents, setRecordsCovered, unlock } from '../services/app-lock';
 import { BulsaButton } from './bulsa-button';
 import { useUI } from './bulsa-form';
 import { PageGrain } from './bulsa-screen';
-import { IconTile } from './bulsa-ui';
+import { BulsaSymbol } from './bulsa-symbol';
+import { PocketPicture } from './pocket-picture';
 
 const LOCK_ICON = { ios: 'lock', android: 'lock', web: 'lock' } as const;
 
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const ui = useUI();
-  const { colors: C } = useBulsaLook();
+  const { colors: C } = useBulsaLook(), { screenPadding, fontScale } = useResponsive();
   // Opened for one form, such as from the app icon's menu: say what waits behind the lock.
   const { type } = useGlobalSearchParams(), adding = usePathname() !== '/entry' ? null : type === 'income' ? 'income' : 'expense';
   const checking = useRef(false);
@@ -34,11 +36,19 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     const first = setTimeout(() => void check(), 0);
     return () => clearTimeout(first);
   }, [check]);
-  return <SafeAreaView style={{ flex: 1, backgroundColor: C.background, justifyContent: 'center', padding: 24, gap: 24 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: C.background, justifyContent: 'space-between', paddingHorizontal: screenPadding, paddingVertical: 24, gap: 24 }}>
     <PageGrain />
+    <Text style={{ textAlign: 'center', fontSize: 17, lineHeight: 24, fontWeight: '700', color: C.accent }}>bulsa</Text>
     <View style={{ alignItems: 'center', gap: 12 }}>
-      <IconTile icon={LOCK_ICON} size={72} />
-      <Text accessibilityRole="header" style={[ui.title, { textAlign: 'center' }]}>Bulsa Is Locked</Text>
+      {/* Large text needs the room more than the picture does. */}
+      <PocketPicture height={fontScale > 1.3 ? 110 : 170}>
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
+            <BulsaSymbol name={LOCK_ICON} size={32 / Math.max(1, fontScale / 1.5)} tintColor={C.accent} accessible={false} />
+          </View>
+        </View>
+      </PocketPicture>
+      <Text accessibilityRole="header" style={[ui.title, { textAlign: 'center', marginTop: 12 }]}>Bulsa Is Locked</Text>
       <Text style={[ui.body, { textAlign: 'center', maxWidth: 280 }]}>{adding ? `Unlock to add ${adding === 'expense' ? 'an expense' : 'income'}. Your amounts stay hidden until then.` : 'Use your fingerprint, face or phone PIN to open it.'}</Text>
     </View>
     <View style={{ gap: 12 }}>

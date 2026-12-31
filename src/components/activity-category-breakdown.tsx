@@ -19,8 +19,8 @@ const expandIcon: SymbolName = { ios: 'chevron.down', android: 'expand_more', we
 // Long months would push the records off the screen, so the card starts with the largest categories.
 const TOP = 5;
 
-// Collapsible "Spending · {Month}" card: expenses only, per category, with a bar sized against the largest
-// and its share of the month. Tapping a category lists its records; tapping it again shows all.
+// Collapsible "Spending · {Month}" card: expenses only, per category, with one bar of their
+// shares of the month. Tapping a category lists its records; tapping it again shows all.
 // period: totals that were worked out already (Activity's Summary), under a plain heading and always open.
 export function ActivityCategoryBreakdown({ data, month = '', walletId, selected, onSelect, period }: {
   period?: { totalCentavos: number; categories: { category: string; amountCentavos: number }[]; name: string };
@@ -45,38 +45,39 @@ export function ActivityCategoryBreakdown({ data, month = '', walletId, selected
   try { label = monthName(selectedMonth); } catch { /* Keep a safe fallback in the heading. */ }
   // Same year as today: the month name is enough ("December"); other years keep the year.
   const short = selectedMonth.slice(0, 4) === today.slice(0, 4) ? label.split(' ')[0] : label;
-  const largest = result.value?.categories.reduce((max, row) => Math.max(max, row.amountCentavos), 0) ?? 0;
   const categories = result.value?.categories ?? [];
   const total = result.value?.totalCentavos ?? 0;
   // A chosen category stays visible even when it is not one of the largest.
   const rows = all || categories.length <= TOP + 1 ? categories : categories.filter((row, index) => index < TOP || row.category === selected);
-
-  return <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, paddingTop: 4, paddingBottom: open ? 8 : 4, gap: 0 }]}>
-    {period ? <View style={{ minHeight: 48, justifyContent: 'center' }}><Text accessibilityRole="header" style={ui.heading}>Spending by category</Text></View>
-      : <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(() => setOpen(value => !value), 'toggle')}
-      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, opacity: pressed ? 0.75 : 1 })}>
+  const stack = categories.length <= TOP + 1 ? categories : categories.slice(0, TOP), rest = total - stack.reduce((sum, row) => sum + row.amountCentavos, 0);
+  const card = <View style={[ui.card, { paddingVertical: open ? 14 : 4, gap: 0 }]}>
+    {!period && <Pressable accessibilityRole="button" accessibilityLabel={`Spending, ${label}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(() => setOpen(value => !value), 'toggle')}
+      style={({ pressed }) => ({ minHeight: 48, marginTop: open ? -10 : 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, opacity: pressed ? 0.75 : 1 })}>
       <Text accessibilityRole="header" style={[ui.heading, { flexShrink: 1 }]}>{`Spending · ${short}`}</Text>
       <BulsaSymbol name={open ? collapseIcon : expandIcon} size={20} tintColor={C.accent} accessible={false} />
     </Pressable>}
     {open && (result.value ? <>
       {categories.length ? <View>
-        {rows.map(row => {
-          const on = row.category === selected, share = percentLabel(row.amountCentavos, total), icon = symbolFor(row.category);
+        {/* Each piece is as long as its share. The rows say the numbers. */}
+        <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 3, height: 16, marginTop: 4, marginBottom: 4, borderRadius: 8, overflow: 'hidden' }}>
+          {stack.map(row => <View key={row.category} style={{ flexGrow: row.amountCentavos / total, flexBasis: 0, minWidth: 4, borderRadius: 3, backgroundColor: chipColors(C, dark, symbolFor(row.category).hue).ink }} />)}
+          {rest > 0 && <View style={{ flexGrow: rest / total, flexBasis: 0, minWidth: 4, borderRadius: 3, backgroundColor: C.outline }} />}
+        </View>
+        {rows.map((row, index) => {
+          const on = row.category === selected, share = percentLabel(row.amountCentavos, total);
           return <Pressable key={row.category} accessibilityRole="button" accessibilityState={{ selected: on }}
             accessibilityLabel={`${row.category}, ${formatCentavos(row.amountCentavos)}, ${share} of spending`}
             accessibilityHint={on ? 'Shows all records again' : 'Lists only these records'}
             disabled={!onSelect} onPress={withInteractionSound(() => onSelect?.(on ? undefined : row.category, selectedMonth), 'selection')}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.selected : pressed ? C.track : 'transparent' })}>
-            <IconTile icon={icon} />
-            {/* The bar has the row's full width in every row, so bar lengths compare truthfully. */}
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '500', color: C.text, flexShrink: 1 }}>{row.category}</Text>
-                <Text style={{ fontSize: 14, lineHeight: 20, color: on ? C.text : C.muted }}>{share}</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ marginLeft: 'auto', ...displayText(C, 16, 24), color: C.text, flexShrink: 1 }}>{formatCentavos(row.amountCentavos)}</Text>
-              </View>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: on ? C.surface : C.track, overflow: 'hidden' }}>
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: chipColors(C, dark, icon.hue).ink, width: `${largest > 0 ? Math.max(2, Math.round(row.amountCentavos / largest * 100)) : 0}%` }} />
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? C.selected : pressed ? C.track : 'transparent' })}>
+            {index > 0 && <View style={{ position: 'absolute', top: 0, left: 8, right: 8, height: 1, backgroundColor: C.track }} />}
+            <IconTile icon={symbolFor(row.category)} size={42} />
+            {/* A long name or large text sends the amount to its own line. */}
+            <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
+              <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: C.text, flexShrink: 1 }}>{row.category}</Text>
+              <View style={{ marginLeft: 'auto', maxWidth: '100%', alignItems: 'flex-end' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ ...displayText(C, 16, 22), color: C.text }}>{formatCentavos(row.amountCentavos)}</Text>
+                <Text style={{ fontSize: 14, lineHeight: 19, color: on ? C.text : C.muted }}>{share}</Text>
               </View>
             </View>
           </Pressable>;
@@ -88,4 +89,5 @@ export function ActivityCategoryBreakdown({ data, month = '', walletId, selected
       </View> : <Text style={ui.caption}>{period ? `No expenses ${period.name}.` : `No expenses in ${label}.`}</Text>}
     </> : <Text accessibilityLiveRegion="polite" style={ui.error}>{result.error}</Text>)}
   </View>;
+  return period ? <View style={{ gap: 10 }}><Text accessibilityRole="header" style={ui.heading}>Spending by category</Text>{card}</View> : card;
 }

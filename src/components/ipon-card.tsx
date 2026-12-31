@@ -9,6 +9,7 @@ import { shortPesos } from '../lib/alkansya';
 import { iponPreview, type iponCard } from '../lib/ipon';
 import { parseAmountToCentavos } from '../lib/money';
 import { SOFT_SHADOW } from '../constants/raised';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { interactionSound } from '../services/feedback';
 import type { IponPlan } from '../types/daily';
 import { AlkansyaCoins, coinLabel } from './alkansya-coins';
@@ -187,7 +188,7 @@ export type IponCardProps = {
 export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0, width, error = '', onStart, onPunch, onSave, onOther, onBreak }: IponCardProps) {
   const { preferences } = useBulsaTheme();
   const { colors: C, dark } = useBulsaLook(), { fontScale } = useResponsive();
-  const inside = Math.min(width - 32, 420);
+  const inside = Math.min(width - 2 * CARD_PADDING, 420);
   const marks = card?.marks ?? '';
   // Only a week that is punched, or opened again, while the card is on screen moves.
   const [seen, setSeen] = useState({ marks, moving: 0, started: false });
@@ -233,7 +234,7 @@ export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0
 });
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 16, borderRadius: 12, backgroundColor: PAPER },
+  card: { padding: CARD_PADDING, gap: 16, borderRadius: SHAPE.card, backgroundColor: PAPER },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
   title: { flexShrink: 1, color: INK },
   strong: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
@@ -243,10 +244,10 @@ const styles = StyleSheet.create({
   ends: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   end: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
   count: { color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
-  plan: { minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  plan: { minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: SHAPE.chip, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: { width: 20, height: 20, borderRadius: 10 },
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  step: { flexGrow: 1, minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  step: { flexGrow: 1, minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: SHAPE.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   input: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, backgroundColor: '#FFFFFF', color: INK, fontSize: 16 },
   day: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 8 },
@@ -255,6 +256,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   other: { borderWidth: 1.5, borderColor: EDGE },
   error: { fontSize: 14, lineHeight: 20, color: '#A92F1E' },
-  button: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: SHAPE.button, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, lineHeight: 24, fontWeight: '600', color: '#FFFFFF', textAlign: 'center' },
 });

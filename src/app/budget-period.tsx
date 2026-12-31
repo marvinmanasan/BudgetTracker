@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
-import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
+import { Field, ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { CenteredPopup } from '../components/centered-popup';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
@@ -17,16 +17,17 @@ import { centavosInput } from '../lib/editing';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { AmountCard, DateChip, IconTile, Icons, InfoHint } from '../components/bulsa-ui';
 import { Divider } from '../components/flow-parts';
+import { ScreenTop } from '../components/screen-top';
 import { showSavedMessage } from '../components/saved-toast';
 
 export default function BudgetPeriodScreen() {
   const { period } = useLocalSearchParams<{ period?: string }>();
   const ui = useUI();
   const state = useBudgetPeriods();
-  if (!state.loaded) return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} /></BulsaScreen>;
+  if (!state.loaded) return <BulsaScreen header={<ScreenTop title="Edit Spending Plan" />}><ReadState loading={state.loading} error={state.error} retry={() => void state.reload()} /></BulsaScreen>;
   // Only Edit (with `period`) opens this screen; new plans start in the spending limit form.
   const original = period ? state.periods.find(row => row.id === period) : undefined;
-  if (!original) return <BulsaScreen header={<BackButton />}><Text style={ui.body}>That spending plan is no longer available.</Text></BulsaScreen>;
+  if (!original) return <BulsaScreen header={<ScreenTop title="Edit Spending Plan" />}><Text style={ui.body}>That spending plan is no longer available.</Text></BulsaScreen>;
   return <PeriodForm key={original.id} original={original} periods={state.periods} sourceLoading={state.loading} sourceError={state.error} retry={() => void state.reload()} />;
 }
 
@@ -118,10 +119,9 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
   function changeEnd(value: string) { setEnd(value); clearMessages(); }
   // Edit Spending Plan draft (2026-12 redesign): Back with a round Delete in the header, the name card,
   // a big limit amount, date chips, then Cancel and Review pinned at the bottom.
-  const header = <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-    <BackButton disabled={busy} onPress={leave} />
+  const header = <ScreenTop title={review ? 'Review Spending Plan' : 'Edit Spending Plan'} disabled={busy} onBack={leave}>
     {!review && <HeaderDeleteButton accessibilityLabel="Delete Plan" accessibilityHint="Opens a confirmation" disabled={busy || sourceLoading || !!sourceError} onPress={() => { clearError(); setConfirmDelete(true); }} />}
-  </View>;
+  </ScreenTop>;
   return <BulsaScreen header={header}
     footer={review
       ? <BulsaButton title={busy ? 'Saving…' : 'Save Spending Plan'} disabled={blocked || !!calculationError} onPress={() => void save()} />
@@ -130,7 +130,6 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
         <BulsaButton secondary title="Cancel" disabled={busy} onPress={leave} />
         <BulsaButton title="Review Spending Plan" disabled={blocked} onPress={prepare} />
       </>}>
-    <Text accessibilityRole="header" style={ui.title}>{review ? 'Review Spending Plan' : 'Edit Spending Plan'}</Text>
     {(sourceLoading || sourceError) && <ReadState loading={sourceLoading} error={sourceError} retry={retry} />}
     {ledger.loading || ledger.error ? <ReadState loading={ledger.loading} error={ledger.error} retry={() => void ledger.reload()} /> : null}
     {review ? <>
@@ -150,7 +149,7 @@ function PeriodForm({ original: source, periods, sourceLoading, sourceError, ret
       <InfoHint text="Only expenses on these dates count" />
       <BulsaButton secondary title="Change Details" disabled={busy} onPress={() => setReview(null)} />
     </> : <>
-      <View style={[ui.card, { padding: 16 }]}>
+      <View style={ui.card}>
         <Field grouped label="Plan Name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!busy} maxLength={Math.max(PLAN_NAME_MAX_LENGTH, original.title.length)}
           style={{ borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 0, minHeight: 48, fontSize: 18, fontWeight: '600' }} />
         {title.length > PLAN_NAME_MAX_LENGTH && <Text style={ui.caption}>Shorten to {PLAN_NAME_MAX_LENGTH} characters to rename.</Text>}

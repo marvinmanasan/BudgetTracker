@@ -3,13 +3,14 @@ const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript
 const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader();
 let slots = [], cursor = 0, busy = false, fail = false, writes = [], backs = 0, toasts = [], dismissed = [], guard = null, order = [], canGoBack = true, replaced = [], saveError = '', shown = [];
-const jsx = { jsx: (type, props) => ({type, props}), jsxs: (type, props) => ({type, props}) };
+const jsx = { jsx: (type,props)=>type?.standIn?type(props):({type,props}), jsxs: (type,props)=>type?.standIn?type(props):({type,props}) };
 const mocks = {
   react: { useCallback: fn => fn, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
   'react/jsx-runtime': jsx,
   'react-native': { Text:'Text', View:'View', BackHandler: {addEventListener: () => ({remove(){}})} },
   'expo-router': {useCanGoBack:()=>canGoBack,useRouter:()=>({replace(href){replaced.push(href);}, back(){backs++;order.push('back');}, dismissTo(href){dismissed.push(href);order.push('dismissTo');}}), useFocusEffect(){}},
   '../hooks/use-discard-guard': {useDiscardGuard:(dirty,options)=>{guard={dirty,options};return {discardPopup:dirty?'DiscardPopup':null,allowLeave(){order.push('allowLeave');}};}},
+  './screen-top': {ScreenTop:Object.assign(p=>({type:'Top',props:{disabled:p.disabled,children:[{type:'Back',props:{onPress:p.onBack,disabled:p.disabled,title:p.backLabel}},{type:'Text',props:{children:p.title}},p.children]}}),{standIn:true})},
   './saved-toast': {showSavedMessage:text=>toasts.push(text)},
   './bulsa-screen': {BulsaScreen:'Screen'}, './bulsa-button':{BulsaButton:'Button'},
   './budget-calendar':{BudgetCalendar:'Calendar'},'./bulsa-ui':{AmountCard:'AmountCard',Chip:'Chip',DateChip:'DateChip',Icons:{}},'./bulsa-form': {BackButton:'Back', Field:'Field', ReadState:'ReadState', useUI:()=>({})},

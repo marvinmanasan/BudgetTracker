@@ -11,7 +11,7 @@ const mocks = {
   'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
   'react-native': { AccessibilityInfo: { announceForAccessibility: text => said.push(text) }, StyleSheet: { create: styles => styles }, Text: 'Text', View: 'View' },
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
-  'components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({}) }, 'components/bulsa-screen': { BulsaScreen: 'Screen' }, 'components/bulsa-ui': { Chip: 'Chip' },
+  'components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({}) }, 'components/bulsa-screen': { BulsaScreen: 'Screen' }, 'components/bulsa-ui': { Chip: 'Chip', Icons: {} }, 'components/screen-top': { ScreenTop: 'Top' },
   'components/overview-parts': { cardLook: () => ({}) }, 'components/quick-add-popups': { QuickAddForm: 'Form' }, 'components/undo-message': { UndoMessage: 'UndoMessage' },
   'components/quick-add-list': { QuickAddRow: 'Row', useRowHeights: () => ({ stacked: false, row: 64, heightOf: item => item?.needsCategory ? 124 : 64 }) },
   'hooks/daily-store': { quickAddsResource: {}, showSaved: (_, saved) => { chips = saved; } }, 'hooks/shared-data': { useSharedResource: () => ({ data: chips, loading: false, error: '', reload() {} }) },
@@ -27,7 +27,7 @@ vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.r
   const path = name.replace('../', '');
   return mocks[path] ?? load(`src/${path}.ts`);
 }, module_, module_.exports);
-const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
+const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.children)] : [];
 const draw = () => { cursor = 0; return nodes(module_.exports.default()); };
 const rows = () => draw().filter(node => node.type === 'Row').map(node => node.props).sort((a, b) => a.top - b.top);
 const names = () => rows().map(row => row.chip.name).join();
@@ -64,7 +64,7 @@ const three = () => [chip('Jeep', 0), chip('Kape', 1), chip('Lunch', 2)];
 
   // Six at most; a new one and a change go to their own save, and a removal ends first.
   start([...three(), chip('A', 3), chip('B', 4), chip('C', 5)]);
-  assert.equal(one('Chip').disabled, true); assert(draw().some(node => [node.props?.children].flat().join('') === '6 of 6 used. Remove one to add another.'));
+  assert.equal(one('Chip').disabled, true); assert(draw().some(node => [node.props?.children].flat().join('').trim() === '6 of 6 used. Remove one to add another.'));
   row('C').onRemove(row('C').chip); await settle(); one('Chip').onPress();
   await one('Form').onSave({ id: 'n', name: 'Lugaw', category: 'Food', amountCentavos: 4050 });
   assert.deepEqual([calls, names(), one('Form')], [['remove c', 'add'], 'Jeep,Kape,Lunch,A,B,Lugaw', undefined]);

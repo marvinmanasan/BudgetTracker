@@ -33,15 +33,6 @@ export function amountFont(style: ThemeStyle, family?: string): AmountFont {
   return font;
 }
 
-/** Sizes of the big amount on a pocket. */
-export const POCKET_AMOUNT = { size: 42, lineHeight: 48, centsSize: 28 } as const;
-/** Moves the big amount so the gaps above and below it look equal: the two fonts sit differently in their line. */
-export const POCKET_AMOUNT_SHIFT: Record<ThemeStyle, { overview: number; wallets: number }> = {
-  stitched: { overview: -4, wallets: -6 },
-  denim: { overview: 0, wallets: -2 },
-  capiz: { overview: 0, wallets: -2 },
-};
-
 const LETTER_SPACING = -0.01; // em
 
 /** formatCentavos in two parts, able to run on the UI thread, with a real minus sign. */

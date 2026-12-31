@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BackButton, ReadState, useUI } from '@/components/bulsa-form';
+import { ReadState, useUI } from '@/components/bulsa-form';
 import { BulsaScreen } from '@/components/bulsa-screen';
 import { ChosenPocket } from '@/components/chosen-pocket';
 import { BanigCard, FabricPicker } from '@/components/fabric-picker';
 import { FirstPatch, PatchCollection } from '@/components/patch-collection';
+import { ScreenTop } from '@/components/screen-top';
 import { pocketLook } from '@/constants/fabrics';
 import { useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useEarnedPatches, usePatchFacts } from '@/hooks/use-patches';
@@ -38,19 +39,24 @@ export default function Patches() {
   };
   const onSew = useCallback((id: Parameters<typeof sew>[0]) => { void sew(id); }, [sew]);
 
-  return <BulsaScreen header={<BackButton />}>
-    <Text accessibilityRole="header" style={ui.title}>Your Pocket</Text>
+  return <BulsaScreen header={<ScreenTop title="Patches and fabrics" />}>
     <View accessible accessibilityRole="image" accessibilityLabel={`Your pocket, ${look.name}`}><ChosenPocket look={look} width={contentWidth} height={120} /></View>
-    <View style={styles.fabrics}><FabricPicker value={fabric} banigLeft={left ?? 0} disabled={(saving && !wanted) || left === null} onChoose={next => void choose(next)} onLocked={() => { setAsked(true); setSaveError(''); }} /></View>
-    <Text accessibilityLiveRegion="polite" style={saveError ? ui.error : ui.caption}>{saveError || (asked && left && earned ? `${banigText(earned)}.` : `${look.name} is on your pocket.`)}</Text>
+    <View style={styles.part}>
+      <Text accessibilityRole="header" style={ui.heading}>Fabric</Text>
+      <View style={[ui.card, styles.fabrics]}>
+        <FabricPicker value={fabric} banigLeft={left ?? 0} disabled={(saving && !wanted) || left === null} onChoose={next => void choose(next)} onLocked={() => { setAsked(true); setSaveError(''); }} />
+        <Text accessibilityLiveRegion="polite" style={saveError ? ui.error : ui.caption}>{saveError || (asked && left && earned ? `${banigText(earned)}.` : `${look.name} is on your pocket.`)}</Text>
+      </View>
+    </View>
     {!earned ? <ReadState loading={!error} error={error} retry={() => void reload()} /> : <>
       {!wasOpen && <BanigCard left={left ?? 0} />}
       {earned.length ? <View style={styles.part}>
         <Text accessibilityRole="header" style={ui.heading}>Patches</Text>
         <PatchCollection earned={earned} facts={facts} today={today} sewing={sewing} onSew={onSew} />
         {!!sewError && <Text accessibilityLiveRegion="polite" style={ui.error}>{sewError}</Text>}
+        <Text style={ui.caption}>A sewn patch stays, even if a record is removed later.</Text>
       </View> : <FirstPatch facts={facts} />}
     </>}
   </BulsaScreen>;
 }
-const styles = StyleSheet.create({ fabrics: { marginTop: 8 }, part: { gap: 16, marginTop: 8 } });
+const styles = StyleSheet.create({ fabrics: { gap: 12 }, part: { gap: 10 } });

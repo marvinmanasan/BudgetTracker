@@ -18,7 +18,7 @@ const mocks = {
   '../hooks/use-responsive': { useResponsive: () => ({ width, fontScale, screenPadding: responsive.screenPadding(width) }) },
   '../hooks/use-category-icons': { useCategoryIcons: () => ({ symbolFor: () => 'icon' }) }, '../hooks/use-current-date': { useCurrentDate: () => '2026-12-31' },
   '../lib/day-names': load('src/lib/day-names.ts'), '../lib/display-date': load('src/lib/display-date.ts'), '../lib/month-calendar': load('src/lib/month-calendar.ts'),
-  'expo-router': {}, './bulsa-button': {}, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './activity-row': { RecordRow: 'Row' },
+  'expo-router': {}, './bulsa-button': {}, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './activity-row': { RecordRow: 'Row' }, './activity-parts': { RoundArrow: 'Arrow' },
 };
 const component = file => {
   const made = { exports: {} };

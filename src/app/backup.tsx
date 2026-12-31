@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { BackHandler, Platform, Text, View, type ScrollView } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { BackButton, Field, useUI } from '../components/bulsa-form';
+import { Field, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { ChangeAmounts, IconTile, Icons, type SymbolName } from '../components/bulsa-ui';
+import { ChangeAmounts, friendlyDate, IconTile, Icons, type SymbolName } from '../components/bulsa-ui';
 import { CenteredPopup } from '../components/centered-popup';
 import { Divider } from '../components/flow-parts';
+import { ScreenTop } from '../components/screen-top';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
-import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { refreshAllSharedData } from '../hooks/shared-store';
@@ -38,10 +38,7 @@ const BackupIcons = {
 export default function BackupScreen() {
   const router = useSafeRouter();
   const ui = useUI();
-  // Large text: the Downloads hint moves out of the pinned footer so the footer stays small.
-  const { fontScale } = useResponsive();
-  const folderHintInFooter = fontScale <= 1.3;
-  const { colors: C, save: savePreferences } = useBulsaTheme();
+  const { colors: C, preferences: { lastBackupDate }, save: savePreferences } = useBulsaTheme();
   const undo = useTransactionUndo();
   const lock = useRef(false);
   // Results and errors sit at the end of the screen, so it scrolls to a new one.
@@ -78,26 +75,34 @@ export default function BackupScreen() {
   const cardHeader = (icon: SymbolName, title: string, caption?: ReactNode) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
     <IconTile icon={icon} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
+      <Text accessibilityRole="header" style={[ui.body, { fontWeight: '600' }]}>{title}</Text>
       {caption}
     </View>
   </View>;
   const divider = <Divider />;
   const errorText = !!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>;
 
-  return <BulsaScreen scrollRef={scroll} header={<BackButton disabled={busy} />}
-    footer={Platform.OS === 'android' ? <>
-      {savesToFolder && folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
-      <BulsaButton title="Save Backup to Device" disabled={busy} onPress={() => void run(async () => {
-        if (await saveFinancialBackup(await createFinancialBackup())) {
-          void savePreferences({ lastBackupDate: localDate() });
-          setMessage('Backup saved to the file you chose.');
-        }
-      })} />
-    </> : undefined}>
-    <Text accessibilityRole="header" style={ui.title}>Backup and Restore</Text>
-    <Text style={[ui.body, { color: C.muted }]}>Save a financial backup before changing phones or clearing app data.</Text>
-    <View style={[ui.card, { gap: 12 }]}>
+  return <BulsaScreen scrollRef={scroll} header={<ScreenTop title="Backup and Restore" disabled={busy} />}>
+    <Text style={ui.caption}>Save a financial backup before changing phones or clearing app data.</Text>
+    <View style={[ui.card, { gap: 14 }]}>
+      {cardHeader({ ...Icons.select, hue: 'green' }, 'Last backup', <Text style={ui.caption}>{lastBackupDate ? friendlyDate(displayDate(lastBackupDate)) : 'None saved yet'}</Text>)}
+      <View style={{ gap: 10 }}>
+        {Platform.OS === 'android' && <BulsaButton title="Save Backup to Device" icon={BackupIcons.download} disabled={busy} onPress={() => void run(async () => {
+          if (await saveFinancialBackup(await createFinancialBackup())) {
+            void savePreferences({ lastBackupDate: localDate() });
+            setMessage('Backup saved to the file you chose.');
+          }
+        })} />}
+        <BulsaButton secondary title="Share Backup" icon={BackupIcons.share} disabled={busy || Platform.OS === 'web'} onPress={() => void run(async () => {
+          await shareFinancialBackup(await createFinancialBackup());
+          // Android does not say if the share was finished, so this only delays the reminder.
+          void savePreferences({ backupReminderAfter: snoozeDate(localDate()) });
+          setMessage('Share sheet closed. Check your chosen destination to confirm the backup was saved.');
+        })} />
+      </View>
+      {Platform.OS === 'android' && savesToFolder && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
+    </View>
+    <View style={[ui.card, { gap: 14 }]}>
       {cardHeader(BackupIcons.shield, 'Financial Records Only')}
       <Text style={ui.body}>Includes all wallets, income, expenses, starting balances, adjustments, transfers, monthly limits, custom spending plans, category allocations, savings goals and deadlines, savings records, custom expense categories and income source lists. Also your bills, low wallet amounts, quick add buttons, no-spend days, patches and payday schedule.</Text>
       {divider}
@@ -105,31 +110,32 @@ export default function BackupScreen() {
       {note(BackupIcons.lock, 'The JSON file is readable and unencrypted. Save it somewhere private. Bulsa does not upload it; the destination you choose may use cloud storage. Keep a copy outside Bulsa.')}
       {note(BackupIcons.share, 'Sharing uses a temporary copy. Backups support up to 10 MB and 50,000 financial rows.')}
     </View>
-    <View style={{ gap: 8 }}>
-      <BulsaButton secondary title="Share Backup" disabled={busy || Platform.OS === 'web'} onPress={() => void run(async () => {
-        await shareFinancialBackup(await createFinancialBackup());
-        // Android does not say if the share was finished, so this only delays the reminder.
-        void savePreferences({ backupReminderAfter: snoozeDate(localDate()) });
-        setMessage('Share sheet closed. Check your chosen destination to confirm the backup was saved.');
-      })} />
-      <BulsaButton secondary title="Choose Backup to Restore" disabled={busy || pendingUndo || Platform.OS === 'web'} onPress={() => void run(async () => {
-        setPreview(null); setConfirmation('');
-        const incoming = await pickFinancialBackup();
-        if (!incoming) return;
-        const current = await createFinancialBackup();
-        // The file picker leaves Bulsa, so App Lock may be up: the review must not open over it.
-        await whenRecordsShown();
-        setPreview({ incoming, current, signature: financialSignature(current) });
-      })} />
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Restore</Text>
+      <View style={[ui.card, { gap: 14 }]}>
+        <Text style={ui.caption}>This replaces all financial records on this phone. Bulsa saves a safety copy first.</Text>
+        {pendingUndo && <>
+          <Text style={ui.body}>Finish or dismiss the pending Undo before restoring a backup.</Text>
+          <BulsaButton secondary title="Dismiss Undo" disabled={busy || undo.busy} onPress={undo.dismiss} />
+        </>}
+        <BulsaButton secondary title="Choose Backup to Restore" disabled={busy || pendingUndo || Platform.OS === 'web'} onPress={() => void run(async () => {
+          setPreview(null); setConfirmation('');
+          const incoming = await pickFinancialBackup();
+          if (!incoming) return;
+          const current = await createFinancialBackup();
+          // The file picker leaves Bulsa, so App Lock may be up: the review must not open over it.
+          await whenRecordsShown();
+          setPreview({ incoming, current, signature: financialSignature(current) });
+        })} />
+      </View>
     </View>
     {Platform.OS === 'web' && <Text style={ui.caption}>Export and restore are available in the Android app.</Text>}
-    {pendingUndo && <View style={ui.card}><Text style={ui.body}>Finish or dismiss the pending Undo before restoring a backup.</Text><BulsaButton secondary title="Dismiss Undo" disabled={busy || undo.busy} onPress={undo.dismiss} /></View>}
-    {safetyCopy && <View style={[ui.card, { gap: 12 }]}>
-      {cardHeader(Icons.history, 'Recovery Copy', <Text style={ui.caption}>Copy Created · {displayDate(safetyCopy.createdAt.slice(0, 10))} · {safetyCopy.createdAt.slice(11, 19)} UTC</Text>)}
+    {safetyCopy && <View style={[ui.card, { gap: 14 }]}>
+      {cardHeader({ ...Icons.history, hue: 'blue' }, 'Recovery Copy', <Text style={ui.caption}>Copy Created · {displayDate(safetyCopy.createdAt.slice(0, 10))} · {safetyCopy.createdAt.slice(11, 19)} UTC</Text>)}
       <Text style={ui.body}>Saved before a restore attempt. Export the selected copy to keep it or restore those records. Bulsa keeps the newest {KEPT_SAFETY_COPIES}.</Text>
       <BulsaButton secondary title="Export Previous Records" disabled={busy} onPress={() => void run(async () => { await shareFinancialBackup(await readRestoreSafetyCopy(safetyCopy.uri)); setMessage('Share sheet closed. Check your chosen destination to confirm the previous records were saved.'); })} />
       {/* Side by side when they fit; each takes the full width on a narrow phone or large text. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <View style={{ flexGrow: 1, flexBasis: 140, minWidth: 0 }}>
           <BulsaButton secondary title="Older Recovery Copy" disabled={busy} onPress={() => void run(async () => {
             const older = await findRestoreSafetyCopy(safetyCopy.uri);
@@ -185,11 +191,10 @@ export default function BackupScreen() {
       {errorText}
     </CenteredPopup>}
     {!preview && !!error && <View onLayout={showResult}>{errorText}</View>}
-    {!!message && <View onLayout={showResult} accessibilityLiveRegion="polite" style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 16 }]}>
+    {!!message && <View onLayout={showResult} accessibilityLiveRegion="polite" style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }]}>
       <BulsaSymbol name={Icons.check} size={18} tintColor={C.income} accessible={false} style={{ marginTop: 2 }} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24 }]}>{message}</Text>
     </View>}
-    {Platform.OS === 'android' && savesToFolder && !folderHintInFooter && note(BackupIcons.folder, 'Choose or create a folder inside Downloads, then tap Use This Folder.')}
     {/* Closes Backup and Settings and shows Overview in the existing tab bar, so Back from Home exits. */}
     {message === 'Financial records restored.' && <BulsaButton title="Return Home" onPress={() => router.goToTab('/')} />}
   </BulsaScreen>;

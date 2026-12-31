@@ -2,7 +2,8 @@ import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, Easing, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
-import { useBulsaLook } from '../hooks/use-bulsa-theme';
+import { BILL_COLORS } from '../constants/fabrics';
+import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { monthDay } from '../lib/day-names';
 import { shiftLimitDate } from '../lib/spending-limits';
 
@@ -27,13 +28,13 @@ export function sobreLayout(width: number, drawn: number, filled: boolean, fontS
 }
 
 /** The bill of one day. full is 0 to 1. The view cuts it off behind the front of its envelope. */
-const Bill = memo(function Bill({ at, x, y, full }: { at: number; x: number; y: number; full: number }) {
+const Bill = memo(function Bill({ at, x, y, full, face, ink }: { at: number; x: number; y: number; full: number; face: string; ink: string }) {
   const below = Math.round(RISE - full * FULL), down = useSharedValue(below);
   useEffect(() => { down.set(withDelay(at * STAGGER, withTiming(below, SLIDE))); }, [at, below, down]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() }] }));
   return <View style={{ position: 'absolute', left: x + 4, top: y, width: 22, height: 73, overflow: 'hidden' }}>
-    <Animated.View style={[{ height: 76, borderRadius: 2, backgroundColor: '#C3A5DB' }, slide]}>
-      <View style={{ position: 'absolute', left: 2.5, top: 2.5, width: 17, height: 71, borderRadius: 1.5, borderWidth: 1, borderColor: 'rgba(106,70,145,0.55)' }} />
+    <Animated.View style={[{ height: 76, borderRadius: 2, backgroundColor: face }, slide]}>
+      <View style={{ position: 'absolute', left: 2.5, top: 2.5, width: 17, height: 71, borderRadius: 1.5, borderWidth: 1, borderColor: `${ink}8C` }} />
     </Animated.View>
   </View>;
 });
@@ -62,10 +63,10 @@ const Envelopes = memo(function Envelopes({ from, drawn, filled, width, fontScal
 export function Sobres({ from, drawn, filled, today, others, width, fontScale, label }: {
   from: string; drawn: number; filled: boolean; today: number; others: number; width: number; fontScale: number; label: string;
 }) {
-  const layout = sobreLayout(width, drawn, filled, fontScale);
+  const layout = sobreLayout(width, drawn, filled, fontScale), { face, ink } = BILL_COLORS[useBulsaTheme().preferences.themeStyle][2];
   return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height: layout.height }}>
     {filled && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {Array.from({ length: drawn }, (_, at) => <Bill key={at} at={at} {...layout.place(at)} full={at ? others : today} />)}
+      {Array.from({ length: drawn }, (_, at) => <Bill key={at} at={at} {...layout.place(at)} full={at ? others : today} face={face} ink={ink} />)}
     </View>}
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><Envelopes from={from} drawn={drawn} filled={filled} width={width} fontScale={fontScale} /></View>
   </View>;

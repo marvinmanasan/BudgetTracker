@@ -12,7 +12,9 @@ import { BulsaScreen, PAGE_TOP, UNDER_BACK } from '@/components/bulsa-screen';
 import { BulsaButton } from '@/components/bulsa-button';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import { Chip, IconTile, Icons, SegmentedControl, walletIcon, type Segment, type SymbolName } from '@/components/bulsa-ui';
-import { BackButton, ReadState, RefreshError, useUI } from '@/components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '@/components/bulsa-form';
+import { SheetTop } from '@/components/bottom-sheet';
+import { ScreenTop } from '@/components/screen-top';
 import { RecordRow } from '@/components/activity-row';
 import { useLedger, useSaveAction } from '@/hooks/use-ledger';
 import { useCategoryIcons } from '@/hooks/use-category-icons';
@@ -27,8 +29,10 @@ import { briefRange } from '@/components/budget-period-card';
 import { ActivityCategoryBreakdown } from '@/components/activity-category-breakdown';
 import { useTransactionUndo } from '@/hooks/use-transaction-undo';
 import { UndoNotice } from '@/components/undo-notice';
-import { raised } from '@/components/flow-parts';
-
+import { cardLook } from '@/components/overview-parts';
+import { SHAPE } from '@/constants/shape';
+import { displayText } from '@/constants/type';
+import { TAB_BAR_AIR, useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { formatCentavos } from '@/lib/money';
 import { displayDate, monthName } from '@/lib/display-date';
 
@@ -66,11 +70,26 @@ function ViewPage({ visible, wait, top, content, children, ref }: { visible: boo
     const timer = setTimeout(() => { idle = requestIdleCallback(() => setBuilt(true)); }, wait);
     return () => { clearTimeout(timer); if (idle !== undefined) cancelIdleCallback(idle); };
   }, [wait]);
+  // It ends above the tab bar.
+  const space = useTabBarSpace();
   if (!visible && !built) return null;
-  return <ViewBox visible={visible}><ScrollView ref={ref} style={styles.page} contentContainerStyle={content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+  return <ViewBox visible={visible}><ScrollView ref={ref} style={styles.page} contentContainerStyle={[content, { paddingBottom: Number(content.paddingBottom) + space - TAB_BAR_AIR }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
     {top}
     <Held visible={visible}>{children}</Held>
   </ScrollView></ViewBox>;
+}
+
+// The parts that know the tab bar are small, so the list itself never draws again for it.
+/** What the tab bar covers of the list, without its air. */
+const BarRoom = () => <View style={{ height: Math.max(0, useTabBarSpace() - TAB_BAR_AIR) }} />;
+/** The place of the undo message: 12 above the tab bar, or above the bottom of a screen without one. */
+function UndoPlace({ aboveButtons, children }: { aboveButtons: boolean; children: ReactNode }) {
+  const { screenPadding } = useResponsive(), covered = Math.max(0, useTabBarSpace() - TAB_BAR_AIR);
+  return <View pointerEvents="box-none" style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: 12 + (aboveButtons ? 0 : covered) }}>{children}</View>;
+}
+function TabTitle({ title }: { title: string }) {
+  const ui = useUI(), { colors: C } = useBulsaLook();
+  return <Text accessibilityRole="header" style={[ui.title, displayText(C, 32, 40)]}>{title}</Text>;
 }
 
 const RowGap = () => <View style={{ height: 8 }} />;
@@ -81,18 +100,18 @@ function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone 
 }) {
   const { colors: C } = useBulsaLook();
   const { fontScale } = useResponsive();
-  const color = tone === 'danger' ? C.warning : C.accent;
+  const color = tone === 'danger' ? C.warning : C.accent, ink = tone === 'soft' ? C.text : color;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
       // Equal halves when both fit; at large font sizes each button takes its own line instead of splitting words.
       ...(grow ? { flexGrow: 1, flexBasis: 140 * Math.max(1, fontScale) } : null),
-      ...(tone === 'soft' ? raised(C) : { backgroundColor: tone === 'danger' ? C.surface : 'transparent' }),
-      minHeight: 48, paddingHorizontal: tone === 'text' ? 8 : 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16,
+      ...(tone === 'soft' ? cardLook(C) : { backgroundColor: tone === 'danger' ? C.button : 'transparent' }),
+      minHeight: 48, paddingHorizontal: tone === 'text' ? 8 : 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: SHAPE.pill,
       borderWidth: tone === 'danger' ? 1.5 : 0, borderColor: color,
       opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     })}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={color} accessible={false} />}
-    <Text style={{ fontSize: 16, fontWeight: '600', color, flexShrink: 1 }}>{title}</Text>
+    <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: ink, flexShrink: 1 }}>{title}</Text>
     {badge > 0 && <View style={{ minWidth: 22, minHeight: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 12, fontWeight: '700', color: C.onAccent }}>{badge}</Text>
     </View>}
@@ -105,13 +124,13 @@ const SearchContext = createContext<{ query: string; setQuery: (value: string) =
 function SearchField({ onEdit }: { onEdit: () => void }) {
   const { colors: C } = useBulsaLook();
   const { query, setQuery } = useContext(SearchContext);
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 15, paddingRight: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.ring, borderRadius: 16 }}>
+  return <View style={[cardLook(C), { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 18, borderRadius: SHAPE.pill }]}>
     <BulsaSymbol name={Icons.search} size={20} tintColor={C.muted} accessible={false} />
     <TextInput accessibilityLabel="Search activity" value={query} onFocus={() => onEdit()} onChangeText={value => { typingSound(query, value); onEdit(); setQuery(value); }}
       placeholder="Search" placeholderTextColor={C.muted} autoCorrect={false} returnKeyType="search"
-      style={{ flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 8, fontSize: 16, color: C.text }} />
+      style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, fontSize: 16, color: C.text }} />
     {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={withInteractionSound(() => { onEdit(); setQuery(''); })}
-      style={({ pressed }) => ({ width: 48, minHeight: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      style={({ pressed }) => ({ width: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
       <BulsaSymbol name={Icons.close} size={18} tintColor={C.muted} accessible={false} />
     </Pressable>}
   </View>;
@@ -134,7 +153,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   const navigation = useNavigation<{ setParams: (params: { wallet?: string; message?: string }) => void }>();
   const ui = useUI();
   const { colors: C } = useBulsaLook();
-  const { screenPadding } = useResponsive();
+  const { screenPadding, fontScale } = useResponsive(), half = { flexGrow: 1, flexBasis: 135 * Math.max(1, fontScale) };
   const { symbolFor } = useCategoryIcons();
   const { message, wallet } = useLocalSearchParams<{ message?: string; wallet?: string }>();
   const { data, loading, error, staleError, reload } = useLedger();
@@ -287,14 +306,15 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   if (typeOption) activeFilters.push({ key: 'type', label: typeOption.label, icon: typeOption.icon, remove: () => setFilters(previous => ({ ...previous, type: undefined })) });
   if (filters.category) activeFilters.push({ key: 'category', label: filters.category, icon: symbolFor(filters.category), remove: () => setFilters(previous => ({ ...previous, category: undefined })) });
   if (filters.payment) activeFilters.push({ key: 'payment', label: filters.payment, icon: walletIcon(filters.payment), remove: () => setFilters(previous => ({ ...previous, payment: undefined })) });
-  const top = <>
-    <Text accessibilityRole="header" style={ui.title}>Activity</Text>
-    {!standalone && <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={show} />}
+  // A wallet's own list has its title beside Back.
+  const top = !standalone && <>
+    <TabTitle title="Activity" />
+    <SegmentedControl label="Show activity as" options={VIEWS} value={view} onChange={show} />
   </>;
   const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
     {top}
     <SearchField onEdit={clearNotice} />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
       <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
@@ -322,11 +342,11 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   </View>;
   const showUndo = !!(undo.record || undo.error);
   // The undo snackbar floats over the list; pad by its measured height so the last row stays reachable (96 until measured).
-  const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : 32;
-  // The list reaches the edges of the screen, like every other page: records run on under the tab bar's line and cards keep their edges.
+  const listBottom = showUndo ? (undoHeight === null ? 96 : undoHeight + 24) : standalone || selecting ? 32 : TAB_BAR_AIR;
+  // The list reaches the edges of the screen, like every other page: records run on under the tab bar and cards keep their edges.
   const listTop = selecting || staleError ? 16 : standalone ? UNDER_BACK : PAGE_TOP;
   const pageContent: ViewStyle = { paddingHorizontal: screenPadding, paddingTop: listTop, paddingBottom: listBottom, gap: 16 };
-  return <BulsaScreen scrollable={false} header={standalone ? <BackButton disabled={blocked} /> : undefined} footer={selecting ? selectionActions : undefined}>
+  return <BulsaScreen scrollable={false} header={standalone ? <ScreenTop title="Activity" disabled={blocked} /> : undefined} footer={selecting ? selectionActions : undefined}>
     {selecting && selectionBar}
     <RefreshError error={staleError} retry={() => void reload()} />
     {(!data && loading) || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <View style={{ flex: 1, marginHorizontal: -screenPadding, marginTop: -listTop, marginBottom: -32 }}>
@@ -343,11 +363,12 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       stickySectionHeadersEnabled={false}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: screenPadding, paddingTop: listTop, paddingBottom: listBottom }}
+      ListFooterComponent={selecting ? undefined : BarRoom}
       ItemSeparatorComponent={selecting ? RowGap : undefined}
       renderSectionHeader={({ section }) => {
         const spent = daySpent(section.data);
         return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, paddingTop: 16, paddingBottom: 8 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.muted }}>{sectionLabel(section.date, today)}</Text>
+          <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.text }}>{sectionLabel(section.date, today)}</Text>
           {spent > 0 && <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{formatCentavos(spent)} spent</Text>}
         </View>;
       }}
@@ -367,9 +388,13 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       </ViewPage>
     </>}
     </View>}
-    {expanded && <CenteredPopup dismissOnBackdropPress onClose={() => setExpanded(false)}
-      footer={<BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); setCardMonth(''); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} />}>
-        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={next => { setDraftMonth(next); setDraftFilters(previous => ({ ...previous, from: undefined, to: undefined })); }} onClear={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} />
+    {expanded && <CenteredPopup plain dismissOnBackdropPress onClose={() => setExpanded(false)}
+      footer={<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <View style={half}><BulsaButton secondary title="Clear all" onPress={() => { setDraftFilters({}); setDraftMonth(''); setClearWallet(true); }} /></View>
+        <View style={half}><BulsaButton title={`Show ${draftCount} ${draftCount === 1 ? 'result' : 'results'}`} onPress={() => { setFilters(draftFilters); setMonth(draftMonth); setCardMonth(''); if (clearWallet) navigation.setParams({ wallet: undefined }); setExpanded(false); }} /></View>
+      </View>}>
+        <SheetTop title="Filters" onClose={() => setExpanded(false)} />
+        <ActivityFilterPanel filters={draftFilters} month={draftMonth} monthError="" expenseCategories={expenseCategories} incomeSources={incomeSources} payments={payments} onChange={setDraftFilters} onMonth={next => { setDraftMonth(next); setDraftFilters(previous => ({ ...previous, from: undefined, to: undefined })); }} />
         {wallet && !clearWallet && <View style={{ flexDirection: 'row' }}><Chip kind="value" icon={walletIcon(walletName)} label={walletName} trailingClose accessibilityLabel={`Remove filter ${walletName}`} onPress={() => setClearWallet(true)} /></View>}
     </CenteredPopup>}
     {deleteReview && <CenteredPopup plain onClose={keepRecords} busy={blocked} footer={<>
@@ -378,7 +403,7 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       <BulsaButton secondary title={deleteReview.ids.length === 1 ? 'Keep Record' : 'Keep Records'} disabled={blocked} onPress={keepRecords} />
     </>}>
       <Text accessibilityRole="header" style={ui.title}>{deleteReview.ids.length === 1 ? 'Delete 1 record?' : `Delete ${deleteReview.ids.length} records?`}</Text>
-      <View style={{ borderWidth: 1, borderColor: C.track, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 }}>
+      <View style={{ backgroundColor: C.soft, borderRadius: SHAPE.card, paddingHorizontal: 18, paddingVertical: 4 }}>
         {deleteReview.records.map((record, index) => {
           const walletLabel = data?.wallets.find(w => w.id === record.walletId)?.name ?? 'Cash';
           const payment = record.paymentMethod && record.paymentMethod !== 'Not specified' && record.paymentMethod !== walletLabel ? ` · ${record.paymentMethod}` : '';
@@ -396,10 +421,11 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
       <Text style={ui.error}>This can’t be undone. Other records stay saved.</Text>
       {!!saveAction.error && <Text accessibilityLiveRegion="polite" style={ui.error}>{saveAction.error}</Text>}
     </CenteredPopup>}
-    <View pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; if (height > 0) setUndoHeight(height); }}
-      style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: 12 }}>
-      <UndoNotice onRestored={() => void reload(true)} />
-    </View>
+    <UndoPlace aboveButtons={selecting}>
+      <View pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; if (height > 0) setUndoHeight(height); }}>
+        <UndoNotice onRestored={() => void reload(true)} />
+      </View>
+    </UndoPlace>
   </BulsaScreen>;
 });
 

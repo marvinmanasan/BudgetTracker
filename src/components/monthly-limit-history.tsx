@@ -10,7 +10,7 @@ import { ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { CenteredPopup } from './centered-popup';
 import { Icons, ListRow } from './bulsa-ui';
-import { ManageIcons, ManageRow } from './manage-row';
+import { ManageRow } from './manage-row';
 
 // History row in the Budgets Manage card: saved monthly limits, listed in a white list popup
 // (Popup-MonthlyHistory draft) with Close in its footer.
@@ -25,7 +25,7 @@ export function MonthlyLimitHistory() {
   if (error || (loading && !loaded)) return <ReadState loading={loading} error={error} retry={() => void reload()} />;
   if (!rows.length) return null;
   return <>
-    <ManageRow icon={ManageIcons.history} title="History" value={rows.length === 1 ? '1 month' : `${rows.length} months`} onPress={() => setExpanded(true)} />
+    <ManageRow title="History" value={rows.length === 1 ? '1 month' : `${rows.length} months`} onPress={() => setExpanded(true)} />
     {expanded && <CenteredPopup plain onClose={() => setExpanded(false)}
       footer={<BulsaButton secondary title="Close" onPress={() => setExpanded(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>History</Text>

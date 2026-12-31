@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { pocketLook } from '../constants/fabrics';
 import { SOFT_SHADOW } from '../constants/raised';
-import { SHAPE } from '../constants/shape';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { FabricPanel } from './pocket';
 
@@ -24,4 +24,4 @@ export function PatchPanel({ children, style }: { children: ReactNode; style?: S
     {children}
   </View>;
 }
-const styles = StyleSheet.create({ panel: { borderRadius: RADIUS, paddingVertical: 20, paddingHorizontal: 16 } });
+const styles = StyleSheet.create({ panel: { borderRadius: RADIUS, paddingVertical: 20, paddingHorizontal: CARD_PADDING } });

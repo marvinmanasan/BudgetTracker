@@ -39,9 +39,10 @@ export const BillReminder = memo(function BillReminder() {
 });
 
 const styles = StyleSheet.create({
-  card: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  // Round at both ends.
+  card: { minHeight: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 8, paddingRight: 16, paddingVertical: 6 },
   words: { flex: 1, minWidth: 0 },
-  title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   amount: { fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums', 'lining-nums'] },
   chevron: { marginRight: -7 },
 });

@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { CARD_PADDING } from '../constants/shape';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useEarnedPatches } from '../hooks/use-patches';
 import { useResponsive } from '../hooks/use-responsive';
@@ -50,7 +51,7 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
   const moving = useMovingPatches(earned);
   const shown = budgetPatches(earned, moving, today);
   const openAll = useCallback(() => router.push('/patches'), [router]);
-  const size = Math.min(88, Math.floor((contentWidth - 48) / 3));
+  const size = Math.min(88, Math.floor((contentWidth - 2 * CARD_PADDING - 16) / 3));
   return <View style={styles.part}>
     <SectionTop title="Patches and fabrics"><EndLink title="See all" accessibilityLabel="See all patches and fabrics" onPress={openAll} /></SectionTop>
     <PatchPanel style={[styles.row, fontScale > 1.3 && styles.stacked]}>
@@ -66,8 +67,8 @@ function Patches({ earned, sewing, error, onSew }: { earned: EarnedPatch[]; sewi
 }
 
 const styles = StyleSheet.create({
-  part: { gap: 16, marginTop: 8 },
-  row: { flexDirection: 'row', gap: 8, paddingVertical: 16 },
+  part: { gap: 10 },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: CARD_PADDING },
   stacked: { flexDirection: 'column', gap: 20 },
   item: { flex: 1, minWidth: 0 },
 });

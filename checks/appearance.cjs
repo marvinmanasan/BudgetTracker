@@ -27,4 +27,33 @@ for(const file of require('node:fs').readdirSync('src',{recursive:true}).filter(
   const source=require('node:fs').readFileSync('src/'+file,'utf8');
   assert(!/\[ui\.(title|heading|amount\w*)\b[^\n\]]*fontWeight/.test(source),file+' sets a weight on a display style');
 }
-console.log('Appearance checks passed: overrides, system fallback, existing-user introduction protection and readable semantic text pairs.');
+// People who update: settings from 3.1.1 open as they were, with the pocket. Only the card about the themes is new to them.
+async function updating(){
+  const {DatabaseSync}=require('node:sqlite'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
+  const db=new DatabaseSync(':memory:');
+  const storage=createLoader({'expo-sqlite':{openDatabaseSync:()=>({getFirstSync:sql=>db.prepare(sql).get()??null,closeSync(){}}),openDatabaseAsync:async()=>({
+    execAsync:async sql=>db.exec(sql),closeAsync:async()=>{},getFirstAsync:async(sql,...values)=>db.prepare(sql).get(...values)??null,runAsync:async(sql,...values)=>db.prepare(sql).run(...values),
+    withTransactionAsync:async work=>{db.exec('BEGIN');try{await work();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}}})}})('src/storage/preferences.ts');
+  assert.equal((await storage.getPreferences('test.db')).themeStyle,'stitched','A new install starts with Leather');
+  const old={displayName:'Ana',themeStyle:'denim',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,hideAmounts:true,pocketFabrics:{denim:'banig'},whatsNewSeen:true};
+  await storage.updatePreferences({displayName:'Ana'},'test.db');db.prepare('UPDATE preferences SET value=? WHERE id=1').run(JSON.stringify(old));
+  const opened=await storage.getPreferences('test.db');
+  assert.deepEqual(opened,old,'Theme, dark, fabric and hidden amounts stay, and nothing is added');
+  assert.deepEqual(storage.readLookNow('test.db'),{appearance:'dark',themeStyle:'denim'},'Also on the first frame');
+  await assert.rejects(storage.updatePreferences({newLookSeen:'yes'},'test.db'),/Invalid display setting/);
+
+  let preferences=opened,slots=[],at=0;const saves=[],jsx=(type,props)=>({type,props});
+  const mocks={react:{memo:part=>part,useCallback:run=>run,useEffect(){},useState:first=>{const i=at++;if(!(i in slots))slots[i]=first;return[slots[i],next=>{slots[i]=next;}];}},'react/jsx-runtime':{jsx,jsxs:jsx},
+    'react-native':{Pressable:'Pressable',Text:'Text',View:'View',StyleSheet:{create:styles=>styles}},'react-native-reanimated':{default:{View:'View'},useAnimatedStyle:run=>run(),useReducedMotion:()=>false,useSharedValue:()=>({get:()=>1,set(){}}),withTiming:value=>value},'react-native-worklets':{},
+    '../constants/motion':{Motion:{}},'../constants/shape':load('src/constants/shape.ts'),'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:true,preferences,save:async patch=>{saves.push(patch);return true;}})},'../hooks/use-safe-router':{useSafeRouter:()=>({push(){}})},
+    '../services/feedback':{withInteractionSound:run=>run},'./bulsa-symbol':{BulsaSymbol:'Symbol'},'./bulsa-form':{useUI:()=>({})},'./bulsa-ui':{Icons:{}},'./overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'./theme-picker':{ThemePicker:'ThemePicker'}};
+  const part={exports:{}};vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.readFileSync('src/components/update-card.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText}})`)(name=>mocks[name],part,part.exports);
+  const nodes=tree=>Array.isArray(tree)?tree.flatMap(nodes):tree&&typeof tree==='object'?[tree,...nodes(typeof tree.type==='function'?tree.type(tree.props):tree.props?.children)]:[];
+  const draw=()=>{at=0;return nodes(part.exports.UpdateCard());};
+  assert(draw().some(node=>node.props?.children==='Bulsa has a new look'),'It comes back once, also after the 3.0 card was closed');
+  assert.equal(draw().find(node=>node.type==='ThemePicker').props.value,'denim');assert.deepEqual(saves,[],'Seeing it changes nothing');
+  draw().find(node=>node.props?.accessibilityLabel==='Close').props.onPress();assert.deepEqual(saves,[{newLookSeen:true}],'Closing it keeps the theme');
+  await storage.updatePreferences(saves[0],'test.db');preferences=await storage.getPreferences('test.db');slots=[];
+  assert.deepEqual(preferences,{...old,newLookSeen:true});assert.equal(part.exports.UpdateCard(),null,'and it stays away');
+}
+updating().then(()=>console.log('Appearance checks passed: overrides, system fallback, existing-user introduction protection and readable semantic text pairs, and nobody\'s settings change with the update.')).catch(e=>{console.error(e);process.exitCode=1;});

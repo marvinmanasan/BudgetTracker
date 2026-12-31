@@ -1,6 +1,5 @@
 import { withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
-import { cardShadow } from '../constants/raised';
 import { useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,11 +12,10 @@ import { choicesResource } from '../hooks/use-choices';
 import { refreshAllSharedData } from '../hooks/shared-store';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
-import { Chip, IconTile } from './bulsa-ui';
+import { IconTile } from './bulsa-ui';
 import { ChoiceEditor } from './choice-editor';
 import { ConfirmPopup } from './confirm-popup';
 import { ChoiceChipGroups } from './choice-chip-groups';
-import { CARD_PADDING, SHAPE } from '../constants/shape';
 
 type Props = {
   kind: ChoiceKind; value: string; onChange: (value: string) => void; disabled: boolean; onBusyChange: (busy: boolean) => void; retainedValue?: string;
@@ -112,22 +110,20 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   const retained = retainedValue && !presets.some(choice => choice.name === retainedValue) && !custom.some(choice => choice.name === retainedValue)
     ? [{ id: 'retained-original', name: retainedValue }]
     : [];
-  const actions = <View style={styles.actions}>
-    <View style={styles.divider} />
-    <Chip kind="add" label="New" accessibilityLabel={expense ? 'New category' : 'New income source'} disabled={blocked} onPress={() => edit('new')} />
-    {custom.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={managing ? 'Done editing' : expense ? 'Edit your categories' : 'Edit your income sources'}
-      accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} hitSlop={2} onPress={withInteractionSound(() => { setManaging(!managing); setEditor(null); }, 'toggle')}
-      style={({ pressed }) => [styles.link, (pressed || blocked) && styles.dim]}>
-      <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
-    </Pressable>}
-  </View>;
-  return <View style={styles.card}>
-    <Text accessibilityRole="header" style={ui.heading}>{expense ? 'Category' : 'Source'}</Text>
-    <ChoiceChipGroups label={expense ? 'Expense Categories' : 'Income Sources'} value={value} disabled={blocked} onChange={onChange} sections={[
-      { options: presets },
-      { header: actions, options: customOptions },
-      { title: 'Previously Used', options: retained },
-    ]} />
+  return <View style={styles.group}>
+    <View style={styles.top}>
+      <Text accessibilityRole="header" style={styles.heading}>{expense ? 'Category' : 'Source'}</Text>
+      {custom.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={managing ? 'Done editing' : expense ? 'Edit your categories' : 'Edit your income sources'}
+        accessibilityState={{ disabled: blocked, expanded: managing }} disabled={blocked} hitSlop={2} onPress={withInteractionSound(() => { setManaging(!managing); setEditor(null); }, 'toggle')}
+        style={({ pressed }) => [styles.link, styles.edit, (pressed || blocked) && styles.dim]}>
+        <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
+      </Pressable>}
+    </View>
+    <ChoiceChipGroups label={expense ? 'Expense Categories' : 'Income Sources'} pills={!expense} value={value} disabled={blocked} onChange={onChange}
+      add={{ label: expense ? 'New category' : 'New income source', onPress: () => edit('new') }} sections={[
+        { options: [...presets, ...customOptions] },
+        { title: 'Previously Used', options: retained },
+      ]} />
     {loading && <Text style={ui.caption}>Reading your choices…</Text>}
     {managing && custom.map(choice => <View key={choice.id} style={styles.manageRow}>
       <IconTile icon={categorySymbol(choice.name, icons)} />
@@ -147,10 +143,12 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  card: { backgroundColor: C.surface, borderRadius: SHAPE.card, boxShadow: cardShadow(C), padding: CARD_PADDING, gap: 16 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  divider: { flex: 1, height: 1, backgroundColor: C.track },
-  link: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  group: { gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  heading: { flexShrink: 1, color: C.text, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  // It is easy to touch without making the heading's line taller.
+  edit: { marginVertical: -14, alignItems: 'flex-end' },
+  link: { minHeight: 48, minWidth: 48, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   linkText: { color: C.accent, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   remove: { color: C.warning },
   dim: { opacity: 0.6 },

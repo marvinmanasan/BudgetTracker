@@ -1,4 +1,4 @@
-// The shared look of 3.0.0: tile colors, solid icons, readable colors in all four looks, and the message above the tab bar.
+// The shared look of 3.0.0: tile colors, solid icons, and readable colors in every look.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const load = require('./load-typescript.cjs').createLoader({ '../../assets/fonts/material-symbols-filled.ttf': 1 });
 const { THEME_COLORS, TILE_COLORS, tileColors } = load('src/constants/bulsa.ts');
@@ -78,7 +78,7 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   assert.equal(raised.floatShadow(C), dark ? `${raised.ring(C)}, 0px 4px 16px rgba(0,0,0,0.5)` : '0px 4px 16px rgba(0,0,0,0.16)');
   readable(C.onPrimary, C.primary, 4.5, `${at} main button`);
   readable(C.accent, C.button, 4.5, `${at} second button`); readable(C.warning, C.button, 4.5, `${at} delete button`);
-  readable(C.onSummary, C.summary, 4.5, `${at} active tab`); readable(C.thread, C.summary, 3, `${at} active tab icon`); readable(C.muted, C.surface, 4.5, `${at} other tab`);
+  readable(C.text, C.selected, 4.5, `${at} active tab`); readable(C.accent, C.selected, 3, `${at} active tab icon`); readable(C.muted, C.surface, 4.5, `${at} other tab`);
   const message = raised.messageColors(C);
   readable(message.ink, message.face, 4.5, `${at} message`); readable(message.muted, message.face, 4.5, `${at} message detail`);
   for (const shadow of [raised.cardShadow(C), raised.floatShadow(C), raised.TILE_EDGE]) for (const part of shadow.split(/,(?![^()]*\))/)) assert.match(part.trim(), /^(inset )?(-?\d+px ){3}(-?\d+px )?(#|rgba)/, 'Android needs whole px lengths');
@@ -105,18 +105,4 @@ assert.equal(rowLines(true).length, 0); assert.equal(styleOf(rowLines(false)[0])
   for (const icon of [...Object.values(Icons), ...icons.CUSTOM_CATEGORY_ICONS.map(item => item.symbol), ...['Food', 'Transport', 'Bills', 'Shopping', 'School', 'Other', 'Salary', 'Allowance', 'Freelance', 'Business', 'Gift', 'Transfer Fee', 'x'].map(name => icons.categorySymbol(name))]) assert(icon.android in FILLED_SYMBOLS, icon.android);
 }
 
-// The saved message stays above the tab bar, also when large text gives the bar two rows.
-{
-  const listeners = []; let index = 0, path = '/backup';
-  const own = { ...mocks, '../hooks/money-privacy': { useMoneyHidden: () => false }, react: { useEffect() {}, useSyncExternalStore: (subscribe, read) => { listeners[index++] ??= subscribe(() => {}); return read(); } },
-    'expo-router': { usePathname: () => path }, './motion-views': { MessageMotion: 'Moving' },
-    'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 24 }) },
-    './bulsa-ui': { Icons }, '../services/feedback': { feedback() {}, withInteractionSound: run => run }, '../constants/raised': raised };
-  const toast = { exports: {} };
-  vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/components/saved-toast.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => own[name] ?? require(name), toast, toast.exports);
-  const bottom = () => { index = 0; return styleOf(toast.exports.SavedToastHost()).bottom; };
-  assert.equal(bottom(), 120); toast.exports.liftSavedMessage(93); assert.equal(bottom(), 120); toast.exports.liftSavedMessage(170); assert.equal(bottom(), 182);
-  // On a tab nothing is pinned above the bar, so the message sits 12 above it, as drawn.
-  path = '/wallets'; assert.equal(bottom(), 182); toast.exports.liftSavedMessage(92); assert.equal(bottom(), 104); path = '/entry'; assert.equal(bottom(), 120);
-}
-console.log('Shared look checks passed: tile colors, solid icons in the font, readable labels in six looks, stable chip size, message above the tab bar.');
+console.log('Shared look checks passed: tile colors, solid icons in the font, readable labels in six looks, stable chip size.');

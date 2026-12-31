@@ -1,13 +1,15 @@
 import type { Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BackButton, useUI } from '../components/bulsa-form';
+import { useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { Icons } from '../components/bulsa-ui';
 import { RowLine } from '../components/flow-parts';
 import { ManageIcons } from '../components/manage-row';
+import { ScreenTop } from '../components/screen-top';
 import { cardLook, DailyIcons, HueTile } from '../components/overview-parts';
 import type { TileHue } from '../constants/bulsa';
+import { CARD_PADDING } from '../constants/shape';
 import { paydayResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
@@ -16,7 +18,13 @@ import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound } from '../services/feedback';
 
 type News = { icon: SymbolName; hue: TileHue; title: string; text: string; route?: string };
-// The newest version comes first.
+// The newest version comes first, without its number. The ones before it stand under "From …".
+const NEWEST: News[] = [
+  { icon: DailyIcons.look, hue: 'teal', title: 'Capiz, a third theme', text: 'Pale shell and deep sea green, in light and dark. Your theme stays as it is until you choose another in Settings.', route: '/settings' },
+  { icon: Icons.wallet, hue: 'gold', title: 'Pocket or card', text: 'Keep Total Budget in a pocket, or on a card that shows how much each wallet holds. Choose in Settings.', route: '/settings' },
+  { icon: Icons.category, hue: 'plum', title: 'A softer layout', text: 'Rounder cards, lighter shadows and calmer screens, the same in every theme.' },
+  { icon: Icons.select, hue: 'blue', title: 'Floating tab bar', text: 'Overview, Wallets, Budgets and Activity now float above the page.' },
+];
 const NEW_IN_3_1: News[] = [
   { icon: ManageIcons.bills, hue: 'gold', title: 'Bills', text: 'List your monthly bills and see what is still to pay before sahod. Money moves only when you record the payment.', route: '/bills' },
   { icon: ManageIcons.warnings, hue: 'red', title: 'Early warnings', text: 'Hear from Bulsa at 80% and 90% of a limit. Turn it on in Budgets.', route: '/limit-warnings' },
@@ -46,14 +54,17 @@ export default function WhatsNew() {
   const ui = useUI();
   const { colors: C } = useBulsaLook();
   const { data: payday } = useSharedResource(paydayResource);
-  return <BulsaScreen header={<BackButton />}>
-    <View>
-      <Text accessibilityRole="header" style={ui.title}>What’s New</Text>
-      <Text style={[styles.text, { color: C.muted }]}>Your records are the same as before.</Text>
+  return <BulsaScreen header={<ScreenTop title="What’s New" />}>
+    <Text style={[styles.text, { color: C.muted }]}>Your records are the same as before.</Text>
+    <NewsList news={NEWEST} payday={!!payday} />
+    <View style={styles.part}>
+      <Text accessibilityRole="header" style={ui.heading}>From 3.1</Text>
+      <NewsList news={NEW_IN_3_1} payday={!!payday} />
     </View>
-    <NewsList news={NEW_IN_3_1} payday={!!payday} />
-    <Text accessibilityRole="header" style={ui.heading}>From 3.0</Text>
-    <NewsList news={NEW_IN_3_0} payday={!!payday} />
+    <View style={styles.part}>
+      <Text accessibilityRole="header" style={ui.heading}>From 3.0</Text>
+      <NewsList news={NEW_IN_3_0} payday={!!payday} />
+    </View>
   </BulsaScreen>;
 }
 
@@ -78,7 +89,8 @@ function NewsList({ news, payday }: { news: readonly News[]; payday: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  card: { paddingHorizontal: 16 },
+  part: { gap: 10 },
+  card: { paddingHorizontal: CARD_PADDING, paddingVertical: 4 },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },

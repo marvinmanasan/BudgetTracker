@@ -4,13 +4,14 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { Motion } from '../constants/motion';
 import { FLOAT_SHADOW, messageColors } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
+import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
 
 /** The message of quick add, with only Undo in it. It comes up and fades out again; the screen decides where. message: '' while there is none. */
 export const UndoMessage = memo(function UndoMessage({ message, strong = '', bottom, onUndo, onDismiss }: { message: string; /** A bold line under it. */ strong?: string; bottom: number; onUndo?: () => void; /** The message stays until it is tapped. */ onDismiss?: () => void }) {
   const { colors: C } = useBulsaLook();
   const colors = messageColors(C);
-  const still = useReducedMotion();
+  const { screenPadding } = useResponsive(), still = useReducedMotion();
   // What it said last stays readable while it fades out.
   const [last, setLast] = useState({ message, strong, undo: !!onUndo });
   if (message && (message !== last.message || strong !== last.strong || !!onUndo !== last.undo)) setLast({ message, strong, undo: !!onUndo });
@@ -23,7 +24,7 @@ export const UndoMessage = memo(function UndoMessage({ message, strong = '', bot
   const look = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateY: y.get() }] }));
   const said = message || last.message, bold = message ? strong : last.strong, undo = message ? !!onUndo : last.undo;
   return <Animated.View pointerEvents={shown ? 'auto' : 'none'} accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
-    style={[styles.bar, { bottom, backgroundColor: colors.face }, look]}>
+    style={[styles.bar, { bottom, left: screenPadding, right: screenPadding, backgroundColor: colors.face }, look]}>
     <Text accessibilityRole="alert" accessibilityLiveRegion="polite" accessibilityHint={onDismiss && 'Tap to dismiss'} onPress={onDismiss} style={[styles.message, !!bold && styles.two, { color: colors.ink }]}>{said}{!!bold && <Text style={styles.strong}>{`\n${bold}`}</Text>}</Text>
     {undo && <Pressable accessibilityRole="button" accessibilityLabel="Undo" disabled={!shown} onPress={() => { onUndo?.(); interactionSound('undo'); }}
       style={({ pressed }) => [styles.undo, pressed && styles.pressed]}>
@@ -34,7 +35,7 @@ export const UndoMessage = memo(function UndoMessage({ message, strong = '', bot
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute', left: 24, right: 24, maxWidth: 552, marginHorizontal: 'auto', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    position: 'absolute', maxWidth: 552, marginHorizontal: 'auto', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingLeft: 16, paddingRight: 4, borderRadius: 24, boxShadow: FLOAT_SHADOW,
   },
   message: { flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 14, lineHeight: 20, fontWeight: '500' },

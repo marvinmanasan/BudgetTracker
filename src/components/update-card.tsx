@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Motion } from '../constants/motion';
+import { CARD_PADDING } from '../constants/shape';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { withInteractionSound } from '../services/feedback';
@@ -14,8 +15,8 @@ import { ThemePicker } from './theme-picker';
 
 /** Shown once to people who update: the new look, their choice of it, and the way to the list of new things. */
 export const UpdateCard = memo(function UpdateCard() {
-  const { preferences: { whatsNewSeen } } = useBulsaTheme();
-  const [gone, setGone] = useState(!!whatsNewSeen);
+  const { preferences: { newLookSeen } } = useBulsaTheme();
+  const [gone, setGone] = useState(!!newLookSeen);
   const hide = useCallback(() => setGone(true), []);
   return gone ? null : <NewsCard onGone={hide} />;
 });
@@ -24,17 +25,17 @@ function NewsCard({ onGone }: { onGone: () => void }) {
   const router = useSafeRouter(), ui = useUI();
   const { colors: C, dark, preferences, error, save } = useBulsaTheme();
   const still = useReducedMotion();
-  const [closed, setClosed] = useState(false), away = closed || !!preferences.whatsNewSeen;
+  const [closed, setClosed] = useState(false), away = closed || !!preferences.newLookSeen;
   const opacity = useSharedValue(1);
   // It fades first, and only then the parts under it move up.
   useEffect(() => {
     if (!away) { opacity.set(1); return; }
-    if (still) { if (preferences.whatsNewSeen) onGone(); return; }
-    opacity.set(withTiming(0, Motion.fade, finished => { 'worklet'; if (finished && preferences.whatsNewSeen) scheduleOnRN(onGone); }));
-  }, [away, preferences.whatsNewSeen, still, onGone, opacity]);
+    if (still) { if (preferences.newLookSeen) onGone(); return; }
+    opacity.set(withTiming(0, Motion.fade, finished => { 'worklet'; if (finished && preferences.newLookSeen) scheduleOnRN(onGone); }));
+  }, [away, preferences.newLookSeen, still, onGone, opacity]);
   const look = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   // Not saved: it comes back and says why.
-  const seen = () => { setClosed(true); void save({ whatsNewSeen: true }).then(saved => { if (!saved) setClosed(false); }); };
+  const seen = () => { setClosed(true); void save({ newLookSeen: true }).then(saved => { if (!saved) setClosed(false); }); };
   return <Animated.View pointerEvents={away ? 'none' : 'auto'} style={[cardLook(C), styles.card, look]}>
     <View style={styles.heading}>
       <View style={styles.top}>
@@ -52,7 +53,7 @@ function NewsCard({ onGone }: { onGone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 16 },
+  card: { padding: CARD_PADDING, gap: 16 },
   heading: { gap: 4 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1, minWidth: 0 },

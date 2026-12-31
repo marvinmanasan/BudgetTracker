@@ -14,7 +14,7 @@ import { CenteredPopup } from './centered-popup';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { IconTile, Icons, type SymbolName } from './bulsa-ui';
-import { LimitsSection, ManageIcons, ManageRow, TileGrid } from './manage-row';
+import { LimitsSection, ManageRow, TileGrid } from './manage-row';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 
 /**
@@ -56,7 +56,7 @@ export function BudgetPlans({ data, monthly, tiles, categories, rows }: { data: 
   // An active limit's own caps take the Category limits tile, so the month's get a row.
   const manage = (ruleActive: boolean) => <>
     {ruleActive && !selected && categories?.(false)}
-    {!!periods.length && <ManageRow icon={ManageIcons.plans} title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
+    {!!periods.length && <ManageRow title="Spending plans" value={selected ? selected.title : 'Monthly plan'} onPress={() => setHistory(true)} />}
     {history && <CenteredPopup plain onClose={() => setHistory(false)}
       footer={<BulsaButton secondary title="Close" onPress={() => setHistory(false)} />}>
       <Text accessibilityRole="header" style={ui.heading}>Spending plans</Text>

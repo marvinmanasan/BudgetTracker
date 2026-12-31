@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BillTile } from '../components/bill-row';
 import { BulsaButton } from '../components/bulsa-button';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { AmountCard, Chip, IconTile, Icons, walletIdIcon } from '../components/bulsa-ui';
@@ -12,6 +12,7 @@ import { ConfirmPopup } from '../components/confirm-popup';
 import { RowLine } from '../components/flow-parts';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { PaydayCard, PaydaySwitch } from '../components/payday-rows';
+import { ScreenTop } from '../components/screen-top';
 import { showSavedMessage } from '../components/saved-toast';
 import { displayText } from '../constants/type';
 import { keepBills, useBills } from '../hooks/use-bills';
@@ -36,7 +37,7 @@ export default function BillScreen() {
   const { saved, view, wallets, today, error, reload } = useBills();
   // Read once: the form is the person's from then on.
   const [first] = useState(id);
-  if (!saved || !view) return <BulsaScreen header={<BackButton />}><ReadState loading={!error} error={error} retry={reload} /></BulsaScreen>;
+  if (!saved || !view) return <BulsaScreen header={<ScreenTop title={first ? 'Edit Bill' : 'New Bill'} />}><ReadState loading={!error} error={error} retry={reload} /></BulsaScreen>;
   const bill = first ? saved.bills.find(item => item.id === first && !item.endedOn) : undefined;
   return <BillForm key={first ?? 'new'} editing={!!first} original={bill} wallets={wallets} today={today} />;
 }
@@ -61,7 +62,7 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
   const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/bills'); }, [router]);
 
   // Keep the form mounted while its own deletion publishes the updated list and closes the screen.
-  if (editing && !incoming && !deleting) return <BulsaScreen header={<BackButton />}><View style={ui.card}><Text style={ui.body}>This bill no longer exists.</Text></View></BulsaScreen>;
+  if (editing && !incoming && !deleting) return <BulsaScreen header={<ScreenTop title="Edit Bill" />}><View style={ui.card}><Text style={ui.body}>This bill no longer exists.</Text></View></BulsaScreen>;
 
   function report(field: 'name' | 'amount', message: string) {
     setIssue({ field, message });
@@ -86,8 +87,7 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
     leave();
   }
 
-  if (step === 'category') return <BulsaScreen header={<BackButton title="‹ Back to Bill" disabled={choicesBusy} onPress={() => setStep('form')} />}>
-    <Text accessibilityRole="header" style={ui.title}>Choose Category</Text>
+  if (step === 'category') return <BulsaScreen header={<ScreenTop title="Choose Category" backLabel="‹ Back to Bill" disabled={choicesBusy} onBack={() => setStep('form')} />}>
     <CategoryPicker kind="expense" disabled={false} value={category} retainedValue={original?.category} onBusyChange={setChoicesBusy} onChange={value => { setCategory(value); setStep('form'); }} />
     {discardPopup}
   </BulsaScreen>;
@@ -103,8 +103,7 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
         {on && <BulsaSymbol name={Icons.check} size={20} tintColor={C.accent} accessible={false} />}
       </Pressable>;
     };
-    return <BulsaScreen header={<BackButton title="‹ Back to Bill" onPress={() => setStep('form')} />}>
-      <Text accessibilityRole="header" style={ui.title}>Choose Wallet</Text>
+    return <BulsaScreen header={<ScreenTop title="Choose Wallet" backLabel="‹ Back to Bill" onBack={() => setStep('form')} />}>
       <View accessibilityRole="radiogroup" style={[ui.card, styles.list]}>{option(null, true)}{wallets.filter(wallet => !wallet.hidden || wallet.id === walletId).map(wallet => option(wallet, false))}</View>
       <Text style={ui.caption}>Record Payment starts with this wallet. You can still change it there.</Text>
       {discardPopup}
@@ -112,11 +111,9 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
   }
 
   const wallet = wallets.find(item => item.id === walletId), cell = Math.floor((contentWidth - 24) / 7);
-  return <BulsaScreen scrollRef={scroll} header={<View style={styles.header}>
-    <BackButton disabled={busy} onPress={leave} />
+  return <BulsaScreen scrollRef={scroll} header={<ScreenTop title={original ? 'Edit Bill' : 'New Bill'} disabled={busy} onBack={leave}>
     {original && <HeaderDeleteButton accessibilityLabel={`Delete ${original.name}`} accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => { clearError(); setDeleting(true); }} />}
-  </View>} footer={<BulsaButton title={busy ? 'Saving…' : 'Save Bill'} disabled={busy} onPress={() => void save()} />}>
-    <Text accessibilityRole="header" style={ui.title}>{original ? 'Edit Bill' : 'New Bill'}</Text>
+  </ScreenTop>} footer={<BulsaButton title={busy ? 'Saving…' : 'Save Bill'} disabled={busy} onPress={() => void save()} />}>
     <View style={[ui.card, styles.name]}>
       <BillTile bill={{ name, category }} />
       <View style={styles.grow}>
@@ -156,21 +153,20 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   grow: { flex: 1, minWidth: 0 },
   input: { minHeight: 28, padding: 0, paddingVertical: 0, borderBottomWidth: 1, fontSize: 16, fontWeight: '600' },
   issue: { marginTop: 4, fontSize: 14, lineHeight: 20 },
-  section: { gap: 16, marginTop: 8 },
+  section: { gap: 10 },
   calendar: { padding: 12, gap: 12 },
   days: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'center' },
   day: { height: 44, padding: 2 },
-  dayFace: { height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dayFace: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
   number: { fontVariant: ['tabular-nums', 'lining-nums'] },
   next: { paddingHorizontal: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  list: { paddingVertical: 0, gap: 0 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  list: { paddingVertical: 3, gap: 0 },
   wallet: { minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   walletName: { flex: 1, fontWeight: '600' },
   pressed: { opacity: 0.7 },

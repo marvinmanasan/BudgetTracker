@@ -1,19 +1,19 @@
 // The sewn bar and the marks of the thread.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'Fragment' };
-let states = [], at = 0;
+let states = [], at = 0, paleTiles = false;
 const effects = [], sets = [];
 const mocks = {
-  react: { memo: part => part, useEffect: run => effects.push(run), useState: first => { const own = at++; states[own] ??= first; return [states[own], next => { states[own] = next; }]; } },
+  react: { memo: part => part, useRef: current => ({ current }), useEffect: run => effects.push(run), useState: first => { const own = at++; states[own] ??= first; return [states[own], next => { states[own] = next; }]; } },
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s }, useWindowDimensions: () => ({ fontScale: 1 }) },
   'react-native-reanimated': { default: { View: 'AnimatedView' }, useAnimatedStyle: f => f(), useSharedValue: value => ({ get: () => value, set: next => sets.push(next) }), withDelay: (_, next) => next, withTiming: to => `to ${to}` },
   'react-native-svg': { default: 'Svg', Circle: 'Circle', G: 'G', Line: 'Line', Path: 'Path', Rect: 'Rect' },
-  '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors: { text: '#111111', muted: '#666666' } }) },
+  '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors: { text: '#111111', muted: '#666666', paleTiles } }) },
   '../constants/motion': { Motion: { sew: {}, sewWait: 0 } },
 };
 const module_ = { exports: {} };
 vm.runInThisContext(`(function(require,module,exports){${ts.transpileModule(fs.readFileSync('src/components/stitches.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText}})`)(name => mocks[name] ? { __esModule: true, ...mocks[name] } : name === '../lib/responsive' ? require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts') : require(name), module_, module_.exports);
-const { sewnStitches, SewnBar, SewIn, WeekThread, MonthMark } = module_.exports;
+const { plainShare, sewnStitches, SewnBar, SewIn, WeekThread, MonthMark } = module_.exports;
 const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
 
 for (const [value, whole, sewn] of [[0, 100, 0], [-5, 100, 0], [1, 1000000, 1], [87, 100, 13], [99, 100, 14], [99999999, 100000000, 14], [100, 100, 15], [112, 100, 15], [0, 0, 0], [1, 0, 15], [50, 100, 8]]) assert.equal(sewnStitches(value, whole), sewn, `${value} of ${whole}`);
@@ -33,6 +33,13 @@ states = []; tree = bar({ value: 99.9 }); assert.equal(tree.props.accessibilityV
 states = []; tree = bar({ value: 112 }); assert(colors(tree).every(color => color === 'warning')); assert.deepEqual(tree.props.accessibilityValue, { min: 0, max: 100, now: 100, text: '112%, over' });
 states = []; assert.equal(bar({ value: 0.2 }).props.accessibilityValue.text, 'Less than 1%');
 states = []; assert(colors(bar({ value: 0, whole: 0 })).every(color => color === 'track'));
+
+// Capiz: one smooth bar with the same label and values. A little shows at once, and full only at 100%.
+paleTiles = true; states = []; tree = bar({ value: 112 });
+assert.deepEqual([tree.props.accessibilityRole, tree.props.accessibilityLabel, tree.props.accessibilityValue.text], ['progressbar', 'Monthly limit', '112%, over']);
+{ const plain = tree.props.children; assert.deepEqual([plain.props.share, plain.props.color, plain.props.trackColor], [1, 'warning', 'track']); }
+assert.deepEqual([[0, 100], [-5, 100], [1, 100000], [52, 100], [99.9, 100], [100, 100], [0, 0], [1, 0]].map(([value, whole]) => plainShare(value, whole)), [0, 0, 0.04, 0.52, 0.98, 1, 0, 1]);
+paleTiles = false;
 
 // One stitch: still when it was sewn before, sewn in once, taken out at once.
 const sewIn = props => { effects.length = 0; sets.length = 0; const node = SewIn({ children: null, ...props }); effects.forEach(run => run()); return node; };

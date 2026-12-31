@@ -3,11 +3,12 @@ import { useCanGoBack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
-import { BackButton, useUI } from './bulsa-form';
+import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSwitch } from './bulsa-switch';
 import { HeaderDeleteButton } from './header-delete-button';
 import { ConfirmPopup } from './confirm-popup';
+import { ScreenTop } from './screen-top';
 import { showSavedMessage } from './saved-toast';
 import { AmountCard, Icons, InfoHint } from './bulsa-ui';
 import { SoftButton } from './monthly-limit-notice';
@@ -76,22 +77,18 @@ export function MonthlyLimitForm({ month, initial, sourceError, sourceLoading, r
     if (await run(() => deleteMonthlyLimit(month, expected))) { setDeleteReview(null); close('Monthly limit deleted.'); }
   }
   // Order: which month, the amount, what it leaves, then the display switch and the other timeline.
-  return <BulsaScreen header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-    <BackButton disabled={busy || deleteReview !== null} />
+  return <BulsaScreen header={<ScreenTop title="Monthly limit" disabled={busy || deleteReview !== null}>
     {initial !== null && <HeaderDeleteButton accessibilityLabel="Delete spending limit" accessibilityHint="Opens a confirmation"
       disabled={blocked} onPress={() => { clearError(); setDeleteReview(initial); }} />}
-  </View>}
+  </ScreenTop>}
     footer={<BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy || sourceLoading || !!sourceError} onPress={() => void save()} />}>
-    <View style={{ gap: 4 }}>
-      <Text style={ui.caption}>{monthName(month)}</Text>
-      <Text accessibilityRole="header" style={ui.title}>Monthly limit</Text>
-    </View>
+    <Text style={ui.caption}>{monthName(month)}</Text>
     {!!sourceError && <><Text style={ui.error}>{sourceError}</Text><BulsaButton secondary disabled={busy} title="Try Again" onPress={retry} /></>}
     {sourceLoading && <Text style={ui.caption}>Refreshing monthly limit…</Text>}
     <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); clearError(); }} editable={!busy}
       footer={readError ? null : spent !== null ? <Text style={ui.caption}>{formatCentavos(spent)} spent{draftLimit !== null && draftLimit >= 0 ? ` · ${formatCentavos(draftLimit - spent)} left` : ''}</Text> : null} />
     {!!readError && <><Text style={ui.error}>{readError}</Text><BulsaButton secondary disabled={busy} title="Refresh Spending" onPress={() => void reload()} /></>}
-    <View style={[ui.card, { gap: 4, paddingHorizontal: 16, paddingVertical: 12 }]}>
+    <View style={[ui.card, { gap: 4, paddingVertical: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
         <BulsaSwitch

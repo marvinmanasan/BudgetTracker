@@ -26,14 +26,16 @@ export function Field({ label, inputRef, issue, grouped, action, ...props }: Tex
     {!!issue && <Text accessibilityLiveRegion="polite" style={ui.error}>{issue}</Text>}
   </View>;
 }
-export function BackButton({ disabled = false, onPress, title = '‹ Back' }: { disabled?: boolean; onPress?: () => void; title?: string }) {
+/** round: only the arrow, on a round button, for a header with the title beside it (see ScreenTop). */
+export function BackButton({ disabled = false, onPress, title = '‹ Back', round = false }: { disabled?: boolean; onPress?: () => void; title?: string; round?: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
   const { colors: C } = useBulsaLook();
   // The ‹ of the title is drawn as an icon.
   const arrow = title.startsWith('‹ ');
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('close'); if (onPress) onPress(); else if (canGoBack) router.back(); else router.replace('/'); }} style={({ pressed }) => [ui.back, (pressed || disabled) && { opacity: 0.65 }]}>{arrow && <BulsaSymbol name={BACK} size={20} tintColor={C.accent} accessible={false} style={{ marginLeft: -7, marginRight: -2 }} />}<Text style={ui.backLabel}>{arrow ? title.slice(2) : title}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('close'); if (onPress) onPress(); else if (canGoBack) router.back(); else router.replace('/'); }} style={({ pressed }) => [round ? ui.round : ui.back, (pressed || disabled) && { opacity: 0.65 }]}>{round ? <BulsaSymbol name={BACK} size={24} tintColor={C.text} accessible={false} />
+    : <>{arrow && <BulsaSymbol name={BACK} size={20} tintColor={C.accent} accessible={false} style={{ marginLeft: -7, marginRight: -2 }} />}<Text style={ui.backLabel}>{arrow ? title.slice(2) : title}</Text></>}</Pressable>;
 }
 export function ReadState({ loading, error, retry }: { loading: boolean; error: string; retry: () => void }) {
   const ui = useUI();
@@ -55,6 +57,8 @@ const usualStyles = (C: BulsaColors) => createStyles(C, 1), largeStyles = (C: Bu
 const createStyles = (C: BulsaColors, fontScale: number) => StyleSheet.create({
   back: { minHeight: 48, minWidth: 48, maxWidth: '100%', alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginLeft: -12, borderRadius: 12 },
   backLabel: { color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
+  // Round buttons of a header: Back, Close and Settings.
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, boxShadow: cardShadow(C) },
   // One line stands 44 high, but wrapped lines sit closer together than that.
   title: { color: C.text, ...displayText(C, 28, 36), paddingVertical: 4, ...liftHeading(C) },
   heading: { color: C.text, ...headingText(C, fontScale), ...liftHeading(C) },

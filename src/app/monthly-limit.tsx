@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
-import { BackButton, ReadState } from '../components/bulsa-form';
+import { ReadState } from '../components/bulsa-form';
+import { ScreenTop } from '../components/screen-top';
 import { MonthlyLimitForm } from '../components/monthly-limit-form';
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { localDate } from '../lib/validation';
@@ -10,5 +11,5 @@ export default function MonthlyLimit() {
   const limit = useMonthlyLimit(month);
   // Once loaded, keep the editor mounted during focus refresh so drafts survive.
   return limit.resolvedMonth === month ? <MonthlyLimitForm month={month} initial={limit.value} sourceError={limit.error} sourceLoading={limit.loading} retry={() => void limit.reload()} /> :
-    <BulsaScreen header={<BackButton />}><ReadState loading={limit.loading} error={limit.error} retry={() => void limit.reload()} /></BulsaScreen>;
+    <BulsaScreen header={<ScreenTop title="Monthly limit" />}><ReadState loading={limit.loading} error={limit.error} retry={() => void limit.reload()} /></BulsaScreen>;
 }

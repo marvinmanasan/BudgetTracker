@@ -8,20 +8,20 @@ import { RealMoney } from './flow-parts';
 import type { ActivityRow } from '../lib/activity';
 import { formatCentavos } from '../lib/money';
 
-const amountColor = (item: ActivityRow, C: BulsaColors) => item.type === 'income' ? C.income : item.type === 'expense' ? C.warning : C.text;
+const amountColor = (item: ActivityRow, C: BulsaColors) => item.type === 'income' ? C.income : C.text;
 
-/** Signed record amount: expense −₱ in warning, income +₱ in income colour, transfers in text colour. */
+/** Signed record amount: income +₱ in income colour, expense −₱ and transfers in text colour. */
 export function activityAmountText(item: Pick<ActivityRow, 'amount' | 'type'>) {
   const sign = item.type === 'transfer' ? '' : item.amount > 0 ? '+' : item.amount < 0 ? '−' : '';
   return `${sign}${formatCentavos(Math.abs(item.amount))}`;
 }
 
-/** The big figure on Record details. */
-export function ActivityHeroAmount({ item }: { item: ActivityRow }) {
+/** The big figure on Record details, beside its icon. room: what the icon takes. */
+export function ActivityHeroAmount({ item, room }: { item: ActivityRow; room: number }) {
   const { colors: C } = useBulsaLook();
   const { contentWidth } = useResponsive();
   return <RealMoney centavos={Math.abs(item.amount)} sign={item.type === 'transfer' || !item.amount ? undefined : item.amount > 0 ? '+' : '−'} color={amountColor(item, C)}
-    size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={contentWidth} />;
+    size={40} lineHeight={48} centsSize={24} maxWidth={contentWidth - room} />;
 }
 
 // wide = alone beside the icon, so it may use all the room; plain = text colour (used on selected rows).

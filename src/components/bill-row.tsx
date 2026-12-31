@@ -55,7 +55,7 @@ export function BillRow({ row, wallets, today, first = false, line = 'text', onP
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 72, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.7 },
   line: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
   words: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },

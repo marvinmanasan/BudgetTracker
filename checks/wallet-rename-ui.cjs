@@ -19,6 +19,7 @@ const mocks = {
   },
   '../../hooks/use-responsive': { useResponsive: () => ({ width: 390, fontScale: 1 }) }, '../../hooks/use-safe-router': { useSafeRouter: () => ({}) },
   '../../components/bulsa-form': { BackButton: 'Back', Field: 'Field', ReadState: 'Read', useUI: () => ({ error: 'error-style' }) },
+  '../../components/screen-top': {ScreenTop:({title,onBack,disabled,backLabel,children})=>({type:'View',props:{children:[{type:'Back',props:{title:backLabel,onPress:onBack,disabled}},{type:'Text',props:{accessibilityRole:'header',children:title}},children]}})},
   '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' }, '../../components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   '../../components/bulsa-ui': { AmountCard: 'AmountCard', IconTile: 'IconTile', InfoHint: 'InfoHint', ListRow: 'ListRow', Icons: {}, walletIdIcon: () => 'icon' },
   '../../components/centered-popup': { CenteredPopup: 'Popup' }, '../../components/header-delete-button': { HeaderDeleteButton: 'Delete' }, '../../components/saved-toast': { showSavedMessage() {} },
@@ -29,7 +30,7 @@ const mocks = {
 const mod = { exports: {} };
 const code = ts.transpileModule(fs.readFileSync('src/app/wallets/[id].tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 vm.runInThisContext('(function(require,module,exports){' + code + '})')(name => { assert(name in mocks, name); return mocks[name]; }, mod, mod.exports);
-const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.footer)] : [];
+const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? typeof tree.type === 'function' ? nodes(tree.type(tree.props)) : [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.children), ...nodes(tree.props?.footer)] : [];
 const render = () => { cursor = 0; return nodes(mod.exports.default()); };
 const renameButton = () => render().find(node => node.props.accessibilityLabel === 'Rename Wallet');
 const field = () => render().find(node => node.type === 'Field');
