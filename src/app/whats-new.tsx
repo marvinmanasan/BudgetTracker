@@ -20,6 +20,8 @@ import { withInteractionSound } from '../services/feedback';
 type News = { icon: SymbolName; hue: TileHue; title: string; text: string; route?: string };
 // The newest version comes first, without its number. The ones before it stand under "From …".
 const NEWEST: News[] = [
+  { icon: Icons.calendar, hue: 'green', title: 'Expenses and income on Overview', text: 'See both by day, week, month or year. Expenses are on the left and income on the right.' },
+  { icon: Icons.check, hue: 'slate', title: 'Changing Size works right away', text: 'The tab bar, Save Settings and the tiles in Budgets stay in place after you change Size.', route: '/settings' },
   { icon: { ios: 'iphone', android: 'smartphone', web: 'smartphone' }, hue: 'blue', title: 'Fits your phone', text: 'Bulsa sizes itself to your screen, so small and large phones show the same layout. Change it under Size in Settings.', route: '/settings' },
   { icon: DailyIcons.tap, hue: 'orange', title: 'Quick add on your home screen', text: 'Hold an empty place on your home screen, choose Widgets, then Bulsa. One tap saves, and Undo is right there.' },
   { icon: Icons.edit, hue: 'gold', title: 'Another price, just once', text: 'Hold a quick add to save it with a different price. Its usual price stays.' },
@@ -77,6 +79,9 @@ export default function WhatsNew() {
   </BulsaScreen>;
 }
 
+// These may be open under this screen. A second Settings would hold older choices, and saving there would bring them back.
+const OPEN_ALREADY = new Set(['/settings', '/wallets', '/budgets', '/activity']);
+
 function NewsList({ news, payday }: { news: readonly News[]; payday: boolean }) {
   const router = useSafeRouter();
   const { colors: C } = useBulsaLook();
@@ -84,7 +89,7 @@ function NewsList({ news, payday }: { news: readonly News[]; payday: boolean }) 
     {news.map(({ icon, hue, title, text, route }, index) => {
       const to = route === '/payday' && !payday ? '/payday-setup' : route;
       return <Pressable key={title} accessible accessibilityRole={to ? 'button' : 'text'} accessibilityLabel={`${title}. ${text}`} disabled={!to}
-        onPress={to ? withInteractionSound(() => router.push(to as Href), 'open') : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+        onPress={to ? withInteractionSound(() => OPEN_ALREADY.has(to) ? router.goToTab(to as Href) : router.push(to as Href), 'open') : undefined} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
         {index > 0 && <RowLine />}
         <HueTile icon={icon} hue={hue} />
         <View style={styles.words}>

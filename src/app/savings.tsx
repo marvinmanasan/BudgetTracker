@@ -24,6 +24,7 @@ import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useSaveAction } from '../hooks/use-ledger';
 import { useResponsive } from '../hooks/use-responsive';
+import { columnWidth } from '../lib/responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { savingsResource, useSavings } from '../hooks/use-savings';
 import { alkansya, shortPesos } from '../lib/alkansya';
@@ -150,7 +151,7 @@ export default function SavingsScreen() {
           const full = row.brokenOn ? 'Finished' : `${percentLabel(Math.min(have, row.targetCentavos), row.targetCentavos)} full`;
           return <Pressable key={row.id} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${row.title}, ${full}`}
             onPress={withInteractionSound(() => select(row.id))}
-            style={({ pressed }) => [cardLook, { width: oneColumn ? '100%' : (contentWidth - 10) / 2, minHeight: 72, borderRadius: SHAPE.tile, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+            style={({ pressed }) => [cardLook, { width: oneColumn ? '100%' : columnWidth(contentWidth, 10, 2), minHeight: 72, borderRadius: SHAPE.tile, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: small ? 8 : 12, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
             <SelectionFade visible={selected} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: SHAPE.tile, borderWidth: 2, borderColor: C.accent }} />
             <MiniAlkansya level={Math.min(1, have / row.targetCentavos)} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -160,7 +161,7 @@ export default function SavingsScreen() {
           </Pressable>;
         })}
         <Pressable accessibilityRole="button" accessibilityLabel="Create a goal" onPress={withInteractionSound(newGoal)}
-          style={({ pressed }) => ({ width: oneColumn ? '100%' : (contentWidth - 10) / 2, minHeight: 72, borderRadius: SHAPE.tile, borderWidth: 1, borderStyle: 'dashed', borderColor: C.outline, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          style={({ pressed }) => ({ width: oneColumn ? '100%' : columnWidth(contentWidth, 10, 2), minHeight: 72, borderRadius: SHAPE.tile, borderWidth: 1, borderStyle: 'dashed', borderColor: C.outline, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
           <BulsaSymbol name={Icons.plus} size={20} tintColor={C.accent} accessible={false} />
           <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>New goal</Text>
         </Pressable>

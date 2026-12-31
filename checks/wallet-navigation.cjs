@@ -40,7 +40,7 @@ for (const [width,fontScale,expectedWidth] of [[320,1,68],[320,2,138],[411,1,90.
   for (const name of ['hooks/use-fit','../hooks/use-fit']) mocks[name].useWindow = () => ({width,fontScale});
   cursor=0; slots=[];
   const bar = nodes(render(adaptiveBar.type(adaptiveBar.props)));
-  assert.equal(bar.filter(n => n.props.style?.width === expectedWidth).length, 4);
+  assert.equal(bar.filter(n => Math.abs(n.props.style?.width - expectedWidth) < 0.02).length, 4);
   const buttons = bar.filter(n => n.props.accessibilityRole === 'tab');
   assert.deepEqual(buttons.map(n => n.props.accessibilityLabel), ['Overview','Wallets','Budgets','Activity']);
   assert.deepEqual(buttons.map(n => n.props.accessibilityState.selected), [false,true,false,false]);

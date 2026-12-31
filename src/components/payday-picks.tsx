@@ -15,7 +15,7 @@ export const PaydayPicks = memo(function PaydayPicks({ label, amounts, picked, o
     {amounts.map((amount, at) => {
       const on = at === picked;
       return <Pressable key={amount} accessibilityRole="button" accessibilityLabel={`${label}, ${amount}`} accessibilityState={{ selected: on }} onPress={() => { interactionSound('selection'); onPick(at); }}
-        style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 0 : '40%', minHeight: 48, paddingVertical: 8, borderRadius: SHAPE.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, width: wide ? 0 : '40%', minHeight: 48, paddingVertical: 8, borderRadius: SHAPE.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: on ? C.accent : C.muted }}>{amount}</Text>
       </Pressable>;
     })}

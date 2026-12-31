@@ -50,9 +50,9 @@ export function fitColumns({ available, gap, minItemWidth, max }: { available: n
   return 1;
 }
 
-/** Equal item width for a wrapped grid, rounded down so rounding never pushes an item to the next row. */
+/** Equal item width for a wrapped grid, always a hair less than the row, so rounding never pushes an item to the next one. */
 export function columnWidth(available: number, gap: number, columns: number) {
-  return Math.max(0, Math.floor(((available - gap * (columns - 1)) / columns) * 100) / 100);
+  return Math.max(0, Math.floor(((available - gap * (columns - 1)) / columns) * 100 - 0.1) / 100);
 }
 
 /**

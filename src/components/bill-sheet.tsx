@@ -137,5 +137,5 @@ const styles = StyleSheet.create({
   chevron: { marginRight: -7 },
   choice: { minHeight: 72, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  date: { flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderRadius: SHAPE.pill, alignItems: 'center', justifyContent: 'center' },
+  date: { flexGrow: 1, width: '45%', minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderRadius: SHAPE.pill, alignItems: 'center', justifyContent: 'center' },
 });

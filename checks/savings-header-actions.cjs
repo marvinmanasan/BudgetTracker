@@ -34,7 +34,7 @@ const mocks = {
   '../lib/alkansya': load('src/lib/alkansya.ts'), '../lib/savings-screen': load('src/lib/savings-screen.ts'),
   '../components/savings-deadline': { SavingsDeadline: 'Deadline' }, '../components/savings-correction-popup': { SavingsCorrectionPopup: 'Correction' },
   '../lib/savings-summary': load('src/lib/savings-summary.ts'), '../hooks/use-current-date': { useCurrentDate: () => '2026-12-10' },
-  '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../components/motion-views': { SelectionFade: 'SelectionFade' }, '../lib/money': load('src/lib/money.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
+  '../components/bulsa-ui': { Chip: 'Chip', Icons: {} }, '../components/monthly-limit-notice': { SoftButton: 'SoftButton' }, '../components/motion-views': { SelectionFade: 'SelectionFade' }, '../lib/money': load('src/lib/money.ts'), '../lib/responsive': load('src/lib/responsive.ts'), '../lib/display-date': load('src/lib/display-date.ts'),
 };
 const mod = { exports: {} };
 vm.runInThisContext('(function(require,module,exports){' + ts.transpileModule(fs.readFileSync('src/app/savings.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText + '})')(name => { assert(name in mocks, `Missing mock ${name}`); return mocks[name]; }, mod, mod.exports);

@@ -110,6 +110,10 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  assert.equal(row(tree,'Manage Wallets'),undefined);assert.deepEqual(tabSwitches,[]);
  for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['Patches and fabrics','/patches'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
+ // Two open Settings screens would each hold their own choices, and saving the older one would undo the newer.
+ {const news=require('node:fs').readFileSync('src/app/whats-new.tsx','utf8'),open=news.match(/const OPEN_ALREADY = new Set\(\[([^\]]*)\]\)/)?.[1]??'';
+ for (const place of ['/settings','/wallets','/budgets','/activity']) assert(open.includes(`'${place}'`),`${place} is shown again, not opened twice`);
+ assert(news.includes('OPEN_ALREADY.has(to) ? router.goToTab(to as Href) : router.push(to as Href)'));}
  // Shortcuts say what is set. Nothing is claimed before the records are read.
  assert(texts(tree).includes('Shortcuts'));const said=()=>{tree=render();return ['Quick add','Payday'].map(title=>row(tree,title).props.subtitle);};
  assert.deepEqual(said(),[undefined,undefined]);

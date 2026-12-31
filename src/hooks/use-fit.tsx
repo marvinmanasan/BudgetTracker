@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
-import { Keyboard, Platform, useWindowDimensions, View, type LayoutRectangle, type ViewProps } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { fitBox, fitScale, readableText } from '../lib/fit';
+import { Keyboard, PixelRatio, Platform, useWindowDimensions, View, type LayoutRectangle, type ViewProps } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
+import { fitBox, fitScale, readableText, wholePixels } from '../lib/fit';
 import type { AppSize } from '../lib/fit';
 
 // The whole app is laid out on a screen of window / scale and drawn at that scale (see lib/fit). Inside,
@@ -11,9 +11,9 @@ import type { AppSize } from '../lib/fit';
 const Scale = createContext(1);
 export const useFitScale = () => useContext(Scale);
 
-/** The window in the space of the app. Use this and not useWindowDimensions for a width or height. */
+/** The window in the space of the app. useWindowDimensions can keep the old width when the window changes while Bulsa is open. */
 export function useWindow() {
-  const { width, height, fontScale } = useWindowDimensions(), scale = useFitScale();
+  const { width, height } = useSafeAreaFrame(), { fontScale } = useWindowDimensions(), scale = useFitScale();
   return { width: width / scale, height: height / scale, fontScale };
 }
 
@@ -28,8 +28,8 @@ export function FitView({ children }: PropsWithChildren) {
 }
 
 export function FitRoot({ size, children }: PropsWithChildren<{ size?: AppSize }>) {
-  const { width, fontScale } = useWindowDimensions(), { top, right, bottom, left } = useSafeAreaInsets();
-  const scale = fitScale(width, fontScale, size);
+  const { width } = useSafeAreaFrame(), { fontScale } = useWindowDimensions(), { top, right, bottom, left } = useSafeAreaInsets();
+  const scale = wholePixels(fitScale(width, fontScale, size), width, PixelRatio.get());
   const insets = useMemo(() => ({ top: top / scale, right: right / scale, bottom: bottom / scale, left: left / scale }), [top, right, bottom, left, scale]);
   return <Scale.Provider value={scale}><SafeAreaInsetsContext.Provider value={insets}><FitView>{children}</FitView></SafeAreaInsetsContext.Provider></Scale.Provider>;
 }

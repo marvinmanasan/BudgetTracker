@@ -25,6 +25,11 @@ assert.equal(r.longestWord([]), '');
 assert.equal(r.fitColumns({ available: 300, gap: 4, minItemWidth: 64, max: 4 }), 4);
 assert.equal(r.fitColumns({ available: 200, gap: 4, minItemWidth: 64, max: 4 }), 3);
 assert.equal(r.fitColumns({ available: 50, gap: 4, minItemWidth: 64, max: 4 }), 1, 'Never fewer than one column');
+// Yoga counts with 32 bits. Items that fill a row to the last digit then miss by a hair, and the last one goes to the next row.
+for (const density of [2, 2.5, 2.625, 2.75, 3, 3.5]) for (let px = 200 * density; px < 600 * density; px++) for (const [gap, columns] of [[2, 4], [4, 3], [4, 4], [8, 4], [10, 2], [10, 3]]) {
+  const available = Math.floor(px) / density, item = r.columnWidth(available, gap, columns), used = item * columns + gap * (columns - 1);
+  assert(used <= available - 0.001 && used > available - 0.1, `${columns} in ${available}: ${used}`);
+}
 const width = r.columnWidth(292, 6, 2);
 assert(width * 2 + 6 <= 292, 'Rounded column widths never overflow the row');
 

@@ -69,7 +69,7 @@ export function FeatureTile({ icon, title, value, warning = false, onPress }: { 
     <Text style={[styles.value, { color: warning ? C.warning : C.muted }]}>{value}</Text>
   </View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, value].filter(Boolean).join(', ')} onPress={() => { interactionSound('open'); onPress(); }}
-    style={({ pressed }) => [cardLook(C), styles.tile, wide ? styles.tileRow : { flexGrow: 1, flexBasis: room }, pressed && styles.pressed]}>
+    style={({ pressed }) => [cardLook(C), styles.tile, wide ? styles.tileRow : { flexGrow: 1, width: room }, pressed && styles.pressed]}>
     <IconTile icon={icon} size={wide ? 40 : 36} />
     {words}
     {wide && chevron}
@@ -107,7 +107,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: { minWidth: 0, minHeight: 68, paddingVertical: 12, paddingHorizontal: 12, borderRadius: SHAPE.tile, flexDirection: 'row', alignItems: 'center', gap: 9 },
   tileTitle: { fontSize: 15, lineHeight: 20 },
-  tileRow: { flexBasis: '100%', paddingHorizontal: CARD_PADDING, gap: 12 },
+  // width and not flexBasis, which would keep its value from before a change of size (see fitBox).
+  tileRow: { width: '100%', paddingHorizontal: CARD_PADDING, gap: 12 },
   chevron: { marginRight: -7 },
   tall: { minHeight: 72, paddingVertical: 10 },
   door: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
