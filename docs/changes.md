@@ -16,7 +16,12 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 - **New permissions:** `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`. The privacy policy names them.
 - New optional settings: `appSize`, `quickSuggestionsSeen`, `billNotices`. Database, records and backup format are as before.
 - **Also fixed:** the ₱ in the big amount field stood lower than the figures.
-@@CHECKED@@
+- **How it was checked.** All 122 checks, six of them new, lint and types. As an installed app (an x86_64 release build with a test key, on Bulsa_API_36, fictional records): all six looks at 360 dp; 320 and 432 dp; 2× text; 17 screens; forms and a pop-up over a docked keyboard at 320 and 360 dp; dragging quick adds and wallets.
+- **Widget, installed:** a tap with Bulsa closed saved one record, a double tap one record, and Undo removed only that one. With App Lock the PIN came first, then the question, and nothing was saved in between.
+- **Notifications, installed:** set for 9:00 on both days, set again after a restart signal, shown without an amount, and a tap opened Bills.
+- **Records:** 3.1.0 data with 1,022 records opened in this version with all 21 tables and the settings the same. 2,500 random taps, no crash.
+- **Speed, 1,022 records:** late frames in 18 switches of the Activity views 24% and 15%, in 18 tab switches 28%. Best cold start 1.31 s, and 1.32 s for build 28 measured in turns.
+- Still open: a real phone.
 
 ---
 
