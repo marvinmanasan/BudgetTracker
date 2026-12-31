@@ -6,20 +6,21 @@ Bulsa is an offline budget tracker for Android. You record money by hand, plan s
 
 ## Features
 
-This list describes the current source. Check [release notes](RELEASE_NOTES.md) for what is in the downloadable APK.
+This list describes the current source. It is version 3.2.0, which is not released yet. Check [release notes](RELEASE_NOTES.md) for what is in the downloadable APK.
 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Your own categories and income sources, each with an emoji from your keyboard.
 - Activity with List, Summary and Calendar views, search, filters and spending by category.
-- Monthly bills with in-app reminders, optional limit warnings and low wallet amounts.
+- Monthly bills with reminders in the app and, if you turn them on, as phone notifications, optional limit warnings and low wallet amounts.
 - Duplicate an expense or income for review, or start one from the Android app icon.
 - Daily, weekly, monthly and custom-date spending limits with optional category limits.
 - Multiple savings goals with optional target dates and separate contribution histories.
-- Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
+- Backup and restore with a review step and a safety copy, a reminder when a backup is due, and export to a spreadsheet.
 - App Lock with your phone's fingerprint, face or PIN.
-- Quick add with Undo, a daily thread with stars for days within budget, and a countdown to payday.
+- Quick add with Undo, also as a home screen widget, a daily thread with stars for days within budget, and a countdown to payday.
 - An alkansya for each savings goal, a 52-week ipon, a shareable month wrap, and patches to earn.
 - Three themes, Leather, Denim and Capiz, in light and dark, with optional sounds and vibration.
+- One layout that fits small and large phones, and sums in every amount field.
 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
@@ -42,7 +43,7 @@ npx expo start
 
 On Windows, use `npm run emulator` to preview Bulsa in Expo Go. Use `npm run emulator:close` when you finish. See the [emulator guide](docs/emulator-scripts.md) for setup and options.
 
-Expo Go cannot load Bulsa's own Android modules. Use an Android development build to test the backup file picker, sounds that follow the ringer, and the blank recent-apps preview. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
+Expo Go cannot load Bulsa's own Android modules. Use an Android development build to test the backup file picker, sounds that follow the ringer, the home screen widget, phone reminders for bills, and the blank recent-apps preview. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Checks
 

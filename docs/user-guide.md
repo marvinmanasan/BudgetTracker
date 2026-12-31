@@ -56,15 +56,22 @@ Example: Cash 500 and GCash 1,000, both included, make Total Budget 1,500. Spend
 From top to bottom, Overview shows:
 
 1. **Settings icon button** at the top right. It opens Settings.
-2. **Total Budget** pocket: the total across your included wallets. Tap it to hide Total Budget and your wallet balances. Other amounts stay visible. Tap it again to show them.
+2. **Total Budget** pocket: the total across your included wallets. Tap it to hide Total Budget and your wallet balances. Other amounts stay visible. Tap it again to show them. What you spent today stands under the total.
 3. **Add Expense** and **Add Income**, each with its own icon.
-4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Tap **Edit** to add, change, order or remove chips. You can have 6.
-5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, it shows **No monthly limit** and what you spent. Tap **Budgets ›** to open Budgets.
+4. **Quick add.** Tap a chip to save that expense at once. The first tap on a starter chip asks for your usual price. Tap **Undo** within 5 seconds to take it back. Touch and hold a chip to save it once with another price; its usual price stays. Tap **Edit** to add, change, order or remove chips. You can have 6. After the same expense three times in 60 days, a card offers a chip for it: tap **Add** or **Not now**.
+5. **Limit card.** Shows your active spending limit, or this month's monthly limit: the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. With no limit, one line shows what you spent this month and **Set a limit**. Tap **Budgets ›** to open Budgets.
 6. **Your thread.** Each day with a record gets a stitch. Tap **Spent nothing today** if you did not spend. **Undo** takes it back. Tap the month to see the whole month, and tap a loose day to add what you missed.
 
 While a bill is late or due within 3 days, one line about it shows under Add Expense and Add Income. Tap it to record the payment, move it or skip it. With more than one, it opens **Bills**. A bill with **Remind me** off shows only when it is late.
 
 When a backup is due, **Back Up Your Records** appears before Quick add. After an update you may also see a version card below Add Expense and Add Income. See [Backup and restore](#backup-and-restore).
+
+**Quick add on your home screen (Android)**
+
+1. Touch and hold an empty place on the home screen, tap **Widgets**, then choose **Bulsa**.
+2. Tap a quick add on the widget. It saves the expense without opening Bulsa. Tap **Undo** on the widget to take it back.
+
+A quick add that still needs its price or category opens Bulsa and asks. With App Lock on, every tap opens Bulsa, which unlocks and asks before it saves. The widget never shows a balance.
 
 ## Wallets
 
@@ -77,7 +84,7 @@ From top to bottom, Wallets shows:
 - The **Add wallet** chip next to the title.
 - The **Total Budget** card, with how many wallets are included. Tap **Adjust** on it to correct Total Budget. Tap the **ⓘ** button to show or hide a short note about your balances.
 - The **Transfer Money** row: "From one wallet to another".
-- **Your Wallets**: each wallet with its balance. A wallet without a starting balance shows a **Set balance** chip. An excluded wallet shows **Not included** under its name.
+- **Your Wallets**: each wallet with its balance. Wallets without a starting balance share one row, such as **3 wallets not set up**. Tap it to open them, each with a **Set balance** chip. An excluded wallet shows **Not included** under its name.
 - The **Hidden wallets** link at the bottom.
 
 **Add a wallet**
@@ -88,7 +95,7 @@ From top to bottom, Wallets shows:
 
 **Set a starting balance**
 
-1. In **Wallets**, tap the **Set balance** chip on the wallet.
+1. In **Wallets**, tap the **Set balance** chip on the wallet. If you do not see the wallet, open the **wallets not set up** row first.
 2. Enter the balance it had before the entries you will record.
 3. Tap **Save Starting Balance**.
 
@@ -120,7 +127,7 @@ Open the wallet and tap **View Wallet Activity**.
 
 1. On **Overview**, tap **Add Expense**. The **Add Expense** screen opens.
 2. At the top, the **Expense** / **Income** switch sets the type. Leave it on **Expense**.
-3. Enter the **Amount**.
+3. Enter the **Amount**. To add up prices, tap **+** and type the next one, or type a sum such as `45+30.50`. Sums work in every amount field.
 4. Under **Category**, tap a chip. Each category has its own icon. **Food** is picked to start.
 5. Check the wallet chip under the categories. It starts on the wallet you used for your last expense, if you can still use it. Otherwise it starts on Cash.
 6. To change the wallet, tap the wallet chip. **Choose Wallet** lists visible wallets that have money. A wallet without enough shows **Not Enough for This Expense** and cannot be picked.
@@ -238,7 +245,7 @@ Activity lists every record, newest date first, grouped by day, such as **Today 
 
 **Search**
 
-Type in the **Search** box to find records by their details. Tap the **×** to clear it.
+**Search**, **Filters** and **Select** share one row. Tap **Search** and type to find records by their details. Tap the **×** to clear it.
 
 **Filters**
 
@@ -281,7 +288,7 @@ Budgets answers one question: how much can you still spend? From top to bottom i
 
 1. **Status card.** Shown when a spending limit applies today. A label shows how it repeats and its dates. Below that are the amount **left to spend** (or **at your limit** or **over limit**), a bar, how much you spent of the limit, and the share used. **Edit** opens the limit.
 2. **Four tiles**, each with its newest status. Tap one to open it.
-3. **Spending limits.** The month line, **New limit**, and a card of rows. For **Custom** picked, choose **New limit**, then **Custom**.
+3. **Spending limits.** The month line, **New limit**, and a card of rows. For a limit with your own dates, tap **New limit**, then **Custom**.
 4. **Patches and fabrics.** How to earn your first patch, then your newest patches. A new one waits here until you sew it on. **See all** opens every patch and the fabrics of your pocket.
 
 On the **month line**, use the arrows, or tap the month name, to change the month. **This month** returns to the current one. It shows what is left and what you spent of that month's limit, or **No monthly limit** and what you spent. Tap **Set** to make a monthly limit for that month, or **Edit** to change it. When no spending limit applies today, the month line takes the place of the status card.
@@ -305,7 +312,7 @@ On the **month line**, use the arrows, or tap the month name, to change the mont
 
 1. In **Budgets**, open **Bills**. Tap **Add a Bill** the first time or **Add bill** later.
 2. Enter a name and amount. Choose the monthly due day, category and optional wallet. A bill due on the 31st uses February’s last day, then March 31.
-3. Turn on **Remind me** to show it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money. For a notification of the phone, turn on **Phone reminders** at the bottom of Bills and allow notifications.
+3. Turn on **Remind me** to show it on Overview from three days before it is due. Tap **Save Bill**. This does not deduct money. For a notification of the phone, turn on **Phone reminders** at the bottom of Bills and allow notifications. The switch shows once you have a bill. Notifications come at about 9 AM, the day before a bill is due and on the day, and can be up to an hour late. They never show amounts, and show no names while App Lock is on.
 4. Tap the bill when it is due. Choose **Record Payment** to open a filled-in expense. It keeps the bill’s category even if you removed it from your choices. Review and confirm it. If the expense is already in Activity, choose **I already recorded it** and pick that expense instead.
 
 If the first due date is next month, the bill still appears under **Upcoming**. Outside the current payment window, tap it to edit or delete it. It does not increase the amount due in this window.
@@ -429,7 +436,7 @@ Open Settings with the settings icon button at the top right of Overview.
 - **Show on Overview** lets you hide the **Bill reminder** and **Your thread** independently. Both are on initially. Tap **Save Settings**. Bills stay in Budgets and Your thread stays in Activity, Summary.
 - **Android shortcuts.** After opening Bulsa once, touch and hold the app icon. Choose **Add Expense** or **Add Income**. Unlock Bulsa if prompted. Review and confirm as usual.
 - **Shortcuts:** **Quick add** opens the chip editor and **Payday** opens your payday schedule.
-- Text size follows your phone's setting.
+- **Size:** **Auto** fits Bulsa to the width of your phone, so small and large phones show the same layout. **Compact** draws everything smaller, and **Comfortable** keeps the full size. Text also follows your phone's own text size. Tap **Save Settings** to apply it.
 - **Sound and Vibration:** Choose **Minimal** for save and error sounds, **Balanced** for those sounds plus controls, or **Immersive** to include typing. Choose a **Sound style**: **Refined** (soft, quiet ticks and a gentle chime, the default) or **Classic** (the original brighter tones). Tap **Preview Sound** to hear the profile in the selected style. **Sounds** and **Vibration** can be switched independently. Tap **Save Settings** to keep your choices. Sounds mix with your music. The installed app keeps sound cues quiet in Android Vibrate and Silent modes and respects the iPhone silent switch.
 - **Your Records:** a list with **Backup and Restore**, **App Lock** and **Reset Selected Data**. Tap a row to open it.
 - **App Lock:** asks for your fingerprint, face or phone PIN when Bulsa opens, and again after 30 seconds away. Set a screen lock on your phone first. Turning it on or off needs the same check. If you remove the phone's screen lock, Bulsa opens without asking, and you can still turn App Lock off. While App Lock is on, the recent-apps preview is blank and Android blocks screenshots of Bulsa.
@@ -460,6 +467,10 @@ Once you have 10 records, Overview suggests a backup when your last one is 30 da
 3. Type `RESTORE` and tap **Replace Financial Records**. **Cancel Restore** keeps your records.
 
 Restore replaces all financial records. It does not merge. Before replacing, Bulsa saves a safety copy of your current records on the phone. You can export it later from **Recovery Copy**. After a restore, Bulsa keeps the newest 3 safety copies and deletes older ones. Finish or dismiss any pending Undo first.
+
+**Export to a spreadsheet**
+
+Tap **Export to Spreadsheet** to save your records as a CSV file for Excel or Google Sheets. It is for reading only: Bulsa cannot restore from it, so keep a backup too. The file is not encrypted.
 
 **What a backup holds**
 

@@ -4,6 +4,17 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2027-01-01 — Documents brought up to 3.2.0 before the merge (documents only)
+
+- **Why.** The user guide, README, architecture, features and data model did not name every new part of 3.2.0.
+- **User guide:** the home screen widget, holding a quick add for another price, offered quick adds, sums, Size, phone reminders, Export to Spreadsheet, the shared row in Activity and the row of wallets not set up.
+- **Architecture and data model:** sizing (`fit.ts`, `use-fit.tsx`), the modules `bulsa-widget` and `bulsa-notices`, `index.js`, and the new settings.
+- **README and features:** the source is 3.2.0, and the latest released APK is still 3.1.0.
+- **How it was checked.** Each statement was compared with the code. All 122 checks, types, and lint without errors in the tracked files. The app itself did not change.
+- Still open: a real phone.
+
+---
+
 ## 2026-12-31 — One layout on every phone, a widget, bill notifications, sums and a spreadsheet (3.2.0, build 29, not published)
 
 - **Why.** On the owner's phone (360 dp wide) everything looked larger than on the 411 dp design, and Quick add fell from three columns to two. The new layout was drawn first, before and after, on that width.
