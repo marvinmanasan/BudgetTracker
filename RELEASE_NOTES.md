@@ -2,25 +2,18 @@
 
 ## 3.2.0 — Android Build 28
 
-Not published yet.
+Not published yet. It holds everything of 3.1.1, which was only a test build and was never published.
 
 - **Capiz**, a third theme: pale shell and deep sea green, light and dark. Your theme stays as it is until you choose another.
 - **Pocket or card:** keep Total Budget in a pocket, or on a card that shows how much each wallet holds.
 - A softer layout in every theme: rounder cards, one light shadow, a floating tab bar, and pop-ups that come up from below.
 - Bigger bills in the pocket, with a peso sign.
 - The spending limit card is smaller, with its link beside the amount.
-- Your records are the same as before.
-
-## 3.1.1 — Android Build 27
-
-Not published yet.
-
-- With large text, a review always shows the full amount with its cents.
-- Switching between List, Summary and Calendar in Activity is smoother.
 - Make a new category while you add or change a quick add.
-- Large text: headings are no longer cut off at the bottom, and Calendar shows − and + under a day in place of tiny figures.
-- Calendar also says the income of the chosen day.
-- The Budgets tiles have a lighter shadow on the light looks.
+- Switching between List, Summary and Calendar in Activity is smoother, and Calendar also says the income of the chosen day.
+- With large text, a review always shows the full amount with its cents, headings are no longer cut off at the bottom, and Calendar shows − and + under a day in place of tiny figures.
+- Buttons no longer lose their last word on some phones.
+- Your records are the same as before.
 
 ## 3.1.0 — Android Build 26
 

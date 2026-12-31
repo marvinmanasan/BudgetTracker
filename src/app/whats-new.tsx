@@ -24,6 +24,9 @@ const NEWEST: News[] = [
   { icon: Icons.wallet, hue: 'gold', title: 'Pocket or card', text: 'Keep Total Budget in a pocket, or on a card that shows how much each wallet holds. Choose in Settings.', route: '/settings' },
   { icon: Icons.category, hue: 'plum', title: 'A softer layout', text: 'Rounder cards, lighter shadows and calmer screens, the same in every theme.' },
   { icon: Icons.select, hue: 'blue', title: 'Floating tab bar', text: 'Overview, Wallets, Budgets and Activity now float above the page.' },
+  { icon: ManageIcons.categories, hue: 'orange', title: 'New category in Quick add', text: 'Make a category while you add or change a quick add.', route: '/quick-adds' },
+  { icon: Icons.calendar, hue: 'blue', title: 'Smoother Activity', text: 'List, Summary and Calendar switch faster. Calendar also says the income of the chosen day.', route: '/activity' },
+  { icon: Icons.show, hue: 'slate', title: 'Better with large text', text: 'Amounts in a review always show their cents, and headings are no longer cut off.' },
 ];
 const NEW_IN_3_1: News[] = [
   { icon: ManageIcons.bills, hue: 'gold', title: 'Bills', text: 'List your monthly bills and see what is still to pay before sahod. Money moves only when you record the payment.', route: '/bills' },
