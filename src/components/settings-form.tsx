@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Linking, Text, TextInput, View } from 'react-native';
 import { cardShadow } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import { paydayResource, quickAddsResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -118,7 +119,7 @@ export function SettingsForm() {
     setNotice('');
     try { await Linking.openURL(feedbackUrl()); } catch { setNotice('Could not open a browser on this phone.'); }
   }
-  const card = { backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C) };
+  const card = { backgroundColor: C.surface, borderRadius: SHAPE.card, boxShadow: cardShadow(C) };
   const section = { gap: 12, paddingTop: 8 };
   // The drawing of this screen keeps its headings where the font puts them.
   const heading = [ui.heading, { top: 0 }];

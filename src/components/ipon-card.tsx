@@ -8,6 +8,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import { shortPesos } from '../lib/alkansya';
 import { iponPreview, type iponCard } from '../lib/ipon';
 import { parseAmountToCentavos } from '../lib/money';
+import { SOFT_SHADOW } from '../constants/raised';
 import { interactionSound } from '../services/feedback';
 import type { IponPlan } from '../types/daily';
 import { AlkansyaCoins, coinLabel } from './alkansya-coins';
@@ -198,7 +199,7 @@ export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0
   }
   // A hole shows what lies behind the card: the dark screen, or a shade of the paper.
   const fill = dark ? C.background : '#B39A78';
-  const shadow = [styles.card, { boxShadow: `0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}` }];
+  const shadow = [styles.card, { boxShadow: SOFT_SHADOW }];
   if (!card) return <View style={shadow}><IponStart title={title} error={error} onStart={onStart} /></View>;
   const { weekly, state } = card;
   return <View style={shadow}>

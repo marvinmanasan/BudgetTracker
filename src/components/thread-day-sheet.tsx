@@ -13,6 +13,8 @@ import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { DaysButton } from './days-button';
+import { floatShadow } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 
 const LINES: Record<DayState, string> = {
   sewn: 'This day is recorded.', star: 'This day is within budget.',
@@ -41,7 +43,7 @@ export function ThreadDaySheet({ day, busy, error, onClose, onAddExpense, onNoSp
   if (!shown) return null;
   return <Animated.View pointerEvents={open ? 'auto' : 'none'} accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
     onLayout={event => setHeight(Math.ceil(event.nativeEvent.layout.height))}
-    style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: C.surface, boxShadow: `0px 0px 0px 1px ${C.ring}, 0px -8px 24px -8px ${C.shadow}` }, slide]}>
+    style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: SHAPE.sheet, borderTopRightRadius: SHAPE.sheet, backgroundColor: C.surface, boxShadow: floatShadow(C) }, slide]}>
     <View style={{ width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 24, paddingHorizontal: screenPadding, paddingBottom: 24 + insets.bottom, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>

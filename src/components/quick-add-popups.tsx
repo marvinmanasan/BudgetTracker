@@ -2,7 +2,7 @@ import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { POPUP_SHADOW, ring } from '../constants/raised';
+import { floatShadow } from '../constants/raised';
 import { displayText, headingText } from '../constants/type';
 import { useSharedResource } from '../hooks/shared-data';
 import { refreshAllSharedData } from '../hooks/shared-store';
@@ -55,7 +55,7 @@ function QuickPopup({ busy, onClose, children }: { busy: boolean; onClose: () =>
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={still ? 'none' : 'fade'} presentationStyle="overFullScreen" onRequestClose={() => { if (!busy) { interactionSound('close'); onClose(); } }}>
     <SafeAreaView style={styles.behind}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.middle}>
-        <View accessibilityViewIsModal style={[styles.popup, { backgroundColor: C.surface, boxShadow: `${ring(C)}, ${POPUP_SHADOW}` }]}>
+        <View accessibilityViewIsModal style={[styles.popup, { backgroundColor: C.surface, boxShadow: floatShadow(C) }]}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.inside}>{children}</ScrollView>
         </View>
       </KeyboardAvoidingView>

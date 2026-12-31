@@ -8,7 +8,7 @@ export const COMPACT_WIDTH = 380;
 export const MAX_CONTENT_WIDTH = 600;
 
 export function screenPadding(windowWidth: number) {
-  return windowWidth < COMPACT_WIDTH ? 16 : 24;
+  return windowWidth < COMPACT_WIDTH ? 16 : 20;
 }
 
 /** Width left for content inside BulsaScreen, after its side padding. */

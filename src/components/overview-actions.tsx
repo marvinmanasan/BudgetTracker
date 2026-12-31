@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
-import { buttonShadow, primaryFace, primaryShadow } from '../constants/raised';
+import { cardShadow } from '../constants/raised';
 import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
@@ -19,7 +19,7 @@ export const OverviewActions = memo(function OverviewActions() {
   const { fontScale, contentWidth } = useResponsive();
   // One above the other when both labels, with icon and padding, cannot sit side by side.
   const width = estimateTextWidth('Add Expense', 16, fontScale, true) + Math.ceil(20 * Math.max(1, fontScale)) + 8 + 16;
-  const stacked = shouldStack({ available: contentWidth, gap: 12, itemWidths: [width, width] });
+  const stacked = shouldStack({ available: contentWidth, gap: 10, itemWidths: [width, width] });
   return <View style={[styles.row, stacked && styles.column]}>
     {(['expense', 'income'] as const).map(type => {
       const income = type === 'income';
@@ -33,14 +33,14 @@ export const OverviewActions = memo(function OverviewActions() {
 });
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12 },
+  row: { flexDirection: 'row', gap: 10 },
   column: { flexDirection: 'column' },
   button: {
-    flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderRadius: 16,
-    backgroundColor: C.primary, backgroundImage: primaryFace(C), boxShadow: primaryShadow(C),
+    flexGrow: 1, flexBasis: 0, minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', borderRadius: 26,
+    backgroundColor: C.primary,
   },
   wide: { flexBasis: 'auto' },
-  income: { backgroundColor: C.button, backgroundImage: 'none', boxShadow: buttonShadow(C) },
+  income: { backgroundColor: C.surface, boxShadow: cardShadow(C) },
   label: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.onPrimary, textAlign: 'center' },
-  incomeLabel: { color: C.accent },
+  incomeLabel: { color: C.text },
 });

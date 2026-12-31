@@ -10,6 +10,7 @@ import { useLedger } from '../hooks/use-ledger';
 import { useFocusEffect } from 'expo-router';
 import { feedback } from '../services/feedback';
 import { cashWalletId } from '../lib/wallet-order';
+import { floatShadow } from '../constants/raised';
 
 // Six-dot drag handle (local until the shared Icons set has one).
 const gripIcon: SymbolName = { ios: 'line.3.horizontal', android: 'drag_indicator', web: 'drag_indicator' };
@@ -169,6 +170,6 @@ const createStyles = (c: BulsaColors) => StyleSheet.create({
   position: { color: c.muted, fontSize: 14, lineHeight: 20, minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] },
   name: { flex: 1, minWidth: 0 },
   walletName: { color: c.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, boxShadow: `0px 8px 16px -4px ${c.shadow}` },
+  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, boxShadow: floatShadow(c) },
   handle: { minWidth: 48, minHeight: 48, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
 });

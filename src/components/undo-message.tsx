@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '../constants/motion';
-import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
+import { FLOAT_SHADOW, messageColors } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { interactionSound } from '../services/feedback';
 
@@ -35,7 +35,7 @@ export const UndoMessage = memo(function UndoMessage({ message, strong = '', bot
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute', left: 24, right: 24, maxWidth: 552, marginHorizontal: 'auto', minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingLeft: 16, paddingRight: 4, borderRadius: 16, boxShadow: MESSAGE_SHADOW,
+    paddingLeft: 16, paddingRight: 4, borderRadius: 24, boxShadow: FLOAT_SHADOW,
   },
   message: { flex: 1, minWidth: 0, paddingVertical: 6, fontSize: 14, lineHeight: 20, fontWeight: '500' },
   two: { paddingVertical: 10 },

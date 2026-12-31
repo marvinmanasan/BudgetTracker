@@ -2,6 +2,7 @@ import { useCanGoBack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow, cardShadow } from '../constants/raised';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { displayText, headingText, liftHeading } from '../constants/type';
 import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
@@ -60,18 +61,18 @@ const createStyles = (C: BulsaColors, fontScale: number) => StyleSheet.create({
   body: { color: C.text, fontSize: 16, lineHeight: 24 },
   caption: { color: C.muted, fontSize: 14, lineHeight: 20 },
   error: { color: C.warning, fontSize: 16, lineHeight: 24 },
-  card: { backgroundColor: C.surface, borderRadius: 20, padding: 16, gap: 16, boxShadow: cardShadow(C) },
+  card: { backgroundColor: C.surface, borderRadius: SHAPE.card, padding: CARD_PADDING, gap: 16, boxShadow: cardShadow(C) },
   // The ring keeps its edge visible: this color is close to the page in Denim light.
-  soft: { backgroundColor: C.soft, borderRadius: 20, padding: 16, gap: 8, boxShadow: buttonShadow(C) },
+  soft: { backgroundColor: C.soft, borderRadius: SHAPE.card, padding: CARD_PADDING, gap: 8, boxShadow: buttonShadow(C) },
   input: { borderBottomWidth: 1, borderBottomColor: C.outline, color: C.text, fontSize: 18, minHeight: 48, paddingVertical: 8, paddingHorizontal: 0 },
-  groupedInput: { borderWidth: 1, borderColor: C.outline, borderRadius: 12, paddingHorizontal: 12, flexGrow: 1, minWidth: 130 },
+  groupedInput: { borderWidth: 1, borderColor: C.outline, borderRadius: 16, paddingHorizontal: 14, flexGrow: 1, minWidth: 130 },
   fieldRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' },
   // The main figure of a card or review, and two smaller sizes.
   amount: { color: C.text, ...displayText(C, 36, 44) },
   amountMedium: { color: C.text, ...displayText(C, 32, 40) },
   amountSmall: { color: C.text, ...displayText(C, 24, 32) },
-  choice: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: C.button, boxShadow: buttonShadow(C), justifyContent: 'center' },
+  choice: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: SHAPE.pill, backgroundColor: C.button, boxShadow: buttonShadow(C), justifyContent: 'center' },
   // A ring, so choosing never changes the size.
   selected: { backgroundColor: C.selected, boxShadow: `0px 0px 0px 2px ${C.accent}` },
 });

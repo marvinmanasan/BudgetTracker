@@ -1,7 +1,8 @@
 import { useBulsaStyles } from '@/hooks/use-bulsa-theme';
 import { interactionSound, type InteractionSound } from '@/services/feedback';
 import type { BulsaColors } from '@/constants/bulsa';
-import { buttonShadow, primaryFace, primaryShadow } from '@/constants/raised';
+import { buttonShadow } from '@/constants/raised';
+import { SHAPE } from '@/constants/shape';
 import { StyleSheet, Text } from "react-native";
 import type { SymbolName } from '@/lib/category-icons';
 import { BulsaSymbol } from './bulsa-symbol';
@@ -47,7 +48,6 @@ export function BulsaButton({
         secondary && styles.secondary,
         selected && styles.selected,
         destructive && styles.destructive,
-        !secondary && !selected && !destructive && styles.main,
         icon && styles.withIcon,
         disabled && styles.disabled,
         push.style,
@@ -63,18 +63,16 @@ export function BulsaButton({
 
 const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
   button: {
-    minHeight: 52,
+    minHeight: 54,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: SHAPE.button,
     backgroundColor: LightColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   withIcon: { flexDirection: 'row', gap: 8 },
   shrink: { flexShrink: 1 },
-  // The flat color shows where the gradient cannot be drawn.
-  main: { backgroundImage: primaryFace(LightColors), boxShadow: primaryShadow(LightColors) },
   secondary: { backgroundColor: LightColors.button, boxShadow: buttonShadow(LightColors) },
   selected: { borderWidth: 2, borderColor: LightColors.accent, backgroundColor: LightColors.selected, boxShadow: undefined, paddingHorizontal: 14, paddingVertical: 8 },
   destructive: { backgroundColor: LightColors.button, borderWidth: 1.5, borderColor: LightColors.warning },

@@ -8,6 +8,7 @@ let slots = [], cursor = 0, routes = [], taps = [], deletions = [], params = {},
 let state = { loading: false, error: '', data: { goals: [{ id: 'main', title: 'Trip', targetCentavos: 100000 }], contributions: [{ id: 'a', goalId: 'main', amountCentavos: 25025, date: '2026-11-28', note: '' }] } };
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 const mocks = {
+  '../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'), '../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),
  '../services/feedback':{withInteractionSound:action=>action},
   react: { useEffect() {}, useMemo: work => work(), useRef: current => ({ current }), useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },

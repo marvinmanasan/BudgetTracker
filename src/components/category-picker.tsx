@@ -17,6 +17,7 @@ import { Chip, IconTile } from './bulsa-ui';
 import { ChoiceEditor } from './choice-editor';
 import { ConfirmPopup } from './confirm-popup';
 import { ChoiceChipGroups } from './choice-chip-groups';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 
 type Props = {
   kind: ChoiceKind; value: string; onChange: (value: string) => void; disabled: boolean; onBusyChange: (busy: boolean) => void; retainedValue?: string;
@@ -146,7 +147,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
 }
 
 const createStyles = (C: BulsaColors) => StyleSheet.create({
-  card: { backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C), padding: 16, gap: 16 },
+  card: { backgroundColor: C.surface, borderRadius: SHAPE.card, boxShadow: cardShadow(C), padding: CARD_PADDING, gap: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   divider: { flex: 1, height: 1, backgroundColor: C.track },
   link: { minHeight: 44, minWidth: 44, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },

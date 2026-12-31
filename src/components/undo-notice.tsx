@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
+import { FLOAT_SHADOW, messageColors } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
 import { feedback, interactionSound } from '../services/feedback';
@@ -12,7 +12,7 @@ import { MessageMotion } from './motion-views';
 export function UndoBar({ message, error, busy, onUndo, onDismiss }: { message: string; error?: string; busy: boolean; onUndo?: () => void; onDismiss: () => void }) {
   const { colors: C } = useBulsaLook();
   const colors = messageColors(C);
-  return <MessageMotion accessibilityRole="alert" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingVertical: 2, borderRadius: 16, backgroundColor: colors.face, boxShadow: MESSAGE_SHADOW }}>
+  return <MessageMotion accessibilityRole="alert" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingVertical: 2, borderRadius: 24, backgroundColor: colors.face, boxShadow: FLOAT_SHADOW }}>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.ink }}>{message}</Text>
       {!!error && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>{error}</Text>}

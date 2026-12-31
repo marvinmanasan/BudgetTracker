@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { displayText } from '../constants/type';
 import { TILE_EDGE } from '../constants/raised';
-import { TILE_COLORS, TILE_ICON, type TileHue } from '../constants/bulsa';
+import { tileColors, type TileHue } from '../constants/bulsa';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
@@ -17,12 +17,13 @@ const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: 
 export const PaydayIcons = { date: sym('calendar', 'event'), bell: sym('bell.fill', 'notifications'), limit: sym('gauge.medium', 'speed'), cash: Icons.cash };
 
 export function PaydayTile({ icon, hue }: { icon: SymbolName; hue: TileHue }) {
-  const { dark } = useBulsaLook(), { fontScale } = useResponsive();
+  const { colors: C, dark } = useBulsaLook(), { fontScale } = useResponsive();
   // With very large text, the words need the room more than the picture does.
   if (fontScale > 1.6) return null;
+  const tile = tileColors(C, dark, hue);
   const size = Math.ceil(40 * Math.min(1.5, Math.max(1, fontScale)));
-  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: TILE_COLORS[hue][dark ? 'dark' : 'light'], alignItems: 'center', justifyContent: 'center', boxShadow: TILE_EDGE }}>
-    <BulsaSymbol filled name={icon} size={24} tintColor={TILE_ICON} accessible={false} />
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tile.face, alignItems: 'center', justifyContent: 'center', boxShadow: C.paleTiles ? undefined : TILE_EDGE }}>
+    <BulsaSymbol filled name={icon} size={24} tintColor={tile.ink} accessible={false} />
   </View>;
 }
 

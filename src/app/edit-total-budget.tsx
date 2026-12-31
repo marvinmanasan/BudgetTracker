@@ -21,6 +21,8 @@ import { formatCentavos } from '../lib/money';
 import { RealMoney, ReviewAmount, signOf } from '../components/flow-parts';
 import { localDate } from '../lib/validation';
 import { setTotalBudget } from '../storage/total-budget';
+import { SOFT_SHADOW } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 
 type WalletDraft = { walletId: string; amount: string };
 type Validation = { field: 'amount' | 'wallets' | 'reason' | 'split'; message: string };
@@ -226,7 +228,7 @@ export default function EditTotalBudget() {
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
     <View accessible accessibilityLabel={`Total Budget, ${money(balances.totalCentavos)}`}
-      style={{ backgroundColor: C.summary, borderRadius: 20, boxShadow: `0px 1px 2px ${C.shadow}`, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      style={{ backgroundColor: C.summary, borderRadius: SHAPE.card, boxShadow: SOFT_SHADOW, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.summaryMuted }}>Total Budget</Text>
         <RealMoney centavos={balances.totalCentavos} size={32} lineHeight={40} centsSize={24} centsOpacity={0.8} color={C.onSummary} maxWidth={contentWidth - 84} />

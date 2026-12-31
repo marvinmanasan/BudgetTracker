@@ -11,7 +11,7 @@ const mocks={
  './savings-deadline':{SavingsDeadline:'Deadline'},
  'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s},useWindowDimensions:()=>({width:390,fontScale:1})},
  '@/constants/bulsa':palettes,
- '@/constants/raised':createLoader()('src/constants/raised.ts'),'../constants/raised':createLoader()('src/constants/raised.ts'),
+ '@/constants/shape':createLoader()('src/constants/shape.ts'),'../constants/shape':createLoader()('src/constants/shape.ts'),'@/constants/raised':createLoader()('src/constants/raised.ts'),'../constants/raised':createLoader()('src/constants/raised.ts'),
  '../constants/type':createLoader()('src/constants/type.ts'),
  '../lib/money':createLoader()('src/lib/money.ts'),
  'expo-router':{useRouter:()=>({push(){}})},

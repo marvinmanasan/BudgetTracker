@@ -12,7 +12,7 @@ const mocks = {
   'react-native-reanimated': { default: { createAnimatedComponent: part => part }, useReducedMotion: () => false, useSharedValue: value => ({ get: () => value, set() {} }) },
   'react-native-worklets': {}, 'react-native-safe-area-context': { SafeAreaView: 'Safe' },
   '../lib/responsive': responsive, '../lib/money': load('src/lib/money.ts'), '../lib/preferences': { DEFAULT_PREFERENCES: { themeStyle: 'stitched' } },
-  '../constants/motion': { Motion: {} }, '../constants/raised': load('src/constants/raised.ts'), '../constants/type': load('src/constants/type.ts'),
+  '../constants/motion': { Motion: {} }, '../constants/shape': load('src/constants/shape.ts'), '../constants/raised': load('src/constants/raised.ts'), '../constants/type': load('src/constants/type.ts'),
   '../hooks/money-privacy': {}, '../services/feedback': { withInteractionSound: run => run },
   '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors }), useBulsaTheme: () => ({ colors, preferences: {} }), useBulsaStyles: make => make(colors) },
   '../hooks/use-responsive': { useResponsive: () => ({ width, fontScale, screenPadding: responsive.screenPadding(width) }) },

@@ -3,7 +3,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
-import { POPUP_SHADOW, ring } from '../constants/raised';
+import { floatShadow } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { POPUP_MAX_WIDTH, POPUP_PADDING } from '../lib/responsive';
@@ -20,7 +20,7 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
     <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
       {dismissOnBackdropPress && <Pressable accessible={false} importantForAccessibility="no" disabled={busy} onPress={withInteractionSound(close, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
       <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: screenPadding }}>
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: POPUP_MAX_WIDTH, maxHeight: '90%', borderRadius: 24, backgroundColor: plain ? C.surface : C.background, boxShadow: `${ring(C)}, ${POPUP_SHADOW}`, overflow: 'hidden' }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: POPUP_MAX_WIDTH, maxHeight: '90%', borderRadius: 28, backgroundColor: plain ? C.surface : C.background, boxShadow: floatShadow(C), overflow: 'hidden' }}>
           {!plain && <View style={{ paddingHorizontal: 20, paddingTop: 8 }}><BackButton disabled={busy} onPress={close} /></View>}
           <ScrollView key={stepKey} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator contentContainerStyle={{ padding: POPUP_PADDING, paddingTop: plain ? POPUP_PADDING : 2, gap: 16 }}>
             {children}

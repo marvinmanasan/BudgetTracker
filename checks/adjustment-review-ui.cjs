@@ -34,7 +34,7 @@ const moneyReview=read('src/components/money-review.tsx',{
   '../lib/money':load('src/lib/money.ts'),'../lib/wallet-order':load('src/lib/wallet-order.ts'),
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}}),useBulsaLook:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
-const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
+const mocks={'../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),'../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
   react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
   'expo-router':{useFocusEffect:fn=>{fn();}},
   // Opened cold (no screen to go back to): a save shows the existing Wallets tab.

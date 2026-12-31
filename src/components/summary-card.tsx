@@ -6,6 +6,7 @@ import { useBulsaLook, useBulsaStyles } from '@/hooks/use-bulsa-theme';
 import { StyleSheet, Text, View } from "react-native";
 import { formatCentavos } from '../lib/money';
 import { IconTile, Icons } from './bulsa-ui';
+import { CARD_PADDING, SHAPE } from '@/constants/shape';
 
 type SummaryCardProps = { label: string; tone?: 'income' | 'expense'} & (
   { amount: number; amountCentavos?: never } | { amountCentavos: number; amount?: never }
@@ -34,7 +35,7 @@ export function SummaryCard({ label, amount, amountCentavos, tone }: SummaryCard
 }
 
 const createStyles = (LightColors: BulsaColors) => StyleSheet.create({
-  card: { flex: 1, minWidth: 0, backgroundColor: LightColors.surface, borderRadius: 20, padding: 16, gap: 8, boxShadow: cardShadow(LightColors) },
+  card: { flex: 1, minWidth: 0, backgroundColor: LightColors.surface, borderRadius: SHAPE.card, padding: CARD_PADDING, gap: 8, boxShadow: cardShadow(LightColors) },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   label: { flexShrink: 1, maxWidth: '100%', color: LightColors.muted, fontSize: 14, lineHeight: 20 },
   amount: { color: LightColors.text, ...displayText(LightColors, 20, 28), flexShrink: 1 },

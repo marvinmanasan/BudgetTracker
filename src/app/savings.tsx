@@ -31,6 +31,7 @@ import { savingsSummary } from '../lib/savings-summary';
 import { firstGoal, savingsLists, shortDate } from '../lib/savings-screen';
 import { withInteractionSound } from '../services/feedback';
 import { deleteSavingsGoalWithState, type SavingsContribution, type SavingsGoal } from '../storage/savings';
+import { cardShadow } from '../constants/raised';
 
 const attempt = <T,>(work: () => T): { value: T | null; error: string } => {
   try { return { value: work(), error: '' }; }
@@ -116,7 +117,7 @@ export default function SavingsScreen() {
   const small = contentWidth < 310, scale = small ? 0.8 : 1;
   const side = contentWidth - ALKANSYA.width * scale - 24;
   const oneColumn = fontScale > 1.3;
-  const cardLook = { backgroundColor: C.surface, boxShadow: `0px 0px 0px 1px ${C.ring}, 0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}` };
+  const cardLook = { backgroundColor: C.surface, boxShadow: cardShadow(C) };
   // The coins sit a little lower without goals above them, and a button stands where the coins were.
   const coins = summary?.state === 'filling', foot = showTiles ? coins ? 48 : 84 : coins ? 24 : 48;
   const newGoal = () => router.push('/savings-goal');

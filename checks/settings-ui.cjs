@@ -4,7 +4,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 let daily={quickAdds:null,payday:null,paydayRead:false};
 const mocks={
- '../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
+ '../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),'../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
  '../hooks/daily-store':{quickAddsResource:'quickAdds',paydayResource:'payday'},'../hooks/shared-data':{useSharedResource:name=>({data:daily[name],loaded:daily[name]!==null||daily[name+'Read'],})},
  '../lib/payday-text':require('./load-typescript.cjs').createLoader()('src/lib/payday-text.ts'),
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
@@ -40,7 +40,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
   const heard=[],picks=[];let width=363,fontScale=1;
   Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}},capiz:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
    'react-native-svg':{default:'Svg',Circle:'Circle',ClipPath:'ClipPath',Defs:'Defs',G:'G',Image:'SvgImage',Path:'Path',Rect:'Rect'},'./motion-views':{SelectionFade:'Fade'},'../../assets/images/grain-leather.png':1,'../../assets/images/grain-denim.png':2});
-  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};mocks['./overview-parts']={Press:'Pressable'};
+  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};mocks['./overview-parts']={Press:'Pressable'};mocks['../lib/responsive']=require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts');
   const {ThemePicker}=read('src/components/theme-picker.tsx');mocks['../services/feedback']=kept;
   const draw=(value,disabled=false)=>ThemePicker({value,dark:false,disabled,onChange:pick=>picks.push(pick)});
   const cards=t=>nodes(t).filter(n=>n.type==='Pressable');

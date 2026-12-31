@@ -1,7 +1,7 @@
 // The shared look of 3.0.0: tile colors, solid icons, readable colors in all four looks, and the message above the tab bar.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const load = require('./load-typescript.cjs').createLoader({ '../../assets/fonts/material-symbols-filled.ttf': 1 });
-const { THEME_COLORS, TILE_COLORS, TILE_ICON } = load('src/constants/bulsa.ts');
+const { THEME_COLORS, TILE_COLORS, tileColors } = load('src/constants/bulsa.ts');
 const icons = load('src/lib/category-icons.ts'), raised = load('src/constants/raised.ts');
 const jsx = (type, props, key) => ({ type, props, key });
 const nodes = t => Array.isArray(t) ? t.flatMap(nodes) : t && typeof t === 'object' ? [t, ...nodes(t.props?.children)] : [];
@@ -39,9 +39,9 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   const dark = mode === 'dark', at = `${look} ${mode}`;
   theme = { colors: C, dark };
   const tile = props => { const node = IconTile(props), icon = node.props.children; return { face: styleOf(node).backgroundColor, ink: icon.props.tintColor, filled: icon.props.filled }; };
-  const hue = name => TILE_COLORS[name][mode];
-  assert.deepEqual(tile({ icon: icons.categorySymbol('Food') }), { face: hue('red'), ink: TILE_ICON, filled: true });
-  assert.deepEqual(tile({ icon: Icons.wallet }), { face: C.summary, ink: C.thread, filled: true }, 'No hue: a piece of the pocket');
+  const hue = name => tileColors(C, dark, name).face, inkOf = name => tileColors(C, dark, name).ink;
+  assert.deepEqual(tile({ icon: icons.categorySymbol('Food') }), { face: hue('red'), ink: inkOf('red'), filled: true });
+  assert.deepEqual(tile({ icon: Icons.wallet }), C.paleTiles ? { face: hue('teal'), ink: inkOf('teal'), filled: true } : { face: C.summary, ink: C.thread, filled: true }, 'No hue: a piece of the pocket');
   assert.equal(tile({ icon: icons.categorySymbol('Food'), tone: 'income' }).face, hue('green'));
   assert.equal(tile({ icon: icons.categorySymbol('Transport'), tone: 'warning' }).face, hue('red'), 'A warning wins over the category color');
   assert.equal(tile({ icon: Icons.wallet, tone: 'warning', hue: 'teal' }).face, hue('teal'));
@@ -49,7 +49,7 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   assert.equal(walletIdIcon(undefined).hue, undefined);
 
   for (const name of Object.keys(TILE_COLORS)) {
-    readable(TILE_ICON, hue(name), 4.5, `${at} ${name} tile`);
+    readable(inkOf(name), hue(name), 4.5, `${at} ${name} tile`);
     const chip = Chip({ label: 'Food', icon: { ...Icons.wallet, hue: name }, selected: true, stacked: true }), look_ = styleOf(chip);
     readable(C.text, look_.backgroundColor, 4.5, `${at} ${name} chosen chip`);
     for (const icon of nodes(chip).filter(n => n.type === 'Symbol')) readable(icon.props.tintColor, look_.backgroundColor, 3, `${at} ${name} chosen chip icon`);
@@ -72,13 +72,19 @@ for (const [look, sets] of Object.entries(THEME_COLORS)) for (const [mode, C] of
   const [day, week] = nodes(control).filter(n => n.type === 'Text');
   readable(styleOf(day).color, C.segment, 4.5, `${at} chosen segment`); readable(styleOf(week).color, C.groove, 4.5, `${at} other segment`);
 
-  readable(C.onPrimary, C.primaryTop, 4.5, `${at} top of the main button`);
+  // One soft shadow on light looks, an edge on dark ones.
+  assert.equal(raised.cardShadow(C), dark ? `${raised.ring(C)}, inset 0px 1px 0px rgba(255,255,255,0.05)` : '0px 4px 12px rgba(0,0,0,0.08)');
+  assert.equal(raised.buttonShadow(C), dark ? raised.ring(C) : `${raised.ring(C)}, 0px 4px 12px rgba(0,0,0,0.08)`);
+  assert.equal(raised.floatShadow(C), dark ? `${raised.ring(C)}, 0px 4px 16px rgba(0,0,0,0.5)` : '0px 4px 16px rgba(0,0,0,0.16)');
+  readable(C.onPrimary, C.primary, 4.5, `${at} main button`);
   readable(C.accent, C.button, 4.5, `${at} second button`); readable(C.warning, C.button, 4.5, `${at} delete button`);
   readable(C.onSummary, C.summary, 4.5, `${at} active tab`); readable(C.thread, C.summary, 3, `${at} active tab icon`); readable(C.muted, C.surface, 4.5, `${at} other tab`);
   const message = raised.messageColors(C);
   readable(message.ink, message.face, 4.5, `${at} message`); readable(message.muted, message.face, 4.5, `${at} message detail`);
-  for (const shadow of [raised.cardShadow(C), raised.primaryShadow(C), raised.TILE_EDGE]) for (const part of shadow.split(/,(?![^()]*\))/)) assert.match(part.trim(), /^(inset )?(-?\d+px ){3}(-?\d+px )?(#|rgba)/, 'Android needs whole px lengths');
+  for (const shadow of [raised.cardShadow(C), raised.floatShadow(C), raised.TILE_EDGE]) for (const part of shadow.split(/,(?![^()]*\))/)) assert.match(part.trim(), /^(inset )?(-?\d+px ){3}(-?\d+px )?(#|rgba)/, 'Android needs whole px lengths');
 }
+// No other tinted shadow: only the pocket, the paper in it and what is sewn on it throw their own.
+for (const file of fs.readdirSync('src', { recursive: true }).filter(name => /\.tsx?$/.test(name) && !/pocket\.tsx$|fabrics\.ts$/.test(name))) for (const [, rgb] of fs.readFileSync('src/' + file, 'utf8').matchAll(/(?:boxShadow|SHADOW)[^\n]*?rgba\((\d+, ?\d+, ?\d+)/g)) assert(['0,0,0', '255,255,255'].includes(rgb.replaceAll(' ', '')), `${file} has a tinted shadow`);
 theme = { colors: THEME_COLORS.stitched.light, dark: false };
 const rowLines = last => nodes(ListRow({ title: 'Food', icon: Icons.wallet, onPress() {}, last })).filter(n => n.type === 'View' && styleOf(n).height === 1);
 assert.equal(rowLines(true).length, 0); assert.equal(styleOf(rowLines(false)[0]).left, 52, 'The line starts under the text');
@@ -113,4 +119,4 @@ assert.equal(rowLines(true).length, 0); assert.equal(styleOf(rowLines(false)[0])
   // On a tab nothing is pinned above the bar, so the message sits 12 above it, as drawn.
   path = '/wallets'; assert.equal(bottom(), 182); toast.exports.liftSavedMessage(92); assert.equal(bottom(), 104); path = '/entry'; assert.equal(bottom(), 120);
 }
-console.log('Shared look checks passed: tile colors, solid icons in the font, readable labels in four looks, stable chip size, message above the tab bar.');
+console.log('Shared look checks passed: tile colors, solid icons in the font, readable labels in six looks, stable chip size, message above the tab bar.');

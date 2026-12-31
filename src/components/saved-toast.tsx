@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MESSAGE_SHADOW, messageColors } from '../constants/raised';
+import { FLOAT_SHADOW, messageColors } from '../constants/raised';
 import { useMoneyHidden } from '../hooks/money-privacy';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
@@ -59,7 +59,7 @@ export function SavedToastHost() {
   // Just above the tab bar, or on another screen above the pinned bottom buttons (about 88 dp), never covering them.
   return <View pointerEvents="box-none" style={{ position: 'absolute', left: screenPadding, right: screenPadding, bottom: onTab && barHeight ? barHeight + 12 : Math.max(insets.bottom + 96, barHeight + 12), alignItems: 'center' }}>
     {!!text && <MessageMotion key={shown.at}>
-    <View style={{ maxWidth: 520, width: shown.undo ? '100%' : undefined, flexDirection: 'row', alignItems: 'center', borderRadius: 16, backgroundColor: message.face, boxShadow: MESSAGE_SHADOW }}>
+    <View style={{ maxWidth: 520, width: shown.undo ? '100%' : undefined, flexDirection: 'row', alignItems: 'center', borderRadius: 24, backgroundColor: message.face, boxShadow: FLOAT_SHADOW }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${text}${strong ? ` ${strong}` : ''} Dismiss.`} accessibilityLiveRegion="polite" onPress={withInteractionSound(hideSavedMessage, 'close')}
         style={{ flexGrow: shown.undo ? 1 : 0, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 10 }}>
         {!shown.undo && <BulsaSymbol name={strong ? Icons.info : Icons.check} size={18} tintColor={message.ink} accessible={false} />}
