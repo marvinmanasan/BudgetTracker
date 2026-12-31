@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Keyboard, Platform, useWindowDimensions, View, type LayoutRectangle, type ViewProps } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { fitScale, readableText } from '../lib/fit';
+import { fitBox, fitScale, readableText } from '../lib/fit';
 import type { AppSize } from '../lib/fit';
 
 // The whole app is laid out on a screen of window / scale and drawn at that scale (see lib/fit). Inside,
@@ -24,7 +24,7 @@ export function useReadable() { const scale = useFitScale(); return (fontSize: n
 export function FitView({ children }: PropsWithChildren) {
   const scale = useFitScale();
   // The View is always there: without it, a change of size would start every screen again.
-  return <View style={scale === 1 ? { flex: 1 } : { width: `${100 / scale}%`, height: `${100 / scale}%`, transformOrigin: 'top left', transform: [{ scale }] }}>{children}</View>;
+  return <View style={fitBox(scale)}>{children}</View>;
 }
 
 export function FitRoot({ size, children }: PropsWithChildren<{ size?: AppSize }>) {

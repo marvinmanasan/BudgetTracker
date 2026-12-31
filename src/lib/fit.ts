@@ -21,5 +21,13 @@ export function fitScale(windowWidth: number, fontScale = 1, size: AppSize = 'au
   return Math.abs(scale - 1) < 0.01 || (fontScale > LARGE_TEXT && scale < 1) ? 1 : scale;
 }
 
+/**
+ * The box that fills the screen once it is drawn at this scale. Every scale has a width and a height: with flex at 1,
+ * Yoga keeps the height of the size before, and what is pinned to the bottom ends below the screen.
+ */
+export const fitBox = (scale: number) => ({
+  width: `${100 / scale}%`, height: `${100 / scale}%`, ...(scale !== 1 && { transformOrigin: 'top left', transform: [{ scale }] }),
+} as const);
+
 /** The size to give a text smaller than 14, so it is never drawn under 12 dp. */
 export const readableText = (fontSize: number, scale: number) => scale < 1 ? Math.max(fontSize, Math.ceil(12 / scale * 10) / 10) : fontSize;
