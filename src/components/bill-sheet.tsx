@@ -12,6 +12,7 @@ import { monthDay, shortDay } from '../lib/day-names';
 import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { ordinal } from '../lib/pocket-finds';
+import { popupContentWidth } from '../lib/responsive';
 import { feedback, withInteractionSound } from '../services/feedback';
 import { linkBill, moveBill, restoreBillMonth, skipBill } from '../storage/bills';
 import type { Bills } from '../types/bill';
@@ -105,7 +106,7 @@ export function BillSheet({ row, onClose }: { row: DueBill; onClose: () => void 
       </View>
       <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={`Edit ${name}`} disabled={busy} onPress={() => go({ pathname: '/bill', params: { id: bill.id } })} />
     </View>
-    <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} font={font} color={C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42} />
+    <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} font={font} color={C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={popupContentWidth(width)} />
     {!done && <BulsaButton title="Record Payment" disabled={busy} onPress={() => go({ pathname: '/entry', params: { type: 'expense', bill: bill.id, month } })} />}
     <View style={styles.options}>
       {!done ? <>

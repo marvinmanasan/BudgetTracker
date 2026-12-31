@@ -45,6 +45,9 @@ assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 2)), [true, 
 assert.equal(r.stackRecordRow(411, 1.3), false, 'Slightly larger text keeps the usual row on common phones');
 assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 1, true)), [true, false, false], 'The checkbox takes room on a very narrow phone');
 assert.equal(r.stackRecordRow(411, 1.3, true), true);
+assert.equal(r.stackRecordRow(411, 1.3, false, '+₱1,234,567.00'.length), true, 'A long amount leaves no room for the words beside it');
+assert.equal(r.stackRecordRow(411, 1.3, false, '+₱76,543.21'.length), false);
+assert.deepEqual([360, 411].map(size => r.stackRecordRow(size, 1, false, '+₱1,234,567.00'.length)), [false, false], 'Normal text keeps the usual row');
 assert.equal(r.stackRecordRow(700, 1.6), false, 'A wide window has room for both');
 
 console.log('Responsive layout checks passed: compact padding, content width, font-scale estimates, column fitting, chip columns and stacking.');

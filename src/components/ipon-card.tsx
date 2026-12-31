@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type ComponentRef, type PropsWithChi
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { displayText } from '../constants/type';
+import { displayText, headingText } from '../constants/type';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { shortPesos } from '../lib/alkansya';
@@ -78,7 +78,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** The card before it starts: how to save, and for a set amount, how much. */
 function IponStart({ title, error, onStart }: { title: string; error: string; onStart: (plan: IponPlan, stepCentavos: number) => void }) {
-  const { preferences } = useBulsaTheme(), { colors: C } = useBulsaLook(), stamp = STAMP[preferences.themeStyle];
+  const { preferences } = useBulsaTheme(), { colors: C } = useBulsaLook(), { fontScale } = useResponsive(), stamp = STAMP[preferences.themeStyle];
   const [plan, setPlan] = useState<IponPlan>('any');
   const [step, setStep] = useState<number | null>(500);
   // Focused once it has its place, so the screen scrolls to it and not to the top.
@@ -94,7 +94,7 @@ function IponStart({ title, error, onStart }: { title: string; error: string; on
   }
   return <>
     <View style={styles.head}>
-      <Text accessibilityRole="header" style={[displayText(C, 20, 24), styles.title]}>{title}</Text>
+      <Text accessibilityRole="header" style={[headingText(C, fontScale), styles.title]}>{title}</Text>
       {!!preview && !tooLarge && <Text style={styles.total}>{shortPesos(preview.targetCentavos)} in all</Text>}
     </View>
     <View accessibilityRole="radiogroup" accessibilityLabel="How to save" style={{ gap: 8 }}>
@@ -185,7 +185,7 @@ export type IponCardProps = {
 
 export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0, width, error = '', onStart, onPunch, onSave, onOther, onBreak }: IponCardProps) {
   const { preferences } = useBulsaTheme();
-  const { colors: C, dark } = useBulsaLook();
+  const { colors: C, dark } = useBulsaLook(), { fontScale } = useResponsive();
   const inside = Math.min(width - 32, 420);
   const marks = card?.marks ?? '';
   // Only a week that is punched, or opened again, while the card is on screen moves.
@@ -203,7 +203,7 @@ export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0
   const { weekly, state } = card;
   return <View style={shadow}>
     <View style={styles.head}>
-      <Text accessibilityRole="header" style={[displayText(C, 20, 24), styles.title]}>{title}</Text>
+      <Text accessibilityRole="header" style={[headingText(C, fontScale), styles.title]}>{title}</Text>
       <Text style={styles.total}>{shortPesos(card.savedCentavos)} saved</Text>
     </View>
     {!!weekly && <View style={{ flexDirection: 'row', gap: 12 }}>

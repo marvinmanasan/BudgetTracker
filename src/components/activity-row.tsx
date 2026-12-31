@@ -5,7 +5,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import type { ActivityRow } from '../lib/activity';
 import { formatCentavos } from '../lib/money';
 import { stackRecordRow } from '../lib/responsive';
-import { ActivityAmount } from './activity-amount';
+import { ActivityAmount, activityAmountText } from './activity-amount';
 import { ADJUSTMENT_ICON } from './activity-filters';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons, IconTile, type SymbolName } from './bulsa-ui';
@@ -31,7 +31,7 @@ export const RecordRow = memo(function RecordRow({ item, first, last, selecting,
     ? { borderRadius: 16, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.ring, backgroundColor: selected ? C.selected : C.surface, paddingHorizontal: selected ? 11 : 12 }
     : { backgroundColor: C.surface, borderColor: C.ring, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: first ? 1 : 0, borderBottomWidth: last ? 1 : 0, paddingHorizontal: 15, paddingTop: first ? 4 : 0, paddingBottom: last ? 4 : 0, borderTopLeftRadius: first ? 20 : 0, borderTopRightRadius: first ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 };
   const { width, fontScale } = useResponsive();
-  const stack = stackRecordRow(width, fontScale, selecting);
+  const stack = stackRecordRow(width, fontScale, selecting, activityAmountText(item).length);
   const lead = <>
     {selecting && (eligible
       ? <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: selected ? 0 : 2, borderColor: C.muted, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{selected && <BulsaSymbol name={Icons.check} size={16} tintColor={C.onAccent} accessible={false} />}</View>

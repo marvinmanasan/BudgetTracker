@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { POPUP_SHADOW, ring } from '../constants/raised';
-import { displayText } from '../constants/type';
+import { displayText, headingText } from '../constants/type';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -87,7 +87,7 @@ function Buttons({ save, busy, onSave, onClose }: { save: string; busy: boolean;
 
 /** Asked once for a starter chip, before its first save. */
 export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: QuickAddChip; walletName: string; onSave: (amountCentavos: number) => Promise<void>; onClose: () => void }) {
-  const { colors: C } = useBulsaLook();
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
   const { symbolFor } = useCategoryIcons();
   const [bad, setBad] = useState(false);
   const [amount, setAmount] = useState(() => amountInput(chip.amountCentavos));
@@ -101,7 +101,7 @@ export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: Q
     <View style={styles.top}>
       <HueTile {...quickAddTile(chip.name, chip.category, symbolFor)} />
       <View style={styles.grow}>
-        <Text accessibilityRole="header" style={[styles.heading, displayText(C, 20, 24), { color: C.text }]}>Set your {chip.name} price</Text>
+        <Text accessibilityRole="header" style={[styles.heading, headingText(C, fontScale), { color: C.text }]}>Set your {chip.name} price</Text>
         {!!walletName && <Text style={[styles.small, { color: C.muted }]}>Paid from {walletName}</Text>}
       </View>
     </View>
@@ -114,7 +114,7 @@ export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: Q
 
 /** A new quick add, or a change to one. chip: null for a new one. */
 export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddChip | null; chips: readonly QuickAddChip[]; onSave: (chip: QuickAddInput) => Promise<void>; onClose: () => void }) {
-  const { colors: C } = useBulsaLook();
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
   const { data: custom } = useSharedResource(choicesResource('expense'));
   const [id] = useState(() => chip?.id ?? newRecordId('chip'));
   const [name, setName] = useState(chip?.name ?? '');
@@ -139,7 +139,7 @@ export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddC
   const names = [...PRESET_CHOICES.expense, ...(custom ?? []).map(item => item.name)];
   const lost = chip?.needsCategory && !category;
   return <QuickPopup busy={busy} onClose={onClose}>
-    <Text accessibilityRole="header" style={[styles.heading, displayText(C, 20, 24), { color: C.text }]}>{chip ? `Edit ${chip.name}` : 'New quick add'}</Text>
+    <Text accessibilityRole="header" style={[styles.heading, headingText(C, fontScale), { color: C.text }]}>{chip ? `Edit ${chip.name}` : 'New quick add'}</Text>
     <View>
       <Text accessibilityLiveRegion="polite" style={[styles.small, { color: issue === 'name' ? C.warning : C.muted }]}>{issue === 'name' ? 'Enter a name.' : 'Name'}</Text>
       <TextInput accessibilityLabel="Name" value={name} editable={!busy} maxLength={QUICK_ADD_NAME_MAX_LENGTH} returnKeyType="next" autoFocus={!chip} style={[styles.input, { color: C.text, borderColor: C.outline }]}

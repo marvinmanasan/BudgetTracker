@@ -1,8 +1,8 @@
 import { useCanGoBack, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow, cardShadow } from '../constants/raised';
-import { displayText, liftHeading } from '../constants/type';
+import { displayText, headingText, liftHeading } from '../constants/type';
 import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BulsaButton } from './bulsa-button';
@@ -49,13 +49,14 @@ export function RefreshError({ error, retry }: { error: string; retry: () => voi
     </Pressable>
   </View>;
 }
-export function useUI() { return useBulsaStyles(createStyles); }
-const createStyles = (C: BulsaColors) => StyleSheet.create({
+export function useUI() { return useBulsaStyles(useWindowDimensions().fontScale > 1.3 ? largeStyles : usualStyles); }
+const usualStyles = (C: BulsaColors) => createStyles(C, 1), largeStyles = (C: BulsaColors) => createStyles(C, 2);
+const createStyles = (C: BulsaColors, fontScale: number) => StyleSheet.create({
   back: { minHeight: 48, minWidth: 48, maxWidth: '100%', alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginLeft: -12, borderRadius: 12 },
   backLabel: { color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', flexShrink: 1 },
   // One line stands 44 high, but wrapped lines sit closer together than that.
   title: { color: C.text, ...displayText(C, 28, 36), paddingVertical: 4, ...liftHeading(C) },
-  heading: { color: C.text, ...displayText(C, 20, 24), ...liftHeading(C) },
+  heading: { color: C.text, ...headingText(C, fontScale), ...liftHeading(C) },
   body: { color: C.text, fontSize: 16, lineHeight: 24 },
   caption: { color: C.muted, fontSize: 14, lineHeight: 20 },
   error: { color: C.warning, fontSize: 16, lineHeight: 24 },

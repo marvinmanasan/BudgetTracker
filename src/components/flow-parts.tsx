@@ -4,6 +4,7 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { DEFAULT_PREFERENCES } from '../lib/preferences';
+import { popupContentWidth } from '../lib/responsive';
 import { amountFont, MoneyText, type MoneyTextProps } from './money-text';
 
 /** Face of a control that lies on the page: a ring and a thin shadow lift it off the cloth. */
@@ -19,8 +20,7 @@ export function RealMoney({ color, ...props }: Omit<MoneyTextProps, 'font' | 'co
 export function ReviewAmount({ centavos, sign }: { centavos: number; sign?: '+' | '−' }) {
   const { colors: C } = useBulsaLook();
   const { width } = useWindowDimensions();
-  // The popup keeps 16 around it and 20 inside.
-  return <RealMoney centavos={centavos} sign={sign} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42}
+  return <RealMoney centavos={centavos} sign={sign} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={popupContentWidth(width)}
     color={sign === '−' ? C.warning : sign ? C.income : C.text} />;
 }
 /** The sign of a correction; none when nothing changes. */

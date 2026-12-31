@@ -14,6 +14,14 @@ export function displayText({ font }: { font?: DisplayFont }, fontSize: number, 
   return font ? { fontFamily: font, letterSpacing: -fontSize / 100, ...size } : { fontWeight: '700' as const, ...size };
 }
 
+/**
+ * A section heading. From Android 14 large text grows the line less than the letters, which cut off
+ * the bottoms of g, p and y, so large text (over 1.3) gets a taller line. Padding does not help there.
+ */
+export function headingText(look: { font?: DisplayFont }, fontScale: number) {
+  return displayText(look, 20, fontScale > 1.3 ? 32 : 24);
+}
+
 /** Familjen Grotesk sits low in its line, so its titles and headings move up a little. Not for text on a shared baseline. */
 export function liftHeading({ font }: { font?: DisplayFont }) {
   return font === 'FamiljenGrotesk' ? { position: 'relative' as const, top: -2 } : {};

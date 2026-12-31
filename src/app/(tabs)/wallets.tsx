@@ -12,6 +12,7 @@ import { useBulsaLook } from '../../hooks/use-bulsa-theme';
 import { lowAmountsResource } from '../../hooks/daily-store';
 import { useSharedResource } from '../../hooks/shared-data';
 import { useLedger, useSaveAction } from '../../hooks/use-ledger';
+import { useResponsive } from '../../hooks/use-responsive';
 import { useSafeRouter } from '../../hooks/use-safe-router';
 import { interactionSound, withInteractionSound } from '../../services/feedback';
 import { lowNow } from '../../lib/limit-warnings';
@@ -22,6 +23,7 @@ export default function Wallets() {
   const navigation = useNavigation();
   const ui = useUI();
   const { colors: C } = useBulsaLook();
+  const { fontScale } = useResponsive();
   const { view } = useLocalSearchParams<{ view?: string }>();
   const [about, setAbout] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');
@@ -85,7 +87,7 @@ export default function Wallets() {
     </View>
     {ready && <TotalPocket tall={!showHidden} totalCentavos={balances.totalCentavos}
       caption={`${includedCount} wallet${includedCount === 1 ? '' : 's'} included${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`}
-      beside={<Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={withInteractionSound(() => setAbout(value => !value), 'toggle')} style={({ pressed }) => [styles.info, pressed && styles.pressed]}>
+      beside={<Pressable accessibilityRole="button" accessibilityLabel="About Your Balances" accessibilityState={{ expanded: about }} onPress={withInteractionSound(() => setAbout(value => !value), 'toggle')} style={({ pressed }) => [styles.info, fontScale > 1.3 && styles.infoLarge, pressed && styles.pressed]}>
         <BulsaSymbol name={Icons.info} size={20} tintColor={C.thread} accessible={false} />
       </Pressable>}>
       {!showHidden && <AdjustButton onPress={() => router.push('/edit-total-budget')} />}
@@ -134,6 +136,8 @@ const styles = StyleSheet.create({
   sectionGap: { marginTop: 8 },
   pressed: { opacity: 0.7 },
   info: { width: 48, height: 48, marginVertical: -12, marginLeft: -6, alignItems: 'center', justifyContent: 'center' },
+  // The icon grows inside its 48, up to the edge.
+  infoLarge: { marginLeft: 0 },
   about: { padding: 16, gap: 8 },
   caption: { fontSize: 14, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },

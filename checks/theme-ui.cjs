@@ -9,7 +9,7 @@ const mocks={
  '@/services/feedback':{interactionSound() {}},
  '../services/feedback':{interactionSound() {}, typingSound() {}},
  './savings-deadline':{SavingsDeadline:'Deadline'},
- 'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s}},
+ 'react/jsx-runtime':jsx,'react-native':{Pressable:'Button',Text:'Text',View:'View',StyleSheet:{create:s=>s},useWindowDimensions:()=>({width:390,fontScale:1})},
  '@/constants/bulsa':palettes,
  '@/constants/raised':createLoader()('src/constants/raised.ts'),'../constants/raised':createLoader()('src/constants/raised.ts'),
  '../constants/type':createLoader()('src/constants/type.ts'),

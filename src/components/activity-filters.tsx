@@ -1,7 +1,7 @@
 import { withInteractionSound } from '../services/feedback';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { displayText, liftHeading } from '../constants/type';
+import { headingText, liftHeading } from '../constants/type';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -9,6 +9,7 @@ import { monthName, shiftMonth } from '../lib/display-date';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, ChipGrid, Icons, walletIcon, type SymbolName } from './bulsa-ui';
 import type { ActivityFilters } from '../lib/activity';
+import { useResponsive } from '../hooks/use-responsive';
 import { raised } from './flow-parts';
 
 const chevronLeft: SymbolName = { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' };
@@ -72,7 +73,7 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
   filters: ActivityFilters; month: string; monthError: string; expenseCategories: string[]; incomeSources: string[]; payments: string[];
   onChange: (filters: ActivityFilters) => void; onMonth: (month: string) => void; onClear: () => void;
 }) {
-  const { colors: C } = useBulsaLook();
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
   const { symbolFor } = useCategoryIcons();
   const allCategoryNames = [...new Set([...expenseCategories, ...incomeSources])].sort((a, b) => a.localeCompare(b));
   const categoryOptions = filters.type === 'expense' ? expenseCategories : filters.type === 'income' ? incomeSources : filters.type ? [] : allCategoryNames;
@@ -86,7 +87,7 @@ export function ActivityFilterPanel({ filters, month, monthError, expenseCategor
   const showPayments = payments.some(payment => payment.trim().toLowerCase() !== 'not specified');
   return <View style={{ gap: 24 }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <Text accessibilityRole="header" style={{ color: C.text, ...displayText(C, 20, 24), ...liftHeading(C) }}>Filters</Text>
+      <Text accessibilityRole="header" style={{ color: C.text, ...headingText(C, fontScale), ...liftHeading(C) }}>Filters</Text>
       <Pressable accessibilityRole="button" onPress={withInteractionSound(onClear)} style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 4, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.accent }}>Clear all</Text>
       </Pressable>
