@@ -44,7 +44,7 @@ const MonthDrawing = memo(function MonthDrawing({ marks, offset, width, fontScal
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Svg width={width} height={layout.height}>
       {WEEK.map((name, at) => <SvgText key={at} x={layout.column(at)} y={layout.weekdayY} textAnchor="middle" fontSize={layout.text} fontWeight="600" fill={look.muted}>{name}</SvgText>)}
-      {today && <Rect x={today.x - size.width / 2} y={today.y + 3} width={size.width} height={size.height} rx={10} fill="#000000" fillOpacity={0.2} stroke={look.thread} strokeWidth={1.5} />}
+      {today && <Rect x={today.x - size.width / 2} y={today.y + 3} width={size.width} height={size.height} rx={10} fill={look.text < '#8' ? look.thread : '#000000'} fillOpacity={look.text < '#8' ? 0.12 : 0.2} stroke={look.thread} strokeWidth={1.5} />}
       {states.map((state, at) => {
         const { x, y } = layout.place(at);
         return <SvgText key={at} x={x} y={y + layout.numberY} textAnchor="middle" fontSize={layout.text} fontWeight={at === todayAt || at === pickedAt ? '700' : state === 'blank' ? '400' : '500'}

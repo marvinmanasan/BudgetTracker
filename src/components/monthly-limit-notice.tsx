@@ -15,6 +15,7 @@ import { raised } from './flow-parts';
 import { LIMIT_CARD, LimitAmount } from './limit-amount';
 import { SewnBar } from './stitches';
 import { useCurrentDate } from '../hooks/use-current-date';
+import { LABEL_ROOM } from '../constants/type';
 
 /**
  * A spending limit as 15 stitches, the last one sewn only at 100%. It never says an amount, because
@@ -50,7 +51,7 @@ export function SoftButton({ title, icon, onPress, disabled = false, accessibili
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     }, style]}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={C.accent} accessible={false} />}
-    <Text style={{ flexShrink: 1, color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
+    <Text style={{ flexShrink: 1, color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' }}>{title}{LABEL_ROOM}</Text>
   </Pressable>;
 }
 

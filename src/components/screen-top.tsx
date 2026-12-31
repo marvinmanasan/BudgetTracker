@@ -23,7 +23,7 @@ export function ScreenTop({ title, onBack, disabled = false, backLabel, children
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingBottom: 14 },
   rest: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 6 },
   title: { flexShrink: 1 },
 });

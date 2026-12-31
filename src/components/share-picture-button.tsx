@@ -4,6 +4,7 @@ import { SHAPE } from '../constants/shape';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { interactionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
+import { LABEL_ROOM } from '../constants/type';
 
 const SHARE = { ios: 'square.and.arrow.up', android: 'share', web: 'share' } as const;
 
@@ -13,7 +14,7 @@ export function SharePictureButton({ disabled, onPress }: { disabled: boolean; o
   return <Pressable accessibilityRole="button" accessibilityLabel="Share Picture" accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('tap'); onPress(); }}
     style={({ pressed }) => [styles.button, { backgroundColor: C.primary }, pressed && Motion.pressWide.look, disabled && styles.disabled]}>
     <BulsaSymbol name={SHARE} size={20} tintColor={C.onPrimary} accessible={false} />
-    <Text style={[styles.label, { color: C.onPrimary }]}>Share Picture</Text>
+    <Text style={[styles.label, { color: C.onPrimary }]}>Share Picture{LABEL_ROOM}</Text>
   </Pressable>;
 }
 const styles = StyleSheet.create({

@@ -39,7 +39,7 @@ function TabButton({ title, focused, color, highlight, horizontal, icon, bold, o
 }
 
 // Room beside the bar, inside its edge and between its tabs, and how far the page fades above it.
-const SIDE = 16, PAD = 5, GAP = 2, FADE = 20;
+const SIDE = 16, PAD = 5, GAP = 2, FADE = 12; // as high as the air under a message (use-tab-bar-space), so it never darkens one
 
 // The bar floats: the page runs on under it (see use-tab-bar-space for the room each page keeps).
 function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: BarProps) {

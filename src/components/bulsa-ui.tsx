@@ -283,8 +283,8 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   const accent = tone ? C[tone] : C.text;
   return <View style={{ backgroundColor: C.surface, borderRadius: SHAPE.card, padding: CARD_PADDING - 2, gap: 8, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
     <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{label}</Text>
-    <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text accessible={false} style={{ ...displayText(C, 36, 40), color: tone ? C[tone] : C.progress }}>₱</Text>
+    <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
+      <Text accessible={false} style={{ ...displayText(C, 36, 40), color: accent }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}

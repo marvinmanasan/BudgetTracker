@@ -10,6 +10,7 @@ import { withInteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { Press } from './overview-parts';
+import { LABEL_ROOM } from '../constants/type';
 
 /** Add Expense and Add Income. */
 export const OverviewActions = memo(function OverviewActions() {
@@ -26,7 +27,7 @@ export const OverviewActions = memo(function OverviewActions() {
       return <Press key={type} accessibilityRole="button" onPress={withInteractionSound(() => router.push({ pathname: '/entry', params: { type } }), 'open')}
         style={[styles.button, stacked && styles.wide, income && styles.income]}>
         <BulsaSymbol name={income ? Icons.income : Icons.expense} size={20} tintColor={income ? C.accent : C.onPrimary} accessible={false} />
-        <Text style={[styles.label, income && styles.incomeLabel]}>{income ? 'Add Income' : 'Add Expense'}</Text>
+        <Text style={[styles.label, income && styles.incomeLabel]}>{income ? 'Add Income' : 'Add Expense'}{LABEL_ROOM}</Text>
       </Press>;
     })}
   </View>;

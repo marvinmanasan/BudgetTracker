@@ -17,6 +17,7 @@ import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { amountFont } from './money-text';
+import { LABEL_ROOM } from '../constants/type';
 
 // Small parts shared by Overview, Wallets and quick add.
 
@@ -96,7 +97,7 @@ export function EndLink({ title, onPress, accessibilityLabel, chevron = true }: 
   const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress, 'open')}
     style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginLeft: 'auto', paddingLeft: 8, opacity: pressed ? 0.7 : 1 })}>
-    <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
+    <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}{LABEL_ROOM}</Text>
     {chevron && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.accent} accessible={false} style={{ marginRight: -7 }} />}
   </Pressable>;
 }

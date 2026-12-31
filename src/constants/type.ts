@@ -26,3 +26,9 @@ export function headingText(look: { font?: DisplayFont }, fontScale: number) {
 export function liftHeading({ font }: { font?: DisplayFont }) {
   return font === 'FamiljenGrotesk' ? { position: 'relative' as const, top: -2 } : {};
 }
+
+/**
+ * A space after the label of a button. Android can make a text a hair narrower than it draws it, and then
+ * the last word wraps and is cut off. A space at the end is measured, but may hang over the edge.
+ */
+export const LABEL_ROOM = ' ';

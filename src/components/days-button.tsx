@@ -7,6 +7,7 @@ import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound, type InteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
+import { LABEL_ROOM } from '../constants/type';
 
 // The green of a chosen "spent nothing".
 const GREEN = { light: { face: '#DAEDDD', ring: TILE_COLORS.green.light, ink: '#1F5535' }, dark: { face: '#1E3B29', ring: '#93D3A6', ink: '#93D3A6' } };
@@ -26,6 +27,6 @@ export function DaysButton({ title, icon, secondary = false, selected, disabled 
         : { backgroundColor: C.primary },
       pressed && Motion.pressWide.look, disabled && { opacity: 0.75 }]}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={ink} accessible={false} />}
-    <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center', color: ink }}>{title}</Text>
+    <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center', color: ink }}>{title}{LABEL_ROOM}</Text>
   </Pressable>;
 }

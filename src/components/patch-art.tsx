@@ -102,7 +102,7 @@ export const PatchStitches = memo(function PatchStitches({ size }: { size: numbe
 export const PatchPlace = memo(function PatchPlace({ id, size, color, face }: { id: PatchId; size: number; color: string; face?: string }) {
   return <Svg width={size} height={size} viewBox="0 0 88 88">
     {face && <Circle cx={44} cy={44} r={44} fill={face} />}
-    <Circle cx={44} cy={44} r={38} fill="#000000" fillOpacity={face ? 0 : 0.16} stroke={color} strokeOpacity={0.75} strokeWidth={face ? 2.25 : 1.5} strokeLinecap="round" strokeDasharray={[5, 4.948]} />
+    <Circle cx={44} cy={44} r={38} fill={color < '#8' ? '#FFFFFF' : '#000000'} fillOpacity={face ? 0 : color < '#8' ? 0.5 : 0.16} stroke={color} strokeOpacity={0.75} strokeWidth={face ? 2.25 : 1.5} strokeLinecap="round" strokeDasharray={[5, 4.948]} />
     <G strokeOpacity={face ? 1 : 0.75}>{ART[id].lines.map((shape, at) => <Drawn key={at} shape={shape} stroke={color} width={face ? 3 : 2} />)}</G>
   </Svg>;
 });

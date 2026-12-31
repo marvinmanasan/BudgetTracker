@@ -7,6 +7,7 @@ import { StyleSheet, Text } from "react-native";
 import type { SymbolName } from '@/lib/category-icons';
 import { BulsaSymbol } from './bulsa-symbol';
 import { PressableMoves, usePushIn } from './motion-views';
+import { LABEL_ROOM } from '@/constants/type';
 
 type BulsaButtonProps = {
   title: string;
@@ -55,7 +56,7 @@ export function BulsaButton({
     >
       {icon && <BulsaSymbol filled={!secondary} name={icon} size={20} tintColor={(secondary ? styles.secondaryLabel : styles.label).color} accessible={false} />}
       <Text style={[styles.label, icon && styles.shrink, secondary && styles.secondaryLabel, selected && styles.selectedLabel, destructive && styles.destructiveLabel]}>
-        {title}
+        {title}{LABEL_ROOM}
       </Text>
     </PressableMoves>
   );
