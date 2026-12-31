@@ -10,6 +10,8 @@ export const ring = (C: BulsaColors) => `0px 0px 0px 1px ${C.ring}`;
 const darkLook = (C: BulsaColors) => C.text > '#8';
 /** Cards. A dark one also catches a little light on its top line. */
 export const cardShadow = (C: BulsaColors) => `${ring(C)}, 0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}${darkLook(C) ? ', inset 0px 1px 0px rgba(255,255,255,0.05)' : ''}`;
+/** The tiles of Budgets. Four cards side by side look heavy on a light page; a dark page hardly shows the shadow. */
+export const tileShadow = (C: BulsaColors) => darkLook(C) ? cardShadow(C) : buttonShadow(C);
 /** Second buttons and value chips. */
 export const buttonShadow = (C: BulsaColors) => `${ring(C)}, 0px 1px 2px ${C.shadow}`;
 /** The main button: thicker, as if it can be pushed in. */

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { tileShadow } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
@@ -78,7 +79,7 @@ export function FeatureTile({ icon, title, value, warning = false, onPress }: { 
     <Text style={[styles.value, { color: warning ? C.warning : C.muted }]}>{value}</Text>
   </View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, value].filter(Boolean).join(', ')} onPress={() => { interactionSound('open'); onPress(); }}
-    style={({ pressed }) => [cardLook(C), styles.tile, wide ? styles.tileRow : { flexGrow: 1, flexBasis: room }, pressed && styles.pressed]}>
+    style={({ pressed }) => [cardLook(C), { boxShadow: tileShadow(C) }, styles.tile, wide ? styles.tileRow : { flexGrow: 1, flexBasis: room }, pressed && styles.pressed]}>
     {wide ? <><IconTile icon={icon} />{words}{chevron}</> : <>
       <View style={styles.tileTop}><IconTile icon={icon} />{chevron}</View>
       {words}
