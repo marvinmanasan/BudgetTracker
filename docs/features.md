@@ -1,6 +1,6 @@
 # Bulsa features
 
-What Bulsa 3.2.0 does, and its limits. Version 3.2.0 is not released yet; the latest APK on [GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest) is 3.1.0. See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
+What Bulsa 3.2.0 does, and its limits. The APK is on [GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.2.0). See the [release notes](../RELEASE_NOTES.md) for what each version added. For how to use each feature, see the [user guide](user-guide.md).
 
 ## Overview
 

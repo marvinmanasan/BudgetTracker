@@ -4,18 +4,18 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
-## 2027-01-01 — Documents brought up to 3.2.0 before the merge (documents only)
+## 2027-01-01 — Bulsa 3.2.0 (Android build 29) released, with its documents
 
 - **Why.** The user guide, README, architecture, features and data model did not name every new part of 3.2.0.
 - **User guide:** the home screen widget, holding a quick add for another price, offered quick adds, sums, Size, phone reminders, Export to Spreadsheet, the shared row in Activity and the row of wallets not set up.
 - **Architecture and data model:** sizing (`fit.ts`, `use-fit.tsx`), the modules `bulsa-widget` and `bulsa-notices`, `index.js`, and the new settings.
-- **README and features:** the source is 3.2.0, and the latest released APK is still 3.1.0.
+- **README, features and release notes** name 3.2.0 as the latest release, with the size, SHA-256 and build commit of the APK. The APK is build 29, unchanged since it was tested.
 - **How it was checked.** Each statement was compared with the code. All 122 checks, types, and lint without errors in the tracked files. The app itself did not change.
 - Still open: a real phone.
 
 ---
 
-## 2026-12-31 — One layout on every phone, a widget, bill notifications, sums and a spreadsheet (3.2.0, build 29, not published)
+## 2026-12-31 — One layout on every phone, a widget, bill notifications, sums and a spreadsheet (3.2.0, build 29)
 
 - **Why.** On the owner's phone (360 dp wide) everything looked larger than on the 411 dp design, and Quick add fell from three columns to two. The new layout was drawn first, before and after, on that width.
 - **Size.** The whole app is laid out on a screen of window ÷ scale and drawn at that scale by one transform at the root and in each Modal (`src/lib/fit.ts`, `src/hooks/use-fit.tsx`). The scale is width ÷ 411, from 0.86 to 1.1; tablets keep 1. Small text is never drawn under 12 dp. Large text in the phone's settings is never made smaller. Settings has Size: Auto, Compact, Comfortable (`appSize`). `useWindow`, `SafeArea` and `KeyboardRoom` replace the parts of React Native and of the safe-area library that measure the real screen; dragging divides by the scale.

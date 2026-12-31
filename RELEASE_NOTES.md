@@ -2,7 +2,19 @@
 
 ## 3.2.0 — Android Build 29
 
-Not published yet. It holds everything of 3.1.1 (build 27) and of the first test build of 3.2.0 (build 28), which were never published.
+Released January 1, 2027. It holds everything of 3.1.1 (build 27) and of the first test build of 3.2.0 (build 28), which were never published.
+
+### Android Release
+
+- APK: `Bulsa-3.2.0.apk`, package `com.marvinmanasan.bulsa`, version 3.2.0, Android build 29; 61,103,092 bytes.
+- SHA-256: `98B1CD7C18080695EE6E88201CE37B7C476A34EA2D5201C3B1D832C7214E776C`.
+- Built on GitHub from source commit `ec6cf2b286682f7283d92875af11c957f40ea77a`, [run 52994931113](https://github.com/marvinmanasan/BudgetTracker/actions/runs/52994931113).
+- Signed with the same key as the earlier published APKs.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.2.0). The tag `v3.2.0` is on the build commit.
+
+### What Is New
+
+Save a backup before updating.
 
 - **Fits your phone:** Bulsa sizes itself to the width of the screen, so small and large phones show the same layout. Settings has **Size**: Auto, Compact or Comfortable.
 - **Quick add on the home screen:** a widget saves an expense with one tap, with Undo on the widget. With App Lock on, the tap opens Bulsa and asks first. It never shows a balance.
