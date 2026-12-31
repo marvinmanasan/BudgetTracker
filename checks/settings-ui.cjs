@@ -24,6 +24,8 @@ const mocks={
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??(name==='../types/daily'?{POCKET_FABRICS:['theme','canvas','black-denim','banig']}:require(name)),result,result.exports);return result.exports;}
 mocks['./validation'] = read('src/lib/validation.ts');
+mocks['../lib/fit'] = mocks['./fit'] = read('src/lib/fit.ts');
+mocks['./quick-suggestion'] = { MAX_SUGGESTIONS_SEEN: 30 };
 mocks['../lib/preferences'] = read('src/lib/preferences.ts');
 const form=read('src/components/settings-form.tsx').SettingsForm;
 const intro=read('src/components/first-use.tsx').FirstUse;
@@ -57,7 +59,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  assert(texts(tree).includes('Display Name (Optional)'),'Name label stays visible');
  const seg=segmented(tree);assert.equal(seg.props.label,'Appearance');assert.equal(seg.props.value,'light');
  assert.deepEqual(seg.props.options.map(o=>[o.value,o.label,o.icon.ios,o.icon.android]),[['light','Light','sun.max','light_mode'],['dark','Dark','moon','dark_mode'],['system','System','iphone','smartphone']]);
- assert(texts(tree).includes('Text size follows your phone. Your choice applies when you save.'));assert(!nodes(tree).some(n=>n.type==='InfoHint'));
+ assert(texts(tree).includes('Auto fits everything to your phone. Text also follows your phone’s own text size. Your choice applies when you save.'));assert(!nodes(tree).some(n=>n.type==='InfoHint'));
  assert(['Theme','Appearance','Total Budget sits in'].every(text=>texts(tree).includes(text)),'One Theme card, with a small label for each choice');
  // The look is part of the draft: shown at once in the picker, dirty until saved, applied on Save only.
  const look=()=>nodes(render()).find(n=>n.type==='ThemePicker').props;
@@ -81,12 +83,12 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
  tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');assert.equal(look().dark,true,'The previews follow the drafted appearance');
- saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,totalStyle:'pocket'},'Name is trimmed on save');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'},'Name is trimmed on save');
  tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');assert.deepEqual(feedbacks,[],'No success sound after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
  assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
  // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
- saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,totalStyle:'pocket'});
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'});
  theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
  assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');assert.deepEqual(feedbacks,[{sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'success'],'A confirmed save applies the saved sound choice, then gives success feedback');
  assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
@@ -96,7 +98,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  const switches=t=>nodes(t).filter(n=>n.type==='Switch');
  assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Bill reminder',true],['Your thread',true],['Sounds',true],['Vibration',true],['App Lock',false]]);
  switches(tree)[2].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
- button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,totalStyle:'pocket'},'Sound choice is saved with the form');
+ button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'},'Sound choice is saved with the form');
  theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
  // Sound style: Refined by default, Classic is a draft until Save, then saved and applied.
  const styleControl=t=>nodes(t).find(n=>n.type==='Segmented'&&n.props.label==='Sound style');

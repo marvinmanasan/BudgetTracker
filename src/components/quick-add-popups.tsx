@@ -10,7 +10,7 @@ import { useResponsive } from '../hooks/use-responsive';
 import { PRESET_CHOICES } from '../lib/choices';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
-import { QUICK_ADD_NAME_MAX_LENGTH, validateQuickAdd } from '../lib/quick-adds';
+import { QUICK_ADD_NAME_MAX_LENGTH, shortPesos, validateQuickAdd } from '../lib/quick-adds';
 import { feedback } from '../services/feedback';
 import { addChoice } from '../storage/choices';
 import type { QuickAddChip, QuickAddInput } from '../storage/quick-adds';
@@ -41,8 +41,8 @@ function useSaving() {
   return { busy, error, setError, run };
 }
 
-/** Asked once for a starter chip, before its first save. */
-export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: QuickAddChip; walletName: string; onSave: (amountCentavos: number) => Promise<void>; onClose: () => void }) {
+/** Asked once for a starter chip, before its first save, and when a chip is held. */
+export function QuickPricePopup({ chip, walletName, once = false, onSave, onClose }: { /** For one expense only: the chip keeps its price. */ once?: boolean; chip: QuickAddChip; walletName: string; onSave: (amountCentavos: number) => Promise<void>; onClose: () => void }) {
   const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
   const { symbolFor } = useCategoryIcons();
   const [bad, setBad] = useState(false);
@@ -60,12 +60,12 @@ export function QuickPricePopup({ chip, walletName, onSave, onClose }: { chip: Q
     <View style={styles.top}>
       <HueTile {...quickAddTile(chip.name, chip.category, symbolFor)} />
       <View style={styles.grow}>
-        <Text accessibilityRole="header" style={[styles.heading, headingText(C, fontScale), { color: C.text }]}>Set your {chip.name} price</Text>
+        <Text accessibilityRole="header" style={[styles.heading, headingText(C, fontScale), { color: C.text }]}>{once ? `${chip.name}, just this once` : `Set your ${chip.name} price`}</Text>
         {!!walletName && <Text style={[styles.small, { color: C.muted }]}>Paid from {walletName}</Text>}
       </View>
     </View>
     <SheetAmount autoFocus value={amount} editable={!busy} issue={bad ? NO_PRICE : undefined} returnKeyType="done" onSubmitEditing={save} onChangeText={text => { setAmount(text); setBad(false); setError(''); }} />
-    <Text style={[styles.small, { color: C.muted }]}>Asked only once. Next time, one tap saves it.</Text>
+    <Text style={[styles.small, { color: C.muted }]}>{once ? `Its usual price stays ${shortPesos(chip.amountCentavos)}.` : 'Asked only once. Next time, one tap saves it.'}</Text>
     {!!error && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>{error}</Text>}
   </CenteredPopup>;
 }

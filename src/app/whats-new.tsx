@@ -20,6 +20,12 @@ import { withInteractionSound } from '../services/feedback';
 type News = { icon: SymbolName; hue: TileHue; title: string; text: string; route?: string };
 // The newest version comes first, without its number. The ones before it stand under "From …".
 const NEWEST: News[] = [
+  { icon: { ios: 'iphone', android: 'smartphone', web: 'smartphone' }, hue: 'blue', title: 'Fits your phone', text: 'Bulsa sizes itself to your screen, so small and large phones show the same layout. Change it under Size in Settings.', route: '/settings' },
+  { icon: DailyIcons.tap, hue: 'orange', title: 'Quick add on your home screen', text: 'Hold an empty place on your home screen, choose Widgets, then Bulsa. One tap saves, and Undo is right there.' },
+  { icon: Icons.edit, hue: 'gold', title: 'Another price, just once', text: 'Hold a quick add to save it with a different price. Its usual price stays.' },
+  { icon: Icons.plus, hue: 'green', title: 'Sums in the amount', text: 'Type an amount, tap +, and type the next one. Bulsa adds them up.' },
+  { icon: ManageIcons.warnings, hue: 'red', title: 'Phone reminders for bills', text: 'Get a notification the day before a bill is due and on the day. Turn it on in Bills.', route: '/bills' },
+  { icon: { ios: 'tablecells', android: 'table_view', web: 'table_view' }, hue: 'teal', title: 'Export to a spreadsheet', text: 'Save all records as a file for Excel or Google Sheets.', route: '/backup' },
   { icon: DailyIcons.look, hue: 'teal', title: 'Capiz, a third theme', text: 'Pale shell and deep sea green, in light and dark. Your theme stays as it is until you choose another in Settings.', route: '/settings' },
   { icon: Icons.wallet, hue: 'gold', title: 'Pocket or card', text: 'Keep Total Budget in a pocket, or on a card that shows how much each wallet holds. Choose in Settings.', route: '/settings' },
   { icon: Icons.category, hue: 'plum', title: 'A softer layout', text: 'Rounder cards, lighter shadows and calmer screens, the same in every theme.' },

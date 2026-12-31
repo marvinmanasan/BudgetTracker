@@ -1,7 +1,7 @@
 {
   "name": "budgettracker",
   "version": "3.2.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@expo-google-fonts/bitter": "^0.4.2",
     "@expo-google-fonts/familjen-grotesk": "^0.4.2",

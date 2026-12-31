@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import { keepBills, useBills } from '../hooks/use-bills';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
@@ -51,7 +52,7 @@ function Option({ icon, title, text, spoken, first = false, disabled, onPress }:
 /** What can be done with one bill of one month. Only Record Payment moves money, on the expense form. */
 export function BillSheet({ row, onClose }: { row: DueBill; onClose: () => void }) {
   const ui = useUI(), router = useSafeRouter(), { colors: C } = useBulsaLook(), font = useAmountFont(), { symbolFor } = useCategoryIcons();
-  const { width } = useWindowDimensions();
+  const { width } = useWindow();
   const { today, saved, transactions, plan, wallets } = useBills();
   const [step, setStep] = useState<'menu' | 'link' | 'date'>('menu'), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { bill, month, payment } = row, key = { billId: bill.id, month }, name = bill.name, done = row.state !== 'due';

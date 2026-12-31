@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { buttonShadow } from '../constants/raised';
 import { CARD_PADDING, SHAPE } from '../constants/shape';
@@ -10,7 +10,7 @@ import { formatCentavos, shortPesos } from '../lib/money';
 import { estimateTextWidth } from '../lib/responsive';
 import { withInteractionSound } from '../services/feedback';
 import { BulsaSymbol } from './bulsa-symbol';
-import { Chip, IconTile, Icons, walletIdIcon } from './bulsa-ui';
+import { Chip, IconTile, Icons, walletIdIcon, type SymbolName } from './bulsa-ui';
 import { amountEm, MoneyText } from './money-text';
 import { Press, useAmountFont } from './overview-parts';
 
@@ -23,6 +23,7 @@ type WalletRowProps = {
 };
 
 const TILE = 44, SIDES = 2 * CARD_PADDING;
+const OPEN_LIST: SymbolName = { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }, CLOSE_LIST: SymbolName = { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' };
 
 /** One wallet. Its props are plain values, so a saved record redraws only the wallet it changed, and hiding money only the amounts. */
 export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, configured, included, hidden, first, lowCentavos = null, onRestore, busy }: WalletRowProps) {
@@ -68,7 +69,25 @@ export const WalletRow = memo(function WalletRow({ id, name, balanceCentavos, co
   </>;
 });
 
-/** On the pocket, under the total. */
+/** The wallets without a balance, in one row until it is opened. */
+export function UnusedWallets({ names, open, onPress, children }: { names: readonly string[]; open: boolean; onPress: () => void; children: ReactNode }) {
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
+  const box = Math.ceil(TILE * Math.min(1.5, fontScale)), title = `${names.length} wallets not set up`;
+  return <>
+    <View style={[styles.divider, { marginLeft: CARD_PADDING + box + 12, backgroundColor: C.track }]} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${names.join(', ')}`} accessibilityState={{ expanded: open }} onPress={withInteractionSound(onPress, 'toggle')} style={({ pressed }) => [styles.unused, pressed && styles.pressed]}>
+      <View style={[styles.dashed, { width: box, height: box, borderRadius: box / 2, borderColor: C.outline }]}><BulsaSymbol name={Icons.plus} size={22} tintColor={C.accent} accessible={false} /></View>
+      <View style={styles.words}>
+        <Text style={[styles.name, { color: C.text }]}>{title}</Text>
+        <Text numberOfLines={open ? undefined : 1} style={[styles.note, { color: C.muted }]}>{names.join(', ')}</Text>
+      </View>
+      <BulsaSymbol name={open ? CLOSE_LIST : OPEN_LIST} size={24} tintColor={C.muted} accessible={false} />
+    </Pressable>
+    {open && children}
+  </>;
+}
+
+/** On the pocket, beside its caption. */
 export function AdjustButton({ onPress }: { onPress: () => void }) {
   const { colors: C } = useBulsaLook();
   return <Press accessibilityRole="button" accessibilityLabel="Adjust Total Budget" hitSlop={2} onPress={withInteractionSound(onPress, 'open')}
@@ -84,6 +103,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, paddingHorizontal: CARD_PADDING },
   open: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
+  unused: { minHeight: 64, paddingVertical: 10, paddingHorizontal: CARD_PADDING, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dashed: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   note: { fontSize: 14, lineHeight: 20 },
   low: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -92,6 +113,6 @@ const styles = StyleSheet.create({
   setupText: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   restore: { width: '100%', paddingBottom: 12, flexDirection: 'row' },
   pressed: { opacity: 0.7 },
-  adjust: { alignSelf: 'flex-start', top: -4, marginVertical: 4, minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: SHAPE.pill, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  adjust: { marginLeft: 'auto', minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: SHAPE.pill, flexDirection: 'row', alignItems: 'center', gap: 8 },
   adjustText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
 });

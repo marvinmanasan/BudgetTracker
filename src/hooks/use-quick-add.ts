@@ -145,8 +145,8 @@ export function quickAddStep(chip: QuickAddChip, lastExpenseWalletId?: string): 
   return quickAddTap({ chip, recordId: newRecordId('quick'), today: localDate(), wallets: sharedBalances(data).wallets, lastExpenseWalletId, choices });
 }
 
-/** A question before the first save: the real price, or a category again. */
-export type QuickAddQuestion = { kind: 'price' | 'category'; chip: QuickAddChip; walletName: string };
+/** A question before the save: the real price, a category again, or another price for one time. */
+export type QuickAddQuestion = { kind: 'price' | 'category' | 'once'; chip: QuickAddChip; walletName: string };
 
 export function useQuickAdd() {
   const router = useSafeRouter();
@@ -175,6 +175,13 @@ export function useQuickAdd() {
         router.push({ pathname: '/entry', params: { type: 'expense', category: step.category, amount: String(step.amountCentavos), note: step.note, date: localDate(), reason: step.reason } });
     }
   }, [lastExpenseWalletId, router]);
+  /** Another price for one expense. A chip that still needs an answer asks for that first. */
+  const hold = useCallback((chip: QuickAddChip) => {
+    if (saving) return;
+    const step = quickAddStep(chip, lastExpenseWalletId);
+    if (step?.kind !== 'save' && !(step?.kind === 'open-form' && step.reason === 'not-enough')) return tap(chip);
+    setQuestion({ kind: 'once', chip, walletName: step.kind === 'save' ? step.walletName : '' });
+  }, [lastExpenseWalletId, tap]);
   const close = useCallback(() => setQuestion(null), []);
   // The answer is kept first, so it is never asked twice; then the expense is saved.
   const answer = async (save: () => Promise<QuickAddChip[]>, id: string) => {
@@ -185,7 +192,9 @@ export function useQuickAdd() {
     if (chip) tap(chip);
   };
   return {
-    tap, question, close,
+    tap, hold, question, close,
+    // The chip itself is not saved, so it keeps its price.
+    saveOnce: async (chip: QuickAddChip, amountCentavos: number) => { setQuestion(null); tap({ ...chip, amountCentavos }); },
     setPrice: (chip: QuickAddChip, amountCentavos: number) => answer(() => confirmQuickAddPrice(chip.id, amountCentavos), chip.id),
     setChip: (chip: QuickAddInput) => answer(() => updateQuickAdd(chip), chip.id),
   };

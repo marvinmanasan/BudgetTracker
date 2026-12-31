@@ -24,7 +24,7 @@ export type TotalProps = {
   totalCentavos: number; caption: string;
   /** Beside "Total Budget". Color a mark there with useTotalLook().icon. */
   beside?: ReactNode;
-  /** Between the amount and the caption. */
+  /** At the end of the caption's line. */
   children?: ReactNode;
 };
 
@@ -42,10 +42,12 @@ export function TotalWords({ look, totalCentavos, caption, moved, beside, bar, c
   return <>
     <View style={styles.top}><Text style={[styles.label, { color: look.muted }]}>Total Budget</Text>{beside}</View>
     {bar}
-    <View style={{ gap: children ? 8 : 2 }}>
+    <View style={{ gap: children ? 4 : 2 }}>
       <MoneyText centavos={totalCentavos} hidden={hidden} moved={moved} font={font} color={look.text} {...look.amount} maxWidth={contentWidth - 2 * PADDING} />
-      {children}
-      <Text style={[styles.caption, { color: look.muted }]}>{caption}</Text>
+      <View style={children ? styles.foot : null}>
+        <Text style={[styles.caption, { color: look.muted }]}>{caption}</Text>
+        {children}
+      </View>
     </View>
     <PocketEye look={look} top={eyeTop} onPress={hideOrShow} />
   </>;
@@ -86,7 +88,8 @@ export const CardFace = memo(function CardFace({ width, height, look }: { width:
 export function TotalCard(props: TotalProps) {
   const look = useTotalLook(), hidden = useMoneyHidden(), { contentWidth: width } = useResponsive();
   const { balances } = useLedger(), moved = useMoneyMoved(useIsFocused());
-  const wallets = balances?.wallets, shares = useMemo(() => walletShares(wallets ?? []), [wallets]);
+  // One wallet with money is all of it: a bar would say nothing.
+  const wallets = balances?.wallets, all = useMemo(() => walletShares(wallets ?? []), [wallets]), shares = all.length > 1 ? all : [];
   const minHeight = shares.length ? CARD_HEIGHT.bar : CARD_HEIGHT.plain;
   const [measured, setMeasured] = useState<number>(minHeight), height = Math.max(minHeight, measured);
   // accessible={false}: the eye is the named button, as on the pocket.
@@ -103,6 +106,7 @@ const styles = StyleSheet.create({
   // Leaves the corner to the eye.
   top: { flexDirection: 'row', alignItems: 'center', marginRight: 48 },
   label: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '500' },
-  caption: { fontSize: 14, lineHeight: 20 },
+  caption: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
   pressed: { transform: [{ scale: 0.985 }] },
 });

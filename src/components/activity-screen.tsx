@@ -118,6 +118,19 @@ function ActionButton({ title, icon, badge = 0, onPress, disabled = false, tone 
   </Pressable>;
 }
 
+// Filters and Select, beside Search. The number of filters in use stands on the corner.
+function RoundTool({ icon, label, badge = 0, disabled = false, onPress }: { icon: SymbolName; label: string; badge?: number; disabled?: boolean; onPress: () => void }) {
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={withInteractionSound(onPress)}
+    style={({ pressed }) => [cardLook(C), { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }]}>
+    {/* The symbol grows with the text by itself, and must stay inside the circle. */}
+    <BulsaSymbol name={icon} size={Math.round(22 * Math.min(1, 1.3 / fontScale))} tintColor={C.accent} accessible={false} />
+    {badge > 0 && <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 999, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: C.onAccent }}>{badge}</Text>
+    </View>}
+  </Pressable>;
+}
+
 // What is typed in Search. Only the field reads it, so a letter redraws the field and nothing else.
 const SearchContext = createContext<{ query: string; setQuery: (value: string) => void }>({ query: '', setQuery() {} });
 
@@ -313,10 +326,10 @@ const ActivityContent = memo(function ActivityContent({ standalone, listQuery, s
   </>;
   const header = selecting ? <View style={{ paddingBottom: 4 }}><SearchField onEdit={clearNotice} /></View> : <View style={{ gap: 16 }}>
     {top}
-    <SearchField onEdit={clearNotice} />
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      <ActionButton grow title="Filters" icon={Icons.filter} badge={activeFilters.length} accessibilityLabel={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} onPress={openFilters} />
-      <ActionButton grow title="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1, minWidth: 0 }}><SearchField onEdit={clearNotice} /></View>
+      <RoundTool label={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'} icon={Icons.filter} badge={activeFilters.length} onPress={openFilters} />
+      <RoundTool label="Select" icon={Icons.select} disabled={!canSelect || blocked} onPress={() => { setNotice(''); setSelecting(true); setSelectedIds([]); }} />
     </View>
     {!!notice && !undo.record && !undo.error && <Text style={ui.caption} accessibilityLiveRegion="polite">{notice}</Text>}
     {/* One wallet has no Summary, so its spending stays here. While searching, the results come right under the search box. */}

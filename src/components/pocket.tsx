@@ -19,7 +19,7 @@ const CORNER = 34;
 const LIP = 20; // pull of the lip curve: the opening dips half of this
 const ABOVE = 3; // room over the face for the shadow of the lip on the bills
 /** Heights of the face. The bills take BILLS_ABOVE more. */
-export const POCKET_HEIGHT = { overview: 170, wallets: 230 } as const;
+export const POCKET_HEIGHT = { overview: 170, wallets: 188 } as const;
 
 export function pocketShape(width: number, height: number, down = 0): string {
   const bottom = height + down, side = height - CORNER + down;

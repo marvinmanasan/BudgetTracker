@@ -16,6 +16,7 @@ const mocks = {
   'expo-router': { Tabs: Object.assign(() => null, { Screen: 'Tab' }), usePathname: () => path },
   'constants/raised': raised, 'constants/motion': { Motion: { press: { scale: 0.96, opacity: 0.75 } } }, 'lib/responsive': responsive,
   'hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors: C }), useBulsaStyles: make => make(C), useBulsaTheme: () => ({ dark: false, preferences: { themeStyle: 'capiz' } }) },
+  'hooks/use-fit': require('./load-typescript.cjs').fitParts(() => ({ width, fontScale })),
   'hooks/use-responsive': { useResponsive: () => ({ width, fontScale, screenPadding: responsive.screenPadding(width) }) },
   'hooks/money-privacy': { useMoneyHidden: () => false }, 'services/feedback': { feedback() {}, withInteractionSound: run => run },
   'components/bulsa-symbol': { BulsaSymbol: 'Symbol' }, 'components/bulsa-ui': { Icons: {} }, 'components/motion-views': { MessageMotion: 'Moving' },

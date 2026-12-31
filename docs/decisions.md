@@ -2,6 +2,14 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## The app is drawn to the width of the phone (3.2.0)
+
+The owner wanted small phones to look like large ones. Everything is scaled together at the root, so 2,300 sizes in the code stay as designed. This changes the choice of December 10, 2026 below ("text follows the phone font setting"), which kept every text at its size. What was right about it stays: the phone's text size still works without a cap, small text is never drawn under 12 dp, large text turns the shrinking off, and Comfortable brings the old sizes back.
+
+## Our own widget and bill reminders, without a package (3.2.0)
+
+Both need a few lines of Android code. A notification package would add push parts that Bulsa never uses. The widget has no save code of its own: it runs the same JavaScript as a tap in Bulsa, so there is one place that decides about money.
+
 ## Activity keeps its three views built (3.1.1)
 
 List, Summary and Calendar stay on the screen together, and only one is seen, touched and read out. Building a view at each switch dropped frames on the owner's phone. The price is some memory while Activity is open. Hidden views are transparent and not `display: none`, because the list would then build its rows again.

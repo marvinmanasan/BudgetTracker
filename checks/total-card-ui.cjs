@@ -15,6 +15,7 @@ const mocks = {
   '../constants/motion': { Motion: { bill: {} } }, '../constants/fabrics': fabrics, '../lib/wallet-shares': load('src/lib/wallet-shares.ts'), '../lib/overview': { findPaper: () => ({ title: 'A fact.' }) },
   '../hooks/money-moved': { useMoneyMoved: () => ({ waiting: null, playing: null }) }, '../hooks/money-privacy': { useMoneyHidden: () => hidden, toggleMoneyHidden: () => { toggles++; } },
   '../hooks/use-bulsa-theme': { useBulsaTheme: () => ({ dark: false, preferences }) }, '../hooks/use-ledger': { useLedger: () => ({ balances: wallets && { wallets } }) },
+  '../lib/money': load('src/lib/money.ts'),
   '../hooks/use-responsive': { useResponsive: () => ({ width, fontScale, contentWidth: load('src/lib/responsive.ts').contentWidth(width) }) },
   '../hooks/use-current-date': { useCurrentDate: () => '2026-12-31' }, '../hooks/use-quick-add': { useQuickAddFind: () => ({ date: '2026-12-31', fact: {}, open: true }), toggleQuickAddFind() {} },
   '../services/feedback': { interactionSound() {} }, './money-text': { MoneyText: 'Money' }, './overview-parts': { useAmountFont: () => ({}) },

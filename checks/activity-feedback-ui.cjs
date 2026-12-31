@@ -41,8 +41,8 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...(t
 let standalone=false;
 const render=()=>{focusEffects=[];cursor=0;const outer=moduleObject.exports.ActivityScreen({standalone}),content=outer.type(outer.props);return content.type(content.props);};
 const find=(t,type)=>nodes(t).find(n=>n.type===type);
-// Buttons are BulsaButton mocks or the screen's own ActionButton (icon/badge buttons).
-const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title));
+// Buttons are BulsaButton mocks, the screen's own ActionButton, or a round one beside Search (its label is all it has).
+const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton'||n.type?.name==='RoundTool')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title||(n.type?.name==='RoundTool'&&(n.props.label===title||n.props.label.startsWith(`${title}, `)))));
 const header=t=>find(t,'List').props.ListHeaderComponent;
 let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");assert(!find(header(tree),'CategoryBreakdown')&&!find(header(tree),'SpendingSummary')&&!find(header(tree),'ActivityDoors'),'The records come right under the search box; the totals have their own view');button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
 assert.deepEqual(find(tree,'Filters').props.expenseCategories,['Food']);

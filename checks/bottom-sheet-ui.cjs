@@ -9,6 +9,7 @@ const mocks = {
   'react-native': { KeyboardAvoidingView: 'Keyboard', Platform: { OS: 'android' }, Pressable: 'Pressable', ScrollView: 'Scroll', StyleSheet: { create: styles => styles }, Text: 'Text', TextInput: 'TextInput', View: 'View' },
   'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 40, right: 0, bottom: 24, left: 0 }) },
   '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors }) }, '../hooks/use-current-date': { useCurrentDate: () => '2026-12-31' },
+  '../hooks/use-fit': require('./load-typescript.cjs').fitParts(),
   '../hooks/use-responsive': { useResponsive: () => ({ width, fontScale, screenPadding: responsive.screenPadding(width), contentWidth: responsive.contentWidth(width) }) },
   '../services/feedback': { interactionSound() {}, typingSound() {}, withInteractionSound: run => run },
   './budget-calendar': { BudgetCalendar: 'Calendar' }, './bulsa-form': { useUI: () => ({ round: {} }) }, './bulsa-symbol': { BulsaSymbol: 'Symbol' }, './bulsa-ui': { ChangeAmounts: 'Change', friendlyDate: text => text, Icons: {} },
@@ -45,5 +46,5 @@ const close = nodes(SheetTop({ title: 'Add Expense', onClose: () => closed++ }))
 assert.deepEqual([close.props.accessibilityLabel, close.props.accessibilityRole], ['Close', 'button']); close.props.onPress(); assert.equal(closed, 1);
 assert.equal(nodes(SheetTop({ title: 'Add Expense', onClose() {}, disabled: true })).find(node => node.type === 'Pressable').props.disabled, true, 'Nothing closes it while it saves');
 const screen = nodes(SheetScreen({ header: 'top', children: 'form' }));
-assert.equal(screen.find(node => node.type === 'Keyboard').props.keyboardVerticalOffset, styleOf(screen[0]).paddingTop, 'The keyboard room counts what is above the sheet');
+assert.equal(screen.find(node => node.type === 'Keyboard').props.offset, styleOf(screen[0]).paddingTop, 'The keyboard room counts what is above the sheet');
 console.log('Bottom sheet checks passed: whole amounts at every width and text size, Close, and room for the keyboard.');

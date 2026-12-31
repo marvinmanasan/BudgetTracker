@@ -65,7 +65,7 @@ export function useCounted(centavos: number, scope = ''): MovedMoney {
 }
 
 /** A colored tile with a cream icon. hue: one of the eight, or any two colors of its own. */
-export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 }: { icon: SymbolName; hue?: TileHue; color?: string; ink?: string; size?: 32 | 40 }) {
+export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 }: { icon: SymbolName; hue?: TileHue; color?: string; ink?: string; size?: 32 | 36 | 40 }) {
   const { colors: C, dark } = useBulsaLook();
   const { fontScale } = useResponsive();
   const tile = tileColors(C, dark, hue ?? 'slate');
@@ -76,7 +76,7 @@ export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 
     boxShadow: C.paleTiles ? undefined : TILE_EDGE,
   }}>
     {/* The symbol grows with the text by itself, so it starts from a size that still fits the tile. */}
-    <BulsaSymbol filled name={icon} size={Math.round((size === 40 ? 24 : 20) * Math.min(1, 1.5 / fontScale))} tintColor={ink ?? tile.ink} accessible={false} />
+    <BulsaSymbol filled name={icon} size={Math.round((size === 32 ? 20 : size === 36 ? 22 : 24) * Math.min(1, 1.5 / fontScale))} tintColor={ink ?? tile.ink} accessible={false} />
   </View>;
 });
 

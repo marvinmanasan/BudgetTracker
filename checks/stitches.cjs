@@ -5,7 +5,7 @@ let states = [], at = 0, paleTiles = false;
 const effects = [], sets = [];
 const mocks = {
   react: { memo: part => part, useRef: current => ({ current }), useEffect: run => effects.push(run), useState: first => { const own = at++; states[own] ??= first; return [states[own], next => { states[own] = next; }]; } },
-  'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s }, useWindowDimensions: () => ({ fontScale: 1 }) },
+  '../hooks/use-fit': require('./load-typescript.cjs').fitParts(() => ({ width: 411, fontScale: 1 })), 'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', StyleSheet: { create: s => s }, useWindowDimensions: () => ({ fontScale: 1 }) },
   'react-native-reanimated': { default: { View: 'AnimatedView' }, useAnimatedStyle: f => f(), useSharedValue: value => ({ get: () => value, set: next => sets.push(next) }), withDelay: (_, next) => next, withTiming: to => `to ${to}` },
   'react-native-svg': { default: 'Svg', Circle: 'Circle', G: 'G', Line: 'Line', Path: 'Path', Rect: 'Rect' },
   '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors: { text: '#111111', muted: '#666666', paleTiles } }) },

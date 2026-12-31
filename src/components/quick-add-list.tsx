@@ -5,6 +5,7 @@ import { floatShadow } from '../constants/raised';
 import { SHAPE } from '../constants/shape';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
+import { useFitScale } from '../hooks/use-fit';
 import { useResponsive } from '../hooks/use-responsive';
 import { TAG_SYMBOL } from '../lib/category-icons';
 import { shortPesos } from '../lib/quick-adds';
@@ -40,13 +41,13 @@ type RowProps = {
 export const QuickAddRow = memo(function QuickAddRow({ chip, top, lowest, place, first, held, stacked, height, rowHeight, disabled, onEdit, onRemove, onHold, onDrop, onStep }: RowProps) {
   const { colors: C, dark, preferences } = useBulsaTheme();
   const { symbolFor } = useCategoryIcons();
-  const y = useSharedValue(top);
+  const y = useSharedValue(top), scale = useFitScale();
   const grip = useRef({ finger: 0, top: 0 });
   // A held row follows the finger. The others, and the one let go, slide to their place.
   useEffect(() => { if (!held) y.set(withTiming(top, MOVE)); }, [held, top, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const follow = ({ nativeEvent }: GestureResponderEvent) => {
-    const at = Math.max(0, Math.min(lowest, grip.current.top + nativeEvent.pageY - grip.current.finger));
+    const at = Math.max(0, Math.min(lowest, grip.current.top + (nativeEvent.pageY - grip.current.finger) / scale));
     y.set(at);
     onHold(chip.id, at);
   };

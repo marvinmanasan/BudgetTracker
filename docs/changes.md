@@ -4,6 +4,22 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2026-12-31 — One layout on every phone, a widget, bill notifications, sums and a spreadsheet (3.2.0, build 29, not published)
+
+- **Why.** On the owner's phone (360 dp wide) everything looked larger than on the 411 dp design, and Quick add fell from three columns to two. The new layout was drawn first, before and after, on that width.
+- **Size.** The whole app is laid out on a screen of window ÷ scale and drawn at that scale by one transform at the root and in each Modal (`src/lib/fit.ts`, `src/hooks/use-fit.tsx`). The scale is width ÷ 411, from 0.86 to 1.1; tablets keep 1. Small text is never drawn under 12 dp. Large text in the phone's settings is never made smaller. Settings has Size: Auto, Compact, Comfortable (`appSize`). `useWindow`, `SafeArea` and `KeyboardRoom` replace the parts of React Native and of the safe-area library that measure the real screen; dragging divides by the scale.
+- **Shorter tabs.** Activity: Search, Filters and Select in one row. Budgets: icon beside the name. Wallets: Adjust beside the caption, and wallets without a balance in one row that opens. Overview: one line for a month without a limit, smaller quick adds, and "spent today" under the total. The wallet bar shows only from two wallets with money.
+- **Hold a quick add** for another price once. **Sums** ("45+30.50") work in every amount field and are exact to the centavo (`parseAmountToCentavos`); the big amount field has a + button and shows the sum. After the same expense three times in 60 days, a card offers a quick add (`quick-suggestion.ts`).
+- **Widget** (`modules/bulsa-widget`, `src/services/widget-task.ts`). A tap runs the normal save without a screen, through React Native's headless task. Its service answers `START_NOT_STICKY`: the usual answer makes Android repeat a tap whose save was cut off, which could save an expense twice. A double tap saves once. Undo removes that record only, and only unchanged. With App Lock, and for a chip that still has a question, the tap opens Bulsa, which asks (`OpenActivity` notes the chip; other apps cannot open it).
+- **Bill notifications** (`modules/bulsa-notices`, `src/lib/bill-notices.ts`), off by default, with a switch in Bills. No amounts, and no names while App Lock is on. They use inexact alarms, so no exact-alarm permission, and come back after a restart, an update or a change of the clock. No package was added.
+- **Spreadsheet** (`src/lib/csv.ts`) in Backup and Restore. A text that starts like a formula gets an apostrophe.
+- **New permissions:** `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`. The privacy policy names them.
+- New optional settings: `appSize`, `quickSuggestionsSeen`, `billNotices`. Database, records and backup format are as before.
+- **Also fixed:** the ₱ in the big amount field stood lower than the figures.
+@@CHECKED@@
+
+---
+
 ## 2026-12-31 — Capiz, a third theme, and one calmer layout for all themes (3.2.0, build 28, not published)
 
 - **Why.** The owner asked for a premium look with the feel of an iPhone app, first drawn and approved on 90 pictures. It uses only our own drawings and free, credited fonts.

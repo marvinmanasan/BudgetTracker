@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CARD_PADDING } from '../constants/shape';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { interactionSound } from '../services/feedback';
@@ -53,7 +53,7 @@ export function LimitsSection({ link, above, children }: { link?: ReactNode; abo
 }
 
 // Two tiles side by side while both fit. With larger text each takes a row of its own.
-const TILE = 134, GAP = 10;
+const TILE = 160, GAP = 10;
 
 /** The features of Budgets, two in a row, so none hides at the end of a list. */
 export function TileGrid({ children }: { children: ReactNode }) {
@@ -64,16 +64,15 @@ export function FeatureTile({ icon, title, value, warning = false, onPress }: { 
   const { colors: C } = useBulsaLook(), { fontScale, contentWidth } = useResponsive();
   const room = TILE * Math.max(1, fontScale), wide = room * 2 + GAP > contentWidth;
   const chevron = <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />;
-  const words = <View style={wide ? styles.wide : null}>
-    <Text style={[styles.title, { color: C.text }]}>{title}</Text>
+  const words = <View style={styles.wide}>
+    <Text style={[styles.title, !wide && styles.tileTitle, { color: C.text }]}>{title}</Text>
     <Text style={[styles.value, { color: warning ? C.warning : C.muted }]}>{value}</Text>
   </View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, value].filter(Boolean).join(', ')} onPress={() => { interactionSound('open'); onPress(); }}
     style={({ pressed }) => [cardLook(C), styles.tile, wide ? styles.tileRow : { flexGrow: 1, flexBasis: room }, pressed && styles.pressed]}>
-    {wide ? <><IconTile icon={icon} />{words}{chevron}</> : <>
-      <IconTile icon={icon} />
-      {words}
-    </>}
+    <IconTile icon={icon} size={wide ? 40 : 36} />
+    {words}
+    {wide && chevron}
   </Pressable>;
 }
 
@@ -104,10 +103,11 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, paddingVertical: 10 },
   stacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  wide: { flex: 1 },
+  wide: { flex: 1, minWidth: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: { minWidth: 0, padding: CARD_PADDING, gap: 12, alignItems: 'flex-start' },
-  tileRow: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tile: { minWidth: 0, minHeight: 68, paddingVertical: 12, paddingHorizontal: 12, borderRadius: SHAPE.tile, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  tileTitle: { fontSize: 15, lineHeight: 20 },
+  tileRow: { flexBasis: '100%', paddingHorizontal: CARD_PADDING, gap: 12 },
   chevron: { marginRight: -7 },
   tall: { minHeight: 72, paddingVertical: 10 },
   door: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },

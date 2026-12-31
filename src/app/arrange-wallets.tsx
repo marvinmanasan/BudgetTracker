@@ -7,6 +7,7 @@ import { BulsaSymbol } from '../components/bulsa-symbol';
 import { IconTile, walletIdIcon, type SymbolName } from '../components/bulsa-ui';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useFitScale } from '@/hooks/use-fit';
 import { useLedger } from '../hooks/use-ledger';
 import { useFocusEffect } from 'expo-router';
 import { feedback } from '../services/feedback';
@@ -27,7 +28,7 @@ export default function ArrangeWallets() {
   const styles = useBulsaStyles(createStyles);
   const wallets = balances?.wallets ?? [];
   const visible = useMemo(() => balances?.wallets.filter(w => !w.hidden) ?? [], [balances]);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions(), scale = useFitScale();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef<ComponentRef<typeof View>>(null);
   const bounds = useRef(new Map<string, { y: number; height: number }>());
@@ -75,7 +76,7 @@ export default function ArrangeWallets() {
     const drag: Drag = { id, start: pageY, pointer: pageY, scrollStart: offset.current };
     active.current = drag;
     setPreview(placement(drag));
-    viewport.current?.measureInWindow((_x, y, _w, h) => { drag.top = y; drag.height = h; });
+    viewport.current?.measureInWindow((_x, y, _w, h) => { drag.top = y / scale; drag.height = h / scale; });
     function trackEdge() {
       if (active.current !== drag) return;
       if (drag.top !== undefined && drag.height) {
@@ -133,15 +134,15 @@ export default function ArrangeWallets() {
             if (nativeEvent.actionName === 'decrement') void move(index, index - 1);
           }}
           onStartShouldSetResponder={() => !saving}
-          onResponderGrant={event => startDrag(wallet.id, event.nativeEvent.pageY)}
+          onResponderGrant={event => startDrag(wallet.id, event.nativeEvent.pageY / scale)}
           onResponderMove={event => {
             if (!active.current) return;
-            active.current.pointer = event.nativeEvent.pageY;
+            active.current.pointer = event.nativeEvent.pageY / scale;
             setPreview(placement(active.current));
           }}
           onResponderRelease={event => {
             const drag = active.current;
-            if (drag) drag.pointer = event.nativeEvent.pageY;
+            if (drag) drag.pointer = event.nativeEvent.pageY / scale;
             const drop = drag && placement(drag);
             cancel();
             if (drop) void move(drop.from, drop.to);

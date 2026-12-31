@@ -7,7 +7,8 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - Total Budget pocket across included wallets. A tap on it hides or shows the total and the wallet balances, also after a restart.
 - After a saved expense or income, its bill moves out of or into the pocket and the total counts to its new value. Bulsa stays on the screen the entry was started from.
 - Add Expense and Add Income buttons.
-- **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week. A new category can be made in the quick add's own form.
+- **Quick add:** up to 6 chips, each with a name, category and price. A tap saves the expense at once to the last used expense wallet, with Undo for 5 seconds (longer when the phone asks for it). The three starter chips ask for a price first. A double tap saves once. The message says when a limit is passed. A small note can show a fact about that chip this week. A new category can be made in the quick add's own form. Hold a chip to save it once with another price. After the same expense three times in 60 days, Bulsa offers a quick add for it.
+- **Home screen widget** (Android): the quick adds, saved with one tap without opening Bulsa, with Undo. With App Lock on, a tap opens Bulsa and asks first. No balances.
 - Bill reminder: one line, only while a bill is late or due within 3 days. Settings can hide it.
 - A card for the active spending limit, with a bar and the share used.
 - **Your thread:** the last 7 days, the days recorded, and **Spent nothing today**. Settings can hide it.
@@ -43,7 +44,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 ## Bills and warnings
 
 - Open Bills in Budgets. Monthly due dates use the last day of shorter months when needed. Move or skip one occurrence, link a recorded expense or review a new payment. Only a confirmed expense changes balances.
-- Reminders appear inside Bulsa, starting three days before the due date. No phone notifications.
+- Reminders appear inside Bulsa, starting three days before the due date. **Phone reminders** in Bills adds notifications: about 9 AM, the day before and on the day, for unpaid bills with their reminder on. Off by default, without amounts, and without names while App Lock is on. Android may show them a little later.
 - In Budgets, opt into early warnings at 80% and 90%, including category limits if desired. Each threshold shows once per limit period.
 - In a configured wallet, set a low amount for an in-app warning when an expense brings the balance below it.
 
@@ -61,6 +62,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 
 ## Expenses and income
 
+- An amount can be a sum, such as 45+30.50. The + button is in the amount field.
 - Amount, category or income source, wallet, date and optional note.
 - Review screen before saving a new expense or income. An expense the wallet cannot cover is refused before Review.
 - Bulsa remembers the last wallet used for expenses and for income.
@@ -133,7 +135,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - Optional display name for the greeting.
 - Theme: Leather, Denim or Capiz, each in Light, Dark or System. Total Budget sits in a pocket or on a card with a bar of the wallets.
 - Shortcuts to pocket fabrics and patches, the quick add editor and the payday setup.
-- Text size follows the phone.
+- Size: Auto fits everything to the width of the phone; Compact and Comfortable are fixed. Text size also follows the phone.
 - Links to Reset Selected Data, and Backup and Restore.
 - Sound profiles include Minimal for outcomes, Balanced for outcomes and controls, and Immersive for those cues plus typing. New installs start on Balanced. A Sound style choice offers Refined (default) or Classic, the original tones. Sounds and Vibration have separate switches. Scroll gestures stay quiet. Sounds mix with music, respect the iPhone silent switch, and follow the Android ringer in the installed app. Expo Go follows media volume because it does not include the Android ringer module.
 - App Lock: the phone's fingerprint, face or PIN at start and after 30 seconds away. Off by default. Not in backups. While on, the recent-apps preview is blank and screenshots are blocked.
@@ -151,6 +153,7 @@ What Bulsa 3.1.0 does, and its limits. The APK is on [GitHub Releases](https://g
 - All-or-nothing replace. Display settings are not included.
 - Backup reminder on Overview: from 10 records, when the last saved backup is 30 days old or missing.
 - Limits: 10 MB and 50,000 financial rows.
+- **Export to Spreadsheet** saves all records as a CSV file for Excel or Google Sheets. It cannot be restored.
 
 ## Reset selected data
 

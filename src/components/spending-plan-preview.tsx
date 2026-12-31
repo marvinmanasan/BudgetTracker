@@ -1,6 +1,6 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CARD_PADDING } from '../constants/shape';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -14,7 +14,6 @@ import { limitWindow, resolveSpendingLimit } from '../lib/spending-limits';
 import type { Ledger } from '../types/wallet';
 import { briefRange } from './budget-period-card';
 import { ReadState, useUI } from './bulsa-form';
-import { Chip } from './bulsa-ui';
 import { LIMIT_CARD, LimitAmount, type LimitAction } from './limit-amount';
 import { cardLook, EndLink, useCounted } from './overview-parts';
 import { SewnBar } from './stitches';
@@ -40,9 +39,10 @@ export const SpendingPlanPreview = memo(function SpendingPlanPreview({ data }: {
   const range = `${period ? rule?.cadence ?? period.title : 'Monthly'} · ${briefRange(startDate, endDate, today)}`;
   const link: LimitAction = { label: 'Budgets', link: true, onPress: () => router.push(period && !rule ? { pathname: '/budgets', params: { period: 'auto' } } : '/budgets') };
   const name = <Text style={[styles.small, { color: C.muted }]}>{range}</Text>;
+  if (spent !== null && limit === null) return <NoLimit spent={spent} onSet={() => router.push({ pathname: '/monthly-limit', params: { month } })} />;
   return <View style={[cardLook(C), styles.card]}>
     {spent === null ? <>{name}<LimitError link={link} /></>
-      : limit === null ? <>{name}<NoLimit spent={spent} link={link} onSet={() => router.push({ pathname: '/monthly-limit', params: { month } })} /></>
+      : limit === null ? null
       : <LimitUse name={name} spent={spent} limit={limit} scope={range} link={link} />}
   </View>;
 });
@@ -54,18 +54,13 @@ function LimitError({ link }: { link: LimitAction }) {
   </View>;
 }
 
-function NoLimit({ spent, link, onSet }: { spent: number; link: LimitAction; onSet: () => void }) {
-  const ui = useUI();
-  return <>
-    <View style={styles.line}>
-      <Text style={[ui.heading, styles.shrink]}>No monthly limit</Text>
-      <EndLink title={link.label} onPress={link.onPress} />
-    </View>
-    <View style={styles.line}>
-      <Text style={[ui.caption, styles.shrink]}>{formatCentavos(spent)} spent</Text>
-      <Chip kind="add" label="Set a limit" onPress={onSet} />
-    </View>
-  </>;
+/** Without a limit there is little to show, so it is one line. */
+function NoLimit({ spent, onSet }: { spent: number; onSet: () => void }) {
+  const ui = useUI(), { colors: C } = useBulsaLook();
+  return <View style={[cardLook(C), styles.line, styles.slim]}>
+    <Text style={[ui.caption, styles.shrink]}>{formatCentavos(spent)} spent this month</Text>
+    <EndLink title="Set a limit" accessibilityLabel="Set a monthly limit" onPress={onSet} />
+  </View>;
 }
 
 function LimitUse({ name, spent, limit, scope, link }: { name: ReactNode; spent: number; limit: number; scope: string; link: LimitAction }) {
@@ -89,6 +84,7 @@ function LimitUse({ name, spent, limit, scope, link }: { name: ReactNode; spent:
 
 const styles = StyleSheet.create({
   card: { padding: CARD_PADDING, ...LIMIT_CARD.card },
+  slim: { minHeight: 52, alignContent: 'center', paddingLeft: CARD_PADDING, paddingRight: 12, borderRadius: SHAPE.pill },
   shrink: { flexShrink: 1 },
   small: { fontSize: 14, lineHeight: 20 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },

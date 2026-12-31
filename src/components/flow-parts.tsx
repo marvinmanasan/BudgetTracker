@@ -1,6 +1,7 @@
 // Small parts of the look shared by the forms, Budgets and Activity.
 import type { ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import type { BulsaColors } from '../constants/bulsa';
 import { buttonShadow } from '../constants/raised';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -20,7 +21,7 @@ export function RealMoney({ color, ...props }: Omit<MoneyTextProps, 'font' | 'co
 /** The main amount of a review popup, in the color of its sign. It gets smaller instead of being cut. */
 export function ReviewAmount({ centavos, sign }: { centavos: number; sign?: '+' | '−' }) {
   const { colors: C } = useBulsaLook();
-  const { width } = useWindowDimensions();
+  const { width } = useWindow();
   return <RealMoney centavos={centavos} sign={sign} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={popupContentWidth(width)}
     color={sign === '−' ? C.warning : sign ? C.income : C.text} />;
 }

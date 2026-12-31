@@ -145,7 +145,7 @@ function BillForm({ editing, original: incoming, wallets, today }: { editing: bo
       <Chip kind="value" icon={symbolFor(category)} label={category} accessibilityLabel={`Category: ${category}. Change category`} disabled={busy} onPress={() => setStep('category')} />
       <Chip kind="value" icon={wallet ? walletIdIcon(wallet.id) : Icons.wallet} label={wallet?.name ?? 'Any wallet'} accessibilityLabel={`Wallet: ${wallet?.name ?? 'any'}. Change wallet`} disabled={busy} onPress={() => setStep('wallet')} />
     </View>
-    <PaydayCard><PaydaySwitch hue="gold" title="Remind me" text="On Overview, 3 days before. No phone notifications." value={remind} disabled={busy} onChange={setRemind} /></PaydayCard>
+    <PaydayCard><PaydaySwitch hue="gold" title="Remind me" text="On Overview, 3 days before" value={remind} disabled={busy} onChange={setRemind} /></PaydayCard>
     {!!error && !deleting && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     {deleting && original && <ConfirmPopup title={`Delete ${original.name}?`} message="It will not be due again. Expenses that paid it stay in Activity." confirmLabel="Delete Bill" keepLabel="Keep Bill" busy={busy} error={error} onConfirm={() => void remove()} onKeep={() => setDeleting(false)} />}
     {discardPopup}

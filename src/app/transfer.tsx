@@ -22,6 +22,7 @@ import { useSafeRouter } from '../hooks/use-safe-router';
 import { transferPreview } from '../lib/transfers';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos, formatCentavos } from '../lib/money';
+import { FitView } from '../hooks/use-fit';
 import { displayDate, parseDisplayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { recordTransfer } from '../storage/wallets';
@@ -319,7 +320,7 @@ export default function TransferScreen() {
     </>}
     {!!error && <><Text style={ui.error}>{error}</Text><BulsaButton secondary title="Refresh and Review Again" disabled={busy} onPress={() => { setReview(null); void reload(); }} /></>}
     {picker && <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? closePicker : withInteractionSound(closePicker, 'close')}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <FitView><View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={busy} onPress={withInteractionSound(closePicker, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.48)' }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 600, maxHeight: '85%', alignSelf: 'center', backgroundColor: C.surface, borderTopLeftRadius: SHAPE.sheet, borderTopRightRadius: SHAPE.sheet, paddingTop: 10, paddingHorizontal: 20, paddingBottom: 20 + insets.bottom, gap: 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.track }} />
@@ -333,7 +334,7 @@ export default function TransferScreen() {
             </>}
           </ScrollView>
         </View>
-      </View>
+      </View></FitView>
     </Modal>}
     {discardPopup}
   </BulsaScreen>;

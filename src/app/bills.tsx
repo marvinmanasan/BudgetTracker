@@ -7,12 +7,15 @@ import { ReadState, RefreshError, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { Chip, Icons } from '../components/bulsa-ui';
 import { RealMoney } from '../components/flow-parts';
+import { PaydayCard, PaydaySwitch } from '../components/payday-rows';
 import { ScreenTop } from '../components/screen-top';
 import { CARD_PADDING } from '../constants/shape';
 import { useBills } from '../hooks/use-bills';
+import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import type { DueBill } from '../lib/bills';
+import { allowNotices, canRemind } from '../services/bill-notices';
 import { shortDay } from '../lib/day-names';
 import { monthName } from '../lib/display-date';
 
@@ -55,10 +58,28 @@ export default function BillsScreen() {
         <Text accessibilityRole="header" style={ui.heading}>Done in {month}</Text>
         <View style={[ui.card, styles.list]}>{view.done.map((row, at) => <BillRow key={row.key} first={!at} row={row} wallets={wallets} today={today} onPress={() => setOpen(row.key)} />)}</View>
       </View>}
+      {!!view.count && canRemind && <NoticeSwitch />}
       {!!view.count && <Text style={ui.caption}>A bill moves no money. Only a payment you confirm does.</Text>}
     </>}
     {picked && <BillSheet key={picked.key} row={picked} onClose={() => setOpen(null)} />}
   </BulsaScreen>;
+}
+
+/** Notifications of the phone. Turning it on asks Android for its permission. */
+function NoticeSwitch() {
+  const ui = useUI(), { preferences: { billNotices = false }, save } = useBulsaTheme();
+  const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
+  async function change(on: boolean) {
+    if (busy) return;
+    setBusy(true); setProblem('');
+    if (on && !await allowNotices().catch(() => false)) setProblem('Notifications are off for Bulsa. Turn them on in your phone’s settings, then try again.');
+    else if (!await save({ billNotices: on })) setProblem('Could not save. Please try again.');
+    setBusy(false);
+  }
+  return <View style={styles.section}>
+    <PaydayCard><PaydaySwitch icon={null} title="Phone reminders" text="About 9 AM, the day before and on the day. No amounts" value={billNotices} onChange={on => void change(on)} /></PaydayCard>
+    {!!problem && <Text accessibilityLiveRegion="polite" style={ui.error}>{problem}</Text>}
+  </View>;
 }
 
 const styles = StyleSheet.create({

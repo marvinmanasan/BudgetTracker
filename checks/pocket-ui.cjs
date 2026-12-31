@@ -80,7 +80,7 @@ const { Pocket, PocketFace, PocketEye, POCKET_HEIGHT, pocketShape, pocketSeam, e
 
 // The approved numbers, from the design files.
 assert.equal(pocketShape(350, 170), 'M6 0 Q175 20 344 0 Q350 0 350 6 V136 Q350 170 316 170 H34 Q0 170 0 136 V6 Q0 0 6 0 Z');
-assert.deepEqual(POCKET_HEIGHT, { overview: 170, wallets: 230 }); assert.equal(billParts.BILLS_ABOVE + POCKET_HEIGHT.overview, 224);
+assert.deepEqual(POCKET_HEIGHT, { overview: 170, wallets: 188 }); assert.equal(billParts.BILLS_ABOVE + POCKET_HEIGHT.overview, 224);
 assert.equal(pocketSeam(350, 170, 10).path, 'M175 21.5 Q254.5 21.5 334 12.8 Q340 12 340 18 V136 A24 24 0 0 1 316 160 H34 A24 24 0 0 1 10 136 V18 Q10 12 16 12.8 Q95.5 21.5 175 21.5 Z');
 // A whole number of even stitches at any width and height, on both sides of the middle.
 for (let width = 272; width <= 552; width += 7) for (const height of [120, 170, 230, 301.5, 420]) for (const [inset, dash, gap] of [[10, 8, 6], [7, 5.5, 4.5], [12.5, 5.5, 4.5]]) {

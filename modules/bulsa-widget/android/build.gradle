@@ -1,0 +1,10 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'bulsa.widget'
+version = '1.0.0'
+android { namespace 'bulsa.widget' }
+
+dependencies { implementation 'com.facebook.react:react-android' }

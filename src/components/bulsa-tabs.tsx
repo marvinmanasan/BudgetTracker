@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useReadable, useWindow } from '../hooks/use-fit';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '@/constants/motion';
 import { floatShadow } from '@/constants/raised';
@@ -26,7 +27,7 @@ type TabButtonProps = {
 // One tab. The press look shows on touch-down; the selected highlight fades and grows in on the
 // UI thread, so the tab content switches at once and the animation never delays it.
 function TabButton({ title, focused, color, highlight, horizontal, icon, bold, onPress, onLongPress }: TabButtonProps) {
-  const selected = useSharedValue(focused ? 1 : 0);
+  const selected = useSharedValue(focused ? 1 : 0), readable = useReadable();
   useEffect(() => { selected.set(withTiming(focused ? 1 : 0, Motion.tabIndicator)); }, [focused, selected]);
   const indicator = useAnimatedStyle(() => ({ opacity: selected.get(), transform: [{ scale: 0.9 + 0.1 * selected.get() }] }));
   return <Pressable accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: focused }}
@@ -34,7 +35,7 @@ function TabButton({ title, focused, color, highlight, horizontal, icon, bold, o
     style={({ pressed }) => [styles.tab, horizontal && styles.horizontal, pressed && styles.pressed]}>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.indicator, horizontal && styles.indicatorLow, { backgroundColor: highlight }, indicator]} />
     {icon}
-    <Text style={[styles.label, bold && styles.labelOn, { color }]}>{title}</Text>
+    <Text style={[styles.label, bold && styles.labelOn, readable(12), { color }]}>{title}</Text>
   </Pressable>;
 }
 
@@ -44,7 +45,7 @@ const SIDE = 16, PAD = 5, GAP = 2, FADE = 12; // as high as the air under a mess
 // The bar floats: the page runs on under it (see use-tab-bar-space for the room each page keeps).
 function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: BarProps) {
   const { colors } = useBulsaLook();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindow(), readable = useReadable();
   const [measurement, setMeasurement] = useState({ scale: 0, width: 0 });
   if (useKeyboardOpen()) return null;
 
@@ -61,7 +62,7 @@ function AdaptiveTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
     <View onLayout={({ nativeEvent }) => setTabBarTop(nativeEvent.layout.height)}
       style={{ paddingLeft: insets.left + SIDE, paddingRight: insets.right + SIDE, paddingBottom: under }}>
       <Text key={fontScale} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={[styles.label, styles.labelOn, styles.measure]} onLayout={({ nativeEvent }) => {
+        style={[styles.label, styles.labelOn, readable(12), styles.measure]} onLayout={({ nativeEvent }) => {
           const measured = Math.ceil(nativeEvent.layout.width);
           setMeasurement(previous => previous.scale === fontScale && previous.width === measured ? previous : { scale: fontScale, width: measured });
         }}>Overview</Text>
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
   indicator: { borderRadius: 28 },
   indicatorLow: { borderRadius: 19 },
   pressed: { opacity: Motion.press.opacity, transform: [{ scale: Motion.press.scale }] },
-  label: { fontSize: 12, lineHeight: 15, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   labelOn: { fontWeight: '700' },
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0 },
 });

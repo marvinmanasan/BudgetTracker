@@ -15,6 +15,7 @@ const mocks = {
   '../constants/motion': { Motion: {} }, '../constants/shape': load('src/constants/shape.ts'), '../constants/raised': load('src/constants/raised.ts'), '../constants/type': load('src/constants/type.ts'),
   '../hooks/money-privacy': {}, '../services/feedback': { withInteractionSound: run => run },
   '../hooks/use-bulsa-theme': { useBulsaLook: () => ({ colors }), useBulsaTheme: () => ({ colors, preferences: {} }), useBulsaStyles: make => make(colors) },
+  '../hooks/use-fit': require('./load-typescript.cjs').fitParts(() => ({ width, fontScale })),
   '../hooks/use-responsive': { useResponsive: () => ({ width, fontScale, screenPadding: responsive.screenPadding(width) }) },
   '../hooks/use-category-icons': { useCategoryIcons: () => ({ symbolFor: () => 'icon' }) }, '../hooks/use-current-date': { useCurrentDate: () => '2026-12-31' },
   '../lib/day-names': load('src/lib/day-names.ts'), '../lib/display-date': load('src/lib/display-date.ts'), '../lib/month-calendar': load('src/lib/month-calendar.ts'),

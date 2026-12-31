@@ -1,8 +1,8 @@
 import type { BulsaColors } from '@/constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { memo, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardRoom, SafeArea, useWindow } from '@/hooks/use-fit';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useKeyboardOpen, useTabBarSpace } from '@/hooks/use-tab-bar-space';
 
@@ -25,7 +25,7 @@ const GRAIN_WIDTH = 600, GRAIN_HEIGHT = 400;
  * picture as large as the window for each screen.
  */
 export const PageGrain = memo(function PageGrain() {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useWindow();
   const { dark, preferences } = useBulsaTheme();
   const grain = GRAIN[preferences.themeStyle];
   if (!grain) return null;
@@ -52,14 +52,14 @@ export function BulsaScreen({ children, scrollable = true, header, scrollRef, fo
   // The last item of a tab scrolls above the floating bar. A page that does not scroll here (Activity) keeps that room itself.
   const space = useTabBarSpace(), end = !footer && space > PAGE_BOTTOM && { paddingBottom: space };
   return (
-    <SafeAreaView style={styles.screen} edges={header ? ["top", "bottom", "left", "right"] : ["top", "left", "right"]}>
+    <SafeArea style={styles.screen} edges={header ? ["top", "bottom", "left", "right"] : ["top", "left", "right"]}>
       <PageGrain />
       {header && <View style={[styles.header, sides]}>{header}</View>}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardRoom style={{ flex: 1 }}>
         {scrollable ? <ScrollView ref={scrollRef} maintainVisibleContentPosition={steadyFrom === undefined ? undefined : { minIndexForVisible: steadyFrom }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, sides, !!header && styles.withHeader, end]}>{children}</ScrollView> : <View style={[styles.content, sides, !!header && styles.withHeader, { flex: 1 }]}>{children}</View>}
         {!!footer && <PinnedFooter>{footer}</PinnedFooter>}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </KeyboardRoom>
+    </SafeArea>
   );
 }
 

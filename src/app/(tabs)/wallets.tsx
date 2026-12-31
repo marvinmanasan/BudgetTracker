@@ -8,7 +8,7 @@ import { Chip, Icons } from '../../components/bulsa-ui';
 import { EndLink } from '../../components/overview-parts';
 import { TotalHero, useTotalLook } from '../../components/overview-pocket';
 import { ScreenTop } from '../../components/screen-top';
-import { AdjustButton, WalletRow } from '../../components/wallet-list';
+import { AdjustButton, UnusedWallets, WalletRow } from '../../components/wallet-list';
 import { SHAPE } from '../../constants/shape';
 import { useBulsaLook } from '../../hooks/use-bulsa-theme';
 import { lowAmountsResource } from '../../hooks/daily-store';
@@ -27,7 +27,7 @@ export default function Wallets() {
   const { colors: C } = useBulsaLook(), total = useTotalLook();
   const { fontScale } = useResponsive();
   const { view } = useLocalSearchParams<{ view?: string }>();
-  const [about, setAbout] = useState(false);
+  const [about, setAbout] = useState(false), [showUnset, setShowUnset] = useState(false);
   const [showHidden, setShowHidden] = useState(view === 'hidden');
   const { balances, error, staleError, loading, reload } = useLedger();
   const { data: lowAmounts } = useSharedResource(lowAmountsResource);
@@ -80,6 +80,11 @@ export default function Wallets() {
   const hiddenCount = balances?.wallets.filter(w => w.hidden && w.included).length ?? 0;
   const includedCount = balances?.wallets.filter(w => w.included).length ?? 0;
   const visibleWallets = balances?.wallets.filter(w => w.hidden === showHidden) ?? [];
+  // Wallets that were never used share one row, once another wallet is in use.
+  const unset = showHidden ? [] : visibleWallets.filter(w => !w.configured), folded = unset.length > 1 && unset.length < visibleWallets.length;
+  const listed = folded ? visibleWallets.filter(w => w.configured) : visibleWallets;
+  const row = (wallet: typeof visibleWallets[number], first: boolean) => <WalletRow key={wallet.id} id={wallet.id} name={wallet.name} balanceCentavos={wallet.balanceCentavos} configured={wallet.configured} included={wallet.included} hidden={wallet.hidden} lowCentavos={lowNow(lowAmounts, wallet)}
+    first={first} busy={busy} onRestore={showHidden ? restore : undefined} />;
   const ready = !loading && !error && !!balances;
   const caption = [styles.caption, { color: C.muted }];
   return <BulsaScreen header={showHidden ? <ScreenTop title="Hidden Wallets" backLabel="‹ Back to Wallets" onBack={() => setShowHidden(false)} /> : undefined}>
@@ -111,8 +116,8 @@ export default function Wallets() {
           <EndLink title="Arrange" accessibilityLabel="Arrange Wallets" chevron={false} onPress={() => router.push('/arrange-wallets')} />}
       </View>}
       {visibleWallets.length > 0 && <View style={[ui.card, styles.list]}>
-        {visibleWallets.map((wallet, index) => <WalletRow key={wallet.id} id={wallet.id} name={wallet.name} balanceCentavos={wallet.balanceCentavos} configured={wallet.configured} included={wallet.included} hidden={wallet.hidden} lowCentavos={lowNow(lowAmounts, wallet)}
-          first={index === 0} busy={busy} onRestore={showHidden ? restore : undefined} />)}
+        {listed.map((wallet, index) => row(wallet, index === 0))}
+        {folded && <UnusedWallets names={unset.map(wallet => wallet.name)} open={showUnset} onPress={() => setShowUnset(value => !value)}>{unset.map(wallet => row(wallet, false))}</UnusedWallets>}
       </View>}
       </View>
       {showHidden && !!restoreError && <Text style={ui.error} accessibilityLiveRegion="polite">{restoreError}</Text>}

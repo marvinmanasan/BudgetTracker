@@ -1,12 +1,13 @@
 import { withInteractionSound } from '../services/feedback';
 import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Motion } from '../constants/motion';
 import { floatShadow } from '../constants/raised';
 import { SHAPE } from '../constants/shape';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
+import { FitView, KeyboardRoom, SafeArea } from '../hooks/use-fit';
 import { POPUP_MAX_WIDTH, POPUP_PADDING } from '../lib/responsive';
 import { BackButton } from './bulsa-form';
 
@@ -30,9 +31,9 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
   const reducedMotion = useReducedMotion();
   const close = () => { if (!busy) onClose(); };
   return <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={busy ? close : withInteractionSound(close, 'close')} presentationStyle="overFullScreen">
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
+    <FitView><SafeArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }}>
       {dismissOnBackdropPress && <Pressable accessible={false} importantForAccessibility="no" disabled={busy} onPress={withInteractionSound(close, 'close')} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
-      <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', padding: 0 }}>
+      <KeyboardRoom pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', padding: 0 }}>
         <Rise still={!!reducedMotion} accessibilityViewIsModal style={{ width: '100%', maxWidth: POPUP_MAX_WIDTH, maxHeight: '92%', borderTopLeftRadius: SHAPE.sheet, borderTopRightRadius: SHAPE.sheet, backgroundColor: C.surface, boxShadow: floatShadow(C), overflow: 'hidden' }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, marginTop: 10, marginBottom: 9, borderRadius: 3, backgroundColor: C.track }} />
           {!plain && <View style={{ paddingHorizontal: 20 }}><BackButton disabled={busy} onPress={close} /></View>}
@@ -42,7 +43,7 @@ export function CenteredPopup({ children, onClose, busy = false, stepKey = 'cont
           {!!footer && <View style={{ paddingBottom: 20, paddingHorizontal: 20, gap: 10 }}>{footer}</View>}
           <BottomRoom />
         </Rise>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </KeyboardRoom>
+    </SafeArea></FitView>
   </Modal>;
 }

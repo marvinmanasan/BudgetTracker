@@ -17,6 +17,7 @@ import { ThemePicker } from './theme-picker';
 import { APP_VERSION, feedbackUrl } from '../constants/feedback';
 import { authenticate, canLock, unlock } from '../services/app-lock';
 import { paydayPlanText } from '../lib/payday-text';
+import { APP_SIZES } from '../lib/fit';
 import { SOUND_PROFILES, SOUND_STYLES, TOTAL_STYLES, type AppearanceChoice } from '../lib/preferences';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
@@ -33,6 +34,8 @@ const STYLE_DETAILS = { refined: 'Soft, quiet ticks and a gentle chime', classic
 const STYLES = SOUND_STYLES.map(value => ({ value, label: STYLE_LABELS[value] }));
 const TOTAL_LABELS = { pocket: 'Pocket', card: 'Card' };
 const TOTALS = TOTAL_STYLES.map(value => ({ value, label: TOTAL_LABELS[value] }));
+const SIZE_LABELS = { auto: 'Auto', compact: 'Compact', comfortable: 'Comfortable' };
+const SIZES = APP_SIZES.map(value => ({ value, label: SIZE_LABELS[value] }));
 const NAME_LABEL = 'Display Name (Optional)';
 const icons = {
   reset: sym('arrow.counterclockwise', 'restart_alt'),
@@ -78,7 +81,7 @@ export function SettingsForm() {
   const [thread, setThread] = useState(preferences.overviewThread !== false);
   const [notice, setNotice] = useState('');
   const [themeStyle, setThemeStyle] = useState(preferences.themeStyle);
-  const [totalStyle, setTotalStyle] = useState(preferences.totalStyle ?? 'pocket');
+  const [totalStyle, setTotalStyle] = useState(preferences.totalStyle ?? 'pocket'), [appSize, setAppSize] = useState(preferences.appSize ?? 'auto');
   // The phone's check runs before the save starts. The ref also stops a second tap that lands
   // before the button is redrawn, so the fingerprint is asked for once.
   const [submitting, setSubmitting] = useState(false);
@@ -86,7 +89,7 @@ export function SettingsForm() {
   const saving = writing || submitting;
   // Unsaved changes ask "Discard changes?" on any exit. After a successful save the
   // saved preferences match the draft (the name is saved trimmed), so it is no longer dirty.
-  const dirty = name.trim() !== preferences.displayName || themeStyle !== preferences.themeStyle || appearance !== preferences.appearance || totalStyle !== (preferences.totalStyle ?? 'pocket')
+  const dirty = name.trim() !== preferences.displayName || themeStyle !== preferences.themeStyle || appearance !== preferences.appearance || totalStyle !== (preferences.totalStyle ?? 'pocket') || appSize !== (preferences.appSize ?? 'auto')
     || soundProfile !== preferences.soundProfile || soundStyle !== preferences.soundStyle || sounds !== preferences.sounds || haptics !== preferences.haptics || appLock !== preferences.appLock
     || bills !== (preferences.overviewBills !== false) || thread !== (preferences.overviewThread !== false);
   const { discardPopup } = useDiscardGuard(dirty, { busy: saving });
@@ -105,7 +108,7 @@ export function SettingsForm() {
       if (!await (appLock ? authenticate('Turn on App Lock') : unlock('Turn off App Lock'))) { setNotice('App Lock was not changed. Settings were not saved.'); return; }
     }
     // Apply the just-saved choice first, so turning Sounds off never plays one last sound.
-    if (await save({ displayName: name.trim(), themeStyle, appearance, sounds, haptics, soundProfile, soundStyle, appLock, overviewBills: bills, overviewThread: thread, totalStyle })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
+    if (await save({ displayName: name.trim(), themeStyle, appearance, sounds, haptics, soundProfile, soundStyle, appLock, overviewBills: bills, overviewThread: thread, totalStyle, appSize })) { setMessage('Settings saved.'); setFeedbackSettings({ sounds, haptics, soundProfile, soundStyle }); feedback('success'); }
   }
   async function sendFeedback() {
     setNotice('');
@@ -140,7 +143,9 @@ export function SettingsForm() {
         <SegmentedControl small label="Appearance" options={APPEARANCE} value={appearance} disabled={saving} onChange={choice => { setAppearance(choice); setMessage(''); }} />
         <Text style={small}>Total Budget sits in</Text>
         <SegmentedControl small label="Total Budget sits in" options={TOTALS} value={totalStyle} disabled={saving} onChange={choice => { setTotalStyle(choice); setMessage(''); }} />
-        <Text style={ui.caption}>Text size follows your phone. Your choice applies when you save.</Text>
+        <Text style={small}>Size</Text>
+        <SegmentedControl small label="Size" options={SIZES} value={appSize} disabled={saving} onChange={choice => { setAppSize(choice); setMessage(''); }} />
+        <Text style={ui.caption}>Auto fits everything to your phone. Text also follows your phone’s own text size. Your choice applies when you save.</Text>
       </View>
     </View>
 

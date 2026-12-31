@@ -6,13 +6,14 @@ import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { toggleQuickAddFind, useQuickAddFind } from '../hooks/use-quick-add';
 import { useResponsive } from '../hooks/use-responsive';
+import { formatCentavos } from '../lib/money';
 import { findPaper } from '../lib/overview';
 import { Pocket, POCKET_HEIGHT, type PocketFind } from './pocket';
 import { hideOrShow, TotalCard, TotalWords, useTotalLook, type TotalProps } from './total-card';
 
 export { useTotalLook };
 
-type HeroProps = TotalProps & { /** Room for a button between the amount and the caption. */ tall?: boolean; find?: PocketFind | null };
+type HeroProps = TotalProps & { /** Room for a button beside the caption. */ tall?: boolean; find?: PocketFind | null };
 
 /**
  * The Total Budget pocket of Overview and Wallets: a tap hides or shows the amounts, and after a
@@ -37,8 +38,8 @@ function useTodaysFind() {
   return find?.date === today ? find : null;
 }
 
-export const OverviewPocket = memo(function OverviewPocket({ totalCentavos }: { totalCentavos: number }) {
+export const OverviewPocket = memo(function OverviewPocket({ totalCentavos, spentTodayCentavos }: { totalCentavos: number; spentTodayCentavos: number }) {
   const find = useTodaysFind(), hidden = useMoneyHidden();
-  return <TotalHero totalCentavos={totalCentavos} caption="Across your included wallets"
+  return <TotalHero totalCentavos={totalCentavos} caption={hidden ? 'Across your included wallets' : spentTodayCentavos > 0 ? `${formatCentavos(spentTodayCentavos)} spent today` : 'Nothing spent yet today'}
     find={find && { ...findPaper(find.fact, hidden), open: find.open, onPress: toggleQuickAddFind }} />;
 });

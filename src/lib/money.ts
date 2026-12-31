@@ -1,4 +1,16 @@
+/** An amount, or a sum such as "45+30.50". A plus at the end is not finished yet and does not count. */
 export function parseAmountToCentavos(input: string): number | null {
+  const parts = input.trim().replace(/\s*\+$/, "").split("+");
+  let total = 0;
+  for (const part of parts) {
+    const centavos = parsePart(part);
+    if (centavos === null) return null;
+    total += centavos;
+  }
+  return Number.isSafeInteger(total) ? total : null;
+}
+
+function parsePart(input: string): number | null {
   const typed = input.trim();
   if (typed === "") {
     return null;

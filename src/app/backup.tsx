@@ -17,9 +17,11 @@ import { snoozeDate } from '../lib/backup-reminder';
 import { displayDate } from '../lib/display-date';
 import { localDate } from '../lib/validation';
 import { backupCounts, type FinancialBackup } from '../lib/backup';
-import { pickFinancialBackup, saveFinancialBackup, savesToFolder, shareFinancialBackup } from '../services/backup-files';
+import { ledgerToCsv } from '../lib/csv';
+import { pickFinancialBackup, saveFinancialBackup, saveSpreadsheet, savesToFolder, shareFinancialBackup } from '../services/backup-files';
 import { whenRecordsShown } from '../services/app-lock';
 import { deleteOldSafetyCopies, findRestoreSafetyCopy, KEPT_SAFETY_COPIES, readRestoreSafetyCopy, saveRestoreSafetyCopy } from '../services/restore-safety';
+import { getLedger } from '../storage/wallets';
 import { createFinancialBackup, financialSignature, restoreFinancialBackup } from '../storage/backup';
 
 const labels = { spending_limits: 'Spending Limits', budget_periods: 'Custom Spending Plans', wallets: 'Wallets', transactions: 'Income and Expenses', balance_changes: 'Starting Balances and Adjustments', transfers: 'Transfers', monthly_limits: 'Monthly Limits', category_allocations: 'Category Allocations', savings_goals: 'Savings Goals', savings_contributions: 'Savings Records', custom_choices: 'Custom Categories and Income Sources', quick_adds: 'Quick Add Buttons', no_spend_days: 'No-Spend Days', earned_patches: 'Patches', payday: 'Payday Schedule', bills: 'Bills', bill_months: 'Bill Months', low_amounts: 'Low Wallet Amounts', day_amounts: 'Daily Amounts' };
@@ -33,6 +35,7 @@ const BackupIcons = {
   restore: sym('square.and.arrow.up.on.square', 'upload'),
   download: sym('square.and.arrow.down', 'download'),
   folder: sym('folder', 'folder'),
+  table: sym('tablecells', 'table_view'),
 };
 
 export default function BackupScreen() {
@@ -129,6 +132,15 @@ export default function BackupScreen() {
         })} />
       </View>
     </View>
+    {Platform.OS === 'android' && <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Spreadsheet</Text>
+      <View style={[ui.card, { gap: 14 }]}>
+        <Text style={ui.caption}>Saves your records as a CSV file for Excel or Google Sheets. It is readable by anyone who has it, and Bulsa cannot restore from it.</Text>
+        <BulsaButton secondary title="Export to Spreadsheet" icon={BackupIcons.table} disabled={busy} onPress={() => void run(async () => {
+          if (await saveSpreadsheet(ledgerToCsv(await getLedger()))) setMessage('Spreadsheet saved to the file you chose.');
+        })} />
+      </View>
+    </View>}
     {Platform.OS === 'web' && <Text style={ui.caption}>Export and restore are available in the Android app.</Text>}
     {safetyCopy && <View style={[ui.card, { gap: 14 }]}>
       {cardHeader({ ...Icons.history, hue: 'blue' }, 'Recovery Copy', <Text style={ui.caption}>Copy Created · {displayDate(safetyCopy.createdAt.slice(0, 10))} · {safetyCopy.createdAt.slice(11, 19)} UTC</Text>)}

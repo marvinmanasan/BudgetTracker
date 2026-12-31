@@ -1,13 +1,15 @@
 // Parts of a sheet: the page of the entry forms, and what stands inside it and inside CenteredPopup.
 import { useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHAPE } from '../constants/shape';
 import { displayText, liftHeading } from '../constants/type';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
+import { KeyboardRoom } from '../hooks/use-fit';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
+import { formatCentavos, parseAmountToCentavos } from '../lib/money';
 import { estimateTextWidth, longestWord, popupContentWidth } from '../lib/responsive';
 import { interactionSound, typingSound, withInteractionSound } from '../services/feedback';
 import { BudgetCalendar } from './budget-calendar';
@@ -37,11 +39,11 @@ export function SheetScreen({ header, footer, scrollRef, children }: { header: R
     <View style={[styles.sheet, { backgroundColor: C.surface, paddingBottom: insets.bottom }]}>
       <View style={[styles.header, sides]}>{header}</View>
       {/* It measures itself from the sheet, and the keyboard is measured from the window. */}
-      <KeyboardAvoidingView keyboardVerticalOffset={top} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.fill}>
+      <KeyboardRoom offset={top} style={styles.fill}>
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, sides]}>{children}</ScrollView>
         {/* The line shows where the scrolling content ends. */}
         {!!footer && <View style={{ borderTopWidth: 1, borderColor: C.ring }}><View style={[styles.footer, sides]}>{footer}</View></View>}
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </View>
   </View>;
 }
@@ -54,16 +56,23 @@ export function SheetAmount({ value, onChangeText, inputRef, issue, editable = t
   const [focused, setFocused] = useState(false), [row, setRow] = useState(0);
   // The peso sign, then the figures.
   const ems = [...(value || '0.00')].reduce((sum, char) => sum + (char === '.' || char === ',' ? 0.25 : 0.63), 0.72);
-  const size = Math.max(16, Math.min(48, Math.floor(((row || contentWidth - 36) - 4) / (ems * fontScale))));
+  const size = Math.max(16, Math.min(48, Math.floor(((row || contentWidth - 88) - 4) / (ems * fontScale))));
   const height = Math.max(48, Math.ceil(size * 1.125 * fontScale));
+  const sum = value.includes('+') ? parseAmountToCentavos(value) : null, canAdd = editable && /\d\s*$/.test(value);
+  const plus = () => onChangeText(`${value}+`);
   return <View style={[styles.amount, { backgroundColor: C.soft, borderColor: issue ? C.warning : focused ? C.accent : C.soft }]}>
     <Text style={[styles.small, { color: C.muted }]}>Amount</Text>
     <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={styles.amountRow}>
-      <Text accessible={false} style={[displayText(C, size), { color: C.text }]}>₱</Text>
+      <Text accessible={false} style={[displayText(C, size), { height, lineHeight: height, color: C.text }, styles.peso]}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel="Amount" value={value} editable={editable} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={C.muted} selectionColor={C.accent} {...props}
         onChangeText={text => { typingSound(value, text); onChangeText(text); }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={[styles.amountInput, displayText(C, size), { height, color: C.text }]} />
     </View>
+    {!!value && <Pressable accessibilityRole="button" accessibilityLabel="Add another amount" accessibilityState={{ disabled: !canAdd }} disabled={!canAdd} onPress={withInteractionSound(plus)}
+      style={({ pressed }) => [styles.plus, { backgroundColor: C.surface }, (pressed || !canAdd) && styles.dim]}>
+      <BulsaSymbol name={Icons.plus} size={22} tintColor={C.accent} accessible={false} />
+    </Pressable>}
+    {sum !== null && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.muted }]}>= {formatCentavos(sum)}</Text>}
     {!!issue && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>{issue}</Text>}
   </View>;
 }
@@ -170,7 +179,10 @@ const styles = StyleSheet.create({
   footer: { paddingTop: 12, paddingBottom: 16, gap: 10, width: '100%', maxWidth: 600, alignSelf: 'center' },
   // The border is always there, so touching the field never moves its text.
   amount: { borderRadius: SHAPE.card, borderWidth: 2, paddingVertical: 12, paddingHorizontal: 16, gap: 2 },
-  amountRow: { flexDirection: 'row', alignItems: 'center' },
+  // Room for the plus at the right.
+  amountRow: { flexDirection: 'row', alignItems: 'center', marginRight: 52 },
+  peso: { includeFontPadding: false, textAlignVertical: 'center' },
+  plus: { position: 'absolute', right: 10, top: 28, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   amountInput: { flex: 1, minWidth: 0, paddingVertical: 0, paddingHorizontal: 0, textAlignVertical: 'center', fontVariant: ['tabular-nums', 'lining-nums'] },
   field: { borderRadius: SHAPE.card, borderWidth: 2, paddingTop: 10, paddingBottom: 4, paddingHorizontal: 16 },
   fieldInput: { minHeight: 48, marginTop: -6, paddingVertical: 8, paddingHorizontal: 0, fontSize: 18, fontWeight: '600' },

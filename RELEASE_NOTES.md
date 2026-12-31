@@ -1,9 +1,18 @@
 # Bulsa Release Notes
 
-## 3.2.0 — Android Build 28
+## 3.2.0 — Android Build 29
 
-Not published yet. It holds everything of 3.1.1, which was only a test build and was never published.
+Not published yet. It holds everything of 3.1.1 (build 27) and of the first test build of 3.2.0 (build 28), which were never published.
 
+- **Fits your phone:** Bulsa sizes itself to the width of the screen, so small and large phones show the same layout. Settings has **Size**: Auto, Compact or Comfortable.
+- **Quick add on the home screen:** a widget saves an expense with one tap, with Undo on the widget. With App Lock on, the tap opens Bulsa and asks first. It never shows a balance.
+- **Another price, just once:** hold a quick add. Its usual price stays.
+- **Sums in the amount:** type 45, tap +, type 30.
+- **Spent today** stands under Total Budget. After the same expense three times, Bulsa offers a quick add for it.
+- **Phone reminders for bills**, off until you turn them on in Bills: about 9 AM, the day before and on the day, without amounts.
+- **Export to a spreadsheet** in Backup and Restore, as a CSV file.
+- Less scrolling: Search, Filters and Select share a row in Activity, the tiles in Budgets are half as tall, wallets without a balance share one row, and a month without a limit takes one line.
+- Two new Android permissions: notifications (asked only when you turn on phone reminders) and restoring those reminders after a restart. A third lets the widget finish saving.
 - **Capiz**, a third theme: pale shell and deep sea green, light and dark. Your theme stays as it is until you choose another.
 - **Pocket or card:** keep Total Budget in a pocket, or on a card that shows how much each wallet holds.
 - A softer layout in every theme: rounder cards, one light shadow, a floating tab bar, and pop-ups that come up from below.

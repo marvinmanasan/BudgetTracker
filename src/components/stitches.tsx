@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, type WithTimingConfig } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
@@ -83,7 +84,7 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
   const percent = value <= 0 ? 0 : whole <= 0 ? 100 : Math.floor(value / whole * 100);
   const fill = over && overColor ? overColor : color;
   const { text: markColor, muted, paleTiles } = useBulsaLook().colors;
-  const window = useWindowDimensions();
+  const window = useWindow();
   // 80% and 90% sit close together, so on a small phone or with large text each number moves a little aside.
   const aside = marks?.length === 2 ? Math.max(0, Math.ceil((24 * window.fontScale + 6 - (window.width - 64) * (marks[1] - marks[0]) / 100) / 2)) : 0;
   const bar = <View accessible accessibilityRole="progressbar" accessibilityLabel={label}

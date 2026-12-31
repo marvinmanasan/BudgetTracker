@@ -1,14 +1,16 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useNavigationContainerRef, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, type PropsWithChildren } from 'react';
 import { View } from 'react-native';
 import { BulsaThemeProvider, useBulsaLook, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { AppLock } from '@/components/app-lock';
+import { FitRoot } from '@/hooks/use-fit';
 import { CrashScreen } from '@/components/crash-screen';
 import { preloadEmojiFont } from '@/components/emoji-glyph';
 import { preloadDisplayFonts } from '@/constants/fonts';
 import { screenShown } from '@/hooks/money-moved';
+import { PhoneExtras } from '@/hooks/phone-extras';
 import { startPatchCheck } from '@/hooks/patch-check';
 import { preloadAppData } from '@/hooks/preload-app-data';
 import { SavedToastHost } from '@/components/saved-toast';
@@ -78,6 +80,7 @@ function Navigation() {
           <Stack.Screen name="(tabs)" />
         </Stack>
       </View>
+      <PhoneExtras />
       <SavedToastHost />
       <SavingsUndoHost />
     </ThemeProvider>
@@ -92,7 +95,10 @@ function ThemedStatusBar() {
   return <StatusBar style={dark ? 'light' : 'dark'} />;
 }
 
-export default function RootLayout() { return <BulsaThemeProvider><ThemedStatusBar /><AppLock><Navigation /></AppLock></BulsaThemeProvider>; }
+/** Everything, the lock included, is drawn at the size that fits this phone. */
+function Fitted({ children }: PropsWithChildren) { return <FitRoot size={useBulsaTheme().preferences.appSize}>{children}</FitRoot>; }
+
+export default function RootLayout() { return <BulsaThemeProvider><ThemedStatusBar /><Fitted><AppLock><Navigation /></AppLock></Fitted></BulsaThemeProvider>; }
 
 // Without this, an unexpected drawing error closes the released app with no explanation.
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) { return <CrashScreen retry={() => void retry()} />; }

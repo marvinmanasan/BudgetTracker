@@ -15,12 +15,12 @@ const mocks={
  'expo-symbols':{SymbolView:'Icon'},'@/components/bulsa-symbol':{BulsaSymbol:'Icon'},'expo-image':{Image:'Image'},'react-native-safe-area-context':{useSafeAreaInsets:()=>({bottom:0})},
  'hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{},dark:false}),useBulsaLook:()=>({colors:{},dark:false}),useBulsaStyles:()=>({})},
  'components/bulsa-form':{BackButton:'Back',ReadState:'Read',useUI:()=>({})},'components/bulsa-button':{BulsaButton:'Button'},'components/bulsa-screen':{BulsaScreen:'Screen'},
- 'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalHero:'TotalHero',useTotalLook:()=>({icon:'#111111'})},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton'},
+ 'components/overview-parts':{cardLook:()=>({}),EndLink:'EndLink'},'components/overview-pocket':{TotalHero:'TotalHero',useTotalLook:()=>({icon:'#111111'})},'components/wallet-list':{WalletRow:'WalletRow',AdjustButton:'AdjustButton',UnusedWallets:'UnusedWallets'},
  'constants/shape':{SHAPE:{}},'constants/raised':{floatShadow:()=>''},'hooks/use-tab-bar-space':{setTabBarTop(){},useKeyboardOpen:()=>false},'components/screen-top':{ScreenTop:({title,onBack,disabled,backLabel,children})=>({type:'View',props:{children:[{type:'Back',props:{title:backLabel,onPress:onBack,disabled}},{type:'Text',props:{accessibilityRole:'header',children:title}},children]}})},
  'hooks/daily-store':{lowAmountsResource:{}},'hooks/shared-data':{useSharedResource:()=>({data:[]})},'lib/limit-warnings':{lowNow:()=>null},
  'components/bulsa-ui':{Chip:'Chip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})})},
  'hooks/use-ledger':{useLedger:()=>({balances:{wallets:[],totalCentavos:0,generalCentavos:0},loading:false,reload:async()=>{}}),useSaveAction:()=>({busy:false,run:fn=>fn()})},
- 'lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
+ 'lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),'lib/money':{formatCentavos:()=> '₱0.00'},'hooks/use-fit':require('./load-typescript.cjs').fitParts(),'../hooks/use-fit':require('./load-typescript.cjs').fitParts(),'hooks/use-responsive':{useResponsive:()=>({width:360,fontScale:1,compact:false})},'storage/wallets':{setWalletFlags:async()=>{}},
 };
 function load(p){let m={exports:{}};let c=ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{if(n.endsWith('.png'))return n;const key=n.replace(/^(@\/|(\.\.\/)+|\.\/)/,'');assert(n in mocks||key in mocks,n);return mocks[n]??mocks[key]},m,m.exports);return m.exports;}
 // Renders nested function components (such as each TabButton) so their output can be checked.
@@ -37,6 +37,7 @@ mocks.react.useEffect = () => {};
 mocks['react-native'].Keyboard = {isVisible:()=>false};
 for (const [width,fontScale,expectedWidth] of [[320,1,68],[320,2,138],[411,1,90.75]]) {
   mocks['react-native'].useWindowDimensions = () => ({width,fontScale});
+  for (const name of ['hooks/use-fit','../hooks/use-fit']) mocks[name].useWindow = () => ({width,fontScale});
   cursor=0; slots=[];
   const bar = nodes(render(adaptiveBar.type(adaptiveBar.props)));
   assert.equal(bar.filter(n => n.props.style?.width === expectedWidth).length, 4);

@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackupReminder } from '@/components/backup-reminder';
 import { BulsaButton } from '@/components/bulsa-button';
@@ -14,6 +14,7 @@ import { OverviewPocket } from '@/components/overview-pocket';
 import { OverviewThread } from '@/components/overview-thread';
 import { PocketPicture } from '@/components/pocket-picture';
 import { QuickAddSection } from '@/components/quick-add-section';
+import { QuickSuggestionCard } from '@/components/quick-suggestion-card';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { UpdateCard } from '@/components/update-card';
 import { CARD_PADDING } from '@/constants/shape';
@@ -37,6 +38,7 @@ export default function Index() {
   const { data, balances, loading, error, staleError, reload } = useLedger();
   // After a save the pocket shows the new total first. The parts under it follow right after.
   const records = useDeferredValue(data);
+  const spentToday = useMemo(() => (data?.transactions ?? []).reduce((sum, row) => row.type === 'expense' && row.date === today ? sum + row.amountCentavos : sum, 0), [data, today]);
   if (data && balances && !loading && !error && needsIntroduction(preferences.onboardingComplete, data)) return <Introduction wallets={balances.wallets} />;
   const read = !loading && !error && balances && records;
   return <BulsaScreen steadyFrom={1}>
@@ -44,7 +46,7 @@ export default function Index() {
     <View style={styles.top}>
       <TopBar name={read ? preferences.displayName : null} />
       <RefreshError error={staleError} retry={() => void reload()} />
-      {read && <OverviewPocket totalCentavos={balances.totalCentavos} />}
+      {read && <OverviewPocket totalCentavos={balances.totalCentavos} spentTodayCentavos={spentToday} />}
     </View>
     {!read ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <OverviewActions />
@@ -54,6 +56,7 @@ export default function Index() {
       {!balances.wallets.some(wallet => wallet.configured) && <SetUpWallets />}
       <BackupReminder records={records.transactions.length + records.transfers.length} today={today} />
       <QuickAddSection />
+      <QuickSuggestionCard transactions={records.transactions} />
       <SpendingPlanPreview data={records} />
       {preferences.overviewThread !== false && <OverviewThread />}
     </>}
