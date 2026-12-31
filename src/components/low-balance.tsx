@@ -57,7 +57,7 @@ export function LowBalance({ walletId }: { walletId: string }) {
     // Without an amount there is nothing to keep yet: it is saved with the first one.
     if (amountCentavos !== null && amountCentavos >= 0) void keep({ walletId, amountCentavos, warn: next });
   }
-  return <View style={{ gap: 16, marginTop: 8 }}>
+  return <View style={{ gap: 10 }}>
     <Text accessibilityRole="header" style={ui.heading}>Low balance</Text>
     {readError ? <Text onPress={() => void reload()} style={ui.error}>{readError} Tap to try again.</Text> : <PaydayCard>
       <PaydaySwitch title="Warn me" text="In Bulsa, when this wallet drops below the amount" value={on} onChange={flip} />

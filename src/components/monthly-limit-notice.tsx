@@ -5,15 +5,17 @@ import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-nat
 import { useMonthlyLimit } from '../hooks/use-monthly-limit';
 import { formatCentavos, percentLabel, spendingLimitStatus } from '../lib/money';
 import { monthName } from '../lib/display-date';
+import { SHAPE } from '../constants/shape';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, Icons, type SymbolName } from './bulsa-ui';
 import { useUI } from './bulsa-form';
-import { RealMoney, raised } from './flow-parts';
+import { raised } from './flow-parts';
+import { LIMIT_CARD, LimitAmount } from './limit-amount';
 import { SewnBar } from './stitches';
 import { useCurrentDate } from '../hooks/use-current-date';
-import { useResponsive } from '../hooks/use-responsive';
+import { LABEL_ROOM } from '../constants/type';
 
 /**
  * A spending limit as 15 stitches, the last one sewn only at 100%. It never says an amount, because
@@ -45,11 +47,11 @@ export function SoftButton({ title, icon, onPress, disabled = false, accessibili
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
     accessibilityState={expanded === undefined ? { disabled } : { disabled, expanded }} disabled={disabled} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => [{
-      ...raised(C), minHeight: 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16,
+      ...raised(C), minHeight: 48, paddingHorizontal: 14, paddingVertical: 6, borderRadius: SHAPE.pill,
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     }, style]}>
     {icon && <BulsaSymbol name={icon} size={20} tintColor={C.accent} accessible={false} />}
-    <Text style={{ flexShrink: 1, color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
+    <Text style={{ flexShrink: 1, color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center' }}>{title}{LABEL_ROOM}</Text>
   </Pressable>;
 }
 
@@ -72,8 +74,6 @@ export function TextLink({ title, onPress, accessibilityLabel }: { title: string
 // hideSetup drops the first-time "Set" chip when another setup action is already on screen.
 export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = false, picker }: { month: string; spent: number; compact?: boolean; hideSetup?: boolean; picker?: ReactNode }) {
   const [summaryHeight, setSummaryHeight] = useState(0);
-  const { fontScale, compact: narrow, contentWidth } = useResponsive();
-  const stackAction = fontScale > 1.3 || (narrow && fontScale > 1.15);
   const router = useSafeRouter();
   const ui = useUI();
   const { colors: C } = useBulsaLook();
@@ -117,30 +117,23 @@ export function MonthlyLimitNotice({ month, spent, compact = false, hideSetup = 
   const reading = loading && resolvedMonth !== month;
   const left = value === null ? 0 : value - spent;
   // Set and Edit both open this month's Monthly Limit screen (one action opens one screen).
-  const action = reading || error ? null : value === null
-    ? (hideSetup ? null : <Chip kind="add" label="Set" accessibilityLabel="Set a monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />)
-    : <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel="Edit monthly limit" onPress={() => router.push({ pathname: '/monthly-limit', params: { month } })} />;
+  const open = () => router.push({ pathname: '/monthly-limit', params: { month } });
+  const known = !reading && !error && value !== null;
   return <View onLayout={event => { if (!reading) setSummaryHeight(event.nativeEvent.layout.height); }} accessibilityState={{ busy: loading }}
-    style={[ui.card, { padding: 16, gap: 16, minHeight: reading ? summaryHeight || undefined : undefined }]}>
-    {/* With large text the Set / Edit chip goes below, so the month name keeps the full width. */}
-    <View style={{ flexDirection: stackAction ? 'column' : 'row', alignItems: stackAction ? 'flex-start' : 'center', gap: 8 }}>
-      <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch', gap: 8 }}>
-        {/* The arrows' touch areas reach into the card's padding, so the month lines up with the figures. */}
-        {picker && <View style={{ marginVertical: -12, marginHorizontal: -15 }}>{picker}</View>}
-        <View>
-          {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
-            : error ? <Text style={ui.error}>{error}</Text>
-            : value === null ? <Text accessibilityLiveRegion="polite" style={ui.caption}>No monthly limit · {formatCentavos(spent)} spent</Text>
-            // What is left leads, as on the other status cards, one size smaller than an active limit's figure.
-            : <View accessible accessibilityLabel={spendingLimitStatus(left)} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-              <RealMoney centavos={Math.abs(left)} size={24} lineHeight={32} centsSize={16} centsOpacity={0.8} color={left < 0 ? C.warning : C.text} maxWidth={contentWidth - 34} />
-              <Text style={[ui.caption, left < 0 && { color: C.warning }]}>{left < 0 ? 'over limit' : left === 0 ? 'at your limit' : 'left to spend'}</Text>
-            </View>}
+    style={[ui.card, LIMIT_CARD.card, { minHeight: reading ? summaryHeight || undefined : undefined }]}>
+    <View style={LIMIT_CARD.top}>
+      {/* The arrows' touch areas reach into the card's padding, so the month lines up with the figures. */}
+      {picker && <View style={{ marginTop: -12, marginBottom: -10, marginHorizontal: -15 }}>{picker}</View>}
+      {reading ? <Text style={ui.caption}>Reading monthly limit…</Text>
+        : error ? <Text style={ui.error}>{error}</Text>
+        : value === null ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text accessibilityLiveRegion="polite" style={[ui.caption, { flexShrink: 1 }]}>No monthly limit · {formatCentavos(spent)} spent</Text>
+          {!hideSetup && <Chip kind="add" label="Set" accessibilityLabel="Set a monthly limit" onPress={open} />}
         </View>
-      </View>
-      {action}
+        : <LimitAmount remaining={left} words={left < 0 ? 'over limit' : left === 0 ? 'at your limit' : 'left to spend'} spoken={spendingLimitStatus(left)}
+          action={{ label: 'Edit', accessibilityLabel: 'Edit monthly limit', onPress: open }} />}
     </View>
     {!!error && !reading && <BulsaButton secondary title="Try Again" onPress={() => void reload()} />}
-    {!reading && !error && value !== null && <View style={{ gap: 8 }}><SpendingProgress key={month} label="Monthly limit used" spent={spent} limit={value} /><SpentLine spent={spent} limit={value} /></View>}
+    {known && <View style={LIMIT_CARD.use}><SpendingProgress key={month} label="Monthly limit used" spent={spent} limit={value} /><SpentLine spent={spent} limit={value} /></View>}
   </View>;
 }

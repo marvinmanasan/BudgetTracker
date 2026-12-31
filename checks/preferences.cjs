@@ -22,7 +22,7 @@ async function main() {
     await prefs.updatePreferences({displayName:"A'; DROP TABLE preferences;--",appearance:'dark'},name);
     await Promise.all([prefs.updatePreferences({onboardingComplete:true},name),prefs.updatePreferences({displayName:'Ana'},name)]);
     assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
-    for(const invalid of [{hideAmounts:1},{pocketFabrics:{stitched:'silk'}},{pocketFabrics:{og:'canvas'}},{lastWrapOpened:'2026-13'},{whatsNewSeen:'yes'},{appearance:'blue'},{themeStyle:'og'},{themeStyle:1},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{appLock:1},{lastBackupDate:'soon'},{backupReminderAfter:'2026-02-30'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
+    for(const invalid of [{hideAmounts:1},{pocketFabrics:{stitched:'silk'}},{pocketFabrics:{og:'canvas'}},{lastWrapOpened:'2026-13'},{whatsNewSeen:'yes'},{totalStyle:'purse'},{totalStyle:1},{appearance:'blue'},{themeStyle:'og'},{themeStyle:1},{displayName:'x'.repeat(61)},{onboardingComplete:1},{showMonthlyLimitOnExpense:1},{sounds:1},{haptics:'off'},{appLock:1},{lastBackupDate:'soon'},{backupReminderAfter:'2026-02-30'},{secret:'ignored?'}]) await assert.rejects(prefs.updatePreferences(invalid,name));
     failWrite=true;await assert.rejects(prefs.updatePreferences({displayName:'Lost',appearance:'light'},name),/write failed/);failWrite=false;
     assert.deepEqual(await prefs.getPreferences(name),{displayName:'Ana',themeStyle:'stitched',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false});
     failRead=true;await assert.rejects(prefs.getPreferences(name),/read failed/);failRead=false;
@@ -59,7 +59,10 @@ async function main() {
     assert.equal(muted.themeStyle, 'stitched', 'Settings saved before the looks start on Stitched leather');
     await prefs.updatePreferences({ themeStyle: 'denim' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).themeStyle, 'denim', 'Denim persists after restart');
-    await assert.rejects(prefs.updatePreferences({ themeStyle: 'silk' }, name), { message: 'Choose Stitched leather or Denim pocket.' });
+    await prefs.updatePreferences({ themeStyle: 'capiz', pocketFabrics: { capiz: 'banig' } }, name);
+    assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).themeStyle, 'capiz', 'Capiz persists after restart');
+    await prefs.updatePreferences({ themeStyle: 'denim', pocketFabrics: {} }, name);
+    await assert.rejects(prefs.updatePreferences({ themeStyle: 'silk' }, name), { message: 'Choose Leather, Denim or Capiz.' });
     await prefs.updatePreferences({ soundProfile: 'minimal' }, name);
     assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).soundProfile, 'minimal');
     await prefs.updatePreferences({showMonthlyLimitOnExpense:true},name);
@@ -78,6 +81,13 @@ async function main() {
     assert.deepEqual([badLook.themeStyle,badLook.appearance,badLook.displayName],['stitched','dark','Ana'],'An unknown look falls back alone');
     assert.equal((await damage(JSON.stringify({displayName:'x'.repeat(61),appearance:'dark'}))).displayName,'');
     assert.equal((await damage(JSON.stringify({appLock:null}))).appLock,true,'An unreadable App Lock never opens the records');
+    // Total Budget on a card survives a restart. An unreadable choice falls back to the pocket alone.
+    await prefs.updatePreferences({totalStyle:'card'},name);assert.equal((await fresh()('src/storage/preferences.ts').getPreferences(name)).totalStyle,'card');
+    const badTotal=await damage(JSON.stringify({displayName:'Ana',themeStyle:'denim',totalStyle:'purse',hideAmounts:true}));
+    assert.deepEqual([badTotal.totalStyle,badTotal.themeStyle,badTotal.hideAmounts],[undefined,'denim',true]);
+    // Settings of 3.1.1 open unchanged, and Total Budget stays in the pocket.
+    const before={displayName:'Ana',themeStyle:'denim',appearance:'dark',onboardingComplete:true,showMonthlyLimitOnExpense:true,sounds:true,haptics:false,soundProfile:'minimal',soundStyle:'classic',appLock:false,hideAmounts:true,pocketFabrics:{denim:'banig'},whatsNewSeen:true};
+    assert.deepEqual(await damage(JSON.stringify(before)),before);
     // The first frame reads the look at once. Anything unreadable gives nothing, and nothing is written.
     const {readLookNow}=fresh()('src/storage/preferences.ts');
     assert.equal(readLookNow('never-opened.db'),null);

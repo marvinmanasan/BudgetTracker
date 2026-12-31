@@ -3,6 +3,8 @@ import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
+import { SOFT_SHADOW } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import { longDay } from '../lib/day-names';
 import type { DayState, ThreadDay } from '../lib/thread';
 import { interactionSound } from '../services/feedback';
@@ -42,7 +44,7 @@ const MonthDrawing = memo(function MonthDrawing({ marks, offset, width, fontScal
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Svg width={width} height={layout.height}>
       {WEEK.map((name, at) => <SvgText key={at} x={layout.column(at)} y={layout.weekdayY} textAnchor="middle" fontSize={layout.text} fontWeight="600" fill={look.muted}>{name}</SvgText>)}
-      {today && <Rect x={today.x - size.width / 2} y={today.y + 3} width={size.width} height={size.height} rx={10} fill="#000000" fillOpacity={0.2} stroke={look.thread} strokeWidth={1.5} />}
+      {today && <Rect x={today.x - size.width / 2} y={today.y + 3} width={size.width} height={size.height} rx={10} fill={look.text < '#8' ? look.thread : '#000000'} fillOpacity={look.text < '#8' ? 0.12 : 0.2} stroke={look.thread} strokeWidth={1.5} />}
       {states.map((state, at) => {
         const { x, y } = layout.place(at);
         return <SvgText key={at} x={x} y={y + layout.numberY} textAnchor="middle" fontSize={layout.text} fontWeight={at === todayAt || at === pickedAt ? '700' : state === 'blank' ? '400' : '500'}
@@ -115,8 +117,8 @@ export const ThreadMonth = memo(function ThreadMonth({ month, days, offset, toda
   const [chosen, setChosen] = useState({ month, at: -1 });
   if (pickedAt >= 0 ? pickedAt !== chosen.at || month !== chosen.month : chosen.at >= 0 && month !== chosen.month) setChosen({ month, at: pickedAt });
   const boxAt = chosen.month === month && chosen.at >= 0 ? layout.place(chosen.at) : null;
-  return <View style={{ width, height: layout.height, borderRadius: 20, boxShadow: `0px 1px 2px ${look.shadow}, 0px 8px 16px -4px ${look.shadow}` }}>
-    <FabricPanel width={width} height={layout.height} radius={20} look={look} />
+  return <View style={{ width, height: layout.height, borderRadius: SHAPE.card, boxShadow: SOFT_SHADOW }}>
+    <FabricPanel width={width} height={layout.height} radius={SHAPE.card} look={look} />
     {boxAt && <Fade on={pickedAt >= 0} first={false} lands={false} wait={0}>
       <View style={{ position: 'absolute', left: boxAt.x - size.width / 2 - 1.25, top: boxAt.y + 1.75, width: size.width + 2.5, height: size.height + 2.5, borderRadius: 11.25, borderWidth: 2.5, borderColor: look.text, backgroundColor: 'rgba(0,0,0,0.32)' }} />
     </Fade>}

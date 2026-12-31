@@ -8,7 +8,7 @@ const mocks = {
  '../hooks/use-safe-router':{useSafeRouter:()=>({push(){}})},
  '../components/bulsa-screen':{BulsaScreen:'Screen'}, '../components/bulsa-button':{BulsaButton:'Button'},
  '../components/bulsa-form':{BackButton:'Back',ReadState:'ReadState',useUI:()=>({})},
- '../components/category-limit-form':{CategoryLimitForm:'Editor'},
+ '../components/screen-top':{ScreenTop:'Top'},'../components/category-limit-form':{CategoryLimitForm:'Editor'},
  '../hooks/use-category-plan':{useCategoryPlan:()=>state}, '../lib/validation':{localDate:()=> '2026-11-12'},
 };
 const result={exports:{}};
@@ -43,12 +43,14 @@ async function categorySaveChecks(){
   './monthly-limit-notice':{SoftButton:'SoftButton',SpendingProgress:'Progress'},
  };
  const load=require('./load-typescript.cjs').createLoader();
+ nativeMocks['../constants/shape']=load('src/constants/shape.ts');nativeMocks['./screen-top']={ScreenTop:'Top'};
  for(const lib of ['choices','editing','form-money','money','display-date'])nativeMocks['../lib/'+lib]=load('src/lib/'+lib+'.ts');
  const m={exports:{}};
  const compiled=ts.transpileModule(fs.readFileSync('src/components/category-limit-form.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  vm.runInThisContext('(function(require,module,exports){'+compiled+'})')(n=>{assert(n in nativeMocks,n);return nativeMocks[n]},m,m.exports);
- const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
- const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&(n.props.title===title||n.props.accessibilityLabel===title));
+ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.header),...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
+ // Add is a small button in the header.
+ const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type==='Chip'&&n.props.label==='Add')&&(n.props.title===title||n.props.accessibilityLabel===title));
  const chip=(t,label)=>nodes(t).find(n=>n.type==='Chip'&&(n.props.label===label||n.props.accessibilityLabel===label));
  const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'||typeof t==='number'?String(t):'';
  // useState order: opened plan, category, amount, custom choices (slot 3), ...
@@ -57,7 +59,7 @@ async function categorySaveChecks(){
  let t=render();
  // The add sheet (category chips + Limit + Save) stays closed until asked for.
  assert(!nodes(t).some(n=>n.type==='ChipGrid'),'Sheet stays closed until asked for');
- assert(text(t).includes('₱0.00 of ₱100.00 limit used by categories'));
+ assert(text(t).includes('November 2026 limit given to categories')&&text(t).includes('of ₱100.00')&&nodes(t).some(n=>n.type==='RealMoney'&&Number(n.props.centavos)===0),'The total of the category limits against the whole limit');
  assert.equal(guard.dirty,false,'Nothing typed: leaving does not ask');
  button(t,'Add Category Limit').props.onPress();t=render();
  assert.equal(guard.dirty,false,'An untouched sheet does not ask either');
@@ -89,7 +91,7 @@ async function categorySaveChecks(){
  t=render();assert(!nodes(t).some(n=>n.type==='ChipGrid')&&button(t,'Add Category Limit'),'Saving closes the sheet');
  assert.equal(guard.dirty,false,'After a save nothing is left to discard');
  slots=[];slots[3]=['Travel'];t=render([{category:'Food',limitCentavos:7000}]);
- assert(text(t).includes('₱70.00 of ₱100.00 limit used by categories'));
+ assert(text(t).includes('of ₱100.00')&&nodes(t).some(n=>n.type==='RealMoney'&&Number(n.props.centavos)===7000));
  const bar=nodes(t).find(n=>n.type==='Progress');
  assert.deepEqual([bar.props.spent,bar.props.limit],[2500,7000],'Each row bar counts only this month');
  assert(chip(t,'Add limit for Old Place'),'A category spent on without a limit offers Add limit');
@@ -130,7 +132,7 @@ async function categorySaveChecks(){
  refs=null;slots=[];slots[3]=['Travel'];
  // Records that could not be read are never shown as ₱0.00 spent.
  ledgerFailure='Could not read your records.';t=render([{category:'Food',limitCentavos:7000}]);
- assert(!text(t).includes('₱0.00 spent')&&!nodes(t).some(n=>n.type==='Progress'),'No false spending without records');
+ assert(!text(t).includes('₱0.00 of ₱70.00')&&!nodes(t).some(n=>n.type==='Progress'),'No false spending without records');
  assert(text(t).includes(ledgerFailure));button(t,'Refresh Spending').props.onPress();assert.equal(reloads,1);ledgerFailure='';
  // With the sheet closed, the screen shows the latest plan (for example, after its refresh).
  t=render([{category:'Bills',limitCentavos:1000}]);assert(chip(t,'Remove limit for Bills')&&!chip(t,'Remove limit for Food'),'A refreshed plan replaces the rows in place');

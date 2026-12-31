@@ -26,7 +26,7 @@ export function validateQuickAdd(chip: QuickAdd, chips: readonly QuickAdd[]): Qu
   return { ...chip, name };
 }
 
-type WalletBalance = Wallet & { configured: boolean; balanceCentavos: number };
+export type WalletBalance = Wallet & { configured: boolean; balanceCentavos: number };
 export type QuickAddResult =
   | { kind: 'save'; record: Transaction; walletName: string }
   | { kind: 'ask-price'; suggestedCentavos: number }

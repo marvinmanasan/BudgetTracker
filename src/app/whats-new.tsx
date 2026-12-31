@@ -1,13 +1,15 @@
 import type { Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BackButton, useUI } from '../components/bulsa-form';
+import { useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { Icons } from '../components/bulsa-ui';
 import { RowLine } from '../components/flow-parts';
 import { ManageIcons } from '../components/manage-row';
+import { ScreenTop } from '../components/screen-top';
 import { cardLook, DailyIcons, HueTile } from '../components/overview-parts';
 import type { TileHue } from '../constants/bulsa';
+import { CARD_PADDING } from '../constants/shape';
 import { paydayResource } from '../hooks/daily-store';
 import { useSharedResource } from '../hooks/shared-data';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
@@ -16,7 +18,22 @@ import type { SymbolName } from '../lib/category-icons';
 import { withInteractionSound } from '../services/feedback';
 
 type News = { icon: SymbolName; hue: TileHue; title: string; text: string; route?: string };
-// The newest version comes first.
+// The newest version comes first, without its number. The ones before it stand under "From …".
+const NEWEST: News[] = [
+  { icon: { ios: 'iphone', android: 'smartphone', web: 'smartphone' }, hue: 'blue', title: 'Fits your phone', text: 'Bulsa sizes itself to your screen, so small and large phones show the same layout. Change it under Size in Settings.', route: '/settings' },
+  { icon: DailyIcons.tap, hue: 'orange', title: 'Quick add on your home screen', text: 'Hold an empty place on your home screen, choose Widgets, then Bulsa. One tap saves, and Undo is right there.' },
+  { icon: Icons.edit, hue: 'gold', title: 'Another price, just once', text: 'Hold a quick add to save it with a different price. Its usual price stays.' },
+  { icon: Icons.plus, hue: 'green', title: 'Sums in the amount', text: 'Type an amount, tap +, and type the next one. Bulsa adds them up.' },
+  { icon: ManageIcons.warnings, hue: 'red', title: 'Phone reminders for bills', text: 'Get a notification the day before a bill is due and on the day. Turn it on in Bills.', route: '/bills' },
+  { icon: { ios: 'tablecells', android: 'table_view', web: 'table_view' }, hue: 'teal', title: 'Export to a spreadsheet', text: 'Save all records as a file for Excel or Google Sheets.', route: '/backup' },
+  { icon: DailyIcons.look, hue: 'teal', title: 'Capiz, a third theme', text: 'Pale shell and deep sea green, in light and dark. Your theme stays as it is until you choose another in Settings.', route: '/settings' },
+  { icon: Icons.wallet, hue: 'gold', title: 'Pocket or card', text: 'Keep Total Budget in a pocket, or on a card that shows how much each wallet holds. Choose in Settings.', route: '/settings' },
+  { icon: Icons.category, hue: 'plum', title: 'A softer layout', text: 'Rounder cards, lighter shadows and calmer screens, the same in every theme.' },
+  { icon: Icons.select, hue: 'blue', title: 'Floating tab bar', text: 'Overview, Wallets, Budgets and Activity now float above the page.' },
+  { icon: ManageIcons.categories, hue: 'orange', title: 'New category in Quick add', text: 'Make a category while you add or change a quick add.', route: '/quick-adds' },
+  { icon: Icons.calendar, hue: 'blue', title: 'Smoother Activity', text: 'List, Summary and Calendar switch faster. Calendar also says the income of the chosen day.', route: '/activity' },
+  { icon: Icons.show, hue: 'slate', title: 'Better with large text', text: 'Amounts in a review always show their cents, and headings are no longer cut off.' },
+];
 const NEW_IN_3_1: News[] = [
   { icon: ManageIcons.bills, hue: 'gold', title: 'Bills', text: 'List your monthly bills and see what is still to pay before sahod. Money moves only when you record the payment.', route: '/bills' },
   { icon: ManageIcons.warnings, hue: 'red', title: 'Early warnings', text: 'Hear from Bulsa at 80% and 90% of a limit. Turn it on in Budgets.', route: '/limit-warnings' },
@@ -46,14 +63,17 @@ export default function WhatsNew() {
   const ui = useUI();
   const { colors: C } = useBulsaLook();
   const { data: payday } = useSharedResource(paydayResource);
-  return <BulsaScreen header={<BackButton />}>
-    <View>
-      <Text accessibilityRole="header" style={ui.title}>What’s New</Text>
-      <Text style={[styles.text, { color: C.muted }]}>Your records are the same as before.</Text>
+  return <BulsaScreen header={<ScreenTop title="What’s New" />}>
+    <Text style={[styles.text, { color: C.muted }]}>Your records are the same as before.</Text>
+    <NewsList news={NEWEST} payday={!!payday} />
+    <View style={styles.part}>
+      <Text accessibilityRole="header" style={ui.heading}>From 3.1</Text>
+      <NewsList news={NEW_IN_3_1} payday={!!payday} />
     </View>
-    <NewsList news={NEW_IN_3_1} payday={!!payday} />
-    <Text accessibilityRole="header" style={ui.heading}>From 3.0</Text>
-    <NewsList news={NEW_IN_3_0} payday={!!payday} />
+    <View style={styles.part}>
+      <Text accessibilityRole="header" style={ui.heading}>From 3.0</Text>
+      <NewsList news={NEW_IN_3_0} payday={!!payday} />
+    </View>
   </BulsaScreen>;
 }
 
@@ -78,7 +98,8 @@ function NewsList({ news, payday }: { news: readonly News[]; payday: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  card: { paddingHorizontal: 16 },
+  part: { gap: 10 },
+  card: { paddingHorizontal: CARD_PADDING, paddingVertical: 4 },
   row: { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },

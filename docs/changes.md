@@ -4,6 +4,73 @@ A running record of changes to Bulsa: what changed, why, how it was checked, and
 
 ---
 
+## 2027-01-01 — Bulsa 3.2.0 (Android build 29) released, with its documents
+
+- **Why.** The user guide, README, architecture, features and data model did not name every new part of 3.2.0.
+- **User guide:** the home screen widget, holding a quick add for another price, offered quick adds, sums, Size, phone reminders, Export to Spreadsheet, the shared row in Activity and the row of wallets not set up.
+- **Architecture and data model:** sizing (`fit.ts`, `use-fit.tsx`), the modules `bulsa-widget` and `bulsa-notices`, `index.js`, and the new settings.
+- **README, features and release notes** name 3.2.0 as the latest release, with the size, SHA-256 and build commit of the APK. The APK is build 29, unchanged since it was tested.
+- **How it was checked.** Each statement was compared with the code. All 122 checks, types, and lint without errors in the tracked files. The app itself did not change.
+- Still open: a real phone.
+
+---
+
+## 2026-12-31 — One layout on every phone, a widget, bill notifications, sums and a spreadsheet (3.2.0, build 29)
+
+- **Why.** On the owner's phone (360 dp wide) everything looked larger than on the 411 dp design, and Quick add fell from three columns to two. The new layout was drawn first, before and after, on that width.
+- **Size.** The whole app is laid out on a screen of window ÷ scale and drawn at that scale by one transform at the root and in each Modal (`src/lib/fit.ts`, `src/hooks/use-fit.tsx`). The scale is width ÷ 411, from 0.86 to 1.1; tablets keep 1. Small text is never drawn under 12 dp. Large text in the phone's settings is never made smaller. Settings has Size: Auto, Compact, Comfortable (`appSize`). `useWindow`, `SafeArea` and `KeyboardRoom` replace the parts of React Native and of the safe-area library that measure the real screen; dragging divides by the scale.
+- **Shorter tabs.** Activity: Search, Filters and Select in one row. Budgets: icon beside the name. Wallets: Adjust beside the caption, and wallets without a balance in one row that opens. Overview: one line for a month without a limit, smaller quick adds, and "spent today" under the total. The wallet bar shows only from two wallets with money.
+- **Hold a quick add** for another price once. **Sums** ("45+30.50") work in every amount field and are exact to the centavo (`parseAmountToCentavos`); the big amount field has a + button and shows the sum. After the same expense three times in 60 days, a card offers a quick add (`quick-suggestion.ts`).
+- **Widget** (`modules/bulsa-widget`, `src/services/widget-task.ts`). A tap runs the normal save without a screen, through React Native's headless task. Its service answers `START_NOT_STICKY`: the usual answer makes Android repeat a tap whose save was cut off, which could save an expense twice. A double tap saves once. Undo removes that record only, and only unchanged. With App Lock, and for a chip that still has a question, the tap opens Bulsa, which asks (`OpenActivity` notes the chip; other apps cannot open it).
+- **Bill notifications** (`modules/bulsa-notices`, `src/lib/bill-notices.ts`), off by default, with a switch in Bills. No amounts, and no names while App Lock is on. They use inexact alarms, so no exact-alarm permission, and come back after a restart, an update or a change of the clock. No package was added.
+- **Spreadsheet** (`src/lib/csv.ts`) in Backup and Restore. A text that starts like a formula gets an apostrophe.
+- **New permissions:** `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`. The privacy policy names them.
+- New optional settings: `appSize`, `quickSuggestionsSeen`, `billNotices`. Database, records and backup format are as before.
+- **Also fixed:** the ₱ in the big amount field stood lower than the figures.
+- **How it was checked.** All 122 checks, six of them new, lint and types. As an installed app (an x86_64 release build with a test key, on Bulsa_API_36, fictional records): all six looks at 360 dp; 320 and 432 dp; 2× text; 17 screens; forms and a pop-up over a docked keyboard at 320 and 360 dp; dragging quick adds and wallets.
+- **Widget, installed:** a tap with Bulsa closed saved one record, a double tap one record, and Undo removed only that one. With App Lock the PIN came first, then the question, and nothing was saved in between.
+- **Notifications, installed:** set for 9:00 on both days, set again after a restart signal, shown without an amount, and a tap opened Bills.
+- **Records:** 3.1.0 data with 1,022 records opened in this version with all 21 tables and the settings the same. 2,500 random taps, no crash.
+- **Speed, 1,022 records:** late frames in 18 switches of the Activity views 24% and 15%, in 18 tab switches 28%. Best cold start 1.31 s, and 1.32 s for build 28 measured in turns.
+- Still open: a real phone.
+
+---
+
+## 2026-12-31 — Capiz, a third theme, and one calmer layout for all themes (3.2.0, build 28, not published)
+
+- **Why.** The owner asked for a premium look with the feel of an iPhone app, first drawn and approved on 90 pictures. It uses only our own drawings and free, credited fonts.
+- **Capiz** is pale shell and deep sea green, light and dark. Its pocket is glass: a still drawing and a ready-made picture (`scripts/generate-capiz.cjs`), without live blur. Titles and money use Figtree. Figtree has no ₱, so `scripts/generate-peso-font.cjs` adds one made of its own P; its license allows that.
+- **One layout for Leather, Denim and Capiz** (`src/constants/shape.ts`, `raised.ts`): rounder cards, round icons, a floating tab bar, one header for inner screens (`screen-top.tsx`), and pop-ups that come up from below. Every card has the same soft black shadow, straight down; dark looks have a thin edge. Dark Leather is lighter, so its grain can be seen.
+- **Total Budget** sits in a pocket or on a card (Settings). The bills are bigger, with a peso sign and no number, so they do not look like copies of real money. The card shows how much each wallet holds (`wallet-shares.ts`), but nothing about shares while amounts are hidden.
+- **The limit card** has its link or Edit on the money's line, with small even gaps, on Overview and Budgets.
+- **Gone, because each has another way:** "Custom dates" (New limit, then Custom), "Cancel" in New quick add (the X), "Manage Wallets" in Settings (the Wallets tab), and the pencil in the Quick add list (tap the row).
+- **Moved or new:** App Lock is under Your Records. Backup shows the date of the last one, and Save is no longer fixed at the bottom. The month wrap and its shared picture name the month. Setting a starting balance has the Include switch, which saves at once.
+- Nobody's theme changes by itself, and new installs start with Leather. Two optional settings are new: `totalStyle` and `newLookSeen`. Records, backups and the database are untouched.
+- **Found while testing and fixed:** Android could cut off the last word of a button ("Add" for "Add category"), so button labels now have a little room (`LABEL_ROOM`). The fade over the tab bar darkened the Undo message.
+- **How it was checked.** All 116 checks, five of them new, lint and types. In Expo Go on Bulsa_API_36 with fictional records: expense, income, transfer, delete and Undo, quick add and Undo, hiding amounts, filters and select; about 35 screens; the three looks, light and dark; 320, 360 and 411 dp; 2× text.
+- **Speed** of 18 switches of the Activity views with 1,000 records, two rounds: late frames 21% and 18%. 3.1.1 had 18% and 14%.
+- **As an installed app** (an x86_64 release build with a test key, on Bulsa_API_36, fictional records). The update from 3.1.0 with 1,022 records left all 21 tables and every setting the same. First use with an empty app, backup, restore, and App Lock with a wrong and a right PIN work. Fixed there: text slid under the small line of a long sheet, a green check stood beside "None saved yet", and the note's edge covered the sign on the front bill.
+- **Speed of the installed app, 3.1.0 and 3.2.0, same records:** late frames in 18 switches of the Activity views 26% and 27%, now 17% and 15%; in 18 tab switches 35% and 31%, now 37% and 29%. Best cold start 1.30 s and 1.24 s, memory 264 and 244 MB.
+- Still open: a real phone.
+
+---
+
+## 2026-12-31 — Large text, smoother Activity, and new categories in Quick add (3.1.1, build 27, not published)
+
+- **Whole amounts before you confirm.** With large text a review popup could end in "…" instead of the cents. The popup's margin grew from 16 to 24 in 3.0.0, but the amount still counted on 16. Both now take their room from `popupContentWidth` in `src/lib/responsive.ts`: new and changed expenses and income, transfers, balance adjustments, Total Budget changes and the bill sheet. The saved amounts were always right.
+- **Whole headings.** From Android 14, large text grows the line less than the letters, which cut off the bottoms of g, p and y. Over 1.3× a heading has a taller line (`headingText`). Room below the text was tried first and did not help. Usual text sizes look the same.
+- **Calendar with large text** shows − and + under a day in place of figures that had to shrink. The line under the month now says the income of the chosen day too, at every size.
+- **Activity rows** put an amount from ₱100,000.00 above the words a little earlier, because it squeezed them into four lines at 1.3×.
+- **Wallets.** The "i" beside Total Budget no longer touches the words with large text.
+- **Switching List, Summary and Calendar dropped frames** on the owner's phone in 3.1.0. Each switch built the next view again. The three views now stay built, and a switch changes which one shows. Summary and Calendar are built shortly after Activity opens, and wait with their changes while hidden.
+- **Quick add** has **New** under its categories, with the same name and emoji window as Add Expense (`choice-editor.tsx`, taken out of `category-picker.tsx`).
+- **Budgets tiles** have a lighter shadow on the light looks. Dark looks, the pocket, main buttons and other cards are as before.
+- **Speed of 18 switches with 1,000 records**, Expo Go on Bulsa_API_36, before and after: late frames 31% and 18% in the first round, 25% and 14% in the second. Frames over 100 ms in the first round 8 and 3, the longest 350 and 200 ms. The first look at each view still has a short stop.
+- **How it was checked.** All 111 checks, two of them new, lint and types. In Expo Go with fictional records: reviews from ₱999 to ₱1,000,000 at 2×, at 360, 384 and 411 dp; headings and tiles in both looks, light and dark; a new category from Quick add, then seen in Add Expense; and touches, search, filters and select in every view of Activity. That last test found that a hidden Calendar took the touches meant for Summary, which is fixed.
+- Still open: this version as an installed app, and the switching on a real phone.
+
+---
+
 ## 2026-12-31 — 3.1.0 published
 
 - The [GitHub release](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.1.0) has the APK and its notes. The README, features page and release notes link to it.

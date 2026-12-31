@@ -12,7 +12,7 @@ export function HeaderDeleteButton({ accessibilityLabel, accessibilityHint, disa
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint}
     accessibilityState={{ disabled }} disabled={disabled} onPress={() => { interactionSound('open'); onPress(); }}
     style={({ pressed }) => ({
-      minWidth: 48, minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+      width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
       ...raised(colors), opacity: disabled ? 0.4 : pressed ? 0.65 : 1,
     })}>
     <BulsaSymbol name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={20} tintColor={colors.warning} accessible={false} />

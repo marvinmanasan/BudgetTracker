@@ -34,12 +34,12 @@ export const SavingsHistory = memo(function SavingsHistory({ title = '', records
     style={({ pressed }) => ({ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed || disabled ? 0.65 : 1 })}>
     <BulsaSymbol name={icon} size={20} tintColor={tint} accessible={false} />
   </Pressable>;
-  return <View style={{ gap: 12, marginTop: 8 }}>
+  return <View style={{ gap: 10 }}>
     <View>
       <Text accessibilityRole="header" style={ui.heading}>History</Text>
       {!!title && <Text style={ui.caption}>{title}</Text>}
     </View>
-    {!records.length ? <Text style={ui.caption}>No savings recorded yet.</Text> : <View style={[ui.card, { gap: 0, paddingVertical: 0, paddingRight: 6 }]}>
+    {!records.length ? <Text style={ui.caption}>No savings recorded yet.</Text> : <View style={[ui.card, { gap: 0, paddingVertical: 3, paddingRight: 6 }]}>
       {shown.map((record, at) => {
         const day = shortDate(record.date, today), amount = formatCentavos(record.amountCentavos), { week, note } = recordText(record, startedOn);
         const name = week ? `${week}, ${day}` : day;

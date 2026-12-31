@@ -2,20 +2,22 @@ import { memo, useEffect, useRef, useState, type ComponentRef, type PropsWithChi
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { displayText } from '../constants/type';
+import { displayText, headingText } from '../constants/type';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { shortPesos } from '../lib/alkansya';
 import { iponPreview, type iponCard } from '../lib/ipon';
 import { parseAmountToCentavos } from '../lib/money';
+import { SOFT_SHADOW } from '../constants/raised';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { interactionSound } from '../services/feedback';
 import type { IponPlan } from '../types/daily';
 import { AlkansyaCoins, coinLabel } from './alkansya-coins';
 
 // The 52-week ipon on a paper card. The paper is the same in light and dark, so are its colors.
 const PAPER = '#F5EBD6', INK = '#33241A', FAINT = '#5E4A3B', RING = '#B39A75', EDGE = '#8C6E59', DAY = '#E8D8B8';
-const STAMP = { stitched: '#7A3818', denim: '#22467E' } as const;
-const NEXT = { stitched: '#A34C26', denim: '#22467E' } as const;
+const STAMP = { stitched: '#7A3818', denim: '#22467E', capiz: '#0A5F57' } as const;
+const NEXT = { stitched: '#A34C26', denim: '#22467E', capiz: '#0A5F57' } as const;
 const WIDTH = 310, HEIGHT = 108;
 const PUNCH = { duration: 200, easing: Easing.bezier(0.16, 1, 0.3, 1) }, SHOW = { duration: 80 }, SWAP = { duration: 200 };
 const place = (week: number) => ({ x: 11 + 24 * ((week - 1) % 13), y: 12 + 28 * Math.floor((week - 1) / 13) });
@@ -78,7 +80,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** The card before it starts: how to save, and for a set amount, how much. */
 function IponStart({ title, error, onStart }: { title: string; error: string; onStart: (plan: IponPlan, stepCentavos: number) => void }) {
-  const { preferences } = useBulsaTheme(), { colors: C } = useBulsaLook(), stamp = STAMP[preferences.themeStyle];
+  const { preferences } = useBulsaTheme(), { colors: C } = useBulsaLook(), { fontScale } = useResponsive(), stamp = STAMP[preferences.themeStyle];
   const [plan, setPlan] = useState<IponPlan>('any');
   const [step, setStep] = useState<number | null>(500);
   // Focused once it has its place, so the screen scrolls to it and not to the top.
@@ -94,7 +96,7 @@ function IponStart({ title, error, onStart }: { title: string; error: string; on
   }
   return <>
     <View style={styles.head}>
-      <Text accessibilityRole="header" style={[displayText(C, 20, 24), styles.title]}>{title}</Text>
+      <Text accessibilityRole="header" style={[headingText(C, fontScale), styles.title]}>{title}</Text>
       {!!preview && !tooLarge && <Text style={styles.total}>{shortPesos(preview.targetCentavos)} in all</Text>}
     </View>
     <View accessibilityRole="radiogroup" accessibilityLabel="How to save" style={{ gap: 8 }}>
@@ -185,8 +187,8 @@ export type IponCardProps = {
 
 export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0, width, error = '', onStart, onPunch, onSave, onOther, onBreak }: IponCardProps) {
   const { preferences } = useBulsaTheme();
-  const { colors: C, dark } = useBulsaLook();
-  const inside = Math.min(width - 32, 420);
+  const { colors: C, dark } = useBulsaLook(), { fontScale } = useResponsive();
+  const inside = Math.min(width - 2 * CARD_PADDING, 420);
   const marks = card?.marks ?? '';
   // Only a week that is punched, or opened again, while the card is on screen moves.
   const [seen, setSeen] = useState({ marks, moving: 0, started: false });
@@ -198,12 +200,12 @@ export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0
   }
   // A hole shows what lies behind the card: the dark screen, or a shade of the paper.
   const fill = dark ? C.background : '#B39A78';
-  const shadow = [styles.card, { boxShadow: `0px 1px 2px ${C.shadow}, 0px 8px 16px -4px ${C.shadow}` }];
+  const shadow = [styles.card, { boxShadow: SOFT_SHADOW }];
   if (!card) return <View style={shadow}><IponStart title={title} error={error} onStart={onStart} /></View>;
   const { weekly, state } = card;
   return <View style={shadow}>
     <View style={styles.head}>
-      <Text accessibilityRole="header" style={[displayText(C, 20, 24), styles.title]}>{title}</Text>
+      <Text accessibilityRole="header" style={[headingText(C, fontScale), styles.title]}>{title}</Text>
       <Text style={styles.total}>{shortPesos(card.savedCentavos)} saved</Text>
     </View>
     {!!weekly && <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -232,7 +234,7 @@ export const IponCard = memo(function IponCard({ card, title, targetCentavos = 0
 });
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 16, borderRadius: 12, backgroundColor: PAPER },
+  card: { padding: CARD_PADDING, gap: 16, borderRadius: SHAPE.card, backgroundColor: PAPER },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 },
   title: { flexShrink: 1, color: INK },
   strong: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
@@ -242,10 +244,10 @@ const styles = StyleSheet.create({
   ends: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
   end: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
   count: { color: INK, fontVariant: ['tabular-nums', 'lining-nums'] },
-  plan: { minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  plan: { minHeight: 64, paddingVertical: 8, paddingHorizontal: 12, borderRadius: SHAPE.chip, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dot: { width: 20, height: 20, borderRadius: 10 },
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  step: { flexGrow: 1, minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  step: { flexGrow: 1, minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: SHAPE.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   input: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, backgroundColor: '#FFFFFF', color: INK, fontSize: 16 },
   day: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 8 },
@@ -254,6 +256,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   other: { borderWidth: 1.5, borderColor: EDGE },
   error: { fontSize: 14, lineHeight: 20, color: '#A92F1E' },
-  button: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 54, paddingVertical: 12, paddingHorizontal: 16, borderRadius: SHAPE.button, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 16, lineHeight: 24, fontWeight: '600', color: '#FFFFFF', textAlign: 'center' },
 });

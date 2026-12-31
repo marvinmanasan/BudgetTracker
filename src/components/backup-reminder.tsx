@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { CARD_PADDING } from '../constants/shape';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { backupReminderDue, snoozeDate } from '../lib/backup-reminder';
@@ -20,7 +21,7 @@ export const BackupReminder = memo(function BackupReminder({ records, today }: {
     setFailed(false);
     if (!(await save({ backupReminderAfter: snoozeDate(today) }))) setFailed(true);
   }
-  return <View style={[cardLook(C), { padding: 16, gap: 12 }]}>
+  return <View style={[cardLook(C), { padding: CARD_PADDING, gap: 12 }]}>
     <Text accessibilityRole="header" style={ui.heading}>Back Up Your Records</Text>
     <Text style={ui.body}>Your records are only on this phone. {lastBackupDate ? `Last backup: ${displayDate(lastBackupDate)}.` : 'You have no backup yet.'}</Text>
     <BulsaButton title="Back Up Now" onPress={() => router.push('/backup')} />

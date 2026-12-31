@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
 import { Pressable, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { TILE_COLORS, TILE_ICON, type BulsaColors, type TileHue } from '../constants/bulsa';
+import { tileColors, type BulsaColors, type TileHue } from '../constants/bulsa';
 import { Motion } from '../constants/motion';
 import { cardShadow, TILE_EDGE } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import type { MovedMoney } from '../hooks/money-moved';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { quickAddCount } from '../hooks/use-quick-add';
@@ -16,6 +17,7 @@ import { useUI } from './bulsa-form';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { amountFont } from './money-text';
+import { LABEL_ROOM } from '../constants/type';
 
 // Small parts shared by Overview, Wallets and quick add.
 
@@ -40,7 +42,7 @@ export function useAmountFont() {
 }
 
 export const cardLook = (C: BulsaColors): ViewStyle => ({
-  backgroundColor: C.surface, borderRadius: 20, boxShadow: cardShadow(C),
+  backgroundColor: C.surface, borderRadius: SHAPE.card, boxShadow: cardShadow(C),
 });
 
 /** A button that goes in a little when it is touched. */
@@ -63,17 +65,18 @@ export function useCounted(centavos: number, scope = ''): MovedMoney {
 }
 
 /** A colored tile with a cream icon. hue: one of the eight, or any two colors of its own. */
-export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 }: { icon: SymbolName; hue?: TileHue; color?: string; ink?: string; size?: 32 | 40 }) {
-  const { dark } = useBulsaLook();
+export const HueTile = memo(function HueTile({ icon, hue, color, ink, size = 40 }: { icon: SymbolName; hue?: TileHue; color?: string; ink?: string; size?: 32 | 36 | 40 }) {
+  const { colors: C, dark } = useBulsaLook();
   const { fontScale } = useResponsive();
+  const tile = tileColors(C, dark, hue ?? 'slate');
   const box = Math.ceil(size * Math.min(1.5, fontScale));
   return <View style={{
-    width: box, height: box, borderRadius: Math.round(box * 0.3), alignItems: 'center', justifyContent: 'center',
-    backgroundColor: color ?? TILE_COLORS[hue ?? 'slate'][dark ? 'dark' : 'light'],
-    boxShadow: TILE_EDGE,
+    width: box, height: box, borderRadius: box / 2, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: color ?? tile.face,
+    boxShadow: C.paleTiles ? undefined : TILE_EDGE,
   }}>
     {/* The symbol grows with the text by itself, so it starts from a size that still fits the tile. */}
-    <BulsaSymbol filled name={icon} size={Math.round((size === 40 ? 24 : 20) * Math.min(1, 1.5 / fontScale))} tintColor={ink ?? TILE_ICON} accessible={false} />
+    <BulsaSymbol filled name={icon} size={Math.round((size === 32 ? 20 : size === 36 ? 22 : 24) * Math.min(1, 1.5 / fontScale))} tintColor={ink ?? tile.ink} accessible={false} />
   </View>;
 });
 
@@ -94,7 +97,7 @@ export function EndLink({ title, onPress, accessibilityLabel, chevron = true }: 
   const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} onPress={withInteractionSound(onPress, 'open')}
     style={({ pressed }) => ({ minWidth: 48, minHeight: 48, marginVertical: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, marginLeft: 'auto', paddingLeft: 8, opacity: pressed ? 0.7 : 1 })}>
-    <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}</Text>
+    <Text style={{ color: C.accent, fontSize: 16, lineHeight: 24, fontWeight: '600' }}>{title}{LABEL_ROOM}</Text>
     {chevron && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.accent} accessible={false} style={{ marginRight: -7 }} />}
   </Pressable>;
 }

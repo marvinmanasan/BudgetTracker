@@ -1,13 +1,16 @@
 // Small parts of the look shared by the forms, Budgets and Activity.
 import type { ReactNode } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import type { BulsaColors } from '../constants/bulsa';
+import { buttonShadow } from '../constants/raised';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { DEFAULT_PREFERENCES } from '../lib/preferences';
+import { popupContentWidth } from '../lib/responsive';
 import { amountFont, MoneyText, type MoneyTextProps } from './money-text';
 
 /** Face of a control that lies on the page: a ring and a thin shadow lift it off the cloth. */
-export const raised = (C: BulsaColors) => ({ backgroundColor: C.button, boxShadow: `0px 0px 0px 1px ${C.ring}, 0px 1px 2px ${C.shadow}` });
+export const raised = (C: BulsaColors) => ({ backgroundColor: C.button, boxShadow: buttonShadow(C) });
 
 /** An amount in the look's font. Budgets, Activity and the forms need real amounts, so it never follows the hide switch. */
 export function RealMoney({ color, ...props }: Omit<MoneyTextProps, 'font' | 'color' | 'hidden'> & { color?: string }) {
@@ -18,9 +21,8 @@ export function RealMoney({ color, ...props }: Omit<MoneyTextProps, 'font' | 'co
 /** The main amount of a review popup, in the color of its sign. It gets smaller instead of being cut. */
 export function ReviewAmount({ centavos, sign }: { centavos: number; sign?: '+' | '−' }) {
   const { colors: C } = useBulsaLook();
-  const { width } = useWindowDimensions();
-  // The popup keeps 16 around it and 20 inside.
-  return <RealMoney centavos={centavos} sign={sign} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42}
+  const { width } = useWindow();
+  return <RealMoney centavos={centavos} sign={sign} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} maxWidth={popupContentWidth(width)}
     color={sign === '−' ? C.warning : sign ? C.income : C.text} />;
 }
 /** The sign of a correction; none when nothing changes. */

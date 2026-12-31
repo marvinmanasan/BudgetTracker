@@ -11,21 +11,22 @@ This list describes the current source. Check [release notes](RELEASE_NOTES.md) 
 - Wallets, income, expenses, transfers with optional fees, and balance corrections.
 - Your own categories and income sources, each with an emoji from your keyboard.
 - Activity with List, Summary and Calendar views, search, filters and spending by category.
-- Monthly bills with in-app reminders, optional limit warnings and low wallet amounts.
+- Monthly bills with reminders in the app and, if you turn them on, as phone notifications, optional limit warnings and low wallet amounts.
 - Duplicate an expense or income for review, or start one from the Android app icon.
 - Daily, weekly, monthly and custom-date spending limits with optional category limits.
 - Multiple savings goals with optional target dates and separate contribution histories.
-- Backup and restore with a review step and a safety copy, and a reminder when a backup is due.
+- Backup and restore with a review step and a safety copy, a reminder when a backup is due, and export to a spreadsheet.
 - App Lock with your phone's fingerprint, face or PIN.
-- Quick add with Undo, a daily thread with stars for days within budget, and a countdown to payday.
+- Quick add with Undo, also as a home screen widget, a daily thread with stars for days within budget, and a countdown to payday.
 - An alkansya for each savings goal, a 52-week ipon, a shareable month wrap, and patches to earn.
-- Two themes, Stitched leather and Denim pocket, in light and dark, with optional sounds and vibration.
+- Three themes, Leather, Denim and Capiz, in light and dark, with optional sounds and vibration.
+- One layout that fits small and large phones, and sums in every amount field.
 
 See [features](docs/features.md) for the full list and limits, and the [user guide](docs/user-guide.md) for how to use them.
 
 ## Download
 
-Latest release: **Bulsa 3.1.0** (Android build 26): monthly bills, early limit warnings and low wallet amounts, your own way to save the 52-week ipon, a shorter Overview, Summary and Calendar in Activity, Compare months, Duplicate, and starting an entry from the app icon.
+Latest release: **Bulsa 3.2.0** (Android build 29): one layout that fits small and large phones, the Capiz theme, a home screen widget for quick adds, sums in the amount, phone reminders for bills, and export to a spreadsheet.
 
 [Download the APK from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/latest).
 
@@ -42,7 +43,7 @@ npx expo start
 
 On Windows, use `npm run emulator` to preview Bulsa in Expo Go. Use `npm run emulator:close` when you finish. See the [emulator guide](docs/emulator-scripts.md) for setup and options.
 
-Expo Go cannot load Bulsa's own Android modules. Use an Android development build to test the backup file picker, sounds that follow the ringer, and the blank recent-apps preview. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
+Expo Go cannot load Bulsa's own Android modules. Use an Android development build to test the backup file picker, sounds that follow the ringer, the home screen widget, phone reminders for bills, and the blank recent-apps preview. See the [Expo development-build guide](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Checks
 

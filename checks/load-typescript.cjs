@@ -27,3 +27,8 @@ exports.createLoader = (overrides = {}) => {
   }
   return load;
 };
+
+/** Stand-ins for src/hooks/use-fit at the design size. size: () => ({ width, fontScale }). */
+exports.fitParts = (size = () => ({ width: 411, fontScale: 1 }), names = {}) => ({
+  useWindow: size, useFitScale: () => 1, useReadable: () => fontSize => ({ fontSize }), FitView: 'FitView', SafeArea: 'Safe', KeyboardRoom: 'Keyboard', ...names,
+});

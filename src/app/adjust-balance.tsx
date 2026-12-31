@@ -3,10 +3,11 @@ import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from '../components/bulsa-screen';
-import { BackButton, Field, ReadState, useUI } from '../components/bulsa-form';
+import { Field, ReadState, useUI } from '../components/bulsa-form';
+import { ScreenTop } from '../components/screen-top';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { AmountCard, ChangeAmounts, Chip, IconTile, Icons, InfoHint, walletIdIcon } from '../components/bulsa-ui';
+import { AmountCard, ChangeAmounts, Chip, IconTile, Icons, InfoHint } from '../components/bulsa-ui';
 import { showSavedMessage } from '../components/saved-toast';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { Divider, ReviewAmount, signOf } from '../components/flow-parts';
@@ -18,7 +19,7 @@ import { formatCentavos } from '../lib/money';
 import { localDate } from '../lib/validation';
 import { adjustWallet } from '../storage/wallets';
 
-// Adjust Balance (2026-12 redesign, "Adjust balance" draft): wallet row with the recorded balance,
+// Adjust Balance: the wallet with its recorded balance,
 // a big actual-balance field with a live difference, one-tap reason chips (Other types its own),
 // and the Review button pinned at the bottom. The review popup matches Review Expense.
 const ADJUST_REASONS = ['Forgot to record', 'Counted my cash', 'Bank fee', 'Interest', 'Other'] as const;
@@ -91,33 +92,26 @@ export default function AdjustBalance() {
   </View>;
   const ready = !!wallet?.configured && !readError && !(!data && loading);
 
-  return <BulsaScreen header={<BackButton disabled={busy} />}
+  return <BulsaScreen header={<ScreenTop title="Adjust Balance" disabled={busy} />}
     footer={ready ? <BulsaButton title="Review Adjustment" disabled={busy} onPress={prepare} /> : undefined}>
-    <Text accessibilityRole="header" style={ui.title}>Adjust Balance</Text>
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !wallet?.configured ? <Text style={ui.body}>Set this wallet’s starting balance first.</Text> : <>
-      {/* Wallet row: the recorded amount sits right, and drops under the name when space runs out. */}
-      <View style={[ui.card, { minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-        <IconTile icon={walletIdIcon(wallet.id)} />
-        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
-          <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}</Text>
-          <View style={{ marginLeft: 'auto', alignItems: 'flex-end' }}>
-            <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>Recorded</Text>
-            <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: wallet.balanceCentavos < 0 ? C.warning : C.text }}>{formatCentavos(wallet.balanceCentavos)}</Text>
-          </View>
-        </View>
+      {/* The recorded amount drops under the name when space runs out. */}
+      <View style={[ui.card, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 0 }]}>
+        <Text style={{ flexShrink: 1, fontSize: 17, lineHeight: 24, fontWeight: '600', color: C.text }}>{wallet.name}</Text>
+        <Text style={{ flexShrink: 1, fontSize: 15, lineHeight: 24, color: wallet.balanceCentavos < 0 ? C.warning : C.muted }}>{`Recorded ${formatCentavos(wallet.balanceCentavos)}`}</Text>
       </View>
 
-      <AmountCard label="Actual balance" emphasis value={target} editable={!busy} keyboardType="numeric"
+      <AmountCard label="Actual balance" value={target} editable={!busy} keyboardType="numeric"
         onChangeText={value => { setTarget(value); if (issue?.field === 'amount') setIssue(null); }}
         issue={issue?.field === 'amount' ? issue.message : undefined} footer={differenceLine} />
 
-      <View style={{ gap: 12 }}>
-        <Text accessibilityRole="header" style={ui.heading}>Reason</Text>
+      <View style={[ui.card, { gap: 12 }]}>
+        <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: C.text }}>Reason</Text>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ADJUST_REASONS.map(option => <Chip key={option} label={option} kind={option === 'Other' && choice !== 'Other' ? 'add' : 'choice'}
             selected={choice === option} disabled={busy} onPress={() => { setChoice(option); if (issue?.field === 'other') setIssue(null); }} />)}
         </View>
-        {choice === 'Other' && <Field label="Other reason" value={otherReason} autoFocus editable={!busy}
+        {choice === 'Other' && <Field grouped label="Other reason" value={otherReason} autoFocus editable={!busy}
           onChangeText={value => { setOtherReason(value); if (issue?.field === 'other') setIssue(null); }}
           issue={issue?.field === 'other' ? issue.message : undefined} />}
       </View>

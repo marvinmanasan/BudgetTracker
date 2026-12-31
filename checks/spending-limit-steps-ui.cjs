@@ -10,7 +10,7 @@ const preferences={showMonthlyLimitOnExpense:false};
 const react={useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useCallback:f=>f};
 let params={},renames=new Map(),saved;
 const mocks = {
- '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},
+ '../services/feedback':{withInteractionSound:action=>action},react,'react/jsx-runtime':{jsx:(type,props)=>type?.standIn?type(props):({type,props}),jsxs:(type,props)=>type?.standIn?type(props):({type,props})},'../components/screen-top':{ScreenTop:Object.assign(p=>({type:'Top',props:{disabled:p.disabled,children:[{type:'Back',props:{onPress:p.onBack,disabled:p.disabled,title:p.backLabel}},{type:'Text',props:{children:p.title}},p.children]}}),{standIn:true})},
  '../components/bulsa-switch':{BulsaSwitch:'Switch'}, 'react-native':{useWindowDimensions:()=>({width:390,height:900,fontScale:1}),Text:'Text',View:'View',Pressable:'Pressable',BackHandler:{addEventListener:(name,f)=>{hardware=f;return{remove(){}};}}},
  'expo-router':{useCanGoBack:()=>true,useLocalSearchParams:()=>params,useRouter:()=>({back:()=>backs++,replace:()=>backs++,dismissTo:x=>dismissed.push(x)}),useFocusEffect:f=>f()},
  '../components/confirm-popup':{ConfirmPopup:'ConfirmPopup'},'../components/saved-toast':{showSavedMessage:text=>toasts.push(text)},
@@ -32,7 +32,7 @@ const m={exports:{}};
 const js=ts.transpileModule(fs.readFileSync('src/app/spending-limit.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 vm.runInThisContext('(function(require,module,exports){'+js+'})')(name=>{assert(name in mocks,name);return mocks[name]},m,m.exports);
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];
-const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.children):typeof t==='string'?t:'';
+const text=t=>Array.isArray(t)?t.map(text).join(''):t&&typeof t==='object'?text(t.props?.header)+text(t.props?.children):typeof t==='string'?t:'';
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const chip=(t,label)=>nodes(t).find(n=>n.type==='Chip'&&n.props.label===label);
 // Inputs: AmountCard "Limit" / "Category limit", DateChip "Start date" / "End date" (onChange).
@@ -51,10 +51,9 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert(text(tree).includes('New limit'));assert(field(tree,'Limit'));
  assert.equal(guard.dirty,false,'An untouched new limit leaves without asking');
  assert(!field(tree,'Category limit'),'Category limits stay behind their add chip');
- assert(chip(tree,'Limit a category (optional)'));
+ assert(button(tree,'Add category'));
  assert.equal(repeats(tree).props.value,'Monthly');
- assert.deepEqual(repeats(tree).props.options.map(o=>o.label),['Daily','Weekly','Monthly','Custom'],'Repeats offers all four, with icons');
- assert(repeats(tree).props.options.every(o=>o.icon));
+ assert.deepEqual(repeats(tree).props.options.map(o=>o.label),['Daily','Weekly','Monthly','Custom'],'Repeats offers all four');
  assert(text(tree).includes('Starts today · Dec 8'));
  button(tree,'Review').props.onPress();tree=render();
  assert(text(tree).includes('Enter a spending limit of zero or more.'),'Amount is checked before Review');
@@ -71,9 +70,9 @@ const tick=()=>new Promise(r=>setImmediate(r));
  back(tree);tree=render();assert.equal(field(tree,'Limit').props.value,'2500','Header Back on a new-limit review returns to the edit screen');
  assert.equal(repeats(tree).props.value,'Weekly');
  assert.equal(backs,0,'Stepping back does not leave the screen');
- chip(tree,'Limit a category (optional)').props.onPress();tree=render();
+ button(tree,'Add category').props.onPress();tree=render();
  const picker=()=>nodes(render()).find(n=>n.type==='Categories');
- assert(picker()&&field(render(),'Category limit'),'The add chip reveals the category chips and amount');
+ assert(picker()&&field(render(),'Category limit'),'Add category reveals the category chips and amount');
  picker().props.onBusyChange(true);tree=render();
  assert.equal(hardware(),true);tree=render();assert(text(tree).includes('New limit'),'Cannot leave while a new category is still saving');
  assert.equal(button(tree,'Review').props.disabled,true,'Review waits for a category save');
@@ -135,8 +134,9 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(writes.length,2);assert.equal(writes[1][3],'old','The agreed limit is passed to storage');
  saved=undefined;writes.pop();preferenceWrites.length=0;preferences.showMonthlyLimitOnExpense=false;dismissed.pop();toasts.length=0;leaves=1;
  // Custom dates: Start today, End defaults to the end of this month (user decision, 2026-12).
- params={cadence:'Custom'};tree=start();
- assert.equal(repeats(tree).props.value,'Custom','Custom dates opens with Custom picked');
+ // Budgets has no button of its own for these: New limit, then Custom, gives the same form and the same saved limit.
+ params={};tree=start();repeats(tree).props.onChange('Custom');tree=render();
+ assert.equal(repeats(tree).props.value,'Custom');
  assert.equal(field(tree,'Start date').props.value,'12-08-2026');
  assert.equal(field(tree,'End date').props.value,'12-31-2026','End defaults to the end of the current month');
  field(tree,'Limit').props.onChangeText('500');field(tree,'End date').props.onChangeText('12-07-2026');tree=render();
@@ -176,7 +176,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(hardware(),false,'Back from an existing limit review leaves the screen');
  writes.length=0;
  rules=[];params={};actionError='';tree=start();
- field(tree,'Limit').props.onChangeText('500');tree=render();chip(tree,'Limit a category (optional)').props.onPress();tree=render();
+ field(tree,'Limit').props.onChangeText('500');tree=render();button(tree,'Add category').props.onPress();tree=render();
  picker().props.onChange('Food');tree=render();field(tree,'Category limit').props.onChangeText('500.01');tree=render();
  button(tree,'Add Category Limit').props.onPress();tree=render();
  assert(text(tree).includes(ISSUE),'Reject a cap one centavo above the overall limit');
@@ -189,16 +189,16 @@ const tick=()=>new Promise(r=>setImmediate(r));
  button(tree,'Review').props.onPress();tree=render();await button(tree,'Save Limit').props.onPress();await tick();
  assert.equal(writes.length,1,'A cap equal to the overall limit saves');
  assert.equal(writes[0][0].allocations,'[{"category":"Food","limitCentavos":50000}]');
- tree=start();field(tree,'Limit').props.onChangeText('500');tree=render();chip(tree,'Limit a category (optional)').props.onPress();tree=render();
+ tree=start();field(tree,'Limit').props.onChangeText('500');tree=render();button(tree,'Add category').props.onPress();tree=render();
  picker().props.onChange('Food');tree=render();field(tree,'Category limit').props.onChangeText('300');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();
- chip(tree,'Add category').props.onPress();tree=render();
+ button(tree,'Add category').props.onPress();tree=render();
  picker().props.onChange('Travel');tree=render();field(tree,'Category limit').props.onChangeText('200.01');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();
  assert(text(tree).includes(ISSUE),'Catch a two-cap total that exceeds the limit by one centavo');
  field(tree,'Category limit').props.onChangeText('200');tree=render();button(tree,'Add Category Limit').props.onPress();tree=render();assert(!text(tree).includes(ISSUE));
  byLabel(tree,'Remove limit for Travel').props.onPress();tree=render();
  assert(!byLabel(tree,'Remove limit for Travel')&&byLabel(tree,'Remove limit for Food'),'× removes only that row');
  // A picked category and amount count on Review even without Add; half a draft is caught.
- chip(tree,'Add category').props.onPress();tree=render();picker().props.onChange('Bills');tree=render();
+ button(tree,'Add category').props.onPress();tree=render();picker().props.onChange('Bills');tree=render();
  button(tree,'Review').props.onPress();tree=render();
  assert(text(tree).includes('Choose a category and enter its limit.'),'A category without an amount never reaches Review');
  field(tree,'Category limit').props.onChangeText('100');tree=render();button(tree,'Review').props.onPress();tree=render();
@@ -216,7 +216,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  assert.equal(writes[1][0].allocations,'[{"category":"Food","limitCentavos":39999}]');
  tree=start();
  review(tree,'Categories').props.onEdit();tree=render();
- chip(tree,'Add category').props.onPress();tree=render();
+ button(tree,'Add category').props.onPress();tree=render();
  picker().props.onChange('Travel');tree=render();
  field(tree,'Category limit').props.onChangeText('50');tree=render();
  back(tree);tree=render();

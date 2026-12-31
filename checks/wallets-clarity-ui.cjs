@@ -26,8 +26,9 @@ const mocks = {
   '../../components/bulsa-form': { BackButton: 'Back', ReadState: 'Read', useUI: () => ({ error: { kind: 'error' } }) }, '../../components/bulsa-button': { BulsaButton: 'Button' }, '../../components/bulsa-screen': { BulsaScreen: 'Screen' },
   '../../components/overview-parts': { cardLook: () => ({}), EndLink: 'EndLink', Press: 'Press', useAmountFont: () => ({}) },
   '../../hooks/daily-store': { lowAmountsResource: {} }, '../../hooks/shared-data': { useSharedResource: () => ({ data: lowAmounts }) }, '../../lib/limit-warnings': load('src/lib/limit-warnings.ts'),
-  '../../components/overview-pocket': { TotalPocket: 'TotalPocket' }, '../../components/money-text': { MoneyText: 'MoneyText', amountEm: value => value.length * 0.6 },
-  '../../constants/raised': { buttonShadow: () => '' },
+  '../../components/overview-pocket': { TotalHero:'TotalHero',useTotalLook:()=>({icon:'#111111'}) }, '../../components/money-text': { MoneyText: 'MoneyText', amountEm: value => value.length * 0.6 },
+  '../../constants/raised': { buttonShadow: () => '' }, '../../constants/shape': load('src/constants/shape.ts'),
+  '../../components/screen-top': {ScreenTop:({title,onBack,disabled,backLabel,children})=>({type:'View',props:{children:[{type:'Back',props:{title:backLabel,onPress:onBack,disabled}},{type:'Text',props:{accessibilityRole:'header',children:title}},children]}})},
   '../../hooks/money-privacy': { ...load('src/hooks/money-privacy.ts'), useMoneyHidden: () => moneyHidden },
   '../../components/bulsa-ui': {walletIdIcon:id=>({android:String(id)}), Chip: 'Chip', IconTile: 'IconTile', Icons: new Proxy({}, { get: (_, key) => ({ ios: String(key), android: String(key), web: String(key) }) }) },
   '../../storage/wallets': { setWalletFlags: async (...args) => { flagCalls.push(args); } },
@@ -48,7 +49,7 @@ function part(file) {
 const list = part('src/components/wallet-list.tsx');
 mocks['../../components/wallet-list'] = list;
 const mod = { exports: part('src/app/(tabs)/wallets.tsx') };
-const drawn = new Set(Object.values(list));
+const drawn = new Set([...Object.values(list), mocks['../../components/screen-top'].ScreenTop]), back = tree => nodes(tree.props.header).find(node => node.type === 'Back');
 const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? drawn.has(tree.type) ? nodes(tree.type(tree.props)) : [tree, ...nodes(tree.props?.header), ...nodes(tree.props?.beside), ...nodes(tree.props?.children)] : [];
 const text = tree => Array.isArray(tree) ? tree.map(text).join('') : tree && typeof tree === 'object' ? drawn.has(tree.type) ? text(tree.type(tree.props)) : [tree.props?.label, tree.props?.title, tree.props?.caption, tree.type === 'MoneyText' && mocks['../../hooks/money-privacy'].amountText(tree.props.centavos, moneyHidden), text(tree.props?.children)].filter(Boolean).join(' ') : tree == null || typeof tree === 'boolean' ? '' : String(tree);
 const render = () => { cursor = 0; return mod.exports.default(); };
@@ -57,7 +58,7 @@ const original = JSON.stringify(ledger);
 for (const palette of Object.values(palettes.THEME_COLORS).flatMap(look => [look.light, look.dark])) {
   colors = palette; slots = []; routes = [];
   let tree = render(); const list = nodes(tree);
-  const total = list.find(node => node.type === 'TotalPocket');
+  const total = list.find(node => node.type ==='TotalHero');
   assert(total && list.indexOf(total) < list.indexOf(named(tree, 'Transfer Money Between Wallets')), 'Balance is the first financial summary');
   assert.equal(total.props.totalCentavos, 120025, 'Total Budget shows the ledger total unchanged');
   assert.equal(total.props.caption, '3 wallets included (1 hidden)');
@@ -68,15 +69,16 @@ for (const palette of Object.values(palettes.THEME_COLORS).flatMap(look => [look
   const add = list.find(node => node.type === 'Chip' && node.props.label === 'Add wallet');
   assert.equal(add.props.kind, 'add'); add.props.onPress(); assert.equal(routes.pop(), '/wallets/add');
   const transferRow = named(tree, 'Transfer Money Between Wallets');
-  assert.match(text(transferRow), /Transfer Money.*From one wallet to another/);
-  assert(nodes(transferRow).some(node => node.type === 'IconTile'));
+  assert.match(text(transferRow), /Transfer Money/);
+  assert.match(transferRow.props.accessibilityHint, /where the money comes from/);
+  assert(transferRow.props.style({ pressed: false }).some(style => style?.minHeight >= 48), 'Transfer Money is a full button');
   assert.equal(list.filter(node => node.props?.accessibilityLabel?.startsWith('Open ')).length, 3, 'One row per visible wallet in one card');
   assert(!list.some(node => node.type === 'Switch'), 'Inclusion changes belong inside wallet details');
   assert.match(text(tree), /Set balance/); assert.match(text(tree), /Not included/);
   assert.doesNotMatch(text(named(tree, 'Open Cash')), /Not included/, 'Only excluded wallets say Not included');
   assert.match(text(named(tree, 'Open A very long bank wallet name & family savings')), /Not included.*550\.00/);
-  assert.doesNotMatch(text(named(tree, 'Open New Wallet')), /₱/, 'An unset wallet shows the Set balance chip instead of an amount');
-  assert.equal(named(tree, 'Set Starting Balance For New Wallet').type, 'Chip');
+  assert.doesNotMatch(text(named(tree, 'Open New Wallet')), /₱/, 'An unset wallet shows Set balance instead of an amount');
+  assert(named(tree, 'Set Starting Balance For New Wallet').props.style({ pressed: false }).some(style => style?.minHeight >= 48 && style?.minWidth >= 48), 'Set balance has a 48dp touch area');
   assert.doesNotMatch(text(tree), /Unassigned Money|General/); assert.match(text(tree), /hidden wallet.*still counts/);
   named(tree, 'Adjust Total Budget').props.onPress(); assert.equal(routes.pop(), '/edit-total-budget');
   for (const id of ['wallet-cash', 'bank', 'new']) {
@@ -102,7 +104,7 @@ for (const palette of Object.values(palettes.THEME_COLORS).flatMap(look => [look
   assert.equal(nodes(tree).filter(node => node.props?.label === 'Restore Wallet').length, 1, 'One Restore chip per hidden wallet');
   named(tree, 'Show Visible Wallets').props.onPress(); tree = render(); assert(named(tree, 'Open Cash')); assert(!tree.props.header);
   named(tree, 'Hidden wallets').props.onPress(); tree = render();
-  tree.props.header.props.onPress(); assert(named(render(), 'Open Cash'));
+  assert.equal(back(tree).props.title, '‹ Back to Wallets'); back(tree).props.onPress(); assert(named(render(), 'Open Cash'));
 }
 for (const patch of [{ loading: true }, { error: 'Read failed' }, { balances: null }]) {
   const previous = ledger; ledger = { ...ledger, ...patch }; slots = []; let tree = render();

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import { keepBills, useBills } from '../hooks/use-bills';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { buttonShadow } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 import { Motion } from '../constants/motion';
 import { dueLine, linkChoices, moveDates, type DueBill } from '../lib/bills';
 import type { SymbolName } from '../lib/category-icons';
@@ -12,14 +14,16 @@ import { monthDay, shortDay } from '../lib/day-names';
 import { monthName } from '../lib/display-date';
 import { formatCentavos } from '../lib/money';
 import { ordinal } from '../lib/pocket-finds';
+import { popupContentWidth } from '../lib/responsive';
 import { feedback, withInteractionSound } from '../services/feedback';
 import { linkBill, moveBill, restoreBillMonth, skipBill } from '../storage/bills';
 import type { Bills } from '../types/bill';
 import { billLine } from './bill-row';
+import { SheetTop } from './bottom-sheet';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
-import { Chip, Icons } from './bulsa-ui';
+import { Icons, IconTile } from './bulsa-ui';
 import { CenteredPopup } from './centered-popup';
 import { MoneyText } from './money-text';
 import { RowLine } from './flow-parts';
@@ -27,16 +31,19 @@ import { categoryHue, HueTile, useAmountFont } from './overview-parts';
 import { showSavedMessage } from './saved-toast';
 
 const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: android });
-const OPTIONS = { link: sym('link', 'link'), date: sym('calendar', 'event'), skip: sym('forward.end', 'skip_next'), back: sym('arrow.uturn.backward', 'undo'), record: Icons.list };
+const OPTIONS = {
+  link: { ...sym('link', 'link'), hue: 'green' }, date: { ...sym('calendar', 'event'), hue: 'orange' }, skip: { ...sym('forward.end', 'skip_next'), hue: 'slate' },
+  back: { ...sym('arrow.uturn.backward', 'undo'), hue: 'blue' }, record: { ...Icons.list, hue: 'teal' }, edit: { ...Icons.edit, hue: 'gold' },
+} satisfies Record<string, SymbolName>;
 
-function Option({ icon, title, text, first = false, disabled, onPress }: { icon: SymbolName; title: string; text: string; first?: boolean; disabled: boolean; onPress: () => void }) {
+function Option({ icon, title, text, spoken, first = false, disabled, onPress }: { icon: SymbolName; spoken?: string; title: string; text?: string; first?: boolean; disabled: boolean; onPress: () => void }) {
   const { colors: C } = useBulsaLook();
-  return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={text} disabled={disabled} onPress={withInteractionSound(onPress, 'open')} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? title} accessibilityHint={text} disabled={disabled} onPress={withInteractionSound(onPress, 'open')} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
     {!first && <View style={[styles.optionLine, { backgroundColor: C.track }]} />}
-    <BulsaSymbol name={icon} size={24} tintColor={C.accent} accessible={false} />
+    <IconTile icon={icon} />
     <View style={styles.words}>
       <Text style={[styles.title, { color: C.text }]}>{title}</Text>
-      <Text style={[styles.sub, { color: C.muted }]}>{text}</Text>
+      {!!text && <Text style={[styles.sub, { color: C.muted }]}>{text}</Text>}
     </View>
     <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} style={styles.chevron} />
   </Pressable>;
@@ -45,7 +52,7 @@ function Option({ icon, title, text, first = false, disabled, onPress }: { icon:
 /** What can be done with one bill of one month. Only Record Payment moves money, on the expense form. */
 export function BillSheet({ row, onClose }: { row: DueBill; onClose: () => void }) {
   const ui = useUI(), router = useSafeRouter(), { colors: C } = useBulsaLook(), font = useAmountFont(), { symbolFor } = useCategoryIcons();
-  const { width } = useWindowDimensions();
+  const { width } = useWindow();
   const { today, saved, transactions, plan, wallets } = useBills();
   const [step, setStep] = useState<'menu' | 'link' | 'date'>('menu'), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const { bill, month, payment } = row, key = { billId: bill.id, month }, name = bill.name, done = row.state !== 'due';
@@ -98,42 +105,37 @@ export function BillSheet({ row, onClose }: { row: DueBill; onClose: () => void 
   </CenteredPopup>;
 
   return <CenteredPopup plain dismissOnBackdropPress busy={busy} onClose={onClose}>
-    <View style={styles.top}>
-      <View style={styles.words}>
-        <Text accessibilityRole="header" style={ui.heading}>{name}</Text>
-        <Text style={ui.caption}>{done ? billLine(row, wallets, today) : dueLine(row, today)}</Text>
-      </View>
-      <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={`Edit ${name}`} disabled={busy} onPress={() => go({ pathname: '/bill', params: { id: bill.id } })} />
+    <SheetTop title={name} disabled={busy} onClose={onClose} />
+    <View>
+      <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} font={font} color={C.text} size={40} lineHeight={46} centsSize={24} centsOpacity={0.8} maxWidth={popupContentWidth(width)} />
+      <Text style={ui.caption}>{done ? billLine(row, wallets, today) : dueLine(row, today)}</Text>
     </View>
-    <MoneyText centavos={row.state === 'skipped' ? 0 : payment?.amountCentavos ?? bill.amountCentavos} font={font} color={C.text} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} maxWidth={Math.min(520, width - 32) - 42} />
     {!done && <BulsaButton title="Record Payment" disabled={busy} onPress={() => go({ pathname: '/entry', params: { type: 'expense', bill: bill.id, month } })} />}
     <View style={styles.options}>
       {!done ? <>
-        <Option first icon={OPTIONS.link} title="I already recorded it" text="Pick the expense, so it counts once" disabled={busy} onPress={() => setStep('link')} />
-        <Option icon={OPTIONS.date} title="Move this date" text="Only for this month" disabled={busy} onPress={() => setStep('date')} />
-        <Option icon={OPTIONS.skip} title="Skip this month" text="No money moves" disabled={busy} onPress={() => void change(() => skipBill(key), `${name} skipped for ${monthName(month).split(' ')[0]}.`)} />
+        <Option first icon={OPTIONS.link} title="I already recorded it" text="Pick the expense" disabled={busy} onPress={() => setStep('link')} />
+        <Option icon={OPTIONS.date} title="Move this date" text="Only this month" disabled={busy} onPress={() => setStep('date')} />
+        <Option icon={OPTIONS.skip} title="Skip this month" text="Your money stays" disabled={busy} onPress={() => void change(() => skipBill(key), `${name} skipped for ${monthName(month).split(' ')[0]}.`)} />
       </> : payment ? <>
         <Option first icon={OPTIONS.record} title="See the expense" text="Edit or delete it there" disabled={busy} onPress={() => go({ pathname: '/activity-record', params: { record: `transaction-${payment.id}` } })} />
         <Option icon={OPTIONS.back} title="It was not this expense" text="The bill is due again, and the expense stays" disabled={busy} onPress={dueAgain} />
       </> : <Option first icon={OPTIONS.back} title="Bring it back" text="The bill is due again" disabled={busy} onPress={dueAgain} />}
+      <Option icon={OPTIONS.edit} title="Edit" spoken={`Edit ${name}`} disabled={busy} onPress={() => go({ pathname: '/bill', params: { id: bill.id } })} />
     </View>
     {problem}
-    <BulsaButton secondary sound="close" title="Close" disabled={busy} onPress={onClose} />
   </CenteredPopup>;
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
   sub: { fontSize: 14, lineHeight: 20 },
   pressed: { opacity: 0.7 },
   options: { marginVertical: -8 },
   option: { minHeight: 64, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  // The line starts under the words, after the 24 px picture.
-  optionLine: { position: 'absolute', top: 0, left: 36, right: 0, height: 1 },
+  optionLine: { position: 'absolute', top: 0, left: 0, right: 0, height: 1 },
   chevron: { marginRight: -7 },
   choice: { minHeight: 72, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  date: { flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  date: { flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 8, paddingVertical: 10, borderRadius: SHAPE.pill, alignItems: 'center', justifyContent: 'center' },
 });

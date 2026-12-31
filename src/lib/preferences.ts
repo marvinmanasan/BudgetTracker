@@ -1,5 +1,7 @@
 import { POCKET_FABRICS, type PocketFabric } from '../types/daily';
 import type { Ledger } from '../types/wallet';
+import { APP_SIZES, type AppSize } from './fit';
+import { MAX_SUGGESTIONS_SEEN } from './quick-suggestion';
 import { validateDate } from './validation';
 
 export const SOUND_PROFILES = ['minimal', 'balanced', 'immersive'] as const;
@@ -8,9 +10,13 @@ export type SoundProfile = typeof SOUND_PROFILES[number];
 export const SOUND_STYLES = ['refined', 'classic'] as const;
 export type SoundStyle = typeof SOUND_STYLES[number];
 
-// The two looks: Stitched leather (default) and Denim pocket.
-export const THEME_STYLES = ['stitched', 'denim'] as const;
+// The three looks: Leather (default), Denim and Capiz. The first two keep the names they were saved with.
+export const THEME_STYLES = ['stitched', 'denim', 'capiz'] as const;
 export type ThemeStyle = typeof THEME_STYLES[number];
+
+// Where Total Budget sits. The first one is what everybody had before there was a choice.
+export const TOTAL_STYLES = ['pocket', 'card'] as const;
+export type TotalStyle = typeof TOTAL_STYLES[number];
 
 export type LimitWarnings = { at80: boolean; at90: boolean; categories: boolean };
 /** Enough for many limits and categories. Older ones belong to periods that are over. */
@@ -35,12 +41,22 @@ export type Preferences = {
   limitWarnings?: LimitWarnings; limitWarningsShown?: string[];
   // Each look remembers its own pocket fabric.
   pocketFabrics?: Partial<Record<ThemeStyle, PocketFabric>>;
+  // Total Budget in a pocket or on a card. Without a value it is the pocket.
+  totalStyle?: TotalStyle;
+  // How large everything is drawn. Without a value Bulsa follows the width of the phone.
+  appSize?: AppSize;
+  // Bill reminders as notifications of the phone. Without a value they are off.
+  billNotices?: boolean;
+  // Quick adds that were offered and not wanted.
+  quickSuggestionsSeen?: string[];
   // The newest month wrap that was opened (YYYY-MM), and whether the 3.0.0 card was closed.
   lastWrapOpened?: string; whatsNewSeen?: boolean;
+  // Whether the card about the three themes was closed. It is apart from whatsNewSeen, so it shows once to people who closed that one.
+  newLookSeen?: boolean;
 };
 export const REMEMBERED_WALLET_KEYS = ['lastExpenseWalletId', 'lastIncomeWalletId', 'lastTransferFromId', 'lastTransferToId'] as const;
 export const BACKUP_DATE_KEYS = ['lastBackupDate', 'backupReminderAfter'] as const;
-export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS, 'hideAmounts', 'overviewBills', 'overviewThread', 'limitWarnings', 'limitWarningsShown', 'pocketFabrics', 'lastWrapOpened', 'whatsNewSeen'];
+export const OPTIONAL_KEYS: readonly string[] = ['walletOrder', ...REMEMBERED_WALLET_KEYS, ...BACKUP_DATE_KEYS, 'hideAmounts', 'overviewBills', 'overviewThread', 'limitWarnings', 'limitWarningsShown', 'pocketFabrics', 'totalStyle', 'appSize', 'quickSuggestionsSeen', 'billNotices', 'lastWrapOpened', 'whatsNewSeen', 'newLookSeen'];
 export const DEFAULT_PREFERENCES: Preferences = { displayName: '', themeStyle: 'stitched', appearance: 'light', onboardingComplete: false, showMonthlyLimitOnExpense: false, sounds: true, haptics: true, soundProfile: 'balanced', soundStyle: 'refined', appLock: false };
 
 export const isDate = (value: unknown): value is string => {
@@ -78,16 +94,19 @@ export function validatePreferences(value: Preferences): void {
   if (value.walletOrder !== undefined && (!Array.isArray(value.walletOrder) || value.walletOrder.some(id => typeof id !== 'string' || !id) || new Set(value.walletOrder).size !== value.walletOrder.length)) throw new Error('Invalid wallet order.');
   for (const key of REMEMBERED_WALLET_KEYS) if (value[key] !== undefined && (typeof value[key] !== 'string' || !value[key])) throw new Error('Invalid remembered wallet.');
   for (const key of BACKUP_DATE_KEYS) if (value[key] !== undefined && !isDate(value[key])) throw new Error('Invalid backup reminder date.');
-  for (const key of ['hideAmounts', 'overviewBills', 'overviewThread', 'whatsNewSeen'] as const) if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('Invalid display setting.');
+  for (const key of ['hideAmounts', 'overviewBills', 'overviewThread', 'whatsNewSeen', 'newLookSeen', 'billNotices'] as const) if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new Error('Invalid display setting.');
   if (value.limitWarnings !== undefined && (!value.limitWarnings || typeof value.limitWarnings !== 'object' || Object.keys(value.limitWarnings).sort().join() !== 'at80,at90,categories'
     || Object.values(value.limitWarnings).some(on => typeof on !== 'boolean'))) throw new Error('Invalid limit warning setting.');
   if (value.limitWarningsShown !== undefined && (!Array.isArray(value.limitWarningsShown) || value.limitWarningsShown.length > MAX_SHOWN_WARNINGS || value.limitWarningsShown.some(key => typeof key !== 'string'))) throw new Error('Invalid list of shown warnings.');
   if (value.lastWrapOpened !== undefined && !isDate(`${value.lastWrapOpened}-01`)) throw new Error('Invalid month wrap setting.');
   if (value.pocketFabrics !== undefined && (!value.pocketFabrics || typeof value.pocketFabrics !== 'object' || Array.isArray(value.pocketFabrics)
     || Object.entries(value.pocketFabrics).some(([style, fabric]) => !(THEME_STYLES as readonly string[]).includes(style) || !(POCKET_FABRICS as readonly unknown[]).includes(fabric)))) throw new Error('Invalid pocket fabric.');
+  if (value.totalStyle !== undefined && !TOTAL_STYLES.includes(value.totalStyle)) throw new Error('Choose Pocket or Card.');
+  if (value.appSize !== undefined && !APP_SIZES.includes(value.appSize)) throw new Error('Choose Auto, Compact or Comfortable.');
+  if (value.quickSuggestionsSeen !== undefined && (!Array.isArray(value.quickSuggestionsSeen) || value.quickSuggestionsSeen.length > MAX_SUGGESTIONS_SEEN || value.quickSuggestionsSeen.some(key => typeof key !== 'string'))) throw new Error('Invalid list of quick add suggestions.');
   if (typeof value.appLock !== 'boolean') throw new Error('Invalid app lock setting.');
   if (typeof value.displayName !== 'string' || value.displayName.length > 60) throw new Error('Use a display name of 60 characters or fewer.');
-  if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Stitched leather or Denim pocket.');
+  if (!THEME_STYLES.includes(value.themeStyle)) throw new Error('Choose Leather, Denim or Capiz.');
   if (!['light', 'dark', 'system'].includes(value.appearance)) throw new Error('Choose Light, Dark, or System.');
   if (typeof value.onboardingComplete !== 'boolean') throw new Error('Invalid introduction setting.');
   if (typeof value.showMonthlyLimitOnExpense !== 'boolean') throw new Error('Invalid monthly limit display setting.');

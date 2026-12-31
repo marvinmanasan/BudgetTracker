@@ -46,5 +46,5 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   words: { alignSelf: 'stretch', alignItems: 'center' },
   name: { fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
-  under: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
+  under: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });

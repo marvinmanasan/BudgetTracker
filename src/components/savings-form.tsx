@@ -2,11 +2,12 @@ import { useCanGoBack, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 import { BulsaScreen } from './bulsa-screen';
-import { BackButton, Field, ReadState, useUI } from './bulsa-form';
+import { Field, ReadState, useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
 import { AmountCard, Chip, DateChip, Icons } from './bulsa-ui';
 import { useSaveAction } from '../hooks/use-ledger';
 import { useDiscardGuard } from '../hooks/use-discard-guard';
+import { ScreenTop } from './screen-top';
 import { showSavedMessage } from './saved-toast';
 import { newRecordId } from '../lib/form-money';
 import { parseAmountToCentavos } from '../lib/money';
@@ -71,12 +72,9 @@ export function SavingsForm({ initial, contribution = false, loading, readError,
     else router.replace('/savings');
   }
   const missingGoal = contribution && !original;
-  return <BulsaScreen header={<BackButton disabled={busy} />}
+  return <BulsaScreen header={<ScreenTop title={contribution ? 'Record savings' : original ? 'Edit goal' : 'New goal'} disabled={busy} />}
     footer={missingGoal ? null : <BulsaButton title={busy ? 'Saving…' : 'Save'} accessibilityLabel={contribution ? 'Save Savings Record' : 'Save Savings Goal'} disabled={blocked} onPress={() => void save()} />}>
-    <View style={{ gap: 4 }}>
-      {contribution && !!original && <Text style={ui.caption}>{original.title}</Text>}
-      <Text accessibilityRole="header" style={ui.title}>{contribution ? 'Record savings' : original ? 'Edit goal' : 'New goal'}</Text>
-    </View>
+    {contribution && !!original && <Text style={ui.caption}>{original.title}</Text>}
     {(loading || !!readError) && <ReadState loading={loading} error={readError} retry={retry} />}
     {missingGoal ? <Text style={ui.body}>Set a savings goal first.</Text> : <>
       {!contribution && <Field label="Goal name" value={title} onChangeText={value => { setTitle(value); clearMessages(); }} editable={!blocked} />}

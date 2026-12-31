@@ -3,14 +3,15 @@ import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useCanGoBack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BulsaScreen } from '../components/bulsa-screen';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSwitch } from '../components/bulsa-switch';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { AmountCard, Chip, DateChip, IconTile, Icons, InfoHint, SegmentedControl, type Segment } from '../components/bulsa-ui';
+import { AmountCard, DateChip, IconTile, Icons, InfoHint, SegmentedControl, type Segment } from '../components/bulsa-ui';
 import { CategoryPicker } from '../components/category-picker';
 import { CenteredPopup } from '../components/centered-popup';
 import { ConfirmPopup } from '../components/confirm-popup';
+import { ScreenTop } from '../components/screen-top';
 import { showSavedMessage } from '../components/saved-toast';
 import { HeaderDeleteButton } from '../components/header-delete-button';
 import { useBulsaLook, useBulsaTheme } from '../hooks/use-bulsa-theme';
@@ -27,23 +28,20 @@ import { limitAllocations, limitWindow, recurringLimit, validateLimitAllocations
 import { deleteSpendingLimit, limitReplacedBy, saveSpendingLimit } from '../storage/spending-limits';
 
 export default function SpendingLimitScreen() {
-  // cadence=Custom comes from "Custom dates"; amount comes from the Monthly Limit screen;
+  // amount comes from the Monthly Limit screen;
   // edit=categories opens an existing limit straight on its category limits (Budgets › Category limits).
-  const { id, amount: startingAmount, cadence: startingCadence, edit } = useLocalSearchParams<{ id?: string; amount?: string; cadence?: string; edit?: string }>();
+  const { id, amount: startingAmount, edit } = useLocalSearchParams<{ id?: string; amount?: string; edit?: string }>();
   const state = useSpendingLimits();
   const initial = state.rules.find(rule => rule.id === id);
   if (state.error || state.loading && !initial || id && !initial) {
-    return <BulsaScreen header={<BackButton />}><ReadState loading={state.loading}
+    return <BulsaScreen header={<ScreenTop title={id ? 'Review limit' : 'New limit'} />}><ReadState loading={state.loading}
       error={state.error || (!state.loading ? 'This limit is no longer available.' : '')} retry={state.reload} /></BulsaScreen>;
   }
-  return <LimitForm key={id ?? 'new'} initial={initial} rules={state.rules} startingAmount={startingAmount} startCustom={startingCadence === 'Custom'} editCategories={!!initial && edit === 'categories'} />;
+  return <LimitForm key={id ?? 'new'} initial={initial} rules={state.rules} startingAmount={startingAmount} editCategories={!!initial && edit === 'categories'} />;
 }
 
 const CADENCES: Segment<LimitCadence>[] = [
-  { value: 'Daily', label: 'Daily', icon: { ios: 'sun.max', android: 'light_mode', web: 'light_mode' } },
-  { value: 'Weekly', label: 'Weekly', icon: { ios: 'calendar.day.timeline.left', android: 'view_week', web: 'view_week' } },
-  { value: 'Monthly', label: 'Monthly', icon: Icons.calendar },
-  { value: 'Custom', label: 'Custom', icon: { ios: 'arrow.left.and.right', android: 'date_range', web: 'date_range' } },
+  { value: 'Daily', label: 'Daily' }, { value: 'Weekly', label: 'Weekly' }, { value: 'Monthly', label: 'Monthly' }, { value: 'Custom', label: 'Custom' },
 ];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "Dec 10" (this year) or "Jan 3, 2027". */
@@ -76,7 +74,7 @@ function followRenames(rows: LimitAllocation[], renames?: ReadonlyMap<string, st
 // Existing limits open on Review; each Edit link opens the edit screen and Review returns.
 // Back from an edit that started on Review: unchanged returns to Review silently; changed asks
 // "Discard Changes?" first (Keep Editing stays; Discard Changes restores Review as it was).
-function LimitForm({ initial, rules, startingAmount, startCustom = false, editCategories = false }: { initial?: SpendingLimit; rules: SpendingLimit[]; startingAmount?: string; startCustom?: boolean; editCategories?: boolean }) {
+function LimitForm({ initial, rules, startingAmount, editCategories = false }: { initial?: SpendingLimit; rules: SpendingLimit[]; startingAmount?: string; editCategories?: boolean }) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const ui = useUI();
@@ -86,7 +84,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const { symbolFor, renames: allRenames } = useCategoryIcons();
   const { busy, error, run, clearError } = useSaveAction();
   const [id] = useState(() => newRecordId('limit'));
-  const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? (startCustom ? 'Custom' : 'Monthly'));
+  const [cadence, setCadence] = useState<LimitCadence>(initial?.cadence ?? 'Monthly');
   const [amount, setAmount] = useState(initial ? centavosInput(initial.limitCentavos) : startingAmount ?? '');
   const [start, setStart] = useState(displayDate(initial?.startDate ?? today));
   // User decision (2026-12): a new custom range ends at the end of this month by default.
@@ -98,7 +96,6 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   const [category, setCategory] = useState('');
   const [categoryAmount, setCategoryAmount] = useState('');
   const [categoryBusy, setCategoryBusy] = useState(false);
-  const [showCategories, setShowCategories] = useState(editCategories);
   const [adding, setAdding] = useState(false);
   const [issue, setIssue] = useState('');
   const [step, setStep] = useState<'edit' | 'review'>(initial && !editCategories ? 'review' : 'edit');
@@ -167,7 +164,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     }
     let rows: LimitAllocation[];
     try { rows = validateLimitAllocations(value, categoryDraft()); }
-    catch (cause) { showIssue(cause, 'Check the category limits.'); setShowCategories(true); return; }
+    catch (cause) { showIssue(cause, 'Check the category limits.'); return; }
     setAllocations(rows); setCategory(''); setCategoryAmount(''); setAdding(false);
     setIssue(''); setSnapshot(null); setReturnToReview(false); setStep('review');
   }
@@ -175,7 +172,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
   function edit(section?: 'categories') {
     setSnapshot({ amount, cadence, start, end, allocations });
     clearMessages(); setReturnToReview(true); setStep('edit');
-    if (section === 'categories') { setShowCategories(true); setAdding(allocations.length === 0); }
+    if (section === 'categories') setAdding(allocations.length === 0);
   }
 
   // Drops an edit started on Review: restores the snapshot and shows Review as it was.
@@ -216,7 +213,7 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     // Validate once here; the same rows are saved below.
     let rows: ReturnType<typeof validateLimitAllocations>;
     try { rows = validateLimitAllocations(limitCentavos, allocations); }
-    catch (cause) { showIssue(cause, 'Check the category limits.'); setShowCategories(true); setStep('edit'); setReturnToReview(false); return; }
+    catch (cause) { showIssue(cause, 'Check the category limits.'); setStep('edit'); setReturnToReview(false); return; }
     let found: SpendingLimit | undefined;
     const success = await run(async () => {
       const custom = cadence === 'Custom';
@@ -268,20 +265,19 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
       onConfirm={() => void saveLimit(replacing)} onKeep={() => { clearError(); setReplacing(null); }} />}
     {discardPopup}
   </>;
-  const header = <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-    <BackButton disabled={busy || (step === 'edit' && categoryBusy)} onPress={() => { if (!stepBack()) { if (canGoBack) router.back(); else router.replace('/budgets'); } }} />
+  const header = <ScreenTop title={step === 'review' ? 'Review limit' : initial ? 'Edit limit' : 'New limit'} disabled={busy || (step === 'edit' && categoryBusy)}
+    onBack={() => { if (!stepBack()) { if (canGoBack) router.back(); else router.replace('/budgets'); } }}>
     {initial && <HeaderDeleteButton accessibilityLabel="Delete spending limit" accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => { clearError(); setConfirmDelete(true); }} />}
-  </View>;
+  </ScreenTop>;
 
   if (step === 'review') return <BulsaScreen header={header}
     footer={<BulsaButton title={busy ? 'Saving…' : 'Save Limit'} disabled={busy} onPress={() => void saveLimit()} />}>
-    <Text accessibilityRole="header" style={ui.title}>Review limit</Text>
-    <View style={[ui.card, { paddingHorizontal: 16, paddingVertical: 0, gap: 0 }]}>
+    <View style={[ui.card, { paddingVertical: 3, gap: 0 }]}>
       <ReviewRow label="Amount" strong value={parsedAmount === null ? amount || 'Not set' : formatCentavos(parsedAmount)} disabled={busy} onEdit={() => edit()} />
       <ReviewRow label="Repeats" value={timelineText} disabled={busy} onEdit={() => edit()} />
       <ReviewRow last label="Categories" value={allocations.length ? allocations.map(row => `${row.category} · ${formatCentavos(row.limitCentavos)}`).join('\n') : 'None'} disabled={busy} onEdit={() => edit('categories')} />
     </View>
-    <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }]}>
+    <View style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10 }]}>
       <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>Show on expense form</Text>
       <BulsaSwitch accessibilityLabel="Show on expense form" accessibilityHint="Saved with the limit" value={showOnExpense} disabled={saving || busy}
         onValueChange={withInteractionSound(value => { setShowOnExpense(value); clearError(); }, 'toggle')} />
@@ -291,18 +287,13 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     {popups}
   </BulsaScreen>;
 
-  const categoriesOpen = showCategories || allocations.length > 0;
   return <BulsaScreen header={header}
     footer={<BulsaButton title="Review" disabled={busy || categoryBusy} onPress={review} />}>
-    <Text accessibilityRole="header" style={ui.title}>{initial ? 'Edit limit' : 'New limit'}</Text>
     <AmountCard label="Limit" value={amount} onChangeText={value => { setAmount(value); clearMessages(); }} editable={!busy} autoFocus={!initial} />
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Repeats</Text>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Repeats</Text>
       <SegmentedControl label="Repeats" options={cadences} value={cadence} disabled={busy} onChange={value => { setCadence(value); clearMessages(); }} />
-      {pastRecurring || window ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BulsaSymbol name={Icons.calendar} size={16} tintColor={colors.muted} accessible={false} />
-        <Text style={[ui.caption, { flexShrink: 1 }]}>{pastRecurring ? timelineText : startsText}</Text>
-      </View> : null}
+      {pastRecurring || window ? <Text style={ui.caption}>{pastRecurring ? timelineText : startsText}</Text> : null}
     </View>
     {!pastRecurring && !window && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
       <View style={{ flexGrow: 1, flexBasis: 140 * fontScale, minWidth: 0 }}>
@@ -314,16 +305,15 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
     </View>}
     {initial && initial.cadence !== 'Custom' && cadence === 'Custom' && <InfoHint text="Your recurring limit resumes after these dates." />}
 
-    {!categoriesOpen ? <View style={{ alignItems: 'flex-start' }}>
-      <Chip kind="add" label="Limit a category (optional)" disabled={busy} onPress={() => { setShowCategories(true); setAdding(true); }} />
-    </View> : <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Categories</Text>
-      {allocations.map(row => <View key={row.category} style={[ui.card, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 16, paddingRight: 4 }]}>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Limit a category (optional)</Text>
+      {allocations.length > 0 && <View style={[ui.card, { paddingVertical: 3, paddingRight: 6, gap: 0 }]}>{allocations.map((row, index) => <View key={row.category}
+        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderColor: colors.track }}>
         <Pressable accessibilityRole="button" accessibilityLabel={'Edit limit for ' + row.category} disabled={busy}
           onPress={withInteractionSound(() => { setCategory(row.category); setCategoryAmount(centavosInput(row.limitCentavos)); setAdding(true); clearMessages(); })}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 12, opacity: pressed ? 0.65 : 1 })}>
           <IconTile icon={symbolFor(row.category)} />
-          <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '500' }]}>{row.category}</Text>
+          <Text style={[ui.body, { flexGrow: 1, flexShrink: 1, fontWeight: '600' }]}>{row.category}</Text>
           <Text style={[ui.body, { fontWeight: '600' }]}>{formatCentavos(row.limitCentavos)}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Remove limit for ' + row.category} disabled={busy}
@@ -331,15 +321,13 @@ function LimitForm({ initial, rules, startingAmount, startCustom = false, editCa
           style={({ pressed }) => ({ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.65 : 1 })}>
           <BulsaSymbol name={Icons.close} size={20} tintColor={colors.muted} accessible={false} />
         </Pressable>
-      </View>)}
+      </View>)}</View>}
       {adding ? <View style={{ gap: 16 }}>
         <CategoryPicker kind="expense" value={category} onChange={value => { setCategory(value); clearMessages(); }} disabled={busy} onBusyChange={setCategoryBusy} />
         <AmountCard label="Category limit" value={categoryAmount} onChangeText={value => { setCategoryAmount(value); clearMessages(); }} editable={!busy} />
         <BulsaButton secondary disabled={busy || categoryBusy || !category} title="Add Category Limit" onPress={applyCategory} />
-      </View> : <View style={{ alignItems: 'flex-start' }}>
-        <Chip kind="add" label="Add category" disabled={busy} onPress={() => { setAdding(true); clearMessages(); }} />
-      </View>}
-    </View>}
+      </View> : <BulsaButton secondary icon={Icons.plus} title="Add category" disabled={busy} onPress={() => { setAdding(true); clearMessages(); }} />}
+    </View>
     {messages}
     {confirmDiscard && <CenteredPopup plain onClose={() => setConfirmDiscard(false)} footer={<>
       <BulsaButton title="Keep Editing" onPress={() => setConfirmDiscard(false)} />

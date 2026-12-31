@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BulsaButton } from '../components/bulsa-button';
-import { BackButton, ReadState, RefreshError, useUI } from '../components/bulsa-form';
+import { ReadState, RefreshError, useUI } from '../components/bulsa-form';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { RealMoney } from '../components/flow-parts';
-import { ManageIcons } from '../components/manage-row';
 import { PaydayCard, PaydayDivider, PaydaySwitch } from '../components/payday-rows';
+import { ScreenTop } from '../components/screen-top';
 import { SewnBar } from '../components/stitches';
+import { CARD_PADDING } from '../constants/shape';
 import { useBudgetPeriods } from '../hooks/use-budget-periods';
 import { useBulsaTheme } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -21,8 +22,6 @@ import { NO_WARNINGS } from '../lib/limit-warnings';
 import { formatCentavos } from '../lib/money';
 import type { LimitWarnings } from '../lib/preferences';
 import { feedback } from '../services/feedback';
-
-const percent = { ios: 'percent', android: 'percent', web: 'percent' } as const;
 
 /** When Bulsa speaks up before a spending limit is used up. */
 export default function LimitWarningsScreen() {
@@ -47,15 +46,14 @@ export default function LimitWarningsScreen() {
   catch (cause) { broken = cause instanceof Error ? cause.message : 'Could not calculate spending.'; }
   // The month's own limit is named after the month, as on Budgets.
   const name = limit?.name === 'Monthly limit' ? `${monthName(today.slice(0, 7)).split(' ')[0]} limit` : limit?.name;
-  const at = (share: number) => limit && limit.limitCentavos > 0 ? `${formatCentavos(Math.round(limit.limitCentavos * share / 100))} spent` : 'Of the limit in use';
+  const at = (share: number) => limit && limit.limitCentavos > 0 ? `${formatCentavos(Math.round(limit.limitCentavos * share / 100))} of ${formatCentavos(limit.limitCentavos)}` : 'Of the limit in use';
   const left = limit?.leftCentavos ?? 0;
-  return <BulsaScreen header={<BackButton />}>
-    <Text accessibilityRole="header" style={ui.title}>Early Warnings</Text>
+  return <BulsaScreen header={<ScreenTop title="Early warnings" />}>
     <RefreshError error={sources.find(part => part.staleError)?.staleError ?? ''} retry={reload} />
     {!ready || error || broken ? <ReadState loading={!error && !broken} error={error || broken} retry={reload} /> : limit ? <View style={[ui.card, styles.limit]}>
       <View accessible style={styles.left}>
         <Text style={ui.caption}>{name}</Text>
-        <RealMoney centavos={Math.abs(left)} size={36} lineHeight={40} centsSize={24} centsOpacity={0.8} color={left < 0 ? C.warning : C.text} maxWidth={contentWidth - 32} />
+        <RealMoney centavos={Math.abs(left)} size={32} lineHeight={38} centsSize={20} centsOpacity={0.8} color={left < 0 ? C.warning : C.text} maxWidth={contentWidth - 2 * CARD_PADDING} />
         <Text style={ui.caption}>{left < 0 ? 'over' : 'left to spend of'} {formatCentavos(limit.limitCentavos)}</Text>
       </View>
       <SewnBar value={limit.spentCentavos} whole={limit.limitCentavos} label={`${name} used`} color={C.progress} trackColor={C.track} overColor={C.warning} marks={[...settings.at80 ? [80] : [], ...settings.at90 ? [90] : []]} />
@@ -67,15 +65,15 @@ export default function LimitWarningsScreen() {
     <View style={styles.section}>
       <Text accessibilityRole="header" style={ui.heading}>Tell me when I reach</Text>
       <PaydayCard>
-        <PaydaySwitch icon={percent} hue="gold" title="80%" text={at(80)} value={settings.at80} onChange={at80 => void change({ at80 })} />
-        <PaydayDivider />
-        <PaydaySwitch icon={percent} hue="orange" title="90%" text={at(90)} value={settings.at90} onChange={at90 => void change({ at90 })} />
+        <PaydaySwitch icon={null} title="80%" text={at(80)} value={settings.at80} onChange={at80 => void change({ at80 })} />
+        <PaydayDivider full />
+        <PaydaySwitch icon={null} title="90%" text={at(90)} value={settings.at90} onChange={at90 => void change({ at90 })} />
       </PaydayCard>
     </View>
     <View style={styles.section}>
       <Text accessibilityRole="header" style={ui.heading}>Also watch</Text>
       <PaydayCard>
-        <PaydaySwitch icon={ManageIcons.categories} hue="plum" title="Category limits" text="Warns for each category with a limit" value={settings.categories} onChange={categories => void change({ categories })} />
+        <PaydaySwitch icon={null} title="Category limits" text="Warns for each category with a limit" value={settings.categories} onChange={categories => void change({ categories })} />
       </PaydayCard>
     </View>
     {failed && <Text accessibilityLiveRegion="polite" style={ui.error}>Could not save. Please try again.</Text>}
@@ -84,7 +82,7 @@ export default function LimitWarningsScreen() {
 }
 
 const styles = StyleSheet.create({
-  limit: { padding: 16, gap: 16 },
+  limit: { gap: 12 },
   left: { gap: 4 },
-  section: { gap: 16, marginTop: 8 },
+  section: { gap: 10 },
 });

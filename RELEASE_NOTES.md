@@ -1,5 +1,41 @@
 # Bulsa Release Notes
 
+## 3.2.0 — Android Build 29
+
+Released January 1, 2027. It holds everything of 3.1.1 (build 27) and of the first test build of 3.2.0 (build 28), which were never published.
+
+### Android Release
+
+- APK: `Bulsa-3.2.0.apk`, package `com.marvinmanasan.bulsa`, version 3.2.0, Android build 29; 61,103,092 bytes.
+- SHA-256: `98B1CD7C18080695EE6E88201CE37B7C476A34EA2D5201C3B1D832C7214E776C`.
+- Built on GitHub from source commit `ec6cf2b286682f7283d92875af11c957f40ea77a`, [run 52994931113](https://github.com/marvinmanasan/BudgetTracker/actions/runs/52994931113).
+- Signed with the same key as the earlier published APKs.
+- [Download from GitHub Releases](https://github.com/marvinmanasan/BudgetTracker/releases/tag/v3.2.0). The tag `v3.2.0` is on the build commit.
+
+### What Is New
+
+Save a backup before updating.
+
+- **Fits your phone:** Bulsa sizes itself to the width of the screen, so small and large phones show the same layout. Settings has **Size**: Auto, Compact or Comfortable.
+- **Quick add on the home screen:** a widget saves an expense with one tap, with Undo on the widget. With App Lock on, the tap opens Bulsa and asks first. It never shows a balance.
+- **Another price, just once:** hold a quick add. Its usual price stays.
+- **Sums in the amount:** type 45, tap +, type 30.
+- **Spent today** stands under Total Budget. After the same expense three times, Bulsa offers a quick add for it.
+- **Phone reminders for bills**, off until you turn them on in Bills: about 9 AM, the day before and on the day, without amounts.
+- **Export to a spreadsheet** in Backup and Restore, as a CSV file.
+- Less scrolling: Search, Filters and Select share a row in Activity, the tiles in Budgets are half as tall, wallets without a balance share one row, and a month without a limit takes one line.
+- Two new Android permissions: notifications (asked only when you turn on phone reminders) and restoring those reminders after a restart. A third lets the widget finish saving.
+- **Capiz**, a third theme: pale shell and deep sea green, light and dark. Your theme stays as it is until you choose another.
+- **Pocket or card:** keep Total Budget in a pocket, or on a card that shows how much each wallet holds.
+- A softer layout in every theme: rounder cards, one light shadow, a floating tab bar, and pop-ups that come up from below.
+- Bigger bills in the pocket, with a peso sign.
+- The spending limit card is smaller, with its link beside the amount.
+- Make a new category while you add or change a quick add.
+- Switching between List, Summary and Calendar in Activity is smoother, and Calendar also says the income of the chosen day.
+- With large text, a review always shows the full amount with its cents, headings are no longer cut off at the bottom, and Calendar shows − and + under a day in place of tiny figures.
+- Buttons no longer lose their last word on some phones.
+- Your records are the same as before.
+
 ## 3.1.0 — Android Build 26
 
 Released December 31, 2026.

@@ -31,6 +31,6 @@ export function CategoryBudgetPanel({ data, month, tile = false }: { data: Ledge
   const open = () => router.push({ pathname: '/category-limits', params: { month } });
   if (tile) return <FeatureTile icon={ManageIcons.categories} title="Category limits" value={loading && !error ? '' : none ? 'Set a limit first' : summary} warning={!!over && !error} onPress={open} />;
   return <View onLayout={event => { setLastHeight(event.nativeEvent.layout.height); }}>
-    <ManageRow icon={ManageIcons.categories} title="Monthly category limits" value={summary} warning={!!over && !error} onPress={open} />
+    <ManageRow title="Monthly category limits" value={summary} warning={!!over && !error} onPress={open} />
   </View>;
 }

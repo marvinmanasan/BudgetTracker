@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { PocketLook } from '../constants/fabrics';
-import { Pocket, PocketFace } from './pocket';
+import { BILLS_ABOVE } from './bills';
+import { CapizGlow } from './capiz-art';
+import { Pocket, PocketFace, pocketShape } from './pocket';
 
 /** One fabric turning into another. */
 export const FABRIC_FADE = { duration: 260, easing: Easing.bezier(0.25, 0.1, 0.25, 1) } as const;
@@ -13,7 +15,10 @@ function NewFace({ look, width, height }: { look: PocketLook; width: number; hei
   const fade = useAnimatedStyle(() => ({ opacity: seen.get() }));
   // The pocket below already throws the shadow.
   const face = useMemo(() => ({ ...look, shadow: 'transparent' }), [look]);
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}><PocketFace look={face} width={width} height={height} /></Animated.View>;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: BILLS_ABOVE }, fade]}>
+    <PocketFace look={face} width={width} height={height} />
+    {!look.image && <CapizGlow width={width} shape={pocketShape(width, height)} dark={look.dark} hidden={false} />}
+  </Animated.View>;
 }
 
 /** The pocket above the fabrics. Another fabric fades in over the one before it. */

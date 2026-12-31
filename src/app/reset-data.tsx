@@ -9,11 +9,13 @@ import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaButton } from '../components/bulsa-button';
 import { BulsaSwitch } from '../components/bulsa-switch';
 import { BulsaSymbol } from '../components/bulsa-symbol';
-import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ReadState, useUI } from '../components/bulsa-form';
 import { Chip, ChipGrid, IconTile, Icons, walletIdIcon, type SymbolName } from '../components/bulsa-ui';
+import { ScreenTop } from '../components/screen-top';
 import { MoneyReview } from '../components/money-review';
 import { UndoNotice } from '../components/undo-notice';
 import { showSavedMessage } from '../components/saved-toast';
+import { SHAPE } from '../constants/shape';
 import { useLedger, useSaveAction } from '../hooks/use-ledger';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useTransactionUndo } from '../hooks/use-transaction-undo';
@@ -38,7 +40,7 @@ function CheckChip({ label, icon, selected, disabled, onPress, accessibilityLabe
   const { colors: C } = useBulsaLook();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: selected, disabled }} disabled={disabled} hitSlop={2} onPress={withInteractionSound(onPress)}
     style={({ pressed }) => ({
-      minHeight: 48, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+      minHeight: 48, paddingHorizontal: selected ? 13 : 14, paddingVertical: 6, borderRadius: SHAPE.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
       backgroundColor: selected ? C.selected : C.surface, borderWidth: selected ? 2 : 1, borderColor: selected ? C.accent : C.track, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     })}>
     <BulsaSymbol name={selected ? Icons.check : icon} size={selected ? 16 : 18} tintColor={C.accent} accessible={false} />
@@ -107,14 +109,13 @@ export default function ResetSelectedData() {
       if (router.canGoBack()) router.back(); else router.replace('/');
     }
   }
-  return <BulsaScreen header={<BackButton disabled={blocked} />}
+  return <BulsaScreen header={<ScreenTop title="Reset Selected Data" disabled={blocked} />}
     footer={data && !readError ? <>
       {/* Beside the button: at the end of the page it was below the fold, so a tap seemed to do nothing. */}
       {!!validation && <Text accessibilityLiveRegion="polite" style={ui.error}>{validation}</Text>}
       <BulsaButton title="Preview Selection" disabled={blocked || !!undo.record} onPress={prepare} />
     </> : undefined}>
     <Animated.View entering={stepEntrance} style={{ gap: 16 }}>
-    <Text accessibilityRole="header" style={ui.title}>Reset Selected Data</Text>
     <UndoNotice onRestored={() => void reload(true)} />
     {undo.record && <Text style={ui.caption}>Restore or dismiss the pending transaction Undo first.</Text>}
     {(!data && loading) || readError ? <ReadState loading={loading} error={readError} retry={() => void reload()} /> : !data ? null : <>
@@ -151,14 +152,14 @@ export default function ResetSelectedData() {
       </>}
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </CenteredPopup>}
-    <View style={[ui.card, { gap: 12, padding: 16 }]}>
+    <View style={[ui.card, { gap: 14 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <BulsaSymbol name={Icons.info} size={18} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
         <Text style={[ui.caption, { flex: 1, minWidth: 0 }]}>For a wrong balance, use Adjust Balance and keep your correct transactions. Choose records below only when you want to remove them.</Text>
       </View>
       <BulsaButton secondary title="Manage Wallet Balances" disabled={blocked} onPress={() => router.goToTab('/wallets')} />
     </View>
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Choose Where</Text>
       <ChipGrid max={2} minItemWidth={140}>
         {(['wallet', 'all'] as const).map(value => <Chip key={value} icon={value === 'wallet' ? Icons.wallet : Icons.list} selected={scope === value}
@@ -171,13 +172,13 @@ export default function ResetSelectedData() {
       </ChipGrid>}
       {scope === 'all' && <Text style={ui.body}>Includes every hidden or excluded wallet.</Text>}
     </View>
-    {scope && <View style={{ gap: 12 }}>
+    {scope && <View style={{ gap: 10 }}>
       <Text accessibilityRole="header" style={ui.heading}>Choose What to Remove</Text>
       <ChipGrid max={2} minItemWidth={140}>
         {(['expenses', 'income', 'transfers', 'adjustments'] as const).map(kind => <CheckChip key={kind} label={kindLabels[kind]} icon={kindIcons[kind]} selected={kinds[kind]}
           accessibilityLabel={`Remove ${kind}`} disabled={blocked} onPress={() => { setKinds(previous => ({ ...previous, [kind]: !previous[kind] })); setStarting(false); setValidation(''); }} />)}
       </ChipGrid>
-      <View style={[ui.card, { gap: 12, padding: 16 }]}>
+      <View style={[ui.card, { gap: 12 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconTile icon={Icons.wallet} />
           <Text style={[ui.body, { flex: 1, minWidth: 0, fontWeight: '600' }]}>Starting Balances</Text>
@@ -189,7 +190,7 @@ export default function ResetSelectedData() {
         <Text style={ui.caption}>Available only when all linked financial history is selected. Otherwise starting balances stay saved.{scope === 'all' ? ' For All Wallets this is a full reset: it also removes your no-spend days and patches.' : ''}</Text>
       </View>
     </View>}
-    <View style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16 }]}>
+    <View style={[ui.card, { flexDirection: 'row', alignItems: 'flex-start', gap: 12 }]}>
       <BulsaSymbol name={Icons.info} size={18} tintColor={C.accent} accessible={false} style={{ marginTop: 2 }} />
       <Text style={[ui.body, { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 24 }]}>After choosing where and what to remove, tap Preview Selection to review the affected records and balances. Nothing is deleted until you confirm.</Text>
     </View>

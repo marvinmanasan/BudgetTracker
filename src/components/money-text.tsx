@@ -19,9 +19,10 @@ export type AmountFont = {
   baseline: number;
 };
 const MEASURES: Record<ThemeStyle, Omit<AmountFont, 'family'>> = {
-  // Familjen Grotesk 700 and Bitter 700, read from the font files (tabular digits).
+  // Familjen Grotesk 700, Bitter 700 and Figtree 600, read from the font files (tabular digits).
   stitched: { digit: 0.5667, peso: 0.6167, comma: 0.25, dot: 0.25, bullet: 0.325, sign: 0.5667, baseline: 0.4 },
   denim: { digit: 0.63, peso: 0.697, comma: 0.244, dot: 0.233, bullet: 0.424, sign: 0.546, baseline: 0.335 },
+  capiz: { digit: 0.629, peso: 0.648, comma: 0.245, dot: 0.232, bullet: 0.476, sign: 0.629, baseline: 0.35 },
 };
 const fonts = new Map<string, AmountFont>();
 /** The amount font of a theme. Pass the loaded family name; the same object comes back for the same choice. */
@@ -31,14 +32,6 @@ export function amountFont(style: ThemeStyle, family?: string): AmountFont {
   if (!font) { font = { family, ...MEASURES[style] }; fonts.set(key, font); }
   return font;
 }
-
-/** Sizes of the big amount on a pocket. */
-export const POCKET_AMOUNT = { size: 42, lineHeight: 48, centsSize: 28 } as const;
-/** Moves the big amount so the gaps above and below it look equal: the two fonts sit differently in their line. */
-export const POCKET_AMOUNT_SHIFT: Record<ThemeStyle, { overview: number; wallets: number }> = {
-  stitched: { overview: -4, wallets: -6 },
-  denim: { overview: 0, wallets: -2 },
-};
 
 const LETTER_SPACING = -0.01; // em
 

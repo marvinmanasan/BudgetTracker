@@ -4,6 +4,7 @@ import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import { displayDate } from '../lib/display-date';
 import { patchProgress, seasonText, shownPatches, type Patch, type PatchFacts } from '../lib/patches';
+import { CARD_PADDING } from '../constants/shape';
 import { estimateTextWidth, fitColumns } from '../lib/responsive';
 import type { EarnedPatch, PatchId } from '../types/daily';
 import { friendlyDate } from './bulsa-ui';
@@ -32,11 +33,6 @@ export function useMovingPatches(earned: readonly EarnedPatch[]) {
 }
 
 const inRows = (patches: readonly Patch[], columns: number) => Array.from({ length: Math.ceil(patches.length / columns) }, (_, at) => patches.slice(at * columns, (at + 1) * columns));
-function rowsOf(patches: readonly Patch[], columns: number): Patch[][] {
-  // Three across: the all-year patches, as drawn, and the seasons on their own row.
-  if (columns === 3) return [...inRows(patches.filter(patch => !patch.months), 3), patches.filter(patch => patch.months)];
-  return inRows(patches, columns);
-}
 
 /** Every patch on one cloth. */
 export const PatchCollection = memo(function PatchCollection({ earned, facts, today, sewing, onSew }: {
@@ -46,11 +42,11 @@ export const PatchCollection = memo(function PatchCollection({ earned, facts, to
   const { contentWidth, fontScale } = useResponsive();
   const [asked, setAsked] = useState<PatchId | null>(null);
   const ask = useCallback((id: PatchId) => setAsked(now => now === id ? null : id), []);
-  const available = contentWidth - 32;
+  const available = contentWidth - 2 * CARD_PADDING;
   const columns = fitColumns({ available, gap: 8, max: 3, minItemWidth: estimateTextWidth('Saranggola', 14, fontScale) });
   const size = Math.min(88, Math.floor((available - 16) / 3));
   return <PatchPanel style={styles.rows}>
-    {rowsOf(shownPatches(earned), columns).map(row => <View key={row[0].id} style={[styles.row, row.length === 2 && styles.pair]}>
+    {inRows(shownPatches(earned), columns).map(row => <View key={row[0].id} style={styles.row}>
       {row.map(patch => {
         const state = patchState(patch.id, earned, sewing), place = state === 'place', telling = place && asked === patch.id;
         const progress = place && facts ? patchProgress(patch.id, facts, today) : '';
@@ -60,6 +56,8 @@ export const PatchCollection = memo(function PatchCollection({ earned, facts, to
             label={whole} text={state === 'sewn' ? sewnText(patch.id, earned, today) : telling ? whole : seasonText(patch.id, today) || progress} />
         </View>;
       })}
+      {/* Keeps the last row in the same columns. */}
+      {row.length < columns && <View style={{ flex: columns - row.length, marginLeft: 8 * (columns - row.length - 1) }} />}
     </View>)}
   </PatchPanel>;
 });
@@ -109,9 +107,8 @@ export function FirstPatch({ facts }: { facts: PatchFacts | null }) {
 const styles = StyleSheet.create({
   rows: { gap: 20 },
   row: { flexDirection: 'row', gap: 8 },
-  pair: { gap: 10 },
   item: { flex: 1, minWidth: 0 },
-  part: { gap: 16, marginTop: 8 },
+  part: { gap: 10 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   stacked: { flexDirection: 'column' },
   firstWords: { flex: 1, minWidth: 0, gap: 12 },
@@ -122,7 +119,7 @@ const styles = StyleSheet.create({
   stitch: { flex: 1, height: 6, borderRadius: 3 },
   light: { position: 'absolute', left: 3, right: 3, top: 1, height: 1.5, borderRadius: 0.75, backgroundColor: 'rgba(255,255,255,0.4)' },
   sewn: { boxShadow: '0px 1.5px 0px rgba(0,0,0,0.38)' },
-  list: { gap: 0, paddingVertical: 0, paddingHorizontal: 16 },
+  list: { gap: 0, paddingVertical: 0, paddingHorizontal: CARD_PADDING },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   between: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
   lineWords: { flex: 1, minHeight: 72, paddingVertical: 12, justifyContent: 'center' },

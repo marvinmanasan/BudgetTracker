@@ -18,13 +18,14 @@ import { feedback, typingSound, withInteractionSound } from '../services/feedbac
 import { PAYDAY_CADENCES, type PaydayCadence, type PaydayPlan } from '../types/daily';
 import { BudgetCalendar } from './budget-calendar';
 import { BulsaButton } from './bulsa-button';
-import { BackButton, useUI } from './bulsa-form';
+import { useUI } from './bulsa-form';
 import { BulsaScreen } from './bulsa-screen';
 import { BulsaSymbol } from './bulsa-symbol';
 import { Icons } from './bulsa-ui';
 import { ConfirmPopup } from './confirm-popup';
 import { HeaderDeleteButton } from './header-delete-button';
 import { AmountInputRow, PaydayCard, PaydayDivider, PaydayIcons, PaydayRowText, PaydaySwitch, PaydayTile } from './payday-rows';
+import { ScreenTop } from './screen-top';
 import { showSavedMessage } from './saved-toast';
 
 type Draft = { cadence: PaydayCadence; date: string; low: string; showLowFirst: boolean };
@@ -103,43 +104,47 @@ export function PaydayForm({ initial }: { initial: PaydayPlan | null }) {
     {open && <BulsaSymbol name={Icons.chevron} size={20} tintColor={C.muted} accessible={false} />}
   </Pressable>;
 
-  return <BulsaScreen header={<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-    <BackButton disabled={busy} />
+  return <BulsaScreen header={<ScreenTop title="Payday" disabled={busy}>
     {!isNew && <HeaderDeleteButton accessibilityLabel="Clear payday" accessibilityHint="Opens a confirmation" disabled={busy} onPress={() => { clearError(); setClearing(true); }} />}
-  </View>} footer={<View style={{ gap: 12, paddingBottom: 8 }}>
+  </ScreenTop>} footer={<View style={{ gap: 12, paddingBottom: 8 }}>
     {!!error && !clearing && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     <BulsaButton title={busy ? 'Saving…' : 'Save Payday'} disabled={busy} onPress={() => void save()} />
   </View>}>
-    <Text accessibilityRole="header" style={ui.title}>Payday</Text>
-    <Text accessibilityRole="header" style={ui.heading}>How often</Text>
-    <View accessibilityRole="radiogroup" accessibilityLabel="How often" style={[ui.card, { paddingVertical: 4, paddingHorizontal: 16, gap: 0 }]}>
-      {PAYDAY_CADENCES.map((cadence, at) => {
-        const on = draft.cadence === cadence;
-        return <View key={cadence}>
-          {at > 0 && <View style={{ height: 1, marginBottom: -1, marginLeft: 36, backgroundColor: C.track }} />}
-          <Pressable accessibilityRole="radio" accessibilityLabel={CADENCE_NAMES[cadence]} accessibilityState={{ checked: on, disabled: busy }} disabled={busy}
-            onPress={() => { if (!on) { feedback('selection'); change({ cadence }); } }} style={({ pressed }) => ({ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
-            <RadioDot on={on} />
-            <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>{CADENCE_NAMES[cadence]}</Text>
-          </Pressable>
-        </View>;
-      })}
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>How often</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="How often" style={[ui.card, { paddingVertical: 4, gap: 0 }]}>
+        {PAYDAY_CADENCES.map((cadence, at) => {
+          const on = draft.cadence === cadence;
+          return <View key={cadence}>
+            {at > 0 && <View style={{ height: 1, marginBottom: -1, marginLeft: 36, backgroundColor: C.track }} />}
+            <Pressable accessibilityRole="radio" accessibilityLabel={CADENCE_NAMES[cadence]} accessibilityState={{ checked: on, disabled: busy }} disabled={busy}
+              onPress={() => { if (!on) { feedback('selection'); change({ cadence }); } }} style={({ pressed }) => ({ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
+              <RadioDot on={on} />
+              <Text style={[ui.body, { flex: 1, fontWeight: '500' }]}>{CADENCE_NAMES[cadence]}</Text>
+            </Pressable>
+          </View>;
+        })}
+      </View>
     </View>
 
-    <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>{heading}</Text>
-    <PaydayCard>
-      {fixed ? dateRow() : <BudgetCalendar label={heading} value={draft.date} onChange={value => change({ date: value })} disabled={busy} renderTrigger={open => dateRow(typing ? undefined : open)} />}
-      {/* Phones without the calendar type the date, as in every other form. */}
-      {typing && !fixed && <TextInput accessibilityLabel={`${heading} (MM-DD-YYYY)`} value={draft.date} onChangeText={text => { typingSound(draft.date, text); change({ date: text }); }} editable={!busy} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
-        keyboardType="numbers-and-punctuation" style={[ui.input, { marginBottom: 12 }]} />}
-    </PaydayCard>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>{heading}</Text>
+      <PaydayCard>
+        {fixed ? dateRow() : <BudgetCalendar label={heading} value={draft.date} onChange={value => change({ date: value })} disabled={busy} renderTrigger={open => dateRow(typing ? undefined : open)} />}
+        {/* Phones without the calendar type the date, as in every other form. */}
+        {typing && !fixed && <TextInput accessibilityLabel={`${heading} (MM-DD-YYYY)`} value={draft.date} onChangeText={text => { typingSound(draft.date, text); change({ date: text }); }} editable={!busy} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
+          keyboardType="numbers-and-punctuation" style={[ui.input, { marginBottom: 12 }]} />}
+      </PaydayCard>
+    </View>
 
-    <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Petsa de peligro</Text>
-    <PaydayCard>
-      <AmountInputRow title="Low amount" text="For one day" label="Low amount for one day, in pesos" value={draft.low} disabled={busy} onChange={text => change({ low: text })} />
-      <PaydayDivider />
-      <PaydaySwitch title="Warn me" text={`Turn Until sahod red in Budgets when I have less than ${shortPesos(low !== null && low >= 0 ? low : 0)} a day`} value={draft.showLowFirst} disabled={busy} onChange={showLowFirst => change({ showLowFirst })} />
-    </PaydayCard>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Petsa de peligro</Text>
+      <PaydayCard>
+        <AmountInputRow title="Low amount" text="For one day" label="Low amount for one day, in pesos" value={draft.low} disabled={busy} onChange={text => change({ low: text })} />
+        <PaydayDivider />
+        <PaydaySwitch title="Warn me" text={`Turn Until sahod red in Budgets when I have less than ${shortPesos(low !== null && low >= 0 ? low : 0)} a day`} value={draft.showLowFirst} disabled={busy} onChange={showLowFirst => change({ showLowFirst })} />
+      </PaydayCard>
+    </View>
 
     {clearing && <ConfirmPopup title="Clear payday?" message="Your schedule and low amount are removed. Your records stay as they are." confirmLabel={busy ? 'Clearing…' : 'Clear Payday'} keepLabel="Keep Payday" busy={busy} error={error}
       onConfirm={() => void clear()} onKeep={() => setClearing(false)} />}

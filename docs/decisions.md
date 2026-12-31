@@ -2,6 +2,18 @@
 
 Short records of choices that shape Bulsa. Add new entries at the top. Format: decision, why, date or version.
 
+## The app is drawn to the width of the phone (3.2.0)
+
+The owner wanted small phones to look like large ones. Everything is scaled together at the root, so 2,300 sizes in the code stay as designed. This changes the choice of December 10, 2026 below ("text follows the phone font setting"), which kept every text at its size. What was right about it stays: the phone's text size still works without a cap, small text is never drawn under 12 dp, large text turns the shrinking off, and Comfortable brings the old sizes back.
+
+## Our own widget and bill reminders, without a package (3.2.0)
+
+Both need a few lines of Android code. A notification package would add push parts that Bulsa never uses. The widget has no save code of its own: it runs the same JavaScript as a tap in Bulsa, so there is one place that decides about money.
+
+## Activity keeps its three views built (3.1.1)
+
+List, Summary and Calendar stay on the screen together, and only one is seen, touched and read out. Building a view at each switch dropped frames on the owner's phone. The price is some memory while Activity is open. Hidden views are transparent and not `display: none`, because the list would then build its rows again.
+
 ## Finished days keep their star (3.1.0)
 
 A star compares a day's spending with the amount that day had. Recalculating the past after a bill or limit edit took away stars that were already earned. The owner chose that a change counts from that day on. Bulsa saves the old amount only for days that a change would have moved, and not a verdict, so an expense added late still counts. *(December 30, 2026)*
@@ -175,6 +187,10 @@ Merging two record sets can double-count money. Restore replaces all financial r
 Wrong entries are the main risk in a manual tracker. Money changes show their effect on balances first. Edits, deletes, adjustments and resets are refused if records changed since the review. *(early design)*
 
 Three changes save without a review since 3.0.0: a quick add, an alkansya coin and an ipon week. Each is a fixed amount shown on its button, saves in one tap, and has Undo for 5 seconds. With a review they would lose their point. The full forms still have one. *(December 24, 2026)*
+
+## One layout for three themes (2026-12-31)
+
+The owner approved 90 drawings with Capiz as a third theme and wants the same sizes, gaps and positions in all three. A theme changes only color, material and title font, so a screen never checks which one is on. The shadow follows a video the owner liked, a single black layer at 8%, but falls straight down like the light on the stitches. Live blur was left out because it can be slow on Android. The bills carry a peso sign and no number or face, so they are not a copy of real money.
 
 ## Two themes, approved as drawings
 

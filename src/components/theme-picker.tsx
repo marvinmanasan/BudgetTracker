@@ -1,70 +1,51 @@
-import { Pressable, Text, View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
+import { Text, View } from 'react-native';
+import Svg, { ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 import { THEME_COLORS } from '../constants/bulsa';
-import { Motion } from '../constants/motion';
-import { cardShadow } from '../constants/raised';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
+import { estimateTextWidth } from '../lib/responsive';
 import { THEME_STYLES, type ThemeStyle } from '../lib/preferences';
 import { feedback } from '../services/feedback';
-import { SelectionFade } from './motion-views';
+import { Press } from './overview-parts';
 
-const LABELS: Record<ThemeStyle, string> = { stitched: 'Stitched leather', denim: 'Denim pocket' };
-const POCKET = 'M22 34 Q72.5 42 123 34 Q126 34 126 37 V59 Q126 72 113 72 H32 Q19 72 19 59 V37 Q19 34 22 34 Z';
-const LOOKS = {
-  stitched: { grain: require('../../assets/images/grain-leather.png'), light: 1, dark: 0.85, stitch: 'M24 42 V59 Q24 67 32 67 H113 Q121 67 121 59 V42 Q72.5 49 24 42 Z', width: 1.6, dash: '5 4' },
-  denim: { grain: require('../../assets/images/grain-denim.png'), light: 0.8, dark: 0.8, stitch: 'M23.5 41.5 V59 Q23.5 67.5 32 67.5 H113 Q121.5 67.5 121.5 59 V41.5 Q72.5 48 23.5 41.5 Z', width: 1.2, dash: '4 3' },
-} as const;
+const LABELS: Record<ThemeStyle, string> = { stitched: 'Leather', denim: 'Denim', capiz: 'Capiz' };
+const POCKET = 'M1 5 Q32 10 63 5 V31 Q63 47 47 47 H17 Q1 47 1 31 Z';
+const SEAM = 'M5 9.5 V31 Q5 43 17 43 H47 Q59 43 59 31 V9.5 Q32 14 5 9.5 Z';
+const GRAIN = { stitched: require('../../assets/images/grain-leather.png'), denim: require('../../assets/images/grain-denim.png'), capiz: null } as const;
+// The shell squares of Capiz, from the left.
+const SHELL = ['#F8DCCF', '#D6EFE4', '#F4EACB', '#CCE2F1'];
 
-/** A small drawing of Overview in its own look's colors, whatever look is on now. */
+/** A small pocket in its own look's material, whatever look is on now. */
 function Preview({ look, dark }: { look: ThemeStyle; dark: boolean }) {
-  const P = THEME_COLORS[look][dark ? 'dark' : 'light'];
-  const { grain, light, dark: inDark, stitch, width, dash } = LOOKS[look];
+  const P = THEME_COLORS[look][dark ? 'dark' : 'light'], grain = GRAIN[look];
   const clip = `pocket-${look}`; // On the web, IDs are shared by the whole page.
-  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: '100%', aspectRatio: 145 / 104, borderRadius: 12, overflow: 'hidden' }}>
-    <Svg width="100%" height="100%" viewBox="0 0 145 104">
-      <Defs><ClipPath id={clip}><Path d={POCKET} /></ClipPath></Defs>
-      <Rect width={145} height={104} fill={P.background} />
-      <Rect x={19} y={14} width={44} height={6} rx={3} fill={P.text} />
-      <Rect x={46} y={28} width={52} height={20} rx={2} fill="#C3A5DB" />
-      <Path d={POCKET} fill={P.summary} />
-      {/* Two 100 x 100 grain tiles cover the pocket. */}
-      <G clipPath={`url(#${clip})`} opacity={dark ? inDark : light}>
-        <Image href={grain} width={100} height={100} />
-        <Image href={grain} x={100} width={100} height={100} />
-      </G>
-      <Path d={stitch} fill="none" stroke={P.thread} strokeWidth={width} strokeDasharray={dash} strokeLinecap="round" />
-      <Rect x={48} y={54} width={49} height={6} rx={3} fill={P.onSummary} />
-      <Rect x={19} y={80} width={51} height={14} rx={5} fill={P.primary} />
-      <Rect x={75} y={80} width={51} height={14} rx={5} fill={P.surface} stroke={P.ring} strokeWidth={1} />
-    </Svg>
-  </View>;
+  return <Svg width={64} height={48} viewBox="0 0 64 48">
+    <Defs><ClipPath id={clip}><Path d={POCKET} /></ClipPath></Defs>
+    <Path d={POCKET} fill={P.summary} />
+    <G clipPath={`url(#${clip})`}>
+      {grain ? <Image href={grain} width={100} height={100} opacity={0.9} />
+        : SHELL.map((color, at) => <Rect key={color} x={at * 16} width={16} height={48} fill={color} fillOpacity={dark ? 0.75 : 1} />)}
+    </G>
+    {grain && <Path d={SEAM} fill="none" stroke={P.thread} strokeWidth={1.4} strokeDasharray="4 3" strokeLinecap="round" />}
+  </Svg>;
 }
 
-/** The two looks as cards. dark: which color set the previews show. */
+/** The looks side by side. dark: which color set the previews show. */
 export function ThemePicker({ value, dark, disabled = false, onChange }: { value: ThemeStyle; dark: boolean; disabled?: boolean; onChange: (value: ThemeStyle) => void }) {
   const { colors: C } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
-  // The longer label needs about 108 px at normal text size, beside the check (20) and its gap (8).
-  const sideBySide = (contentWidth - 12) / 2 - 20 - 28 >= 108 * Math.max(1, fontScale);
-  return <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={{ flexDirection: sideBySide ? 'row' : 'column', gap: 12 }}>
+  // Inside a card, so its padding is not theirs. With large text each look takes a row.
+  const sideBySide = (contentWidth - 36 - 20) / 3 >= estimateTextWidth('Leather', 14, fontScale, true) + 16;
+  return <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={{ flexDirection: sideBySide ? 'row' : 'column', gap: 10 }}>
     {THEME_STYLES.map(look => {
       const selected = look === value;
-      return <Pressable key={look} accessibilityRole="radio" accessibilityLabel={LABELS[look]} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+      return <Press key={look} accessibilityRole="radio" accessibilityLabel={LABELS[look]} accessibilityState={{ checked: selected, disabled }} disabled={disabled}
         onPress={() => { if (!selected) feedback('selection'); onChange(look); }}
-        style={({ pressed }) => ({ flex: sideBySide ? 1 : undefined, minWidth: 0, padding: 10, gap: 10, borderRadius: 20, backgroundColor: C.surface, boxShadow: cardShadow(C), ...(pressed && Motion.pressWide.look) })}>
-        <Preview look={look} dark={dark} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
-          <Text style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text }}>{LABELS[look]}</Text>
-          <SelectionFade visible={selected}>
-            <Svg width={20} height={20} viewBox="0 0 24 24">
-              <Circle cx={12} cy={12} r={10} fill={C.accent} />
-              <Path d="M7 12.5 L10.5 16 L17 9" fill="none" stroke={C.surface} strokeWidth={2} />
-            </Svg>
-          </SelectionFade>
-        </View>
-        <SelectionFade visible={selected} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 20, borderWidth: 2, borderColor: C.accent }} />
-      </Pressable>;
+        style={{ flex: sideBySide ? 1 : undefined, minWidth: 0, minHeight: 48, paddingVertical: 12, paddingHorizontal: 6, gap: 8, alignItems: 'center', borderRadius: 20,
+          backgroundColor: selected ? C.selected : C.soft, boxShadow: selected ? `inset 0px 0px 0px 2px ${C.accent}` : undefined }}>
+        <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Preview look={look} dark={dark} /></View>
+        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: C.text, textAlign: 'center' }}>{LABELS[look]}</Text>
+      </Press>;
     })}
   </View>;
 }

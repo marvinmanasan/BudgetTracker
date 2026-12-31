@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 const load=require('./load-typescript.cjs').createLoader();
-let focusEffects=[];
+let focusEffects=[],barSpace=0;
 let slots=[],cursor=0,params={wallet:'cash'},routes=[],pending=null;
 const data={wallets:[{id:'cash',name:'Cash',hidden:false,included:true}],changes:[],transfers:[],transactions:[
  {id:'one',type:'expense',amountCentavos:100,category:'Food',walletId:'cash',date:'2026-11-12',paymentMethod:'Not specified'},
@@ -10,17 +10,19 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const mocks={'../services/feedback':{withInteractionSound:action=>action,interactionSound() {},typingSound() {}},
  '@/components/centered-popup':{CenteredPopup:'Popup'},
  '@/components/money-review':{MoneyReview:'MoneyReview'},'@/lib/selected-deletion':load('src/lib/selected-deletion.ts'),'@/storage/selected-deletion':{deleteSelectedTransactions:async()=>{}},
- react:{createContext:value=>{const context={value};context.Provider=props=>{context.value=props.value;return props.children;};return context;},useContext:context=>context.value,useRef:()=>({current:null}),memo:component=>component,useDeferredValue:value=>value,useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
- 'expo-image':{Image:'Image'},'@/components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',Modal:'Modal'},
+ react:{createContext:value=>{const context={value};context.Provider=props=>{context.value=props.value;return props.children;};return context;},useContext:context=>context.value,useRef:()=>({current:null}),memo:component=>component,useDeferredValue:value=>value,useEffect(){},useCallback:fn=>fn,useMemo:fn=>fn(),useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},
+ 'expo-image':{Image:'Image'},'@/components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{BackHandler:{addEventListener:()=>({remove(){}})},Text:'Text',TextInput:'TextInput',View:'View',Pressable:'Pressable',SectionList:'List',ScrollView:'Scroll',StyleSheet:{create:styles=>styles,absoluteFill:{}},Modal:'Modal'},
  'expo-router':{useFocusEffect(fn){focusEffects.push(fn);},useLocalSearchParams:()=>params,useNavigation:()=>({setParams:p=>Object.assign(params,p)})},
  '@/hooks/use-safe-router':{useSafeRouter:()=>({push:r=>routes.push(r),back:()=>routes.push('back')})},
  '@/hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors:{}}),useBulsaLook:()=>({colors:{}})},'@/hooks/use-ledger':{useSaveAction:()=>({busy:false,error:'',run:async fn=>{await fn();return true;}}),useLedger:()=>({data,loading:false,error:'',reload(){}})},
  '@/hooks/use-transaction-undo':{useTransactionUndo:()=>({busy:false,record:pending,snapshot:()=>({busy:false,record:pending})})},
  '@/components/bulsa-screen':{BulsaScreen:'Screen'},'@/components/bulsa-button':{BulsaButton:'Button'},
- '@/components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'@/components/activity-amount':{ActivityAmount:'Amount'},
+ '@/components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'ReadState',useUI:()=>({})},'@/components/activity-amount':{ActivityAmount:'Amount',activityAmountText:()=>''},
  '@/components/activity-filters':{ActivityFilterPanel:'Filters',ADJUSTMENT_ICON:{ios:'plusminus',android:'exposure',web:'exposure'},RECORD_TYPES:[{value:'expense',label:'Expense',icon:{}},{value:'income',label:'Income',icon:{}}]},
  '@/components/bulsa-ui':{SegmentedControl:'Segments',Chip:'Chip',IconTile:'IconTile',walletIcon:name=>({ios:'wallet-'+name,android:'wallet-'+name,web:'wallet-'+name}),Icons:new Proxy({},{get:(_,name)=>({ios:String(name),android:String(name),web:String(name)})})},'@/components/bulsa-symbol':{BulsaSymbol:'Symbol'},
  '@/hooks/use-category-icons':{useCategoryIcons:()=>({symbolFor:()=>({ios:'tag',android:'sell',web:'sell'})})},'@/hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'@/components/activity-category-breakdown':{ActivityCategoryBreakdown:'CategoryBreakdown'},'@/components/period-summary':{PeriodSummary:'SpendingSummary'},'@/components/undo-notice':{UndoNotice:'Undo'},
+ '@/components/overview-parts':{cardLook:()=>({})},'@/constants/shape':load('src/constants/shape.ts'),'@/constants/type':load('src/constants/type.ts'),'@/hooks/use-tab-bar-space':{TAB_BAR_AIR:16,useTabBarSpace:()=>barSpace},
+ '@/components/bottom-sheet':{SheetTop:'SheetTop'},'@/components/screen-top':{ScreenTop:'Back'},
  '@/lib/activity':load('src/lib/activity.ts'),'@/hooks/use-current-date':{useCurrentDate:()=>'2026-11-12'},'@/lib/responsive':load('src/lib/responsive.ts'),'@/lib/money':load('src/lib/money.ts'),'@/lib/display-date':load('src/lib/display-date.ts'),
 };
 mocks['@/components/activity-doors']={ActivityDoors:'ActivityDoors'};mocks['@/components/activity-calendar']={ActivityCalendar:'Calendar'};mocks['@/components/budget-period-card']={briefRange:(from,to)=>`${from} to ${to}`};
@@ -39,15 +41,15 @@ const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...(t
 let standalone=false;
 const render=()=>{focusEffects=[];cursor=0;const outer=moduleObject.exports.ActivityScreen({standalone}),content=outer.type(outer.props);return content.type(content.props);};
 const find=(t,type)=>nodes(t).find(n=>n.type===type);
-// Buttons are BulsaButton mocks or the screen's own ActionButton (icon/badge buttons).
-const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title));
+// Buttons are BulsaButton mocks, the screen's own ActionButton, or a round one beside Search (its label is all it has).
+const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'||n.type?.name==='ActionButton'||n.type?.name==='RoundTool')&&(title instanceof RegExp?title.test(n.props.title):n.props.title===title||(n.type?.name==='RoundTool'&&(n.props.label===title||n.props.label.startsWith(`${title}, `)))));
 const header=t=>find(t,'List').props.ListHeaderComponent;
 let tree=render();assert(!button(header(tree),"Reset Selected Data"), "Bulk reset belongs in Settings");assert(!find(header(tree),'CategoryBreakdown')&&!find(header(tree),'SpendingSummary')&&!find(header(tree),'ActivityDoors'),'The records come right under the search box; the totals have their own view');button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Popup').props.dismissOnBackdropPress,true,'Filters opt in to outside dismissal');
 assert.deepEqual(find(tree,'Filters').props.expenseCategories,['Food']);
 assert.deepEqual(find(tree,'Filters').props.incomeSources,['Salary']);
 assert.deepEqual(find(tree,'Filters').props.payments,['Not specified']);
 find(tree,'Filters').props.onMonth('2026-10');tree=render();assert.equal(find(tree,'List').props.sections.length,2,'Draft month does not alter Activity');
-find(tree,'Popup').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined);
+assert.equal(find(tree,'SheetTop').props.title,'Filters');find(tree,'SheetTop').props.onClose();tree=render();assert.equal(find(tree,'Popup'),undefined);
 button(header(tree),'Filters').props.onPress();tree=render();assert.equal(find(tree,'Filters').props.month,'','Cancel discards draft month');
 find(tree,'Filters').props.onMonth('2026-10');tree=render();assert(button(tree,'Show 1 result'),'Show button counts the draft results live');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();
 assert.equal(find(tree,'List').props.sections.length,1);assert.equal(find(tree,'List').props.sections[0].date,'2026-10-12');
@@ -56,7 +58,7 @@ assert.deepEqual(chips(tree).map(c=>c.props.label),['Cash','October 2026'],'Appl
 assert.equal(button(header(tree),'Filters').props.badge,2,'Filters badge counts active filters');
 chips(tree)[1].props.onPress();tree=render();assert.equal(find(tree,'List').props.sections.length,2,'Chip × removes only that filter');assert.equal(params.wallet,'cash');
 button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onMonth('2026-10');tree=render();button(tree,/^Show \d+ results?$/).props.onPress();tree=render();
-button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters').props.onClear();tree=render();assert.equal(params.wallet,'cash','Clear remains a draft until Apply');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();assert.equal(params.wallet,undefined);
+button(header(tree),'Filters').props.onPress();tree=render();button(tree,'Clear all').props.onPress();tree=render();assert.equal(params.wallet,'cash','Clear remains a draft until Apply');button(tree,/^Show \d+ results?$/).props.onPress();tree=render();assert.equal(params.wallet,undefined);
 const list=find(tree,'List');
 assert(button(header(tree),'Select'),'Visible Select makes the gesture discoverable');
 const rowElement=list.props.renderItem({item:list.props.sections[0].data[0],index:0,section:list.props.sections[0]});
@@ -128,6 +130,12 @@ assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,96,'An 
 undoWrap().props.onLayout({nativeEvent:{layout:{height:140}}});tree=render();
 assert.equal(find(tree,'List').props.contentContainerStyle.paddingBottom,164,'A tall snackbar (large text) pads the list by its height + 24');
 pending=null;tree=render();assert(!noticeText(tree,'Transfer recorded.'));
+// The floating tab bar covers 108 (124 with its air): the last row of each view, and the undo message, stay above it.
+barSpace=124;
+{const tab=find(tree,'List').props,room=tab.ListFooterComponent().props.style.height;assert.equal(tab.contentContainerStyle.paddingBottom+room,124);
+ const place=nodes(tree).find(n=>n.type?.name==='UndoPlace');assert.equal(place.type(place.props).props.style.bottom,120);assert.equal(place.type({...place.props,aboveButtons:true}).props.style.bottom,12,'The buttons of Select already stand above the bar');
+ const page=nodes(tree).find(n=>n.type?.name==='ViewPage'),scroll=nodes(page.type({...page.props,visible:true})).find(n=>n.type==='Scroll');assert.equal(Object.assign({},...scroll.props.contentContainerStyle).paddingBottom,124);}
+barSpace=0;
 assert.equal(find(tree,'Screen').props.header,undefined,'The Activity tab has no Back header');
 standalone=true;params.wallet='cash';tree=render();
 assert.equal(find(tree,'Screen').props.header?.type,'Back','Wallet Activity shows a Back button');
@@ -140,15 +148,19 @@ const views=()=>find(header(tree),'Segments');
 assert.deepEqual(views().props.options.map(option=>option.label),['List','Summary','Calendar']);
 const listed=find(tree,'List').props.sections.length;
 views().props.onChange('calendar');tree=render();
-assert(find(header(tree),'Calendar')&&!find(header(tree),'CategoryBreakdown')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'The calendar stands alone');
-assert.equal(find(tree,'List').props.sections.length,0);assert.equal(find(tree,'List').props.ListEmptyComponent,undefined);
-find(header(tree),'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
+// Every view stays built, so a switch only changes which one is seen, touched and read out.
+const page=type=>nodes(tree).find(n=>n.type?.name==='ViewPage'&&find(n,type)).props,box=nodes(tree).find(n=>n.type?.name==='ViewBox').type,listSeen=()=>nodes(tree).find(n=>n.type===box&&find(n,'List')).props.visible;
+// A hidden view lets every touch through to the one that shows, and the screen reader skips it.
+for(const visible of[true,false]){const {style,pointerEvents,importantForAccessibility}=box({visible,children:null}).props;assert.deepEqual([pointerEvents,importantForAccessibility,style.flat().some(s=>s&&s.opacity===0)],visible?['box-none','auto',false]:['none','no-hide-descendants',true]);}
+assert.deepEqual([listSeen(),page('SpendingSummary').visible,page('Calendar').visible],[false,false,true],'The calendar stands alone');
+assert.equal(find(tree,'List').props.sections.length,listed,'The rows are kept for the way back');
+find(tree,'Calendar').props.onOpen('transaction-one');assert.deepEqual(routes.at(-1),{pathname:'/activity-record',params:{record:'transaction-one'}});
 views().props.onChange('summary');tree=render();
-const totals=()=>find(header(render()),'SpendingSummary').props;
-assert(find(header(tree),'ActivityDoors')&&!nodes(header(tree)).some(n=>n.type?.name==='SearchField'));assert.deepEqual(totals().value,{period:'month',chosen:null});
+const totals=()=>find(render(),'SpendingSummary').props;
+assert(find(tree,'ActivityDoors'));assert.deepEqual([listSeen(),page('SpendingSummary').visible,page('Calendar').visible],[false,true,false]);assert.deepEqual(totals().value,{period:'month',chosen:null});
 // A category of a whole month uses the month filter; other dates get their own chip. Going back keeps the dates.
 totals().onCategory('Food','2026-11-01','2026-11-30');tree=render();
-assert(nodes(header(tree)).some(n=>n.type?.name==='SearchField'),'A tapped category opens the list');
+assert(listSeen(),'A tapped category opens the list');
 assert.deepEqual(chips(tree).map(c=>c.props.label),['November 2026','Expense','Food']);
 views().props.onChange('summary');totals().onChange({period:'week',chosen:'2026-11-10'});totals().onCategory('Food','2026-11-09','2026-11-15');tree=render();
 assert.deepEqual(chips(tree).map(c=>c.props.label),['2026-11-09 to 2026-11-15','Expense','Food'],'The month of the last tap is gone');
@@ -157,5 +169,5 @@ button(header(tree),'Filters').props.onPress();tree=render();find(tree,'Filters'
 assert.deepEqual([find(tree,'Filters').props.month,find(tree,'Filters').props.filters.from],['2026-10',undefined],'A month replaces the days');
 views().props.onChange('summary');assert.equal(totals().value.period,'week');slots=[];tree=render();
 views().props.onChange('list');tree=render();assert.equal(find(tree,'List').props.sections.length,listed);
-standalone=true;slots=[];tree=render();assert(!views(),'The activity of one wallet is only a list');standalone=false;
+standalone=true;slots=[];tree=render();assert(!views()&&!nodes(tree).some(n=>n.type?.name==='ViewPage'),'The activity of one wallet is only a list');standalone=false;
 console.log('Activity feedback UI passed: staged filters, Cancel/Apply/Clear, wallet scope and guarded delete review. Native layout not covered.');

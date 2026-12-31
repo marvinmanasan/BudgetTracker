@@ -13,7 +13,7 @@ private object CreateBackupDocument : AppContextActivityResultContract<String, S
   override fun createIntent(context: Context, input: String) =
     Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
       addCategory(Intent.CATEGORY_OPENABLE)
-      type = "application/json"
+      type = if (input.endsWith(".csv")) "text/csv" else "application/json"
       putExtra(Intent.EXTRA_TITLE, input)
     }
 

@@ -15,13 +15,16 @@ Bulsa is an Expo (SDK 58) React Native app written in TypeScript. It targets And
 | `src/hooks/` | React state over storage: `use-ledger`, `use-monthly-limit`, `use-savings`, `use-transaction-undo`, `use-bulsa-theme`. |
 | `src/lib/` | Pure logic: money parsing, balances, activity order, budgets, backup parsing, validation. No React and no SQLite. |
 | `src/storage/` | SQLite reads and writes, and schema migrations (`database.ts`). |
-| `src/services/` | Phone features: backup files, restore safety copies, App Lock, sounds and vibration. |
+| `src/services/` | Phone features: backup files, restore safety copies, App Lock, sounds and vibration, the home screen widget and bill notifications. |
 | `src/constants/` | Colors, motion timings, sound settings, the privacy policy text and the licence list. |
 | `src/types/` | Shared TypeScript types for wallets and records. |
 | `modules/bulsa-privacy/` | Small Kotlin Expo module that blanks the recent-apps preview while App Lock is on, and colors Android's Back, Home and Recents buttons for the look. Not in Expo Go. |
 | `modules/bulsa-backup/` | Small Kotlin Expo module that opens Android's "create file" picker for saving backups. |
 | `modules/bulsa-sound/` | Small Kotlin Expo module that reads the ringer mode, so sounds stay quiet in Vibrate and Silent. |
 | `modules/bulsa-shortcuts/` | Small Kotlin Expo module for the two shortcuts on the app icon. Not in Expo Go. |
+| `modules/bulsa-widget/` | Kotlin Expo module for the home screen widget, and the service that runs a tap without a screen. Not in Expo Go. |
+| `modules/bulsa-notices/` | Kotlin Expo module that schedules the bill notifications, and sets them again after a restart. Not in Expo Go. |
+| `index.js` | The entry file. It registers the widget's task before Expo Router starts. |
 | `checks/` | Plain Node test scripts. |
 | `scripts/` | Emulator commands for Windows, and generators for the sounds and the licence list. |
 
@@ -50,7 +53,7 @@ Rules:
 
 - Two SQLite files:
   - `bulsa.db` holds financial records.
-  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, the two Overview switches, early warnings and the ones already shown, pocket fabrics, the last month wrap opened, whether the update card was seen). Kept apart so resets and restores never touch them.
+  - `bulsa-settings.db` holds display preferences (name, appearance, intro status, wallet order, last used wallets, limit preview on the expense form, sound profile and style, sound and vibration switches, App Lock, backup reminder dates, theme, hidden amounts, the two Overview switches, early warnings and the ones already shown, pocket fabrics, the last month wrap opened, whether the update cards were seen, Total Budget in a pocket or on a card, the size, phone reminders for bills, and the quick adds that were offered and not wanted). Kept apart so resets and restores never touch them.
 - Every database call goes through `withDatabase()` in `src/storage/database.ts`. It runs calls one at a time per file. A write runs inside one transaction, so it saves fully or not at all.
 - The ledger reader normalizes and validates each transaction in one pass. Keep the field list in sync with the SELECT and the saved transaction snapshot. Transfer review compares serialized records, so field order matters.
 - Migrations use `PRAGMA user_version`. Each step runs in a transaction. The app refuses to open a database newer than it knows (currently version 19).
@@ -93,17 +96,20 @@ Deleting one expense or income keeps an in-memory Undo (`src/lib/transaction-und
 
 ## Screen sizes and text scale
 
-Every screen adapts to the phone width and the phone font setting (`fontScale`). The rules live in one place:
+Every screen is designed for a width of 411 dp. `FitRoot` lays the whole app out on window ÷ scale and draws it at that scale with one transform. The scale is width ÷ 411, from 0.86 to 1.1. Tablets keep 1, and large text (over 1.3×) is never made smaller. The setting Size can fix it. Within that space, screens still adapt to the width and the phone font setting (`fontScale`):
 
 | Piece | Role |
 |---|---|
-| `src/lib/responsive.ts` | Pure functions, tested in `checks/responsive.cjs`: `screenPadding`, `contentWidth`, `estimateTextWidth`, `longestWord`, `fitColumns`, `columnWidth`, `chipColumns`, `chipIconSize` and `shouldStack`. |
+| `src/lib/fit.ts` | Pure functions, tested in `checks/fit.cjs`: `fitScale` and `readableText`, which keeps small text at 12 dp or more. |
+| `src/hooks/use-fit.tsx` | `FitRoot` at the root and `FitView` in every Modal, which is a window of its own. `useWindow`, `SafeArea` and `KeyboardRoom` give the window, its insets and the keyboard in the space of the app. |
+| `src/lib/responsive.ts` | Pure functions, tested in `checks/responsive.cjs`: `screenPadding`, `contentWidth`, `estimateTextWidth`, `longestWord`, `fitColumns`, `columnWidth`, `chipColumns`, `chipIconSize`, `shouldStack` and `popupContentWidth`, the room inside `CenteredPopup`. |
 | `src/hooks/use-responsive.ts` | `useResponsive()` returns `width`, `fontScale`, `compact` (below 380 dp), `screenPadding` and `contentWidth`. |
 | `src/components/bulsa-symbol.tsx` | `BulsaSymbol`, an icon whose frame grows with the font setting on Android so it is never clipped. |
 
 Rules for new UI:
 
-- Keep text at its design size. Never shrink text because a screen is small. Only large money figures may use `adjustsFontSizeToFit` with `numberOfLines={1}` and `minimumFontScale={0.5}`.
+- Use `useWindow`, not `useWindowDimensions`, `SafeArea`, not `SafeAreaView`, and `KeyboardRoom`, not `KeyboardAvoidingView`. Divide `pageX`, `pageY` and `measureInWindow` by `useFitScale()`.
+- Keep text at its design size and let the scale do the rest. For text under 14, use `useReadable`. Only large money figures may use `adjustsFontSizeToFit` with `numberOfLines={1}` and `minimumFontScale={0.5}`.
 - Decide columns and stacking from the available width and `fontScale` with the helpers above, not with fixed thresholds such as `width >= 360`.
 - Words must never split. Size columns so the longest word fits. When exact width matters, measure with `onLayout`, as the category chips and the tab bar do.
 - Use `BulsaSymbol` instead of `SymbolView` for icons.
@@ -135,7 +141,7 @@ Rules for new UI:
 
 ## Daily features
 
-The Activity tab switches between the list, `activity-calendar.tsx` and `activity-compare.tsx`. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections. Activity keeps saved ordering separate for transactions, transfers and balance changes so IDs can repeat across record types. Opening Filters collects the choices from the full ledger in one pass.
+The Activity tab switches between the list, `period-summary.tsx` and `activity-calendar.tsx`. All three stay built and `ViewBox` shows one of them, so a switch builds nothing. Compare months is its own screen. They use `month-calendar.ts` and `month-compare.ts` for dates and totals. Wallet activity stays in list mode. The list checks for an eligible record before enabling Select and builds the full ID index only in selection mode. Month filters discard whole days before checking individual records. A month-only filter reuses the original sections. Activity keeps saved ordering separate for transactions, transfers and balance changes so IDs can repeat across record types. Opening Filters collects the choices from the full ledger in one pass.
 
 Plain search retains one nonempty result for each immutable list. A longer normalized query can search those matches when it contains the earlier query. A broader or unrelated search starts with the original list. Filters always use the requested scope. A new ledger or wallet list gets its own search results. The weak reference lets the results go when the list is no longer in use.
 
@@ -149,6 +155,10 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | Feature | Screens | Rules and saving | What to know |
 |---|---|---|---|
 | Quick add | `quick-adds.tsx` (editor), chips on Overview | `src/lib/quick-adds.ts`, `src/hooks/use-quick-add.ts`, `src/storage/quick-adds.ts` | The Undo and its message live outside every screen, so they stay when the tab changes. They are separate from the Undo of deleted records. `src/lib/pocket-finds.ts` writes the note in the pocket. |
+| Quick add widget | none; `src/components/app-lock.tsx` and Overview only when it must ask | `modules/bulsa-widget/`, `src/services/widget-task.ts`, `src/services/widget.ts` | A tap runs the normal save in a headless task. The service answers `START_NOT_STICKY`, so Android never repeats a tap, and a second tap within 1.5 s is ignored. With App Lock on, or while a chip has a question, `OpenActivity` opens Bulsa, which asks. |
+| Offered quick add | card on Overview | `src/lib/quick-suggestion.ts`, `src/components/quick-suggestion-card.tsx` | Offered after the same expense three times in 60 days. |
+| Bill notifications | switch in `bills.tsx` | `src/lib/bill-notices.ts`, `src/services/bill-notices.ts`, `src/hooks/phone-extras.ts`, `modules/bulsa-notices/` | Off by default. Inexact alarms at 9:00, so no exact-alarm permission. No amounts, and no names while App Lock is on. |
+| Spreadsheet | `backup.tsx` | `src/lib/csv.ts` | A text that starts like a formula gets an apostrophe. |
 | Your thread | `thread.tsx` | `src/lib/thread.ts`, `src/hooks/use-thread.ts`, `src/hooks/no-spend-actions.ts`, `src/storage/no-spend.ts`, `src/storage/day-amounts.ts` | Every write that can move a day's amount (bills, bill months, all limits) runs inside `keepFinishedDays` (or `keepPaidDays`, for saved expenses that may have paid a bill), which saves the old amount of finished days in the same transaction. `sharedThreadIndex` goes through the records once per copy of them. Every screen, the patches and the month wrap use that result. Within that snapshot, bill totals can be reused for the same limit window until a bill starts or ends. The cached date range works in both directions. |
 | Until sahod | `payday.tsx`, `payday-setup.tsx` | `src/lib/payday.ts`, `src/hooks/use-payday.ts`, `src/storage/payday.ts` | `amountPerDay` holds the rule. Budgets and the payday screen share one result, so they show the same numbers. |
 | Month wrap | `month-wrap.tsx` | `src/lib/month-wrap.ts`, `src/services/share-picture.ts` | `wrapLines` leaves out the amounts while they are hidden. The picture is taken from what is drawn, and its file is deleted a minute after the share sheet closes. |
@@ -156,7 +166,7 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | Alkansya and 52-week ipon | `savings.tsx` | `src/lib/alkansya.ts`, `src/lib/ipon.ts`, `src/hooks/savings-undo.ts`, `src/storage/savings.ts` | One save at a time. Undo covers only the newest coin or week. Open and finished goals use the same checked totals for each savings snapshot. |
 | Bills | `bills.tsx`, `bill.tsx`, `bill-sheet.tsx` | `src/lib/bills.ts`, `src/storage/bills.ts`, `src/hooks/use-bills.ts` | Monthly schedules and exceptions are separate from expenses. The display total uses BigInt only when the sum exceeds the safe integer range. Both monthly scans stop at the last supported month. Overview and Budgets share the computed list. Upcoming also exposes the first scheduled occurrence for editing outside the payment window. Only payments in the window contribute to its total. |
 | Warnings | `limit-warnings.tsx`, `low-balance.tsx` | `src/lib/limit-warnings.ts`, `src/hooks/limit-warnings.ts` | Checks threshold crossings in integer centavos after an expense. |
-| What's New | `whats-new.tsx`, update card on Overview | `NEW_IN_3_1` and `NEW_IN_3_0` in `whats-new.tsx` | Update the list for each version with new features. |
+| What's New | `whats-new.tsx`, update card on Overview | `NEWEST`, `NEW_IN_3_1` and `NEW_IN_3_0` in `whats-new.tsx` | Update the list for each version with new features. |
 
 ## Shared UI kit (2026-12 redesign)
 
@@ -169,9 +179,13 @@ Screens are in `src/app/`, rules without storage or UI in `src/lib/`, and databa
 | `src/components/centered-popup.tsx` | `plain`: white review card without the Back row |
 | `src/lib/category-icons.ts` | Preset icons, the 20 earlier ready-made icons (kept for saved categories), emoji rules (`isEmoji`, `pickEmoji`), `categorySymbol` (own-key lookup) |
 | `src/constants/bulsa.ts` | `THEME_COLORS`: the light and dark colors of each look. Never write a color in a screen; `accent` is for marks and links, `primary` and `onPrimary` for main buttons |
-| `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. Never add `fontWeight` to it, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
+| `src/constants/type.ts`, `fonts.ts` | `displayText(colors, size, lineHeight)`: titles, headings and money of 20 px or more in the look's font. `headingText` is a section heading, with a taller line for large text. Never add `fontWeight` to either, because Android then draws a fake bold. `liftHeading` moves Familjen Grotesk headings up 2 px, except on a shared baseline |
 | `src/hooks/use-bulsa-theme.tsx` | Gives screens the colors and font of the saved look (`themeStyle`) and Light/Dark choice in one object, so a new look needs one redraw |
-| `src/components/theme-picker.tsx` | `ThemePicker`: the two look cards in Settings, each preview drawn in its own look's colors |
+| `src/components/theme-picker.tsx` | `ThemePicker`: the three look cards in Settings and in the card for people who update |
+| `src/constants/shape.ts`, `raised.ts` | Corners and shadows, the same in every look: one soft black shadow on light looks, an edge on dark ones |
+| `src/components/screen-top.tsx`, `src/hooks/use-tab-bar-space.ts` | The header of inner screens; the room every tab keeps for the floating bar |
+| `src/components/total-card.tsx`, `wallet-bar.tsx`, `src/lib/wallet-shares.ts` | Total Budget on a card, with the share of each wallet |
+| `src/components/bills.tsx`, `capiz-art.tsx` | The bills of the pocket, and the shell of Capiz |
 | `src/components/pocket.tsx`, `src/constants/fabrics.ts` | The Total Budget pocket: a still face, with the bills and the note paper behind its lip. `pocketLook()` gives the colors of a theme and fabric |
 | `src/components/stitches.tsx` | Stitches, stars and `SewnBar` |
 | `src/hooks/daily-store.ts` | Shared copies of quick adds, no-spend days, payday, patches, bills, low amounts and kept daily amounts, read behind the splash screen |

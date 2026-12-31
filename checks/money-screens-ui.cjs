@@ -30,7 +30,7 @@ const undo = { busy: false, record: null, error: '', snapshot: () => ({ busy: fa
 const jsx = (type, props, key) => ({ type, props, key });
 const mocks = {
   react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-  'react-native': named({ Platform: { OS: 'android' }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }) }),
+  'react-native': named({ Platform: { OS: 'android' }, StyleSheet: { create: styles => styles }, BackHandler: { addEventListener: () => ({ remove() {} }) }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }) }),
   'react-native-reanimated': { useReducedMotion: () => false }, 'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': { useFocusEffect() {}, useRouter: () => router, useCanGoBack: () => true, useLocalSearchParams: () => params, useNavigation: () => ({ setParams() {} }) },
   'services/feedback': { withInteractionSound: action => action, interactionSound() {}, typingSound() {}, feedback() {} },

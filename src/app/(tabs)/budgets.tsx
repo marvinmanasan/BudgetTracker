@@ -9,6 +9,8 @@ import { AlkansyaTile, BillsTile, SahodTile, WarningsManageRow } from '@/compone
 import { MonthlyLimitHistory } from '@/components/monthly-limit-history';
 import { MonthlyLimitNotice } from '@/components/monthly-limit-notice';
 import { LimitsSection, TileGrid } from '@/components/manage-row';
+import { displayText } from '@/constants/type';
+import { useBulsaLook } from '@/hooks/use-bulsa-theme';
 import { useCurrentDate } from '@/hooks/use-current-date';
 import { useLedger } from '@/hooks/use-ledger';
 import { monthlyTotals } from '@/lib/ledger';
@@ -17,7 +19,7 @@ import { MonthPicker } from '@/components/month-picker';
 // Layout: the active limit's status card, a tile for each feature, everything about spending limits,
 // then patches and fabrics. See docs/changes.md.
 export default function Budgets() {
-  const ui = useUI();
+  const ui = useUI(), { colors } = useBulsaLook();
   // null follows the current month, also when a new one starts while Bulsa stays open.
   const currentMonth = useCurrentDate().slice(0, 7);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function Budgets() {
     <SahodTile />
   </>;
   return <BulsaScreen>
-    <Text accessibilityRole="header" style={ui.title}>Budgets</Text>
+    <Text accessibilityRole="header" style={[ui.title, displayText(colors, 32, 40)]}>Budgets</Text>
     <RefreshError error={staleError} retry={() => void reload()} />
     {error || !data ? <View style={{ gap: 16 }}>
       <ReadState loading={loading} error={error} retry={() => void reload()} />

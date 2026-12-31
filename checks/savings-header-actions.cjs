@@ -6,10 +6,12 @@ const { createLoader } = require('./load-typescript.cjs');
 const load = createLoader();
 let slots = [], cursor = 0, routes = [], taps = [], deletions = [], params = {}, tapError = null, shown = [], fail = false, saveError = '';
 let state = { loading: false, error: '', data: { goals: [{ id: 'main', title: 'Trip', targetCentavos: 100000 }], contributions: [{ id: 'a', goalId: 'main', amountCentavos: 25025, date: '2026-11-28', note: '' }] } };
-const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
+const jsx = { jsx: (type,props)=>type?.standIn?type(props):({type,props}), jsxs: (type,props)=>type?.standIn?type(props):({type,props}) };
 const mocks = {
+  '../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'), '../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),
  '../services/feedback':{withInteractionSound:action=>action},
   react: { useEffect() {}, useMemo: work => work(), useRef: current => ({ current }), useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], next => { slots[i] = typeof next === 'function' ? next(slots[i]) : next; }]; } },
+  '../components/screen-top': {ScreenTop:Object.assign(p=>({type:'Top',props:{disabled:p.disabled,children:[{type:'Back',props:{onPress:p.onBack,disabled:p.disabled,title:p.backLabel}},{type:'Text',props:{children:p.title}},p.children]}}),{standIn:true})},
   'react/jsx-runtime': jsx, 'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },
   'expo-symbols': { SymbolView: 'Icon' }, '../components/bulsa-symbol': { BulsaSymbol: 'Icon' },
   'expo-router': { useLocalSearchParams: () => params },
@@ -52,7 +54,7 @@ const edit = tree => nodes(tree).find(n => n.props?.accessibilityLabel === 'Edit
   assert.equal(of('Amount').props.savedCentavos, 25025);
   assert(!nodes(tree).some(n => n.props?.accessibilityRole === 'radiogroup'), 'One goal needs no chips');
   assert.equal(tree.props.footer, undefined, 'Coins come first, so nothing is pinned'); assert(says('Savings don’t move wallet money.'));
-  button('New Goal').props.onPress(); assert.equal(routes.pop(), '/savings-goal', 'New Goal opens the goal form');
+  nodes(render()).find(n => n.type === 'Chip' && n.props.accessibilityLabel === 'Create a goal').props.onPress(); assert.equal(routes.pop(), '/savings-goal', 'New Goal opens the goal form');
   button('Record Savings').props.onPress(); assert.deepEqual(routes.pop(), { pathname: '/record-savings', params: { goalId: 'main' } }, 'Other amounts, dates and notes');
   of('History').props.onEdit(state.data.contributions[0]);
   assert.deepEqual([of('Correction').props.record, of('Correction').props.mode], [state.data.contributions[0], 'edit'], 'History edit opens the correction popup');

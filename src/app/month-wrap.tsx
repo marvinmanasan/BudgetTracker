@@ -2,12 +2,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BulsaButton } from '@/components/bulsa-button';
-import { BackButton, ReadState, useUI } from '@/components/bulsa-form';
+import { ReadState, useUI } from '@/components/bulsa-form';
 import { BulsaScreen, UNDER_BACK } from '@/components/bulsa-screen';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
+import { Icons } from '@/components/bulsa-ui';
+import { ScreenTop } from '@/components/screen-top';
 import { SharePictureButton } from '@/components/share-picture-button';
 import { EmptyWrapPocket, WrapPocket } from '@/components/wrap-pocket';
 import { WrapReceipt } from '@/components/wrap-receipt';
+import { buttonShadow } from '@/constants/raised';
 import { noSpendResource, patchesResource } from '@/hooks/daily-store';
 import { ledgerResource } from '@/hooks/ledger-store';
 import { useSharedResource } from '@/hooks/shared-data';
@@ -62,12 +65,10 @@ export default function MonthWrapScreen() {
   useEffect(clearSharedPictures, []);
 
   const failed = [ledger, savings, noSpend, patches].find(part => part.error);
-  if (!months || !earned || !thread || wrap === 'error') return <BulsaScreen header={<BackButton />}>
-    <Text accessibilityRole="header" style={ui.title}>Month Wrap</Text>
+  if (!months || !earned || !thread || wrap === 'error') return <BulsaScreen header={<ScreenTop title="Month wrap" />}>
     <ReadState loading={!failed && wrap !== 'error'} error={failed?.error ?? 'Could not add up this month.'} retry={() => { void ledger.reload(); void savings.reload(); void noSpend.reload(); void patches.reload(); }} />
   </BulsaScreen>;
-  if (!wrap) return <BulsaScreen header={<BackButton />}>
-    <Text accessibilityRole="header" style={ui.title}>Month Wrap</Text>
+  if (!wrap) return <BulsaScreen header={<ScreenTop title="Month wrap" />}>
     <EmptyWrapPocket width={contentWidth} word={wrapShortcutText([], today, null)} />
     <Text style={ui.body}>On the first day of each month, last month’s receipt waits in this pocket.</Text>
   </BulsaScreen>;
@@ -105,25 +106,28 @@ function Wrap({ wrap, withYear, earlier, later, onMonth }: { wrap: MonthWrap; wi
   }
   const arrow = (to: string | undefined, label: string, icon: typeof EARLIER | typeof LATER) => <Pressable accessibilityRole="button" accessibilityLabel={label}
     accessibilityState={{ disabled: !to || sharing }} disabled={!to || sharing} onPress={() => { interactionSound('selection'); if (to) onMonth(to); }}
-    style={({ pressed }) => [styles.arrow, !to && styles.off, pressed && styles.pressed]}><BulsaSymbol name={icon} size={24} tintColor={C.accent} accessible={false} /></Pressable>;
+    style={({ pressed }) => [styles.arrow, { backgroundColor: C.button, boxShadow: buttonShadow(C) }, !to && styles.off, pressed && styles.pressed]}><BulsaSymbol name={icon} size={24} tintColor={C.text} accessible={false} /></Pressable>;
 
   // Side by side while both labels fit on one line.
   const stack = fontScale > 1.15 || contentWidth < 300, half = stack ? null : styles.half;
+  // On a small phone the words need the room of the icon.
+  const eye = !stack && contentWidth < 340 ? undefined : hidden ? Icons.show : Icons.hide;
   // Nothing divides the buttons from the page here, so they stand below their own scrolling part.
-  return <BulsaScreen scrollable={false} header={<BackButton />}>
+  return <BulsaScreen scrollable={false} header={<ScreenTop title="Month wrap" />}>
     <ScrollView showsVerticalScrollIndicator={false} style={[styles.scroll, { marginHorizontal: -screenPadding }]} contentContainerStyle={[styles.content, { paddingHorizontal: screenPadding }]}>
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={[ui.title, styles.title]}>Your {withYear ? wrap.title : name}</Text>
+        <Text accessibilityRole="header" style={[ui.heading, styles.title]}>Your {withYear ? wrap.title : name}</Text>
         {(!!earlier || !!later) && <View style={styles.arrows}>{arrow(earlier, 'Earlier month', EARLIER)}{arrow(later, 'Later month', LATER)}</View>}
       </View>
       <WrapPocket width={contentWidth} open={open} word={open ? 'Tuck It Back' : `Open ${name}`} label={open ? `Tuck ${name} back` : `Open ${name}`} disabled={sharing} onPress={() => setOpen(!open)}>
-        <WrapReceipt ref={receipt} lines={lines} width={contentWidth} style={preferences.themeStyle} font={C.font} backdrop={sharing ? C.background : undefined} />
+        <WrapReceipt ref={receipt} title={wrap.title} lines={lines} width={contentWidth} style={preferences.themeStyle} font={C.font} backdrop={sharing ? C.background : undefined} />
       </WrapPocket>
+      <Text style={ui.caption}>Share Picture shares exactly what is on this screen.</Text>
     </ScrollView>
     <View style={styles.footer}>
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
       <View style={[styles.buttons, stack && styles.stacked]}>
-        <View style={half}><BulsaButton secondary title={hidden ? 'Show Amounts' : 'Hide Amounts'} disabled={sharing || !open} onPress={() => setHidden(!hidden)} /></View>
+        <View style={half}><BulsaButton secondary title={hidden ? 'Show Amounts' : 'Hide Amounts'} icon={eye} disabled={sharing || !open} onPress={() => setHidden(!hidden)} /></View>
         <View style={half}><SharePictureButton disabled={sharing || !open} onPress={() => void share()} /></View>
       </View>
     </View>
@@ -134,13 +138,13 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, marginTop: -UNDER_BACK },
   content: { paddingTop: UNDER_BACK, paddingBottom: 32, gap: 16 },
   footer: { paddingTop: 8, marginBottom: -8, gap: 12 },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   title: { flexShrink: 1 },
-  arrows: { flexDirection: 'row', marginLeft: 'auto', marginRight: -12, marginVertical: -2 },
-  arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  arrows: { flexDirection: 'row', gap: 10, marginLeft: 'auto' },
+  arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   off: { opacity: 0.35 },
   pressed: { opacity: 0.65 },
-  buttons: { flexDirection: 'row', gap: 12 },
-  stacked: { flexDirection: 'column', gap: 8 },
+  buttons: { flexDirection: 'row', gap: 10 },
+  stacked: { flexDirection: 'column' },
   half: { flex: 1 },
 });

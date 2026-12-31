@@ -1,0 +1,23 @@
+// A quick add is offered only for an expense that keeps coming back.
+const assert = require('node:assert/strict');
+const { createLoader } = require('./load-typescript.cjs');
+const { quickSuggestion } = createLoader()('src/lib/quick-suggestion.ts');
+let id = 0;
+const row = (note, amountCentavos = 3500, extra = {}) => ({ id: `t${id++}`, type: 'expense', category: 'Food', date: '2026-12-20', paymentMethod: '', note, amountCentavos, ...extra });
+const ask = (transactions, extra = {}) => quickSuggestion({ transactions, chips: [], seen: [], categories: new Set(['Food', 'Transport']), from: '2026-11-01', ...extra });
+const kape = [row('Kape'), row(' kape '), row('Kape')];
+assert.equal(ask(kape.slice(1)), null, 'Two times is not a habit');
+const offer = ask(kape);
+assert.deepEqual([offer.name.trim(), offer.category, offer.amountCentavos], ['Kape', 'Food', 3500]);
+assert.equal(ask(kape, { seen: [offer.key] }), null, 'Not now is remembered');
+assert.equal(ask(kape, { chips: [{ id: 'c', name: 'KAPE', category: 'Food', amountCentavos: 1 }] }), null, 'It has a quick add');
+assert.equal(ask(kape, { chips: [{ id: 'c', name: 'Coffee', category: 'Food', amountCentavos: 3500 }] }), null, 'Same category and price');
+assert.equal(ask(kape, { chips: Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, name: `n${i}`, category: 'Food', amountCentavos: i + 1 })) }), null, 'No place left');
+assert.equal(ask(kape, { from: '2026-12-21' }), null, 'Too long ago');
+assert.equal(ask(kape, { categories: new Set() }), null, 'Its category is gone');
+assert.equal(ask([row('Kape'), row('Kape', 3600), row('Kape', 3700)]), null, 'Other amounts are other expenses');
+assert.equal(ask([1, 2, 3].map(() => row('Kape', 3500, { type: 'income' }))), null);
+assert.equal(ask([1, 2, 3].map(() => row(undefined))).name, 'Food', 'Without a note its category is the name');
+assert.equal(ask([1, 2, 3].map(() => row('x'.repeat(60)))), null, 'Too long for a chip');
+assert.equal(ask([...kape, ...[1, 2, 3, 4].map(() => row('Jeep', 1300, { category: 'Transport' }))]).name, 'Jeep', 'The most usual one first');
+console.log('quick suggestion ok');

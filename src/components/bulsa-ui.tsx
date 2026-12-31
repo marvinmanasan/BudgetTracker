@@ -5,8 +5,9 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { BulsaSymbol } from './bulsa-symbol';
 import { BudgetCalendar } from './budget-calendar';
-import { TILE_COLORS, TILE_ICON, type BulsaColors, type TileHue } from '../constants/bulsa';
+import { TILE_COLORS, tileColors, type BulsaColors, type TileHue } from '../constants/bulsa';
 import { TILE_EDGE, buttonShadow, cardShadow } from '../constants/raised';
+import { CARD_PADDING, SHAPE } from '../constants/shape';
 import { displayText } from '../constants/type';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
@@ -142,8 +143,9 @@ export function IconTile({ icon, size = 40, tone, hue, flat = false }: { icon: S
   const { fontScale } = useResponsive();
   const box = tileBox(size, fontScale);
   const color = hue ?? (tone === 'income' ? 'green' : tone === 'warning' ? 'red' : icon.hue);
-  return <View style={{ width: box, height: box, borderRadius: Math.round(box * 0.3), backgroundColor: color ? TILE_COLORS[color][dark ? 'dark' : 'light'] : C.summary, boxShadow: flat ? undefined : TILE_EDGE, alignItems: 'center', justifyContent: 'center' }}>
-    <BulsaSymbol filled name={icon} size={Math.round(size * 0.6)} tintColor={color ? TILE_ICON : C.thread} accessible={false} />
+  const tile = tileColors(C, dark, color);
+  return <View style={{ width: box, height: box, borderRadius: box / 2, backgroundColor: tile.face, boxShadow: flat || C.paleTiles ? undefined : TILE_EDGE, alignItems: 'center', justifyContent: 'center' }}>
+    <BulsaSymbol filled name={icon} size={Math.round(size * 0.6)} tintColor={tile.ink} accessible={false} />
   </View>;
 }
 
@@ -178,7 +180,7 @@ export function Chip({ kind = 'choice', label, icon, selected = false, onPress, 
     hitSlop={2}
     onPress={onPress && (() => { interactionSound('tap'); onPress(); })}
     style={({ pressed }) => [{
-      minHeight: stacked ? 64 : 44, maxWidth: '100%', paddingHorizontal: pad, paddingVertical: stacked ? pad - 1 : 6, borderRadius: 16,
+      minHeight: stacked ? 64 : 44, maxWidth: '100%', paddingHorizontal: pad, paddingVertical: stacked ? pad - 1 : 6, borderRadius: stacked ? SHAPE.chip : SHAPE.pill,
       flexDirection: stacked ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: stacked ? 4 : 8,
       backgroundColor: on ? chosen.tint : kind === 'value' ? C.button : kind === 'add' ? 'transparent' : C.surface,
       opacity: disabled ? 0.45 : 1,
@@ -224,7 +226,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   label: string; options: Segment<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean;
   /** Smaller labels, for the choices in Settings. */ small?: boolean;
 }) {
-  const { colors: C, dark } = useBulsaLook();
+  const { colors: C } = useBulsaLook();
   const { contentWidth, fontScale } = useResponsive();
   const [measured, setMeasured] = useState(0);
   const [measuredHeight, setMeasuredHeight] = useState(0);
@@ -251,14 +253,14 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     const next = Math.floor(nativeEvent.layout.width), height = nativeEvent.layout.height;
     setMeasured(previous => (previous === next ? previous : next));
     setMeasuredHeight(previous => (previous === height ? previous : height));
-  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 16, backgroundColor: C.groove, boxShadow: small ? undefined : `inset 0px 1px 3px rgba(0,0,0,${dark ? 0.5 : 0.14})` }}>
-    {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.segment} radius={12} width={width} height={rowHeight}
+  }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: SHAPE.groove, backgroundColor: C.groove }}>
+    {slides && <SegmentHighlight key={`${columns}-${width}`} color={C.segment} radius={SHAPE.pill} width={width} height={rowHeight}
       x={4 + (activeIndex % columns) * (width + 4)} y={4 + Math.floor(activeIndex / columns) * (rowHeight + 4)} />}
     {options.map(option => {
       const active = option.value === value;
       return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: active, disabled }}
         disabled={disabled} onPress={() => { if (!active) feedback('selection'); onChange(option.value); }}
-        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : side, paddingVertical: stacked ? 6 : 8, borderRadius: 12, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ width, minHeight: stacked ? 56 : 48, paddingHorizontal: stacked ? 4 : side, paddingVertical: stacked ? 6 : 8, borderRadius: SHAPE.pill, flexDirection: stacked ? 'column' : 'row', gap: stacked ? 2 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: active && !slides ? C.segment : 'transparent', opacity: pressed ? 0.75 : 1 })}>
         {option.icon && <BulsaSymbol name={option.icon} size={20} tintColor={active ? C.accent : C.muted} accessible={false} />}
         <Text numberOfLines={1} style={{ fontSize: small ? 14 : 16, fontWeight: active && !small ? '700' : '600', color: active ? C.accent : C.muted, flexShrink: 1 }}>{option.label}</Text>
       </Pressable>;
@@ -279,15 +281,15 @@ export function AmountCard({ label, value, onChangeText, inputRef, editable = tr
   const ems = [...(value || (props.placeholder ?? '0.00'))].reduce((sum, char) => sum + (char === '.' || char === ',' ? 0.25 : 0.63), 0);
   const size = Math.max(16, Math.min(36, Math.floor(((row || contentWidth - 32) - 8 - 26 * fontScale - 4) / (ems * fontScale))));
   const accent = tone ? C[tone] : C.text;
-  return <View style={{ backgroundColor: C.surface, borderRadius: 20, padding: 14, gap: 8, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
+  return <View style={{ backgroundColor: C.surface, borderRadius: SHAPE.card, padding: CARD_PADDING - 2, gap: 8, borderWidth: 2, borderColor: emphasis || focused ? (tone ? C[tone] : C.accent) : C.surface, boxShadow: emphasis || focused ? undefined : cardShadow(C) }}>
     <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{label}</Text>
-    <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text accessible={false} style={{ ...displayText(C, 36, 40), color: tone ? C[tone] : C.progress }}>₱</Text>
+    <View onLayout={({ nativeEvent }) => setRow(Math.floor(nativeEvent.layout.width))} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
+      <Text accessible={false} style={{ ...displayText(C, 36, 40), color: accent }}>₱</Text>
       <TextInput ref={inputRef} accessibilityLabel={label} value={value} onChangeText={text => { typingSound(value, text); onChangeText(text); }} editable={editable} autoFocus={autoFocus}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType="decimal-pad" placeholder={props.placeholder ?? '0.00'} placeholderTextColor={C.muted} {...props}
         /* The row stands 40 high, and the field reaches 4 past it on both sides, so it is easy to touch. */
-        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, size), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, paddingVertical: 0, textAlignVertical: 'center' }} />
+        style={{ flex: 1, minWidth: 0, height: 48 * fontScale, marginVertical: -4 * fontScale, ...displayText(C, size), fontVariant: ['tabular-nums', 'lining-nums'], color: accent, padding: 0, textAlignVertical: 'center' }} />
     </View>
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
     {footer}
@@ -354,7 +356,7 @@ export function DateChip({ label, value, onChange, disabled = false, issue, pref
         renderTrigger={open => <Chip kind="value" icon={Icons.calendar} label={shown} accessibilityLabel={typing ? `${label}, ${shown}` : `${label}, ${shown}. Change date`} onPress={typing ? undefined : open} disabled={disabled} />} />
     </View>
     {typing && <TextInput accessibilityLabel={`${label} (MM-DD-YYYY)`} value={value} onChangeText={text => { typingSound(value, text); onChange(text); }} editable={!disabled} placeholder="MM-DD-YYYY" placeholderTextColor={C.muted}
-      keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.outline, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
+      keyboardType="numbers-and-punctuation" style={{ borderWidth: 1, borderColor: C.outline, borderRadius: 16, paddingHorizontal: 14, minHeight: 48, fontSize: 16, color: C.text, backgroundColor: C.surface }} />}
     {!!issue && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: C.warning }}>{issue}</Text>}
   </View>;
 }

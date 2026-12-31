@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { markNoSpend, unmarkNoSpend } from '../hooks/no-spend-actions';
+import { CARD_PADDING } from '../constants/shape';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { usePocketLook } from '../hooks/use-pocket-look';
@@ -15,10 +16,11 @@ import { useUI } from './bulsa-form';
 import { cardLook, EndLink, SectionTop } from './overview-parts';
 import { FabricPanel } from './pocket';
 import { WeekThread } from './stitches';
+import { WeekPearls } from './week-pearls';
 
-const ROW_HEIGHT = 88;
+const ROW_HEIGHT = 88, ROW_RADIUS = 16;
 
-/** The last seven days as one sewn line. While today has no expense, one tap marks it as nothing spent. */
+/** The last seven days as one sewn line, or pearls on a string in Capiz. While today has no expense, one tap marks it as nothing spent. */
 export const OverviewThread = memo(function OverviewThread() {
   const index = useThreadIndex();
   return index && <ThreadCard index={index} />;
@@ -27,7 +29,7 @@ export const OverviewThread = memo(function OverviewThread() {
 function ThreadCard({ index }: { index: ThreadIndex }) {
   const router = useSafeRouter(), today = useCurrentDate(), look = usePocketLook(), ui = useUI();
   const { colors: C } = useBulsaLook();
-  const { contentWidth: width } = useResponsive();
+  const { contentWidth } = useResponsive(), width = contentWidth - 2 * CARD_PADDING;
   const [height, setHeight] = useState(ROW_HEIGHT);
   const [error, setError] = useState('');
   const week = weekThread(index, today), marked = week.noSpend === 'unmark';
@@ -41,9 +43,11 @@ function ThreadCard({ index }: { index: ThreadIndex }) {
     <SectionTop title="Your thread"><EndLink title={monthName(today.slice(0, 7)).split(' ')[0]} accessibilityLabel="Open your thread" onPress={open} /></SectionTop>
     <View style={[cardLook(C), styles.card]}>
       <Pressable accessibilityRole="button" accessibilityLabel={week.spoken} accessibilityHint="Opens the whole month." onPress={open}
-        onLayout={event => setHeight(Math.max(ROW_HEIGHT, Math.ceil(event.nativeEvent.layout.height)))} style={({ pressed }) => [styles.week, pressed && styles.pressed]}>
-        <FabricPanel width={width} height={height} look={look} />
-        <WeekThread days={week.days} look={look} width={width} accessibilityLabel={week.spoken} />
+        onLayout={event => setHeight(Math.max(ROW_HEIGHT, Math.ceil(event.nativeEvent.layout.height)))} style={({ pressed }) => [!C.paleTiles && styles.week, pressed && styles.pressed]}>
+        {C.paleTiles ? <WeekPearls days={week.days} width={width} accessibilityLabel={week.spoken} /> : <>
+          <FabricPanel width={width} height={height} radius={ROW_RADIUS} look={look} />
+          <WeekThread days={week.days} look={look} width={width} accessibilityLabel={week.spoken} />
+        </>}
       </Pressable>
       <View style={styles.bottom}>
         <View style={styles.words}>
@@ -55,21 +59,20 @@ function ThreadCard({ index }: { index: ThreadIndex }) {
           <Text style={[styles.linkText, { color: C.accent }]}>{marked ? 'Undo' : 'Spent nothing today'}</Text>
         </Pressable>}
       </View>
-      {!!error && <Text accessibilityLiveRegion="polite" style={[ui.error, styles.error]}>{error}</Text>}
+      {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 16, marginTop: 8 },
-  card: { overflow: 'hidden' },
+  section: { gap: 10 },
+  card: { padding: CARD_PADDING, gap: 14 },
   week: { minHeight: ROW_HEIGHT },
   pressed: { opacity: 0.85 },
-  bottom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16 },
+  bottom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   words: { flexGrow: 1, flexShrink: 1 },
   count: { fontSize: 16, lineHeight: 24, fontWeight: '600', fontVariant: ['tabular-nums'] },
   today: { fontSize: 14, lineHeight: 20 },
   link: { minWidth: 48, minHeight: 48, marginVertical: -2, justifyContent: 'center', alignItems: 'flex-end' },
   linkText: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  error: { paddingHorizontal: 16, paddingBottom: 16 },
 });

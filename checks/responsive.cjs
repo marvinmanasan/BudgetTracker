@@ -2,15 +2,16 @@
 const assert = require('node:assert/strict');
 const r = require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts');
 
-// Side padding: 16 dp on narrow phones, 24 dp from 380 dp up; content capped at 600 dp.
+// Side padding: 16 dp on narrow phones, 20 dp from 380 dp up; content capped at 600 dp.
 assert.equal(r.screenPadding(320), 16);
 assert.equal(r.screenPadding(360), 16, 'Oppo A16 (360 dp) uses the compact padding');
 assert.equal(r.screenPadding(379), 16);
-assert.equal(r.screenPadding(380), 24);
-assert.equal(r.screenPadding(411), 24, 'Common 411 dp phones keep the original padding');
+assert.equal(r.screenPadding(380), 20);
+assert.equal(r.screenPadding(411), 20);
 assert.equal(r.contentWidth(360), 328);
-assert.equal(r.contentWidth(411), 363);
-assert.equal(r.contentWidth(1200), 552, 'Tablets keep the 600 dp content limit');
+assert.equal(r.contentWidth(411), 371);
+assert.equal(r.contentWidth(390), 350, 'The width of the drawings');
+assert.equal(r.contentWidth(1200), 560, 'Tablets keep the 600 dp content limit');
 assert.equal(r.contentWidth(0), 0);
 
 // Text estimates grow with the phone font setting and never shrink below the design size.
@@ -45,6 +46,9 @@ assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 2)), [true, 
 assert.equal(r.stackRecordRow(411, 1.3), false, 'Slightly larger text keeps the usual row on common phones');
 assert.deepEqual([320, 360, 411].map(size => r.stackRecordRow(size, 1, true)), [true, false, false], 'The checkbox takes room on a very narrow phone');
 assert.equal(r.stackRecordRow(411, 1.3, true), true);
+assert.equal(r.stackRecordRow(411, 1.3, false, '+₱1,234,567.00'.length), true, 'A long amount leaves no room for the words beside it');
+assert.equal(r.stackRecordRow(411, 1.3, false, '+₱76,543.21'.length), false);
+assert.deepEqual([360, 411].map(size => r.stackRecordRow(size, 1, false, '+₱1,234,567.00'.length)), [false, false], 'Normal text keeps the usual row');
 assert.equal(r.stackRecordRow(700, 1.6), false, 'A wide window has room for both');
 
 console.log('Responsive layout checks passed: compact padding, content width, font-scale estimates, column fitting, chip columns and stacking.');

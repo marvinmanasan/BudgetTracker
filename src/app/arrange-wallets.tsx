@@ -1,20 +1,25 @@
 import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BackButton, ReadState, useUI } from '../components/bulsa-form';
+import { ScreenTop } from '../components/screen-top';
 import { BulsaScreen } from '../components/bulsa-screen';
 import { BulsaSymbol } from '../components/bulsa-symbol';
 import { IconTile, walletIdIcon, type SymbolName } from '../components/bulsa-ui';
 import type { BulsaColors } from '../constants/bulsa';
 import { useBulsaStyles, useBulsaTheme } from '../hooks/use-bulsa-theme';
+import { useFitScale } from '@/hooks/use-fit';
 import { useLedger } from '../hooks/use-ledger';
 import { useFocusEffect } from 'expo-router';
 import { feedback } from '../services/feedback';
 import { cashWalletId } from '../lib/wallet-order';
+import { floatShadow } from '../constants/raised';
+import { SHAPE } from '../constants/shape';
 
 // Six-dot drag handle (local until the shared Icons set has one).
+const TILE = 44;
 const gripIcon: SymbolName = { ios: 'line.3.horizontal', android: 'drag_indicator', web: 'drag_indicator' };
 
-// Arrange Wallets (2026-12 redesign, "Arrange wallets" draft): Back and Done on top, one white list card,
+// Arrange Wallets: Back, title and Done on top, one white list card,
 // each row = position, wallet icon tile, name and a drag handle. The lifted row uses the selected style.
 export default function ArrangeWallets() {
   const ui = useUI();
@@ -23,7 +28,7 @@ export default function ArrangeWallets() {
   const styles = useBulsaStyles(createStyles);
   const wallets = balances?.wallets ?? [];
   const visible = useMemo(() => balances?.wallets.filter(w => !w.hidden) ?? [], [balances]);
-  const { fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions(), scale = useFitScale();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef<ComponentRef<typeof View>>(null);
   const bounds = useRef(new Map<string, { y: number; height: number }>());
@@ -71,7 +76,7 @@ export default function ArrangeWallets() {
     const drag: Drag = { id, start: pageY, pointer: pageY, scrollStart: offset.current };
     active.current = drag;
     setPreview(placement(drag));
-    viewport.current?.measureInWindow((_x, y, _w, h) => { drag.top = y; drag.height = h; });
+    viewport.current?.measureInWindow((_x, y, _w, h) => { drag.top = y / scale; drag.height = h / scale; });
     function trackEdge() {
       if (active.current !== drag) return;
       if (drag.top !== undefined && drag.height) {
@@ -89,11 +94,9 @@ export default function ArrangeWallets() {
     }
     frame.current = requestAnimationFrame(trackEdge);
   }
-  return <BulsaScreen scrollable={false} header={<View style={styles.header}>
-    <BackButton disabled={saving} />
+  return <BulsaScreen scrollable={false} header={<ScreenTop title="Arrange Wallets" disabled={saving}>
     <BackButton title="Done" disabled={saving} />
-  </View>}>
-    <Text accessibilityRole="header" style={ui.title}>Arrange Wallets</Text>
+  </ScreenTop>}>
     <Text style={ui.body}>Drag the handle beside a wallet up or down. Lift your finger to save its place.</Text>
     {loading || error ? <ReadState loading={loading} error={error} retry={() => void reload()} /> :
       <View ref={viewport} collapsable={false} style={styles.viewport}>
@@ -110,10 +113,10 @@ export default function ArrangeWallets() {
         }
         return <View key={wallet.id} onLayout={({ nativeEvent: { layout } }) => bounds.current.set(wallet.id, layout)}
           style={[styles.row, { transform: [{ translateY }] }, dragging && styles.dragging]}>
-        {index > 0 && !dragging && <View pointerEvents="none" style={[styles.divider, { left: 54 + Math.ceil(40 * Math.min(1.5, fontScale)) }]} />}
+        {index > 0 && !dragging && <View pointerEvents="none" style={[styles.divider, { left: 54 + Math.ceil(TILE * Math.min(1.5, fontScale)) }]} />}
         <View style={styles.identity}>
           <Text style={styles.position}>{index + 1}</Text>
-          <IconTile icon={walletIdIcon(wallet.id)} />
+          <IconTile icon={walletIdIcon(wallet.id)} size={TILE} />
           <View style={styles.name}>
             <Text style={styles.walletName}>{wallet.name}</Text>
             {wallet.id === cashWalletId && <Text style={ui.caption}>Always First</Text>}
@@ -131,15 +134,15 @@ export default function ArrangeWallets() {
             if (nativeEvent.actionName === 'decrement') void move(index, index - 1);
           }}
           onStartShouldSetResponder={() => !saving}
-          onResponderGrant={event => startDrag(wallet.id, event.nativeEvent.pageY)}
+          onResponderGrant={event => startDrag(wallet.id, event.nativeEvent.pageY / scale)}
           onResponderMove={event => {
             if (!active.current) return;
-            active.current.pointer = event.nativeEvent.pageY;
+            active.current.pointer = event.nativeEvent.pageY / scale;
             setPreview(placement(active.current));
           }}
           onResponderRelease={event => {
             const drag = active.current;
-            if (drag) drag.pointer = event.nativeEvent.pageY;
+            if (drag) drag.pointer = event.nativeEvent.pageY / scale;
             const drop = drag && placement(drag);
             cancel();
             if (drop) void move(drop.from, drop.to);
@@ -154,7 +157,6 @@ export default function ArrangeWallets() {
 }
 
 const createStyles = (c: BulsaColors) => StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16 },
   // Room for the card's edge, which the scrolling area would cut.
   scroller: { marginHorizontal: -8 },
   room: { paddingHorizontal: 8, paddingTop: 2, paddingBottom: 32 },
@@ -162,13 +164,13 @@ const createStyles = (c: BulsaColors) => StyleSheet.create({
   viewport: { flex: 1, marginBottom: -32 },
   list: { padding: 0, paddingVertical: 4, gap: 0 },
   // Every row keeps a 2px border (transparent until lifted) so lifting never changes its measured size.
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 14, paddingRight: 6, columnGap: 8, rowGap: 4, minHeight: 68, borderWidth: 2, borderColor: 'transparent', borderRadius: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 14, paddingRight: 6, columnGap: 8, rowGap: 4, minHeight: 68, borderWidth: 2, borderColor: 'transparent', borderRadius: SHAPE.card },
   // Inset divider: starts under the wallet name, past the position number and icon tile.
-  divider: { position: 'absolute', top: -2, left: 94, right: 14, height: 1, backgroundColor: c.track },
+  divider: { position: 'absolute', top: -2, left: 98, right: 14, height: 1, backgroundColor: c.track },
   identity: { flexDirection: 'row', flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, alignItems: 'center', gap: 12 },
   position: { color: c.muted, fontSize: 14, lineHeight: 20, minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] },
   name: { flex: 1, minWidth: 0 },
   walletName: { color: c.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, boxShadow: `0px 8px 16px -4px ${c.shadow}` },
-  handle: { minWidth: 48, minHeight: 48, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  dragging: { backgroundColor: c.selected, borderColor: c.accent, zIndex: 1, boxShadow: floatShadow(c) },
+  handle: { minWidth: 48, minHeight: 48, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
 });

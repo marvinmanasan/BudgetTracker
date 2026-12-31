@@ -27,6 +27,7 @@ Main parts:
 | Material Symbols font (icons on Android), via `@expo-google-fonts/material-symbols` | Apache-2.0 (font), MIT (package code) | Google LLC (font); Expo (package) |
 | Noto Emoji font (category emojis), via `@expo-google-fonts/noto-emoji` | SIL Open Font License 1.1 (font), MIT (package code) | Google LLC (font); Expo (package) |
 | Familjen Grotesk and Bitter fonts (titles and large amounts), via `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/bitter` | SIL Open Font License 1.1 (fonts), MIT (package code) | The Familjen Grotesk Project Authors; The Bitter Project Authors (fonts); Expo (packages) |
+| Figtree font (titles and large amounts in Capiz), from `@expo-google-fonts/figtree`. `scripts/generate-peso-font.cjs` adds a peso sign, which Figtree does not have; the changed file stays under the same license | SIL Open Font License 1.1 (font), MIT (package code) | The Figtree Project Authors (font); Expo (package) |
 | React Native SVG | MIT | Horcrux |
 | React Native View Shot (the month wrap picture) | MIT | Gaëtan Renaudeau |
 

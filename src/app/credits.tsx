@@ -2,7 +2,9 @@ import { withInteractionSound } from '../services/feedback';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BulsaScreen } from '@/components/bulsa-screen';
-import { BackButton, useUI } from '@/components/bulsa-form';
+import { useUI } from '@/components/bulsa-form';
+import { ScreenTop } from '@/components/screen-top';
+import { CARD_PADDING } from '@/constants/shape';
 import { BulsaSymbol } from '@/components/bulsa-symbol';
 import type { SymbolName } from '@/lib/category-icons';
 import { useBulsaLook } from '@/hooks/use-bulsa-theme';
@@ -49,17 +51,15 @@ export default function CreditsScreen() {
   const ui = useUI();
   const { colors: C } = useBulsaLook();
   const [open, setOpen] = useState<string | null>(null);
-  const card = [ui.card, { paddingHorizontal: 16, paddingVertical: 4, gap: 0 }];
-  return <BulsaScreen header={<BackButton />}>
-    <Text accessibilityRole="header" style={ui.title}>Credits and Licenses</Text>
-
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Made for Bulsa</Text>
+  const card = [ui.card, { paddingHorizontal: CARD_PADDING, paddingVertical: 4, gap: 0 }];
+  return <BulsaScreen header={<ScreenTop title="Credits and Licenses" />}>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Made for Bulsa</Text>
       <Text style={ui.body}>Bulsa’s app icon, tab icons and sounds were made for this app. The sounds are generated from code in the project, with no recordings or sound libraries.</Text>
     </View>
 
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Open-Source Software</Text>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Open-Source Software</Text>
       <Text style={ui.caption}>The app’s code is built with these open-source packages. Each one keeps its own license, shown below.</Text>
       <View style={card}>
         {licenses.packages.map((item, index) => <View key={`${item.name}@${item.version}`} style={{ paddingVertical: 10, gap: 2, borderTopWidth: index ? 1 : 0, borderColor: C.track }}>
@@ -70,8 +70,8 @@ export default function CreditsScreen() {
       </View>
     </View>
 
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>Android Libraries</Text>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>Android Libraries</Text>
       <Text style={ui.caption}>The Android app also contains these {licenses.native.length} libraries, as listed by its release build, with the license each one publishes.</Text>
       <View style={card}>
         <ExpandRow title={open === 'native' ? 'Hide the list' : `Show all ${licenses.native.length} libraries`} expanded={open === 'native'} onPress={() => setOpen(open === 'native' ? null : 'native')} />
@@ -79,8 +79,8 @@ export default function CreditsScreen() {
       </View>
     </View>
 
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[ui.heading, { marginTop: 8 }]}>License Texts</Text>
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={ui.heading}>License Texts</Text>
       <View style={card}>
         {Object.entries(licenses.texts).map(([id, text], index) => {
           const expanded = open === id;

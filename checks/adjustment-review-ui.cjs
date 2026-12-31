@@ -34,7 +34,7 @@ const moneyReview=read('src/components/money-review.tsx',{
   '../lib/money':load('src/lib/money.ts'),'../lib/wallet-order':load('src/lib/wallet-order.ts'),
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors,preferences:{walletOrder:[]}}),useBulsaLook:()=>({colors,preferences:{walletOrder:[]}})},'./bulsa-ui':bulsaUI,
 }).MoneyReview;
-const mocks={'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
+const mocks={'../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),'../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},
   react,'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'react/jsx-runtime':jsx,'react-native':{Text:'Text',View:'View',Pressable:'Pressable',TextInput:'TextInput',BackHandler:{addEventListener:()=>({remove(){}})}},
   'expo-router':{useFocusEffect:fn=>{fn();}},
   // Opened cold (no screen to go back to): a save shows the existing Wallets tab.
@@ -42,7 +42,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,typingS
   '../hooks/use-discard-guard':{useDiscardGuard:value=>{dirty=value;return{discardPopup:null,allowLeave(){exits.push('allowLeave');}};}},
   '../components/saved-toast':{showSavedMessage(text){exits.push('toast:'+text);}},
   '../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},
-  '../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
+  '../components/screen-top':{ScreenTop:'ScreenTop'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>ui},
   '../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':bulsaUI,
   '../hooks/use-bulsa-theme':{useBulsaTheme:()=>({colors}),useBulsaLook:()=>({colors})},
   '../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},
@@ -83,7 +83,7 @@ slots=[];render();
 assert.deepEqual(segments(tree).props.options.map(option=>[option.value,option.label]),[['add','Add'],['subtract','Subtract'],['exact','Set exact']]);
 assert.equal(segments(tree).props.value,'add');
 assert.equal(amountCard(tree).props.label,'Amount to add');
-assert(text(tree).includes('Total Budget')&&text(tree).includes('₱1,500.00'),'The dark hero shows the current Total Budget');
+assert(text(tree).includes('Total Budget')&&text(tree).includes('₱1,500.00'),'The card shows the current Total Budget');
 assert.equal(button(tree,'Recount').props.selected,true,'Recount is the default reason');
 assert(['Forgot to record','Fee or interest','Other'].every(label=>button(tree,label).props.selected===false));
 assert(!field(tree,'Other reason'),'The Other text field is hidden until Other is chosen');

@@ -1,4 +1,4 @@
-import { memo, useDeferredValue, useEffect } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackupReminder } from '@/components/backup-reminder';
 import { BulsaButton } from '@/components/bulsa-button';
@@ -9,22 +9,26 @@ import { FirstUse } from '@/components/first-use';
 import { OverviewActions } from '@/components/overview-actions';
 import { BillReminder } from '@/components/overview-bills';
 import { cardLook } from '@/components/overview-parts';
-import { Greeting, OverviewPocket } from '@/components/overview-pocket';
+import { Greeting } from '@/components/overview-greeting';
+import { OverviewPocket } from '@/components/overview-pocket';
 import { OverviewThread } from '@/components/overview-thread';
+import { PocketPicture } from '@/components/pocket-picture';
 import { QuickAddSection } from '@/components/quick-add-section';
+import { QuickSuggestionCard } from '@/components/quick-suggestion-card';
 import { SpendingPlanPreview } from '@/components/spending-plan-preview';
 import { UpdateCard } from '@/components/update-card';
-import { displayText } from '@/constants/type';
+import { CARD_PADDING } from '@/constants/shape';
 import { useBulsaLook, useBulsaTheme } from '@/hooks/use-bulsa-theme';
 import { useCurrentDate } from '@/hooks/use-current-date';
 import { useLedger } from '@/hooks/use-ledger';
+import { useResponsive } from '@/hooks/use-responsive';
 import { useSafeRouter } from '@/hooks/use-safe-router';
 import type { SymbolName } from '@/lib/category-icons';
 import { needsIntroduction } from '@/lib/preferences';
 import type { Wallet } from '@/types/wallet';
 import { withInteractionSound } from '../../services/feedback';
 
-const settingsIcon: SymbolName = { ios: 'gearshape.fill', android: 'settings', web: 'settings' };
+const settingsIcon: SymbolName = { ios: 'gearshape', android: 'settings', web: 'settings' };
 
 // Every part below is memoized and listens only to what it shows: hiding money, a tap on a quick
 // add or a counting amount never redraws this screen.
@@ -34,17 +38,15 @@ export default function Index() {
   const { data, balances, loading, error, staleError, reload } = useLedger();
   // After a save the pocket shows the new total first. The parts under it follow right after.
   const records = useDeferredValue(data);
+  const spentToday = useMemo(() => (data?.transactions ?? []).reduce((sum, row) => row.type === 'expense' && row.date === today ? sum + row.amountCentavos : sum, 0), [data, today]);
   if (data && balances && !loading && !error && needsIntroduction(preferences.onboardingComplete, data)) return <Introduction wallets={balances.wallets} />;
   const read = !loading && !error && balances && records;
   return <BulsaScreen steadyFrom={1}>
     {/* One part, so everything under the pocket stays in place when a tall note pushes the pocket down. */}
     <View style={styles.top}>
-      <TopBar />
+      <TopBar name={read ? preferences.displayName : null} />
       <RefreshError error={staleError} retry={() => void reload()} />
-      {read && <>
-        <Greeting name={preferences.displayName} />
-        <OverviewPocket totalCentavos={balances.totalCentavos} />
-      </>}
+      {read && <OverviewPocket totalCentavos={balances.totalCentavos} spentTodayCentavos={spentToday} />}
     </View>
     {!read ? <ReadState loading={loading} error={error} retry={() => void reload()} /> : <>
       <OverviewActions />
@@ -54,6 +56,7 @@ export default function Index() {
       {!balances.wallets.some(wallet => wallet.configured) && <SetUpWallets />}
       <BackupReminder records={records.transactions.length + records.transfers.length} today={today} />
       <QuickAddSection />
+      <QuickSuggestionCard transactions={records.transactions} />
       <SpendingPlanPreview data={records} />
       {preferences.overviewThread !== false && <OverviewThread />}
     </>}
@@ -62,24 +65,30 @@ export default function Index() {
 
 /** First use. Someone new has nothing to catch up on, so the card about the new look stays away. */
 function Introduction({ wallets }: { wallets: Wallet[] }) {
-  const { preferences: { whatsNewSeen }, save } = useBulsaTheme();
+  const { preferences: { newLookSeen }, save } = useBulsaTheme();
   // Once: a save that fails here is tried again the next time the app opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!whatsNewSeen) void save({ whatsNewSeen: true }); }, []);
-  return <FirstUse wallets={wallets} />;
+  useEffect(() => { if (!newLookSeen) void save({ whatsNewSeen: true, newLookSeen: true }); }, []);
+  return <FirstUse wallets={wallets}><PocketPicture height={122} /></FirstUse>;
 }
 
-const TopBar = memo(function TopBar() {
+/** name: null until the records are read. */
+const TopBar = memo(function TopBar({ name }: { name: string | null }) {
   // Guarded: a fast double tap opens Settings only once.
-  const router = useSafeRouter();
-  const { colors: C, preferences } = useBulsaTheme();
-  return <View style={styles.topBar}>
-    <Text style={[styles.brand, { color: C.accent }, displayText(C, 20, 28), preferences.themeStyle === 'denim' && styles.lower]}>bulsa</Text>
+  const router = useSafeRouter(), ui = useUI();
+  const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
+  // With large text the greeting needs the whole width, so it goes under the button.
+  const under = fontScale > 1.3, greeting = name !== null && <Greeting name={name} />;
+  return <View><View style={styles.topBar}>
+    <View style={styles.words}>
+      <Text style={[styles.brand, { color: C.accent }]}>bulsa</Text>
+      {!under && greeting}
+    </View>
     <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={withInteractionSound(() => router.push('/settings'), 'open')}
-      style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
-      <BulsaSymbol filled name={settingsIcon} size={24} tintColor={C.accent} accessible={false} />
+      style={({ pressed }) => [ui.round, styles.settings, pressed && styles.pressed]}>
+      <BulsaSymbol name={settingsIcon} size={24} tintColor={C.text} accessible={false} />
     </Pressable>
-  </View>;
+  </View>{under && greeting}</View>;
 });
 
 const SetUpWallets = memo(function SetUpWallets() {
@@ -94,12 +103,11 @@ const SetUpWallets = memo(function SetUpWallets() {
 
 const styles = StyleSheet.create({
   top: { gap: 16 },
-  brand: { fontWeight: '700' },
-  // The denim font sits higher in its line.
-  lower: { top: 2 },
-  // Above the greeting that reaches into it, so the whole Settings button takes a tap.
-  topBar: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  settings: { width: 48, height: 48, marginVertical: -2, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  words: { flex: 1, minWidth: 0 },
+  brand: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  // In the middle of the brand and the greeting, 54 high together.
+  settings: { marginTop: 3 },
   pressed: { opacity: 0.75 },
-  card: { padding: 16, gap: 12 },
+  card: { padding: CARD_PADDING, gap: 12 },
 });

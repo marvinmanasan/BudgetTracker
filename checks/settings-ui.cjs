@@ -4,7 +4,7 @@ const jsx={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
 const theme={colors:{},preferences:{displayName:'Ana',appearance:'light',onboardingComplete:false,sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true},saving:false,error:'',save:async patch=>{writes.push(patch);return saved;}};
 let daily={quickAdds:null,payday:null,paydayRead:false};
 const mocks={
- '../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
+ '../constants/shape': require('./load-typescript.cjs').createLoader()('src/constants/shape.ts'),'../constants/raised':require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
  '../hooks/daily-store':{quickAddsResource:'quickAdds',paydayResource:'payday'},'../hooks/shared-data':{useSharedResource:name=>({data:daily[name],loaded:daily[name]!==null||daily[name+'Read'],})},
  '../lib/payday-text':require('./load-typescript.cjs').createLoader()('src/lib/payday-text.ts'),
  'react':{useCallback:fn=>fn,useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>{slots[i]=value;}];}},
@@ -19,11 +19,13 @@ const mocks={
  '../services/app-lock':{canLock:async()=>lockable,authenticate:async text=>{prompts.push(text);await checkWait;return passes;},unlock:async text=>{if(!lockable)return true;prompts.push(text);return passes;}},
  './bulsa-screen':{BulsaScreen:'Screen'},'./bulsa-button':{BulsaButton:'Button'},'./bulsa-form':{BackButton:'Back',Field:'Field',useUI:()=>({})},
  '../constants/motion':{Motion:{pressWide:{look:{transform:[{scale:0.97}]}}}},
- './theme-picker':{ThemePicker:'ThemePicker'},
+ './theme-picker':{ThemePicker:'ThemePicker'},'./screen-top':{ScreenTop:'ScreenTop'},
  './bulsa-ui':{Icons:{},walletIdIcon:id=>id,IconTile:'IconTile',InfoHint:'InfoHint',ListRow:'ListRow',SegmentedControl:'Segmented'},
 };
 function read(file){const result={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+code+'})')(name=>mocks[name]??(name==='../types/daily'?{POCKET_FABRICS:['theme','canvas','black-denim','banig']}:require(name)),result,result.exports);return result.exports;}
 mocks['./validation'] = read('src/lib/validation.ts');
+mocks['../lib/fit'] = mocks['./fit'] = read('src/lib/fit.ts');
+mocks['./quick-suggestion'] = { MAX_SUGGESTIONS_SEEN: 30 };
 mocks['../lib/preferences'] = read('src/lib/preferences.ts');
 const form=read('src/components/settings-form.tsx').SettingsForm;
 const intro=read('src/components/first-use.tsx').FirstUse;
@@ -35,21 +37,21 @@ const texts=t=>nodes(t).filter(n=>n.type==='Text').map(n=>[n.props.children].fla
 const button=(t,title)=>nodes(t).find(n=>n.type==='Button'&&n.props.title===title);
 const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
- // The picker itself: two radio cards in one group, one tap each, named and checked.
+ // The picker itself: three radio cards in one group, one tap each, named and checked.
  {
   const heard=[],picks=[];let width=363,fontScale=1;
-  Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
+  Object.assign(mocks,{'../constants/bulsa':{THEME_COLORS:{stitched:{light:{},dark:{}},denim:{light:{},dark:{}},capiz:{light:{},dark:{}}}},'../hooks/use-responsive':{useResponsive:()=>({contentWidth:width,fontScale})},
    'react-native-svg':{default:'Svg',Circle:'Circle',ClipPath:'ClipPath',Defs:'Defs',G:'G',Image:'SvgImage',Path:'Path',Rect:'Rect'},'./motion-views':{SelectionFade:'Fade'},'../../assets/images/grain-leather.png':1,'../../assets/images/grain-denim.png':2});
-  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};
+  const kept=mocks['../services/feedback'];mocks['../services/feedback']={feedback:kind=>heard.push(kind)};mocks['react-native']={...mocks['react-native'],Pressable:'Pressable'};mocks['./overview-parts']={Press:'Pressable'};mocks['../lib/responsive']=require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts');
   const {ThemePicker}=read('src/components/theme-picker.tsx');mocks['../services/feedback']=kept;
   const draw=(value,disabled=false)=>ThemePicker({value,dark:false,disabled,onChange:pick=>picks.push(pick)});
   const cards=t=>nodes(t).filter(n=>n.type==='Pressable');
   let group=draw('stitched');assert.equal(group.props.accessibilityRole,'radiogroup');assert.equal(group.props.accessibilityLabel,'Theme');
-  assert.deepEqual(cards(group).map(n=>[n.props.accessibilityRole,n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['radio','Stitched leather',true],['radio','Denim pocket',false]]);
-  cards(group)[0].props.onPress();cards(group)[1].props.onPress();assert.deepEqual(picks,['stitched','denim']);assert.deepEqual(heard,['selection'],'Only a new choice gives feedback');
+  assert.deepEqual(cards(group).map(n=>[n.props.accessibilityRole,n.props.accessibilityLabel,n.props.accessibilityState.checked]),[['radio','Leather',true],['radio','Denim',false],['radio','Capiz',false]]);
+  cards(group)[0].props.onPress();cards(group)[2].props.onPress();assert.deepEqual(picks,['stitched','capiz']);assert.deepEqual(heard,['selection'],'Only a new choice gives feedback');
   assert.equal(cards(draw('denim',true)).every(n=>n.props.disabled&&n.props.accessibilityState.disabled),true);
-  assert.equal(group.props.style.flexDirection,'row');fontScale=1.3;assert.equal(draw('denim').props.style.flexDirection,'column','Large text stacks the cards');
-  fontScale=1;width=328;assert.equal(draw('denim').props.style.flexDirection,'row','360 dp keeps two cards');width=288;assert.equal(draw('denim').props.style.flexDirection,'column');
+  assert.equal(group.props.style.flexDirection,'row');fontScale=2;assert.equal(draw('denim').props.style.flexDirection,'column','Large text stacks the cards');
+  fontScale=1;width=328;assert.equal(draw('denim').props.style.flexDirection,'row','360 dp keeps three cards');width=288;assert.equal(draw('denim').props.style.flexDirection,'row');fontScale=1.6;assert.equal(draw('denim').props.style.flexDirection,'column');
  }
  let tree=render();
  assert.equal(guard.dirty,false,'Unchanged settings leave without asking');assert.equal(guard.options.busy,false);assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
@@ -57,13 +59,19 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  assert(texts(tree).includes('Display Name (Optional)'),'Name label stays visible');
  const seg=segmented(tree);assert.equal(seg.props.label,'Appearance');assert.equal(seg.props.value,'light');
  assert.deepEqual(seg.props.options.map(o=>[o.value,o.label,o.icon.ios,o.icon.android]),[['light','Light','sun.max','light_mode'],['dark','Dark','moon','dark_mode'],['system','System','iphone','smartphone']]);
- assert(texts(tree).includes('Text size follows your phone. Your choice applies when you save.'));assert(!nodes(tree).some(n=>n.type==='InfoHint'));
- assert(texts(tree).includes('Theme')&&!texts(tree).includes('Appearance'),'One Theme section');
+ assert(texts(tree).includes('Auto fits everything to your phone. Text also follows your phone’s own text size. Your choice applies when you save.'));assert(!nodes(tree).some(n=>n.type==='InfoHint'));
+ assert(['Theme','Appearance','Total Budget sits in'].every(text=>texts(tree).includes(text)),'One Theme card, with a small label for each choice');
  // The look is part of the draft: shown at once in the picker, dirty until saved, applied on Save only.
  const look=()=>nodes(render()).find(n=>n.type==='ThemePicker').props;
  assert.deepEqual([look().value,look().dark,look().disabled],['stitched',false,false]);
  look().onChange('denim');assert.equal(look().value,'denim');assert.equal(guard.dirty,true,'An unsaved look asks Discard changes?');assert.equal(writes.length,0);
  look().onChange('stitched');tree=render();assert.equal(guard.dirty,false);
+ // Pocket or card: nothing saved means the pocket. A draft like the others.
+ const total=()=>nodes(render()).find(n=>n.type==='Segmented'&&n.props.label==='Total Budget sits in').props;
+ assert.deepEqual([total().value,total().options.map(o=>o.label)],['pocket',['Pocket','Card']]);assert.equal(guard.dirty,false,'The pocket nobody chose is not a change');
+ total().onChange('card');assert.equal(total().value,'card');assert.equal(guard.dirty,true);assert.equal(writes.length,0);
+ {const kept=theme.preferences;theme.preferences={...kept,totalStyle:'card'};render();assert.equal(guard.dirty,false,'A saved card is not a change');theme.preferences=kept;}
+ total().onChange('pocket');tree=render();assert.equal(guard.dirty,false);
  assert(texts(tree).includes('Your records and preferences are stored on this device. Bulsa does not connect to your bank or sync records between devices.'));
  assert(texts(tree).includes('Removing the app or clearing its data can delete your records. Bulsa does not provide cloud recovery. Keep a separate copy of important records.'),'Data-loss warning stays visible');
  assert(button(tree.props.footer,'Save Settings'),'Save Settings is the pinned footer action');
@@ -75,12 +83,12 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  // Appearance applies only on Save.
  segmented(tree).props.onChange('dark');assert.equal(writes.length,0,'Appearance applies only on Save');
  tree=render();assert.equal(segmented(tree).props.value,'dark','Selected appearance drives the radio checked state');assert.equal(look().dark,true,'The previews follow the drafted appearance');
- saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true},'Name is trimmed on save');
+ saved=false;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[0],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'},'Name is trimmed on save');
  tree=render();assert(!texts(tree).includes('Settings saved.'),'No success message after a failed save');assert.deepEqual(feedbacks,[],'No success sound after a failed save');
  theme.preferences={...theme.preferences,displayName:'Other'};tree=render();assert.equal(nameField(tree).props.value,'  Mika  ','Refresh preserves draft after failed write');
  assert.equal(guard.dirty,true,'A failed save keeps the draft guarded');
  // A successful save stays on Settings; the saved (trimmed) values are no longer dirty.
- saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true});
+ saved=true;button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[1],{displayName:'Mika',appearance:'dark',sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'});
  theme.preferences={...theme.preferences,displayName:'Mika',appearance:'dark'};tree=render();
  assert(texts(tree.props.footer).includes('Settings saved.'),'Save stays on Settings with its message');assert.deepEqual(feedbacks,[{sounds:true,haptics:true,soundProfile:'balanced',soundStyle:'refined'},'success'],'A confirmed save applies the saved sound choice, then gives success feedback');
  assert.equal(guard.dirty,false,'Saved settings leave without asking');assert(!nodes(tree).some(n=>n.type==='DiscardPopup'));
@@ -90,7 +98,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  const switches=t=>nodes(t).filter(n=>n.type==='Switch');
  assert.deepEqual(switches(tree).map(n=>[n.props.accessibilityLabel,n.props.value]),[['Bill reminder',true],['Your thread',true],['Sounds',true],['Vibration',true],['App Lock',false]]);
  switches(tree)[2].props.onValueChange(false);tree=render();assert.equal(guard.dirty,true,'Turning sounds off is unsaved until Save');assert.equal(writes.length,2,'Switches apply only on Save');
- button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true},'Sound choice is saved with the form');
+ button(tree,'Save Settings').props.onPress();await tick();assert.deepEqual(writes[2],{displayName:'Mika',appearance:'dark',sounds:false,haptics:true,soundProfile:'balanced',soundStyle:'refined',appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true,appSize:'auto',totalStyle:'pocket'},'Sound choice is saved with the form');
  theme.preferences={...theme.preferences,sounds:false};tree=render();assert.equal(guard.dirty,false);
  // Sound style: Refined by default, Classic is a draft until Save, then saved and applied.
  const styleControl=t=>nodes(t).find(n=>n.type==='Segmented'&&n.props.label==='Sound style');
@@ -98,9 +106,9 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  styleControl(tree).props.onChange('classic');tree=render();assert.equal(guard.dirty,true,'An unsaved style asks Discard changes? on exit');
  feedbacks.length=0;button(tree,'Save Settings').props.onPress();await tick();assert.equal(writes[3].soundStyle,'classic','Style is saved with the form');assert.equal(feedbacks[0].soundStyle,'classic','Saved style applies at once');
  theme.preferences={...theme.preferences,soundStyle:'classic'};tree=render();assert.equal(guard.dirty,false);
- // Records rows navigate: Wallets is a tab (no second tab bar); Reset and Backup open above Settings.
- row(tree,'Manage Wallets').props.onPress();assert.deepEqual(tabSwitches,['/wallets']);assert.equal(navigation.length,0,'Manage Wallets does not push a second Wallets screen');
- for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['Pocket fabric and patches','/patches'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
+ // Every row opens its screen above Settings. Wallets has its own tab, so it is not here.
+ assert.equal(row(tree,'Manage Wallets'),undefined);assert.deepEqual(tabSwitches,[]);
+ for (const [title,route] of [['Reset Selected Data','/reset-data'],['Backup and Restore','/backup'],['Credits and Licenses','/credits'],['Quick add','/quick-adds'],['Payday','/payday-setup'],['Patches and fabrics','/patches'],['What’s New','/whats-new'],['Privacy Policy','/privacy']]) {row(tree,title).props.onPress();assert.equal(navigation.at(-1),route);}
  assert.equal(row(tree,'Reset Selected Data').props.tone,'warning');
  // Shortcuts say what is set. Nothing is claimed before the records are read.
  assert(texts(tree).includes('Shortcuts'));const said=()=>{tree=render();return ['Quick add','Payday'].map(title=>row(tree,title).props.subtitle);};
@@ -132,7 +140,7 @@ const render=()=>{cursor=0;return form();};const tick=()=>new Promise(r=>setImme
  lockable=false;await trySave();assert.equal(writes.at(-1).appLock,false,'App Lock turns off without a screen lock');assert.equal(prompts.length,asked);lockable=true;theme.preferences={...theme.preferences,appLock:false,themeStyle:'stitched',overviewBills:true,overviewThread:true};tree=render();
  saving=true;tree=render();assert(tree.props.header.props.disabled);assert(nodes(tree).filter(n=>n.type==='Button').every(n=>n.props.disabled));
  assert(button(tree.props.footer,'Saving…'),'Save button shows Saving… while saving');assert.equal(segmented(tree).props.disabled,true);assert.equal(nameField(tree).props.editable,false);
- const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,10);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
+ const rows=nodes(tree).filter(n=>n.type==='ListRow');assert.equal(rows.length,9);assert(rows.every(n=>n.props.disabled),'Records and credits rows are disabled while saving');
  assert(nodes(tree).filter(n=>n.type==='Switch').every(n=>n.props.disabled),'Sound and vibration switches are disabled while saving');
  assert.equal(guard.options.busy,true,'Leaving is blocked without asking while saving');
  saving=false;slots=[];cursor=0;navigation=[];const writesBeforeIntro=writes.length;

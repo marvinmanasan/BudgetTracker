@@ -1,16 +1,14 @@
 import { Text, View } from 'react-native';
 import { useSafeRouter } from '../hooks/use-safe-router';
 import { useUI } from './bulsa-form';
-import { BulsaSymbol } from './bulsa-symbol';
-import { Chip, Icons, type SymbolName } from './bulsa-ui';
+import { Chip, Icons } from './bulsa-ui';
 import { periodSpending, type BudgetPeriod } from '../lib/budget-periods';
 import type { Ledger } from '../types/wallet';
 import { formatCentavos, spendingPlanResult } from '../lib/money';
 import { displayDate, readableDateRange } from '../lib/display-date';
 import { useCurrentDate } from '../hooks/use-current-date';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
-import { useResponsive } from '../hooks/use-responsive';
-import { RealMoney } from './flow-parts';
+import { LIMIT_CARD, LimitAmount } from './limit-amount';
 import { SpendingProgress, SpentLine } from './monthly-limit-notice';
 
 /** "Dec 9–13" for a range in this year; the year stays when the range leaves it. */
@@ -21,25 +19,6 @@ export function briefRange(start: string, end: string, today: string) {
     const year = today.slice(0, 4);
     return start.slice(0, 4) === year && end.slice(0, 4) === year ? range.replace(`, ${year}`, '') : range;
   } catch { return start === end ? displayDate(start) : `${displayDate(start)} – ${displayDate(end)}`; }
-}
-
-/** Soft pill with an icon at the top of a Budgets status card ("Weekly · Dec 9–13"). */
-export function CadencePill({ icon, label }: { icon: SymbolName; label: string }) {
-  const { colors: C } = useBulsaLook();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 16, backgroundColor: C.soft, flexShrink: 1 }}>
-    <BulsaSymbol name={icon} size={16} tintColor={C.accent} accessible={false} />
-    <Text style={{ flexShrink: 1, fontSize: 14, lineHeight: 20, fontWeight: '500', color: C.text }}>{label}</Text>
-  </View>;
-}
-
-/** Big remaining figure + its short caption. Over the limit switches to the warning color. */
-export function StatusAmount({ remaining, caption, accessibilityLabel }: { remaining: number; caption: string; accessibilityLabel: string }) {
-  const { colors: C } = useBulsaLook();
-  const { contentWidth } = useResponsive();
-  return <View accessible accessibilityLabel={accessibilityLabel} accessibilityLiveRegion="polite" style={{ gap: 2 }}>
-    <RealMoney centavos={Math.abs(remaining)} size={36} lineHeight={44} centsSize={24} centsOpacity={0.8} color={remaining < 0 ? C.warning : C.text} maxWidth={contentWidth - 34} />
-    <Text style={{ fontSize: 14, lineHeight: 20, color: remaining < 0 ? C.warning : C.muted }}>{caption}</Text>
-  </View>;
 }
 
 export function BudgetPeriodCard({ period, data }: { period: BudgetPeriod; data: Ledger }) {
@@ -57,21 +36,23 @@ export function BudgetPeriodCard({ period, data }: { period: BudgetPeriod; data:
   if (upcoming) result = `Spending Limit · ${formatCentavos(period.limitCentavos)}`;
   const dateRange = period.startDate === period.endDate ? displayDate(period.startDate)
     : `${displayDate(period.startDate)} – ${displayDate(period.endDate)}`;
-  // Budgets status card (redesign): pill + Edit, big figure, bar, "spent of".
+  // Budgets status card: the dates, what is left with Edit on the same line, bar, "spent of".
   const state = upcoming ? 'Upcoming' : ended ? 'Ended' : '';
-  return <View style={[ui.card, { gap: 16, padding: 16 }]}>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <CadencePill icon={Icons.calendar} label={`${period.title} · ${briefRange(period.startDate, period.endDate, today)}`} />
-      <Chip kind="value" icon={Icons.edit} label="Edit" accessibilityLabel={`Edit ${period.title}`}
-        onPress={() => router.push({ pathname: '/budget-period', params: { period: period.id } })} />
+  const action = { label: 'Edit', accessibilityLabel: `Edit ${period.title}`, onPress: () => router.push({ pathname: '/budget-period', params: { period: period.id } }) };
+  return <View style={[ui.card, LIMIT_CARD.card]}>
+    <View style={LIMIT_CARD.top}>
+      <Text style={ui.caption}>{`${period.title} · ${briefRange(period.startDate, period.endDate, today)}`}</Text>
+      {!upcoming && !ended && remaining !== 0
+        ? <LimitAmount remaining={remaining} words={remaining < 0 ? 'over your limit' : 'left in this plan'} spoken={result} action={action} />
+        : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            {!!state && <Text style={ui.caption}>{state} · {dateRange}</Text>}
+            <Text accessibilityLiveRegion="polite" style={[ui.heading, { color: remaining < 0 && !upcoming ? colors.warning : colors.text }]}>{result}</Text>
+          </View>
+          <Chip kind="value" icon={Icons.edit} {...action} />
+        </View>}
     </View>
-    {!upcoming && !ended && remaining > 0
-      ? <StatusAmount remaining={remaining} caption="left in this plan" accessibilityLabel={result} />
-      : <View style={{ gap: 2 }}>
-        {!!state && <Text style={ui.caption}>{state} · {dateRange}</Text>}
-        <Text accessibilityLiveRegion="polite" style={[ui.heading, { color: remaining < 0 && !upcoming ? colors.warning : colors.text }]}>{result}</Text>
-      </View>}
-    <View style={{ gap: 8 }}>
+    <View style={LIMIT_CARD.use}>
       <SpendingProgress spent={spent} limit={period.limitCentavos} />
       <SpentLine spent={spent} limit={period.limitCentavos} />
     </View>

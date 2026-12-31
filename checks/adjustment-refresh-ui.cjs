@@ -17,7 +17,7 @@ const mocks = {
   '../hooks/use-discard-guard': { useDiscardGuard: (value, options) => { dirty = value; assert.equal(options.busy, busy, 'The guard knows when a save is running'); return { discardPopup: null, allowLeave: () => exits.push('allowLeave') }; } },
   '../components/centered-popup': { CenteredPopup: 'Popup' },
   '../components/bulsa-screen': { BulsaScreen: 'Screen' },
-  '../components/bulsa-button': { BulsaButton: 'Button' },
+  '../components/screen-top': { ScreenTop: 'ScreenTop' }, '../components/bulsa-button': { BulsaButton: 'Button' },
   '../components/bulsa-form': { BackButton: 'Back', Field: 'Field', ReadState: 'ReadState', useUI: () => ({}) },
   '../components/bulsa-symbol': { BulsaSymbol: 'Symbol' },
   '../components/bulsa-ui': { AmountCard: 'AmountCard', ChangeAmounts: 'Change', Chip: 'Chip', IconTile: 'IconTile', InfoHint: 'Hint', Icons: new Proxy({}, { get: (_, k) => ({ android: String(k) }) }), walletIdIcon: () => ({ android: 'wallet' }) },

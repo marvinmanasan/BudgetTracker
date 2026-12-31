@@ -8,13 +8,21 @@ export const COMPACT_WIDTH = 380;
 export const MAX_CONTENT_WIDTH = 600;
 
 export function screenPadding(windowWidth: number) {
-  return windowWidth < COMPACT_WIDTH ? 16 : 24;
+  return windowWidth < COMPACT_WIDTH ? 16 : 20;
 }
 
 /** Width left for content inside BulsaScreen, after its side padding. */
 export function contentWidth(windowWidth: number) {
   const width = Math.min(windowWidth, MAX_CONTENT_WIDTH);
   return Math.max(0, width - 2 * screenPadding(width));
+}
+
+/** A pop-up: never wider than this, with this much room inside its edge. */
+export const POPUP_MAX_WIDTH = 520, POPUP_PADDING = 20;
+
+/** Width left for content inside CenteredPopup. */
+export function popupContentWidth(windowWidth: number) {
+  return Math.max(0, Math.min(windowWidth - 2 * screenPadding(windowWidth), POPUP_MAX_WIDTH) - 2 * POPUP_PADDING);
 }
 
 /**
@@ -69,9 +77,10 @@ export function chipIconSize(fontScale = 1) {
  * True when a record row must put its amount above the text: with large text, a long word such as
  * "Entertainment" and an amount no longer fit side by side. Normal text keeps one
  * line, except while selecting on a very narrow phone, where the checkbox takes the room.
+ * amountLength: characters in the amount; from ₱100,000.00 with its sign it needs the room sooner.
  */
-export function stackRecordRow(windowWidth: number, fontScale = 1, selecting = false) {
-  const usualUpTo = selecting ? (windowWidth < 340 ? 0 : 1.15) : windowWidth < COMPACT_WIDTH ? 1.15 : 1.3;
+export function stackRecordRow(windowWidth: number, fontScale = 1, selecting = false, amountLength = 0) {
+  const usualUpTo = selecting ? (windowWidth < 340 ? 0 : 1.15) : windowWidth < COMPACT_WIDTH || amountLength >= 12 ? 1.15 : 1.3;
   if (fontScale <= usualUpTo) return false;
   // The row's side padding (and checkbox), the icon tile (it grows up to 1.5 times) and its gap.
   const available = contentWidth(windowWidth) - (selecting ? 24 + 36 : 32) - 40 * Math.min(1.5, fontScale) - 12;

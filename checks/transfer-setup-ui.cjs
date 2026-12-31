@@ -6,13 +6,14 @@ let ledger={wallets:[{id:'mari',name:'MariBank',included:true,hidden:false},{id:
 // Amounts drawn by MoneyText count as text here.
 const element=(type,props,key)=>type==='RealMoney'||type==='ReviewAmount'?{type:'Text',props:{children:(props.sign??'')+require('./load-typescript.cjs').createLoader()('src/lib/money.ts').formatCentavos(props.centavos)},key}:{type,props,key};
 const jsx={jsx:element,jsxs:element};
-const mocks={'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react:{useMemo(fn,deps){const i=cursor++,previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return previous.value;const value=fn();slots[i]={deps,value};return value;},useRef:value=>({current:value}),useCallback:f=>f,useEffect:f=>f(),useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{AccessibilityInfo:{announceForAccessibility(){}},Text:'Text',View:'View',Pressable:'WalletRow',Modal:'Modal',ScrollView:'ScrollView',TextInput:'TextInput',Keyboard:{dismiss(){}},BackHandler:{addEventListener:()=>({remove(){}})}},'react-native-reanimated':{useReducedMotion:()=>false},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,right:0,bottom:0,left:0})},'../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':{walletIdIcon:id=>({android:String(id)}),ChangeAmounts:'Change',Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'expo-router':{useRouter:()=>({push:r=>routes.push(r),replace:r=>routes.push(r)}),useFocusEffect(){}},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>({})},'../components/money-review':{MoneyReview:'Money'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}}),useBulsaLook:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}})},'../hooks/use-ledger':{useLedger:()=>({data:ledger,balances:deriveBalances(ledger),loading,error:readError,reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/wallets':{recordTransfer:async(r,db,signature,fee)=>{written.push(r);fees.push(fee);}}};
+const mocks={'../hooks/use-fit':require('./load-typescript.cjs').fitParts(),'../components/flow-parts':{raised:()=>({}),RealMoney:'RealMoney',ReviewAmount:'ReviewAmount',Divider:'Divider',signOf:value=>value<0?'−':value>0?'+':undefined},'../services/feedback':{withInteractionSound:action=>action,typingSound() {}},'../hooks/use-responsive':{useResponsive:()=>({width:390,fontScale:1,compact:false,screenPadding:24,contentWidth:342})},'../lib/responsive':require('./load-typescript.cjs').createLoader()('src/lib/responsive.ts'),react:{useMemo(fn,deps){const i=cursor++,previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return previous.value;const value=fn();slots[i]={deps,value};return value;},useRef:value=>({current:value}),useCallback:f=>f,useEffect:f=>f(),useState(x){let i=cursor++;if(!(i in slots))slots[i]=typeof x==='function'?x():x;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];}},'react/jsx-runtime':jsx,'react-native':{AccessibilityInfo:{announceForAccessibility(){}},Text:'Text',View:'View',Pressable:'WalletRow',Modal:'Modal',ScrollView:'ScrollView',TextInput:'TextInput',Keyboard:{dismiss(){}},BackHandler:{addEventListener:()=>({remove(){}})}},'react-native-reanimated':{useReducedMotion:()=>false},'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,right:0,bottom:0,left:0})},'../components/bulsa-symbol':{BulsaSymbol:'Symbol'},'../components/bulsa-ui':{walletIdIcon:id=>({android:String(id)}),ChangeAmounts:'Change',Chip:'Chip',AmountCard:'AmountCard',DateChip:'DateChip',IconTile:'IconTile',Icons:new Proxy({},{get:(_,k)=>({ios:String(k),android:String(k),web:String(k)})}),friendlyDate:v=>v},'expo-router':{useRouter:()=>({push:r=>routes.push(r),replace:r=>routes.push(r)}),useFocusEffect(){}},'../components/centered-popup':{CenteredPopup:'Popup'},'../components/bulsa-screen':{BulsaScreen:'Screen'},'../components/bulsa-button':{BulsaButton:'Button'},'../components/budget-calendar':{BudgetCalendar:'Calendar'},'../components/bulsa-form':{BackButton:'Back',Field:'Field',ReadState:'Read',useUI:()=>({})},'../components/money-review':{MoneyReview:'Money'},'../hooks/use-bulsa-theme':{useBulsaTheme:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}}),useBulsaLook:()=>({preferences:prefs,save:async patch=>{savedPrefs.push(patch);return true;},colors:{track:'#777',accent:'#aaa'}})},'../hooks/use-ledger':{useLedger:()=>({data:ledger,balances:deriveBalances(ledger),loading,error:readError,reload:async()=>{}}),useSaveAction:()=>({busy:false,error:'',clearError(){},run:async f=>{await f();return true;}})},'../storage/wallets':{recordTransfer:async(r,db,signature,fee)=>{written.push(r);fees.push(fee);}}};
 for(const n of ['transfers','form-money','money','display-date','validation','wallet-order'])mocks['../lib/'+n]=load('src/lib/'+n+'.ts');
 // Transfer: guarded pushes, the discard guard and the saved message (the shared pieces have their own checks).
 let transferExits=[],transferDirty=null;
 mocks['../hooks/use-safe-router']={useSafeRouter:()=>({push:r=>routes.push(r),back:()=>{transferExits.push('back');routes.push('back');}})};
 mocks['../hooks/use-discard-guard']={useDiscardGuard:(dirty,options)=>{transferDirty=dirty;assert.equal(typeof options.busy,'boolean','The guard knows when a save is running');return{discardPopup:null,allowLeave:()=>transferExits.push('allowLeave')};}};
 mocks['../components/saved-toast']={showSavedMessage:text=>transferExits.push('toast:'+text)};
+mocks['../constants/shape']??=load('src/constants/shape.ts');mocks['../components/screen-top']??={ScreenTop:'ScreenTop'};
 assert(!/\buseRouter\b/.test(fs.readFileSync('src/app/transfer.tsx','utf8')),'Transfer navigates only through the double-tap guarded router');
 const m={exports:{}};const c=ts.transpileModule(fs.readFileSync('src/app/transfer.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;vm.runInThisContext('(function(require,module,exports){'+c+'})')(n=>{assert(n in mocks,n);return mocks[n]},m,m.exports);
 const nodes=t=>Array.isArray(t)?t.flatMap(nodes):t&&typeof t==='object'?[t,...nodes(t.props?.children),...nodes(t.props?.footer)]:[];const render=()=>{cursor=0;return m.exports.default();};const button=(t,title)=>nodes(t).find(n=>(n.type==='Button'&&n.props.title===title)||(n.type==='WalletRow'&&n.props.accessibilityLabel===title));const field=(t,label)=>nodes(t).find(n=>n.type==='Field'&&n.props.label===label);
@@ -28,6 +29,7 @@ const entryMocks = {
   '../hooks/limit-warnings':{shownAfter:(shown,keys)=>keys,warningAfter:()=>null},'../hooks/daily-store':{billsResource:{refreshIfStale(){}}},'../lib/bills':load('src/lib/bills.ts'),'../lib/day-names':load('src/lib/day-names.ts'),'../hooks/use-current-date':{useCurrentDate:()=>'2026-11-13'},'./bill-row':{BillTile:'BillTile'},'./overview-parts':{HueTile:'HueTile'},
   './expense-limit-preview': { ExpenseLimitPreview: 'Limit', ExpenseLimitReviewRow: 'LimitRow' },
   './centered-popup': mocks['../components/centered-popup'],
+  './bottom-sheet': new Proxy({}, { get: (_, name) => name }), '../hooks/use-responsive': mocks['../hooks/use-responsive'], '../lib/responsive': mocks['../lib/responsive'],
   './money-review': mocks['../components/money-review'],
   './bulsa-ui': { ...mocks['../components/bulsa-ui'], SegmentedControl: 'Segments', InfoHint: 'Hint' },
   '../lib/category-icons': load('src/lib/category-icons.ts'),
@@ -56,14 +58,16 @@ async function checkIncomeSetup() {
   slots = []; written = []; savedPrefs = []; routes = []; entryExits = [];
   prefs = { showMonthlyLimitOnExpense:false };
   ledger = { wallets: [{ id:'cash', name:'Cash', included:true, hidden:false }], changes:[], transactions:[], transfers:[] };
-  const chip = (t, label) => nodes(t).find(n => n.type === 'Chip' && (n.props.label === label || n.props.accessibilityLabel === label));
-  const amountCard = t => nodes(t).find(n => n.type === 'AmountCard');
-  const dateChip = t => nodes(t).find(n => n.type === 'DateChip');
+  const row = (t, label) => nodes(t).find(n => n.type === 'SheetRow' && n.props.accessibilityLabel === label);
+  const amountCard = t => nodes(t).find(n => n.type === 'SheetAmount');
+  const dateChip = t => nodes(t).find(n => n.type === 'SheetDateRow');
   const category = t => nodes(t).find(n => n.type === 'Category');
   const segments = t => nodes(t).find(n => n.type === 'Segments');
   const textOf = n => typeof n === 'string' || typeof n === 'number' ? String(n) : Array.isArray(n) ? n.map(textOf).join('') : n && typeof n === 'object' ? textOf(n.props?.children) : '';
   const texts = t => nodes(t).filter(n => n.type === 'Text').map(textOf);
-  const walletLabel = t => nodes(t).find(n => n.type === 'Chip' && n.props.kind === 'value' && n.props.icon?.android === 'wallet').props.label;
+  const walletLabel = t => nodes(t).find(n => n.type === 'SheetRow' && n.props.label === 'Wallet').props.value.split(' · ')[0];
+  const titles = t => nodes(t).filter(n => n.type === 'SheetTop').map(n => n.props.title);
+  const tableRows = t => nodes(t).filter(n => n.type === 'BeforeAfter').flatMap(n => n.props.rows);
   function form() {
     cursor = 0;
     return entryModule.exports.EntryFields({start:{type:'income'},ledger:entryMocks['../hooks/use-ledger'].useLedger()});
@@ -77,22 +81,18 @@ async function checkIncomeSetup() {
   segments(tree).props.onChange('expense'); tree = form();
   assert.equal(segments(tree).props.value,'expense');
   assert.equal(category(tree).props.value,'Food','Switching to Expense resets the category to Food');
-  assert.equal(amountCard(tree).props.tone,undefined,'Expense amount uses the accent emphasis');
   segments(tree).props.onChange('income'); tree = form();
   assert.equal(category(tree).props.value,'Salary','Switching to Income resets the source to Salary');
   const card = amountCard(tree);
-  assert.equal(card.props.label,'Amount');
-  assert.equal(card.props.emphasis,true,'The amount card is emphasized');
-  assert.equal(card.props.tone,'income','Income amount uses the income tone');
   card.props.onChangeText('200.50');
   dateChip(tree).props.onChange('11-13-2026');
   category(tree).props.onChange('Bonus');
   assert(!button(tree,'More Details · Optional'),'Optional note does not require opening an unnecessary details section');
   assert(!field(form(),'Note'),'The note field stays hidden until Add note');
-  assert.equal(chip(form(),'Add note').props.kind,'add');
-  chip(form(),'Add note').props.onPress();
+  assert.equal(row(form(),'Add note').props.label,'Note');
+  row(form(),'Add note').props.onPress();
   tree = form();
-  assert(!chip(tree,'Add note'),'Add note gives way to the note field');
+  assert(!row(tree,'Add note'),'Add note gives way to the note field');
   field(tree,'Note').props.onChangeText('My Note');
   dateChip(form()).props.onChange('12-01-2026');form();
   dateChip(form()).props.onChange('11-13-2026');form();
@@ -102,16 +102,15 @@ async function checkIncomeSetup() {
   assert(!texts(tree).some(t => t.includes('This entry affects the wallet and Total Budget')),'The old wallet sentence is removed');
   assert(!nodes(tree).some(n => n.type === 'Limit'),'Income form has no expense limit preview');
 
-  const walletChip = chip(tree,'Wallet: Cash. Change wallet');
-  assert.equal(walletChip.props.kind,'value');
-  assert.equal(walletChip.props.label,'Cash');
+  const walletChip = row(tree,'Wallet: Cash. Change wallet');
+  assert.equal(walletLabel(tree),'Cash');
   walletChip.props.onPress();
   tree = form();
-  const unconfiguredCash = nodes(tree).find(n => n.props?.accessibilityRole === 'radio' && nodes(n).some(t => t.type === 'Text' && String(t.props.children).includes('Income starts at ₱0.00')));
+  const unconfiguredCash = nodes(tree).find(n => n.type === 'SheetChoice' && n.props.text === 'Income starts at ₱0.00');
   assert(unconfiguredCash,'Income wallet picker explains that unconfigured wallet starts at zero');
   unconfiguredCash.props.onPress();
   tree = form();
-  assert(chip(tree,'Wallet: Cash. Change wallet'));
+  assert(row(tree,'Wallet: Cash. Change wallet'));
   assert.equal(written.length,0);
   assert.equal(amountCard(tree).props.value,'200.50');
   assert.equal(field(tree,'Note').props.value,'My Note');
@@ -122,14 +121,14 @@ async function checkIncomeSetup() {
   assert.equal(popup.props.plain,true,'Review uses the plain white popup');
   assert.equal(nodes(popup).find(n => n.type === 'IconTile').props.icon.android,'sell','Review shows the category icon (tag for a custom source)');
   const review = texts(popup);
-  assert(review.includes('Review Income'));
+  assert(titles(popup).includes('Review Income'));
   assert(review.includes('+₱200.50'),'Income shows a signed amount');
   assert(review.includes('Bonus · Cash · 11-13-2026'),'Review sums up category, wallet and date');
-  const changes = nodes(popup).filter(n => n.type === 'Change').map(n => `${n.props.before} → ${n.props.after}`);
+  const changes = tableRows(popup).map(n => `${n.before} → ${n.after}`);
   assert(changes.includes('₱0.00 → ₱200.50'),'Wallet before → after');
-  assert(review.includes('Total Budget'));
+  assert(tableRows(popup).some(n => n.label === 'Total Budget'));
   assert.equal(changes.filter(t => t === '₱0.00 → ₱200.50').length,2,'Included wallet: Total Budget before → after matches');
-  assert(!nodes(popup).some(n => n.type === 'Text' && textOf(n).includes('→')),'Before → after uses the shared wrapping ChangeAmounts, not one nested Text that Oppo-style fonts clip');
+  assert(!nodes(popup).some(n => n.type === 'Text' && textOf(n).includes('→')),'Before → after uses the shared BeforeAfter, not one nested Text that Oppo-style fonts clip');
   assert(review.includes('Note') && review.includes('My Note'),'A note shows in review');
   assert(button(tree,'Confirm Income'));
   assert(button(tree,'Keep Editing'));
@@ -160,13 +159,13 @@ async function checkIncomeSetup() {
   fresh(expense, {included:false}, {});
   assert(!nodes(expense()).some(n => n.type === 'Hint'),'A wallet in Total Budget needs no hint');
   fresh(expense, {included:false}, {lastExpenseWalletId:'bank'});
-  assert(nodes(expense()).some(n => n.type === 'Hint' && n.props.text === 'Not in Total Budget'),'A wallet outside Total Budget is flagged under the wallet chip');
+  assert(nodes(expense()).some(n => n.type === 'Hint' && n.props.text === 'Not in Total Budget'),'A wallet outside Total Budget is flagged under the rows');
 
   // Opened with values from another screen: filled in, never saved, and leaving asks nothing.
   slots = []; written = []; ledger = funded(); prefs = { showMonthlyLimitOnExpense:false };
   const filled = () => { cursor=0; return entryModule.exports.EntryFields({ledger:entryMocks['../hooks/use-ledger'].useLedger(),start:{type:'expense',amount:'60.00',category:'Coffee',note:'Iced',date:'11-10-2026'}}); };
   assert.deepEqual([amountCard(filled()).props.value,category(filled()).props.value,category(filled()).props.retainedValue],['60.00','Coffee','Coffee']);
-  assert(nodes(filled()).some(n => n.type === 'DateChip' && n.props.value === '11-10-2026')||JSON.stringify(filled()).includes('11-10-2026'),'The given date is filled in');
+  assert(nodes(filled()).some(n => n.type === 'SheetDateRow' && n.props.value === '11-10-2026')||JSON.stringify(filled()).includes('11-10-2026'),'The given date is filled in');
   assert(nodes(filled()).some(n => n.props?.label === 'Note' && n.props.value === 'Iced' && !n.props.autoFocus),'The note shows without opening the keyboard');
   assert(nodes(filled()).some(n => n.type === 'Hint' && n.props.text === 'Not enough money in Cash. Choose another wallet.'),'A filled-in amount the wallet cannot pay says so');
   assert.equal(written.length,0,'Filled-in values are never saved by themselves');
@@ -174,10 +173,10 @@ async function checkIncomeSetup() {
   slots = []; written = []; savedPrefs = []; routes = []; entryExits = [];
   ledger = funded(); prefs = { showMonthlyLimitOnExpense:false, lastExpenseWalletId:'bank' };
   amountCard(expense()).props.onChangeText('100');
-  chip(expense(),'Wallet: Bank. Change wallet').props.onPress();
-  const short = nodes(expense()).find(n => n.type === 'WalletRow' && nodes(n).some(t => t.type === 'Text' && t.props.children === 'Not Enough for This Expense'));
+  row(expense(),'Wallet: Bank. Change wallet').props.onPress();
+  const short = nodes(expense()).find(n => n.type === 'SheetChoice' && n.props.note === 'Not Enough for This Expense');
   assert(short && short.props.disabled,'A wallet that cannot cover the expense is disabled');
-  expense().props.header.props.onPress();
+  nodes(expense()).find(n => n.type === 'Popup').props.onClose();
   button(expense(),'Review Expense').props.onPress();
   assert(!nodes(expense()).some(n => n.type === 'Popup'),'Review does not open for more than the wallet holds');
   assert.match(amountCard(expense()).props.issue,/^Not enough money/);
@@ -187,7 +186,7 @@ async function checkIncomeSetup() {
   assert.equal(written.length,0,'Review never writes an expense');
   const expenseReview = texts(nodes(reviewed).find(n => n.type === 'Popup'));
   assert(expenseReview.includes('−₱10.25'),'Expense shows a signed amount');
-  const expenseChanges = nodes(nodes(reviewed).find(n => n.type === 'Popup')).filter(n => n.type === 'Change').map(n => `${n.props.before} → ${n.props.after}`);
+  const expenseChanges = tableRows(nodes(reviewed).find(n => n.type === 'Popup')).map(n => `${n.before} → ${n.after}`);
   assert(expenseChanges.includes('₱80.00 → ₱69.75'),'Remembered wallet before → after');
   assert(expenseChanges.includes('₱130.00 → ₱119.75'),'Total Budget before → after');
   assert(!expenseReview.includes('Note'),'No note row without a note');
@@ -208,7 +207,7 @@ async function checkIncomeSetup() {
   assert.equal(written.length,1,'Confirm writes exactly one expense');
   assert.deepEqual(shownLedgers.map(next => next.transactions),[written],'The saved records are shown at once, once');
   assert.equal(shownKinds.at(-1),'expense','and the pocket is told an expense moved');
-  const leaving = nodes(nodes(expense()).find(n => n.type === 'Popup')).filter(n => n.type === 'Change').map(n => `${n.props.before} → ${n.props.after}`);
+  const leaving = tableRows(nodes(expense()).find(n => n.type === 'Popup')).map(n => `${n.before} → ${n.after}`);
   assert(leaving.includes('₱80.00 → ₱69.75'),'The closing review keeps its amounts and never counts the entry twice');
   assert.equal(written[0].amountCentavos,1025);
   assert.equal(written[0].walletId,'bank','The remembered wallet is saved');
@@ -227,7 +226,7 @@ const opening=(walletId,cents)=>({id:'open-'+walletId,walletId,kind:'opening',de
 (async()=>{
  ledger={...ledger,wallets:[...ledger.wallets].reverse()};
  let t=render();assert(amountCard(t),'One configured source must not block the whole transfer form');
- assert(texts(t).includes('Transfer'),'Screen title is Transfer');
+ assert.equal(t.props.header.props.title,'Transfer','Screen title is Transfer');
  assert(!texts(t).some(x=>x.includes('Bulsa updates your records only')),'Intro paragraph is removed');
  assert(!texts(t).includes('Last used pair'),'No remembered pair, no caption');
  assert(button(t,'From: Choose wallet')&&button(t,'To: Choose wallet'),'One configured wallet leaves From and To empty');

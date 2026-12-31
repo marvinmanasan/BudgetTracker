@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { displayText } from '../constants/type';
 import { TILE_EDGE } from '../constants/raised';
-import { TILE_COLORS, TILE_ICON, type TileHue } from '../constants/bulsa';
+import { tileColors, type TileHue } from '../constants/bulsa';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useResponsive } from '../hooks/use-responsive';
 import type { SymbolName } from '../lib/category-icons';
@@ -17,23 +17,24 @@ const sym = (ios: string, android: string): SymbolName => ({ ios, android, web: 
 export const PaydayIcons = { date: sym('calendar', 'event'), bell: sym('bell.fill', 'notifications'), limit: sym('gauge.medium', 'speed'), cash: Icons.cash };
 
 export function PaydayTile({ icon, hue }: { icon: SymbolName; hue: TileHue }) {
-  const { dark } = useBulsaLook(), { fontScale } = useResponsive();
+  const { colors: C, dark } = useBulsaLook(), { fontScale } = useResponsive();
   // With very large text, the words need the room more than the picture does.
   if (fontScale > 1.6) return null;
+  const tile = tileColors(C, dark, hue);
   const size = Math.ceil(40 * Math.min(1.5, Math.max(1, fontScale)));
-  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: TILE_COLORS[hue][dark ? 'dark' : 'light'], alignItems: 'center', justifyContent: 'center', boxShadow: TILE_EDGE }}>
-    <BulsaSymbol filled name={icon} size={24} tintColor={TILE_ICON} accessible={false} />
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tile.face, alignItems: 'center', justifyContent: 'center', boxShadow: C.paleTiles ? undefined : TILE_EDGE }}>
+    <BulsaSymbol filled name={icon} size={24} tintColor={tile.ink} accessible={false} />
   </View>;
 }
 
 /** The white card around the rows. */
 export function PaydayCard({ children }: { children: ReactNode }) {
-  return <View style={[useUI().card, { paddingVertical: 0, paddingHorizontal: 16, gap: 0 }]}>{children}</View>;
+  return <View style={[useUI().card, { paddingVertical: 3, gap: 0 }]}>{children}</View>;
 }
-/** Lies on the top edge of the next row, so it takes no height. */
-export function PaydayDivider() {
+/** Lies on the top edge of the next row, so it takes no height. full: between rows without a picture. */
+export function PaydayDivider({ full = false }: { full?: boolean }) {
   const { colors: C } = useBulsaLook(), { fontScale } = useResponsive();
-  return <View style={{ height: 1, marginBottom: -1, marginLeft: fontScale > 1.6 ? 0 : 52, backgroundColor: C.track }} />;
+  return <View style={{ height: 1, marginBottom: -1, marginLeft: full || fontScale > 1.6 ? 0 : 52, backgroundColor: C.track }} />;
 }
 
 const row = { minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 } as const;
@@ -68,7 +69,7 @@ export function AmountInputRow({ title, text, label, value, minWidth = 88, autoF
       <PaydayTile icon={PaydayIcons.cash} hue="green" />
       <PaydayRowText title={title} text={text} />
     </View>
-    <View style={{ width, maxWidth: '100%', minHeight: 48, paddingHorizontal: 11, borderRadius: 12, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+    <View style={{ width, maxWidth: '100%', minHeight: 48, paddingHorizontal: 11, borderRadius: 16, borderWidth: 1, borderColor: C.outline, backgroundColor: C.background, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       <Text accessible={false} style={{ ...displayText(C, 20), color: C.text }}>₱</Text>
       <TextInput accessibilityLabel={label} value={value} onChangeText={next => { typingSound(value, next); onChange(next); }} editable={!disabled} maxLength={10} keyboardType="decimal-pad" selectTextOnFocus autoFocus={autoFocus}
         style={{ flex: 1, minWidth: 0, minHeight: 46, padding: 0, ...displayText(C, 20), letterSpacing: 0, color: C.text, fontVariant: ['tabular-nums', 'lining-nums'] }} />
@@ -77,10 +78,10 @@ export function AmountInputRow({ title, text, label, value, minWidth = 88, autoF
 }
 
 /** The whole row is the switch. It moves at once; whoever owns it saves after. */
-export function PaydaySwitch({ title, text, value, onChange, disabled = false, icon = PaydayIcons.bell, hue = 'red' }: { icon?: SymbolName; hue?: TileHue; title: string; text: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+export function PaydaySwitch({ title, text, value, onChange, disabled = false, icon = PaydayIcons.bell, hue = 'red' }: { /** null: no picture. */ icon?: SymbolName | null; hue?: TileHue; title: string; text: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={text} accessibilityState={{ checked: value, disabled }} disabled={disabled}
     onPress={withInteractionSound(() => onChange(!value), 'toggle')} style={({ pressed }) => [row, pressed && { opacity: 0.75 }]}>
-    <PaydayTile icon={icon} hue={hue} />
+    {icon && <PaydayTile icon={icon} hue={hue} />}
     <PaydayRowText title={title} text={text} />
     <SwitchTrack value={value} />
   </Pressable>;

@@ -1,5 +1,6 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindow } from '../hooks/use-fit';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming, type WithTimingConfig } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import type { PocketLook } from '../constants/fabrics';
@@ -57,7 +58,24 @@ export type SewnBarProps = {
   valueText?: string;
 };
 
-/** A progress bar of 15 stitches. It takes the width it is given. */
+/** The smooth bar of Capiz. More is added once, like the newest stitch; less shows at once. */
+const PlainBar = memo(function PlainBar({ share, color, trackColor }: { share: number; color: string; trackColor: string }) {
+  const shown = useSharedValue(share), last = useRef(share);
+  useEffect(() => {
+    if (share === last.current) return;
+    const more = share > last.current;
+    last.current = share;
+    shown.set(more ? withDelay(Motion.sewBarWait, withTiming(share, Motion.sewBar)) : share);
+  }, [share, shown]);
+  // The whole fill slides in from the left, so its end stays round.
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: `${(shown.get() - 1) * 100}%` }] }));
+  return <View style={[styles.plain, { backgroundColor: trackColor }]}><Animated.View style={[styles.plainFill, { backgroundColor: color }, slide]} /></View>;
+});
+
+/** The part of the smooth bar to fill: always a little when there is anything, and full only at 100%. */
+export const plainShare = (value: number, whole: number) => value <= 0 ? 0 : value >= whole ? 1 : Math.max(0.04, Math.min(0.98, value / whole));
+
+/** A progress bar: 15 stitches, or a smooth bar on Capiz. It takes the width it is given. */
 export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, overColor, label, valueText, marks }: SewnBarProps) {
   const sewn = sewnStitches(value, whole);
   const newest = useNewest(sewn);
@@ -65,14 +83,14 @@ export const SewnBar = memo(function SewnBar({ value, whole, color, trackColor, 
   // Rounded down, so it never says 100% early.
   const percent = value <= 0 ? 0 : whole <= 0 ? 100 : Math.floor(value / whole * 100);
   const fill = over && overColor ? overColor : color;
-  const { text: markColor, muted } = useBulsaLook().colors;
-  const window = useWindowDimensions();
+  const { text: markColor, muted, paleTiles } = useBulsaLook().colors;
+  const window = useWindow();
   // 80% and 90% sit close together, so on a small phone or with large text each number moves a little aside.
   const aside = marks?.length === 2 ? Math.max(0, Math.ceil((24 * window.fontScale + 6 - (window.width - 64) * (marks[1] - marks[0]) / 100) / 2)) : 0;
   const bar = <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: Math.min(100, percent), text: valueText ?? (over ? `${percent}%, over` : value > 0 && percent === 0 ? 'Less than 1%' : `${percent}%`) }}
     style={styles.bar}>
-    {Array.from({ length: BAR_STITCHES }, (_, at) => {
+    {paleTiles ? <PlainBar share={plainShare(value, whole)} color={fill} trackColor={trackColor} /> : Array.from({ length: BAR_STITCHES }, (_, at) => {
       const stitch = <View style={[styles.barThread, { backgroundColor: fill }]}><View style={styles.barLight} /></View>;
       return <View key={at} style={[styles.barStitch, at >= sewn || at === newest ? { backgroundColor: trackColor } : { backgroundColor: fill }]}>
         {at === newest ? <SewIn sewn fresh wait={Motion.sewBarWait} timing={Motion.sewBar}>{stitch}</SewIn> : at < sewn && <View style={styles.barLight} />}
@@ -197,9 +215,12 @@ export const DashedLine = memo(function DashedLine({ color, dash = 3, gap = 3, t
 
 const styles = StyleSheet.create({
   fromLeft: { transformOrigin: 'left' },
-  bar: { flexDirection: 'row', gap: 5, height: 8, alignSelf: 'stretch' },
+  // As high in every look, so the cards are too.
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 12, alignSelf: 'stretch' },
+  plain: { flex: 1, height: 12, borderRadius: 6, overflow: 'hidden' },
+  plainFill: { width: '100%', height: 12, borderRadius: 6 },
   // Across the bar, with the numbers centered under it.
-  barMark: { position: 'absolute', top: -4, width: 2, height: 18, marginLeft: -1, borderRadius: 1 },
+  barMark: { position: 'absolute', top: -3, width: 2, height: 18, marginLeft: -1, borderRadius: 1 },
   barNumber: { position: 'absolute', top: 8, width: 80, textAlign: 'center', fontSize: 12, lineHeight: 18, fontWeight: '600' },
   barStitch: { flexGrow: 1, flexBasis: 0, height: 8, borderRadius: 4 },
   barThread: { height: 8, borderRadius: 4 },
