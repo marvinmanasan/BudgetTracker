@@ -4,7 +4,10 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
-const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.footer), ...nodes(tree.props?.header), ...(tree.props?.sections ?? []).flatMap(section => nodes(section.header))] : [];
+// The window for a name and emoji is its own component with its own state, so it is drawn where it stands.
+let editor, editorSlots = [];
+function drawEditor(props) { const outer = [slots, cursor]; [slots, cursor] = [editorSlots, 0]; try { return editor(props); } finally { [slots, cursor] = outer; } }
+const nodes = tree => Array.isArray(tree) ? tree.flatMap(nodes) : tree && typeof tree === 'object' ? tree.type === editor && editor ? nodes(drawEditor(tree.props)) : [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.footer), ...nodes(tree.props?.header), ...(tree.props?.sections ?? []).flatMap(section => nodes(section.header))] : [];
 const loader = require('./load-typescript.cjs').createLoader();
 const icons = loader('src/lib/category-icons.ts');
 // Slot 0 holds the custom choices already read from storage; the rest start from their initial values.
@@ -15,7 +18,7 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,typingS
  '../hooks/use-choices': {choicesResource: kind => ({ get: () => ({ data: sharedChoices, error: '', loading: false }), refresh: async () => { sharedChoices = await mocks['../storage/choices'].getChoices(kind); } })},
  '../hooks/shared-store': {refreshAllSharedData: async () => {}},
  'react/jsx-runtime': jsx,
- react: { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; }, useRef: value => ({current:value}), useEffect() {} },
+ react: { useState(initial) { const i = cursor++, own = slots; if (!(i in own)) own[i] = typeof initial === 'function' ? initial() : initial; return [own[i], value => { own[i] = typeof value === 'function' ? value(own[i]) : value; }]; }, useRef: value => ({current:value}), useEffect() {} },
  'react-native': { Alert:{alert(){}}, Pressable:'Pressable', StyleSheet:{create:value=>value}, Text:'Text', TextInput:'TextInput', View:'View' },
  '../constants/bulsa': {}, '../constants/raised': require('./load-typescript.cjs').createLoader()('src/constants/raised.ts'),
  '../hooks/use-bulsa-theme': {useBulsaStyles: create => create({background:'#fff',track:'#ddd',selected:'#eee',accent:'#854d32',text:'#211',warning:'#984F40',surface:'#fff',muted:'#685A53'}),useBulsaTheme:()=>({colors:{accent:'#854d32',muted:'#685A53'}}),useBulsaLook:()=>({colors:{accent:'#854d32',muted:'#685A53'}})},
@@ -31,14 +34,22 @@ const mocks={'../services/feedback':{withInteractionSound:action=>action,typingS
  './bulsa-ui': {Chip:'Chip',ChipGrid:'ChipGrid',IconTile:'IconTile'}, './centered-popup': {CenteredPopup:'Popup'}, './confirm-popup': {ConfirmPopup:'Confirm'},
  './choice-chip-groups': {ChoiceChipGroups:'ChoiceChipGroups'},
 };
-const mod = {exports:{}};
-const compiled = ts.transpileModule(fs.readFileSync('src/components/category-picker.tsx','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-vm.runInThisContext('(function(require,module,exports){'+compiled+'})')(name=>{assert(name in mocks,`Unexpected import ${name}`);return mocks[name]},mod,mod.exports);
-let props;
+function component(file) {
+ const mod = {exports:{}};
+ const compiled = ts.transpileModule(fs.readFileSync(`src/components/${file}.tsx`,'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ vm.runInThisContext('(function(require,module,exports){'+compiled+'})')(name=>{assert(name in mocks,`Unexpected import ${name}`);return mocks[name]},mod,mod.exports);
+ return mod;
+}
+mocks['./choice-editor'] = component('choice-editor').exports; editor = mocks['./choice-editor'].ChoiceEditor;
+const mod = component('category-picker');
+let props, open;
 function render(next) {
  if (next) { props = next; }
  cursor = 0;
- return mod.exports.CategoryPicker(props);
+ const tree = mod.exports.CategoryPicker(props), at = [tree.props.children].flat().find(child => child && child.type === editor);
+ // A new window starts empty, as its key does on the phone.
+ const now = at && (at.props.choice?.id ?? 'new'); if (now !== open) { open = now; editorSlots = []; }
+ return tree;
 }
 function start(kind, custom, retainedValue) {
  slots = [custom]; calls = []; changes = [];

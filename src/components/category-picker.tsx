@@ -1,21 +1,20 @@
-import { typingSound, withInteractionSound } from '../services/feedback';
+import { withInteractionSound } from '../services/feedback';
 import type { BulsaColors } from '../constants/bulsa';
-import { buttonShadow, cardShadow } from '../constants/raised';
-import { useBulsaLook, useBulsaStyles } from '../hooks/use-bulsa-theme';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { cardShadow } from '../constants/raised';
+import { useBulsaStyles } from '../hooks/use-bulsa-theme';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PRESET_CHOICES, type ChoiceKind, type CustomChoice } from '../lib/choices';
-import { categorySymbol, isEmoji, pickEmoji, savedIconSymbol } from '../lib/category-icons';
+import { categorySymbol } from '../lib/category-icons';
 import { newRecordId } from '../lib/form-money';
 import { addChoice, getChoices, removeChoice, renameChoice, setChoiceIcon } from '../storage/choices';
 import { choicesResource } from '../hooks/use-choices';
 import { refreshAllSharedData } from '../hooks/shared-store';
 import { useUI } from './bulsa-form';
 import { BulsaButton } from './bulsa-button';
-import { BulsaSymbol } from './bulsa-symbol';
 import { Chip, IconTile } from './bulsa-ui';
-import { CenteredPopup } from './centered-popup';
+import { ChoiceEditor } from './choice-editor';
 import { ConfirmPopup } from './confirm-popup';
 import { ChoiceChipGroups } from './choice-chip-groups';
 
@@ -35,17 +34,12 @@ async function changeAndRead(work: () => Promise<void>, kind: ChoiceKind): Promi
 export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, retainedValue, onChoicesChange }: Props) {
   const ui = useUI();
   const styles = useBulsaStyles(createStyles);
-  const { colors: C } = useBulsaLook();
   // Start from the shared copy (preloaded at app start) so the chips show at once.
   const [custom, setCustom] = useState<CustomChoice[]>(() => choicesResource(kind).get().data ?? []);
   const [loading, setLoading] = useState(() => choicesResource(kind).get().data === null);
   const [error, setError] = useState('');
   const [managing, setManaging] = useState(false);
   const [editor, setEditor] = useState<CustomChoice | 'new' | null>(null);
-  const [draft, setDraft] = useState('');
-  const [icon, setIcon] = useState<string | null>(null);
-  const [notEmoji, setNotEmoji] = useState(false);
-  const emojiInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<CustomChoice | null>(null);
   const pending = useRef(false);
@@ -82,21 +76,11 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
   }
 
   function edit(choice: CustomChoice | 'new') {
-    setEditor(choice); setDraft(choice === 'new' ? '' : choice.name); setIcon(choice === 'new' ? null : choice.icon ?? null); setNotEmoji(false); setError('');
+    setEditor(choice); setError('');
   }
-  function typeEmoji(text: string) {
-    const shown = isEmoji(icon) ? icon : null;
-    const { emoji, rejected } = pickEmoji(text, shown);
-    typingSound(shown ?? '', text);
-    // An earlier ready-made icon is not in the box, so only a new emoji or Clear replaces it.
-    if (emoji !== shown) setIcon(emoji);
-    setNotEmoji(rejected && emoji === shown);
-  }
-  async function save() {
+  async function save(name: string, chosen: string | null) {
     if (!editor) return;
     const current = editor;
-    const chosen = icon;
-    const name = draft.trim();
     await run(async () => {
       if (current === 'new') {
         await addChoice({ id: newRecordId('choice'), kind, name, icon: chosen });
@@ -136,7 +120,6 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
       <Text style={styles.linkText}>{managing ? 'Done' : 'Edit'}</Text>
     </Pressable>}
   </View>;
-  const noun = expense ? 'category' : 'source';
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={ui.heading}>{expense ? 'Category' : 'Source'}</Text>
     <ChoiceChipGroups label={expense ? 'Expense Categories' : 'Income Sources'} value={value} disabled={blocked} onChange={onChange} sections={[
@@ -156,36 +139,7 @@ export function CategoryPicker({ kind, value, onChange, disabled, onBusyChange, 
       </Pressable>
     </View>)}
     {!!error && !editor && <><Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text><BulsaButton secondary title="Try Again" disabled={disabled || busy} onPress={() => void run(async () => {})} /></>}
-    {editor && <CenteredPopup plain onClose={() => setEditor(null)} busy={busy} footer={<>
-      <BulsaButton title={busy ? 'Saving…' : editor === 'new' ? (expense ? 'Add Category' : 'Add Source') : 'Save Changes'} disabled={disabled || busy} onPress={() => void save()} />
-      <BulsaButton secondary title="Cancel" disabled={disabled || busy} onPress={() => setEditor(null)} />
-    </>}>
-      <Text accessibilityRole="header" style={ui.heading}>{editor === 'new' ? `New ${noun}` : `Edit ${noun}`}</Text>
-      <View style={styles.nameRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Choose an emoji" disabled={disabled || busy} onPress={() => emojiInput.current?.focus()} style={styles.preview}>
-          <BulsaSymbol name={savedIconSymbol(icon)} size={26} tintColor={C.accent} accessible={false} />
-        </Pressable>
-        <View style={styles.nameField}>
-          <Text style={ui.caption}>Name</Text>
-          <TextInput accessibilityLabel="Name" value={draft} onChangeText={text => { typingSound(draft, text); setDraft(text); }} maxLength={80} editable={!disabled && !busy} autoCapitalize="none" autoCorrect={false}
-            placeholderTextColor={C.muted} style={styles.nameInput} />
-        </View>
-      </View>
-      <View>
-        <Text style={ui.caption}>Emoji</Text>
-        <View style={styles.emojiRow}>
-          <TextInput ref={emojiInput} accessibilityLabel="Emoji, optional" value={isEmoji(icon) ? icon : ''} onChangeText={typeEmoji} editable={!disabled && !busy}
-            autoCapitalize="none" autoCorrect={false} placeholder="Tap to add" placeholderTextColor={C.muted} style={[styles.nameInput, styles.emojiInput]} />
-          {icon !== null && <Pressable accessibilityRole="button" accessibilityLabel="Clear icon" disabled={disabled || busy} hitSlop={2} onPress={withInteractionSound(() => { setIcon(null); setNotEmoji(false); })}
-            style={({ pressed }) => [styles.link, (pressed || disabled || busy) && styles.dim]}>
-            <Text style={styles.linkText}>Clear</Text>
-          </Pressable>}
-        </View>
-        {notEmoji ? <Text style={[ui.caption, styles.remove]} accessibilityLiveRegion="polite">Only an emoji works here. Tap the smiley key on your keyboard.</Text>
-          : <Text style={ui.caption}>Optional. Tap the smiley key on your keyboard. Bulsa matches its color.</Text>}
-      </View>
-      {!!error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
-    </CenteredPopup>}
+    {editor && <ChoiceEditor key={editor === 'new' ? 'new' : editor.id} kind={kind} choice={editor === 'new' ? undefined : editor} busy={busy} disabled={disabled} error={error} onSave={(name, icon) => void save(name, icon)} onClose={() => setEditor(null)} />}
     {removing && <ConfirmPopup title={`Remove ${removing.name}?`} message="Old transactions will keep their original category names."
       confirmLabel="Remove Choice" keepLabel="Keep Choice" onConfirm={() => remove(removing)} onKeep={() => setRemoving(null)} />}
   </View>;
@@ -201,10 +155,4 @@ const createStyles = (C: BulsaColors) => StyleSheet.create({
   dim: { opacity: 0.6 },
   manageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: 8, minHeight: 56, paddingVertical: 6, borderTopWidth: 1, borderColor: C.track },
   manageName: { flex: 1, minWidth: 96 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  preview: { width: 52, height: 52, borderRadius: 16, backgroundColor: C.button, boxShadow: buttonShadow(C), alignItems: 'center', justifyContent: 'center' },
-  nameField: { flex: 1, minWidth: 0, gap: 4 },
-  nameInput: { borderBottomWidth: 1, borderBottomColor: C.outline, color: C.text, fontSize: 18, fontWeight: '500', minHeight: 44, paddingVertical: 6, paddingHorizontal: 0 },
-  emojiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  emojiInput: { flex: 1, minWidth: 0 },
 });

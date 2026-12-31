@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { POPUP_SHADOW, ring } from '../constants/raised';
 import { displayText, headingText } from '../constants/type';
 import { useSharedResource } from '../hooks/shared-data';
+import { refreshAllSharedData } from '../hooks/shared-store';
 import { useBulsaLook } from '../hooks/use-bulsa-theme';
 import { useCategoryIcons } from '../hooks/use-category-icons';
 import { choicesResource } from '../hooks/use-choices';
@@ -15,10 +16,12 @@ import { parseAmountToCentavos } from '../lib/money';
 import { QUICK_ADD_NAME_MAX_LENGTH, validateQuickAdd } from '../lib/quick-adds';
 import { columnWidth, estimateTextWidth, fitColumns, longestWord, shouldStack } from '../lib/responsive';
 import { feedback, interactionSound, typingSound } from '../services/feedback';
+import { addChoice } from '../storage/choices';
 import type { QuickAddChip, QuickAddInput } from '../storage/quick-adds';
 import { BulsaButton } from './bulsa-button';
 import { BulsaSymbol } from './bulsa-symbol';
-import { chipColors, Icons } from './bulsa-ui';
+import { Chip, chipColors, Icons } from './bulsa-ui';
+import { ChoiceEditor } from './choice-editor';
 import { SelectionFade } from './motion-views';
 import { HueTile, Press, quickAddTile } from './overview-parts';
 
@@ -122,6 +125,15 @@ export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddC
   const [category, setCategory] = useState(chip && !chip.needsCategory ? chip.category : '');
   const [issue, setIssue] = useState<'name' | 'amount' | 'category' | null>(null);
   const { busy, error, setError, run } = useSaving();
+  // A new category is saved by itself, before the quick add, and is chosen at once.
+  const [making, setMaking] = useState(false);
+  const made = useSaving();
+  const make = (newName: string, icon: string | null) => made.run(async () => {
+    await addChoice({ id: newRecordId('choice'), kind: 'expense', name: newName, icon });
+    await refreshAllSharedData();
+    pick(newName);
+    setMaking(false);
+  });
   const clear = () => { setIssue(null); setError(''); };
   const wrong = (field: NonNullable<typeof issue>) => { feedback('error'); setError(''); setIssue(field); };
 
@@ -150,9 +162,14 @@ export function QuickAddForm({ chip, chips, onSave, onClose }: { chip: QuickAddC
       <Text accessibilityLiveRegion="polite" style={[styles.small, { color: issue === 'category' || lost ? C.warning : C.muted }]}>
         {lost ? 'Its category was deleted. Choose a new one.' : issue === 'category' ? 'Choose a category.' : 'Category'}</Text>
       <Categories names={names} value={category} disabled={busy} onChange={pick} />
+      <View style={styles.more}>
+        <View style={[styles.line, { backgroundColor: C.track }]} />
+        <Chip kind="add" label="New" accessibilityLabel="New category" disabled={busy} onPress={() => { made.setError(''); setMaking(true); }} />
+      </View>
     </View>
     {!!error && <Text accessibilityLiveRegion="polite" style={[styles.small, { color: C.warning }]}>{error}</Text>}
     <Buttons save={chip ? 'Save' : 'Add'} busy={busy} onSave={save} onClose={onClose} />
+    {making && <ChoiceEditor kind="expense" busy={made.busy} error={made.error} onSave={make} onClose={() => setMaking(false)} />}
   </QuickPopup>;
 }
 
@@ -190,6 +207,8 @@ const styles = StyleSheet.create({
   stack: { gap: 8 },
   input: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 0, borderBottomWidth: 1, fontSize: 16, fontWeight: '600' },
   category: { gap: 8 },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  line: { flex: 1, height: 1 },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   choice: { minHeight: 64, paddingHorizontal: 2, paddingVertical: 4, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4 },
   choiceName: { fontSize: 16, lineHeight: 24, fontWeight: '500', textAlign: 'center' },
