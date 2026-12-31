@@ -1,5 +1,16 @@
 # Bulsa Release Notes
 
+## 3.2.1 — Android Build 30
+
+Not published yet.
+
+- **Fixed: Size.** After a change to Comfortable, the tab bar and Save Settings could end below the screen, and the tiles in Budgets stayed at half width, until Bulsa was opened again. Records were never affected.
+- **Fixed: the tab bar on some screen widths.** On some phones, such as 720 pixels wide in Compact, Activity dropped to a second row, and Quick add lost a column.
+- **Fixed: Settings opened from What's New.** Saving on the older Settings page could put back the size, theme or App Lock from before.
+- **Fixed: foldable phones and two apps side by side.** Bulsa now follows a window that changes while it is open.
+- **Expenses and income on Overview**, by day, week, month or year. Expenses are on the left and income on the right, also in Activity's Summary and in Compare months.
+- Your records are the same as before.
+
 ## 3.2.0 — Android Build 29
 
 Released January 1, 2027. It holds everything of 3.1.1 (build 27) and of the first test build of 3.2.0 (build 28), which were never published.

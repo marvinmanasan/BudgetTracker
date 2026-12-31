@@ -108,6 +108,8 @@ Every screen is designed for a width of 411 dp. `FitRoot` lays the whole app out
 
 Rules for new UI:
 
+- A changed `flexBasis` or `flex` keeps its first value, because React Native's Yoga caches it (`computedFlexBasis`). A size that follows the width goes in `width` or `height`. `checks/fit.cjs` looks for this.
+- Items that share a row take their width from `columnWidth`, which stays a hair under the row. `wholePixels` keeps the page itself a whole number of pixels.
 - Use `useWindow`, not `useWindowDimensions`, `SafeArea`, not `SafeAreaView`, and `KeyboardRoom`, not `KeyboardAvoidingView`. Divide `pageX`, `pageY` and `measureInWindow` by `useFitScale()`.
 - Keep text at its design size and let the scale do the rest. For text under 14, use `useReadable`. Only large money figures may use `adjustsFontSizeToFit` with `numberOfLines={1}` and `minimumFontScale={0.5}`.
 - Decide columns and stacking from the available width and `fontScale` with the helpers above, not with fixed thresholds such as `width >= 360`.
